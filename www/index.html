@@ -488,6 +488,12 @@ ol.steps label:has(input:checked) .step-title{text-decoration:line-through}
 .card-head{flex-wrap:wrap}
 .cat-tabs{margin:0;max-width:520px;display:flex!important;overflow-x:auto;scrollbar-width:none}
 .cat-tabs::-webkit-scrollbar{display:none}
+.cat-tabs .tab{flex-shrink:0!important}
+#cat-archived{flex:0 0 auto!important;padding-inline:10px!important}
+@media (max-width:400px){.cat-tabs{gap:2px!important}.cat-tabs .tab{padding-inline:5px!important;gap:4px!important;font-size:13px!important}#cat-archived{padding-inline:7px!important}}
+@media (max-width:370px){.cat-tabs .tab{padding-inline:3px!important;font-size:12.5px!important;gap:3px!important}#cat-archived{padding-inline:5px!important}}
+#cat-archived .atx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#cat-archived .count:not(:empty){display:inline-grid!important;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--cta,#ff8a73);color:#fff;font-size:10px;font-weight:700;margin:0}
 .cat-tabs .tab{flex:1 1 auto;padding-inline:8px}
 .cat-tabs .tab .count{display:none}
 .cat-tabs .afico{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
@@ -740,6 +746,9 @@ ol.steps li::before { font-size: 13px; }
 .pinbtn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
 .pinbtn[aria-pressed="true"] { border-color: #141614; background: #141614; color: #FFFFFF; }
 .pinbtn[aria-pressed="true"] svg { fill: currentColor; }
+.mbtns { flex: none; display: grid; gap: 6px; justify-items: stretch; }
+.archbtn[aria-pressed="true"] { border-color: #2e8b3d; background: #2e8b3d; }
+.archbtn[aria-pressed="true"] svg { fill: none; }
 #modal .pinbtn { margin-top: 2px; }
 #comboView .crow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pinmark { display: block; width: fit-content; margin-bottom: 4px; padding: 2px 8px; border-radius: 99px; background: #141614; color: #FFFFFF; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
@@ -950,6 +959,66 @@ body.rl .cat-tabs .tab[aria-selected="true"] { background: #FFFFFF; color: var(-
   .go, .btn, .icon, .drawer, .drawer.open, .switch, .switch::after { transition: none; }
   .go:not(.calm)::before { animation: none; }
 }
+
+/* ===== Home: obsidian ===== */
+body.obs { color-scheme: dark; --bg: #09090B; --fg: #ECECF1; --muted: #8B8B98; --line: #22222A; --glass: #121216; --glass-line: #23232B; --glass-shadow: 0 1px 0 rgba(255,255,255,.03) inset; --menu: #121216; --seg: #1A1A20; --sheet: #101014; --h-veil: rgba(0,0,0,.72); --lit: #9D8CFF; --on-lit: #0B0B0F; --cta: #9D8CFF; --on-cta: #0B0B0F; --num-b: #B7AAFF; --accent-text: #FFFFFF; --ob-acc: #9D8CFF; --ob-acc2: #6E5BEA; background: #09090B; color: var(--fg); }
+body.obs .wash { display: none; }
+body.obs .ttlapp { color: var(--muted); }
+body.obs .icon { background: #141418; border-color: #24242C; box-shadow: none; color: var(--fg); }
+body.obs .icon svg { stroke: currentColor; }
+.home:not([hidden]) { display: block !important; min-height: 0 !important; padding-bottom: calc(96px + var(--sab, env(safe-area-inset-bottom, 0px))); }
+.hpane { width: min(100%, 520px); margin: 0 auto; }
+.hd { padding: 6px 4px 18px; }
+.hdday { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ob-acc, var(--cta)); }
+.hddate { margin: 2px 0 14px; font-family: var(--display); font-weight: 500; font-size: clamp(1.9rem, 8.5vw, 2.5rem); line-height: 1.05; letter-spacing: -.03em; color: var(--fg); }
+.hdprog { display: flex; align-items: center; gap: 12px; }
+.hdbar { flex: 1; height: 6px; border-radius: 99px; background: #1C1C23; overflow: hidden; }
+.hdbar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--ob-acc2, var(--cta)), var(--ob-acc, var(--cta))); box-shadow: 0 0 12px rgba(157,140,255,.55); transition: width .5s cubic-bezier(.3,.8,.3,1); }
+#hdCount { font-size: .82rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tasks { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.task { display: flex; align-items: center; gap: 4px; min-height: 76px; padding: 10px 10px 10px 12px; border: 1px solid #1F1F27; border-radius: 22px; background: linear-gradient(180deg, #141419, #0F0F13); transition: border-color .2s, background .2s; }
+.task:active { border-color: #2E2E3A; }
+.tchk { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.tchk svg { width: 30px; height: 30px; padding: 6px; box-sizing: border-box; border-radius: 50%; border: 2px solid #3A3A48; fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transition: all .2s; }
+.task.done .tchk svg { border-color: var(--ob-acc, var(--cta)); background: var(--ob-acc, var(--cta)); stroke: #0B0B0F; box-shadow: 0 0 14px rgba(157,140,255,.45); }
+.tmain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.tico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; background: #1A1A21; color: #C9C9D6; }
+.tico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.t-cook .tico { color: #FFB38A; background: rgba(255,179,138,.1); }
+.t-workout .tico { color: #7FE3C4; background: rgba(127,227,196,.1); }
+.t-study .tico { color: #9DB8FF; background: rgba(157,184,255,.1); }
+.t-trash .tico { color: #C9C9D6; }
+.ttx { min-width: 0; display: grid; gap: 1px; }
+.ttx b { font-size: 1.02rem; font-weight: 650; letter-spacing: -.005em; color: var(--fg); }
+.tsub { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-cook .tsub { color: #FFC9AB; }
+.task.done .ttx b { color: var(--muted); text-decoration: line-through; text-decoration-color: #4A4A58; }
+.task.done .tico { opacity: .55; }
+.tgo { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid #26262F; border-radius: 14px; background: #17171D; color: var(--fg); }
+.tgo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.t-cook .tgo { background: var(--ob-acc, var(--cta)); border-color: transparent; color: #0B0B0F; box-shadow: 0 4px 16px rgba(157,140,255,.35); }
+.tswap { flex: none; min-height: 32px; padding: 0 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .76rem; font-weight: 700; }
+.htabs { position: fixed; z-index: 8; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--sab, env(safe-area-inset-bottom, 0px))); display: flex; gap: 4px; padding: 5px; border: 1px solid #24242C; border-radius: 99px; background: rgba(18,18,22,.86); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 12px 30px rgba(0,0,0,.55); }
+.htabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 99px; background: none; color: #8B8B98; font: inherit; font-size: .92rem; font-weight: 700; }
+.htabs button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
+.htabs button[aria-selected="true"] { background: #ECECF1; color: #0B0B0F; }
+.mgrid { display: grid; gap: 10px; margin-top: 6px; }
+.mtile { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 14px; border: 1px solid #1F1F27; border-radius: 22px; background: linear-gradient(180deg, #141419, #0F0F13); color: var(--fg); font: inherit; text-align: left; }
+.mtic { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: #1A1A21; color: var(--ob-acc, var(--cta)); }
+.mtic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mtx { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.mtx b { font-size: 1rem; font-weight: 650; }
+.mtx span { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mtar { flex: none; width: 18px; height: 18px; fill: none; stroke: #5A5A68; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#hpMore .mplan { margin-top: 22px; }
+body.obs .mealc { border-color: #1F1F27; background: radial-gradient(circle at 0% 50%, color-mix(in srgb, var(--mc) 12%, transparent), transparent 55%), #111115; box-shadow: none; }
+body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
+.rpsearch { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--seg); color: var(--fg); font: inherit; }
+.rplist { display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.rpcat { margin: 8px 2px 0; font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.rpitem { min-height: 46px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--seg); color: var(--fg); font: inherit; font-weight: 600; text-align: left; }
+.rpitem.on { border-color: var(--cta); box-shadow: inset 0 0 0 1px var(--cta); }
+.rpclear { justify-self: start; }
 </style>
 
 <div class="wash" aria-hidden="true"></div>
@@ -966,21 +1035,30 @@ body.rl .cat-tabs .tab[aria-selected="true"] { background: #FFFFFF; color: var(-
 
 
 <section id="v-home" class="home" hidden aria-label="Home">
-  <div class="orbit">
-    <div class="oring" aria-hidden="true"></div>
-    <button type="button" class="ocard o-top" data-go="recipes"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16a8 8 0 0 1-16 0Z"/><path d="M9 8c0-1.5 1-1.5 1-3M13 8c0-1.5 1-1.5 1-3"/></svg></span><b>Recipes</b></button>
-    <button type="button" class="ocard o-left" data-go="habits"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-7"/><path d="M12 13c0-4 3-7 8-7 0 4-3 7-8 7Z"/><path d="M12 15c0-3.3-2.4-5.5-7-5.5 0 3.3 2.4 5.5 7 5.5Z"/></svg></span><b>Habits</b></button>
-    <div class="ocenter"><span class="oday" id="hc-day"></span><span class="odate" id="hc-date"></span><span class="opct" id="hc-pct"></span></div>
-    <button type="button" class="ocard o-right" data-go="todo"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 1.6 1.6L8.5 5.7"/><path d="m4 15 1.6 1.6 2.9-2.9"/><path d="M12 7h8M12 15h8"/></svg></span><b>To do</b></button>
-    <button type="button" class="ocard o-bottom" data-go="workout"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg></span><b>Workout</b></button>
+  <div class="hpane" id="hpToday" role="tabpanel" aria-labelledby="htToday">
+    <header class="hd"><p class="hdday" id="hdDay"></p><h2 class="hddate" id="hdDate"></h2>
+      <div class="hdprog"><div class="hdbar" aria-hidden="true"><i id="hdFill"></i></div><span id="hdCount"></span></div></header>
+    <ol class="tasks" id="hTasks" aria-label="Today"></ol>
   </div>
-  <section class="mplan" aria-labelledby="mpTitle">
+  <div class="hpane" id="hpMore" role="tabpanel" aria-labelledby="htMore" hidden>
+    <div class="mgrid">
+      <button type="button" class="mtile" data-go="habits"><span class="mtic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-7"/><path d="M12 13c0-4 3-7 8-7 0 4-3 7-8 7Z"/><path d="M12 15c0-3.3-2.4-5.5-7-5.5 0 3.3 2.4 5.5 7 5.5Z"/></svg></span><span class="mtx"><b>Habits</b><span id="mt-habits"></span></span><svg class="mtar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" class="mtile" data-go="todo"><span class="mtic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 1.6 1.6L8.5 5.7"/><path d="m4 15 1.6 1.6 2.9-2.9"/><path d="M12 7h8M12 15h8"/></svg></span><span class="mtx"><b>To do</b><span id="mt-todo"></span></span><svg class="mtar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" class="mtile" data-go="workout"><span class="mtic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg></span><span class="mtx"><b>Workout</b><span id="mt-workout"></span></span><svg class="mtar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" class="mtile" data-go="recipes"><span class="mtic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16a8 8 0 0 1-16 0Z"/><path d="M9 8c0-1.5 1-1.5 1-3M13 8c0-1.5 1-1.5 1-3"/></svg></span><span class="mtx"><b>Recipes</b><span id="mt-recipes"></span></span><svg class="mtar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+    <section class="mplan" aria-labelledby="mpTitle">
     <div class="mphead"><h2 id="mpTitle">Today&rsquo;s meals</h2><span class="mptag">Fat loss</span></div>
     <article class="mealc" data-m="0"><span class="mcico" aria-hidden="true">☀</span><div class="mcbody"><span class="mpwhen">Breakfast</span><p class="mcmain">Whey protein</p><p class="mcsub">Mixed with water</p></div></article>
     <article class="mealc" data-m="1"><span class="mcico" aria-hidden="true">◐</span><div class="mcbody"><span class="mpwhen">Lunch</span><p class="mcmain">Home-cooked meal</p><p class="mcsub">Your regular plate</p></div></article>
     <article class="mealc" data-m="2"><span class="mcico" aria-hidden="true">✦</span><div class="mcbody"><span class="mpwhen">Snacks</span><p class="mcmain">Pick any one</p><p class="mcsub">Boiled eggs &middot; Sweet corn &middot; Cucumber + hummus</p></div></article>
     <article class="mealc" data-m="3"><span class="mcico" aria-hidden="true">☾</span><div class="mcbody"><span class="mpwhen">Dinner</span><p class="mcmain">Muesli bowl</p><p class="mcsub">30 g whey &middot; 150 g curd &middot; 35 g muesli &middot; 1 tbsp chia &middot; rest 10 min</p></div></article>
   </section>
+  </div>
+  <nav class="htabs" role="tablist" aria-label="Home sections">
+    <button type="button" role="tab" id="htToday" aria-selected="true" aria-controls="hpToday"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1Z"/></svg><span>Today</span></button>
+    <button type="button" role="tab" id="htMore" aria-selected="false" aria-controls="hpMore"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg><span>More</span></button>
+  </nav>
 </section>
 
 <section id="v-habits">
@@ -1133,6 +1211,7 @@ body.rl .cat-tabs .tab[aria-selected="true"] { background: #FFFFFF; color: var(-
     <button class="tab" role="tab" id="cat-nonveg" aria-selected="false"><span class="mark nonveg" aria-hidden="true"></span>Non-Veg<span class="count" id="n-nonveg"></span></button>
     <button class="tab" role="tab" id="cat-combo" aria-selected="false"><span class="mark combo" aria-hidden="true"></span>Combo<span class="count" id="n-combo"></span></button>
     <button class="tab" role="tab" id="cat-airfryer" aria-selected="false"><svg class="afico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="4"/><path d="M8 8h8M9 13.5h6v3H9z"/></svg>Airfryer<span class="count" id="n-airfryer"></span></button>
+    <button class="tab" role="tab" id="cat-archived" aria-selected="false" aria-label="Archived recipes"><svg class="afico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="5" rx="1.5"/><path d="M5.5 9v9.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></svg><span class="atx">Archive</span><span class="count" id="n-archived"></span></button>
   </div>
 
   <input class="search" id="search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes">
@@ -1363,6 +1442,18 @@ body.rl .cat-tabs .tab[aria-selected="true"] { background: #FFFFFF; color: var(-
     <p class="whint">Calories and protein are rough estimates.</p>
   </div>
 </div>
+<div class="whveil" id="rpVeil" hidden></div>
+<div class="wh" id="rpSheet" role="dialog" aria-modal="true" aria-labelledby="rpTitle" hidden>
+  <div class="whin">
+    <div class="whtop">
+      <div><p class="label">Cook</p><h2 id="rpTitle">Pick today&rsquo;s recipe</h2></div>
+      <button type="button" class="closer" id="rpClose">Close</button>
+    </div>
+    <input class="rpsearch" id="rpSearch" type="search" placeholder="Search recipes" aria-label="Search recipes" autocomplete="off">
+    <div class="rplist" id="rpList"></div>
+    <button type="button" class="closer rpclear" id="rpClear" hidden>Clear today&rsquo;s recipe</button>
+  </div>
+</div>
 <div class="whveil" id="wlVeil" hidden></div>
 <div class="wh" id="wa" role="dialog" aria-modal="true" aria-labelledby="wlTitle" hidden>
   <div class="whin">
@@ -1396,7 +1487,8 @@ body.rl .cat-tabs .tab[aria-selected="true"] { background: #FFFFFF; color: var(-
         <h2 id="m-title"></h2>
         <p class="m-meta" id="m-meta"></p>
       </div>
-      <button type="button" class="pinbtn" id="m-pin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg><span>Pin</span></button>
+      <div class="mbtns"><button type="button" class="pinbtn" id="m-pin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg><span>Pin</span></button>
+      <button type="button" class="pinbtn archbtn" id="m-arch" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="5" rx="1.5"/><path d="M5.5 9v9.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></svg><span>Archive</span></button></div>
       <div class="rtabs" id="m-tabs" role="tablist" aria-label="Recipe sections" hidden></div>
     </div>
     <div class="card-body">
@@ -1892,11 +1984,13 @@ body.rl .cat-tabs .tab[aria-selected="true"] { background: #FFFFFF; color: var(-
     set('pageTitle', { home: hr < 5 ? 'Good night' : hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening', habits: 'Habits', todo: 'To do', workout: 'Workout', recipes: 'Recipes' }[v]);
     if (v === 'home') renderHome();
     document.body.classList.toggle('rl', v === 'recipes');
+    document.body.classList.toggle('obs', v === 'home');
     window.scrollTo(0, 0);
     if (v === 'workout' && steps.length) paint();
     if (v === 'workout' && window.nealFitNames) window.nealFitNames();
   }
   function go(v) {
+    if (v === 'home' && window.nealHomeTabSet) window.nealHomeTabSet('today');
     try { location.hash = v; } catch (e) {}
     showView(v);
     if (v === 'recipes' && window.nealOpenPinned) window.nealOpenPinned();
@@ -1904,27 +1998,119 @@ body.rl .cat-tabs .tab[aria-selected="true"] { background: #FFFFFF; color: var(-
   $('backBtn').onclick = function () { go('home'); };
   Array.prototype.forEach.call(document.querySelectorAll('#v-home [data-go]'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
   /* Home: four cards around today's date, each with a one-line status */
-  function renderHome() {
-    var hh = new Date().getHours(), cur = hh < 11 ? 0 : hh < 16 ? 1 : hh < 19 ? 2 : 3;
-    Array.prototype.forEach.call(document.querySelectorAll('.mealc'), function (li) { li.classList.toggle('now', Number(li.dataset.m) === cur); });
-    var d = new Date();
-    set('hc-day', d.toLocaleDateString('en-IN', { weekday: 'short' }));
-    set('hc-date', d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }));
-    function txt(id) { var e = $(id); return e ? e.textContent.trim() : ''; }
-    function frac(t) { var m = /(\d+) of (\d+)/.exec(t); return m ? [Number(m[1]), Number(m[2])] : null; }
-    function arc(id, f) { var e = $(id); if (e) e.setAttribute('stroke-dasharray', (f && f[1] ? Math.round(f[0] / f[1] * 100) : 0) + ' 100'); }
-    var fh = frac(txt('h-sum')), ft = frac(txt('h-tSum')), fw = null;
-    var w = '', sd = 0, sn = 0;
-    try {
-      fw = [FULL.filter(wDone).length, FULL.length];
-      w = TYPES[cfg.wtype].name + ' \u00b7 ' + fw[0] + '/' + fw[1];
-      FULL.forEach(function (k) { sd += Math.min(wCount(k), wBase(k)); sn += wBase(k); });
-    } catch (e) { w = 'Tap to open'; }
-    var tot = [0, 0];
-    [fh, ft, fw].forEach(function (f) { if (f) { tot[0] += f[0]; tot[1] += f[1]; } });
-    arc('hc-arc', tot);
-    set('hc-pct', tot[1] ? Math.round(tot[0] / tot[1] * 100) + '% today' : '');
+  var IC = {
+    trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12a1.5 1.5 0 0 0 1.5 1.4h5a1.5 1.5 0 0 0 1.5-1.4L17 7M10.5 11v5.5M13.5 11v5.5"/>',
+    cook: '<path d="M3 11h14v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Z"/><path d="M17 12.5h3.5M8 8c0-1.3 1-1.3 1-2.6M12 8c0-1.3 1-1.3 1-2.6"/>',
+    workout: '<path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/>',
+    study: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5Z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5Z"/>'
+  };
+  var CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  var ARW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+  function hTab(t) {
+    $('hpToday').hidden = t !== 'today'; $('hpMore').hidden = t !== 'more';
+    $('htToday').setAttribute('aria-selected', String(t === 'today')); $('htMore').setAttribute('aria-selected', String(t === 'more'));
+    window.scrollTo(0, 0);
   }
+  window.nealHomeTab = function () { return $('hpMore').hidden ? 'today' : 'more'; };
+  window.nealHomeTabSet = hTab;
+  $('htToday').onclick = function () { hTab('today'); };
+  $('htMore').onclick = function () { hTab('more'); renderHome(); };
+  function wkToday() {
+    var c = (cfg.wkHist || {})[wDayKey(new Date())], per = (c && c.t) || {}, full = false, part = false;
+    Object.keys(per).forEach(function (t) { if (per[t] === 2) full = true; else if (per[t]) part = true; });
+    var done = 0, n = 0;
+    try { done = FULL.filter(wDone).length; n = FULL.length; } catch (e) {}
+    return { full: full, part: part || done > 0, sub: TYPES[cfg.wtype].name + ' · ' + done + ' of ' + n + ' done' };
+  }
+  function renderHome() {
+    var d = new Date(), H = window.nealHabit, pin = window.nealPinnedName ? window.nealPinnedName() : '';
+    set('hdDay', d.toLocaleDateString('en-IN', { weekday: 'long' }));
+    set('hdDate', d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }));
+    var wk = wkToday();
+    var items = [
+      { k: 'trash', m: 'trash', t: 'Take the trash out' },
+      { k: 'cook', m: 'cook', t: 'Cook', sub: pin || 'Pick a recipe for today', cook: true },
+      { k: 'workout', t: 'Workout', sub: wk.sub, done: wk.full, go: 'workout' },
+      { k: 'study', m: 'study', t: 'Study' }
+    ].filter(function (it) { return !it.m || (H && H.has(it.m)); });
+    var box = $('hTasks'), nd = 0;
+    box.textContent = '';
+    items.forEach(function (it) {
+      var done = it.m ? H.done(it.m) : it.done;
+      if (done) nd++;
+      var li = document.createElement('li');
+      li.className = 'task t-' + it.k + (done ? ' done' : '');
+      var chk = document.createElement('button');
+      chk.type = 'button'; chk.className = 'tchk'; chk.innerHTML = CHK;
+      chk.setAttribute('aria-pressed', String(!!done));
+      chk.setAttribute('aria-label', (done ? 'Undo: ' : 'Done: ') + it.t);
+      chk.onclick = function () {
+        if (it.go) { go(it.go); return; }
+        H.toggle(it.m); renderHome();
+      };
+      var main = document.createElement(it.go ? 'button' : 'div');
+      main.className = 'tmain';
+      if (it.go) { main.type = 'button'; main.onclick = function () { go(it.go); }; }
+      main.innerHTML = '<span class="tico" aria-hidden="true"><svg viewBox="0 0 24 24">' + IC[it.k] + '</svg></span><span class="ttx"><b></b>' + (it.sub ? '<span class="tsub"></span>' : '') + '</span>';
+      main.querySelector('b').textContent = it.t;
+      if (it.sub) main.querySelector('.tsub').textContent = it.sub;
+      li.append(chk, main);
+      if (it.cook) {
+        if (pin) {
+          var sw = document.createElement('button');
+          sw.type = 'button'; sw.className = 'tswap'; sw.textContent = 'Change';
+          sw.onclick = function () { rpOpen(); };
+          li.append(sw);
+        }
+        var ar = document.createElement('button');
+        ar.type = 'button'; ar.className = 'tgo'; ar.innerHTML = ARW;
+        ar.setAttribute('aria-label', pin ? 'Open ' + pin : 'Pick a recipe for today');
+        ar.onclick = function () { if (pin) go('recipes'); else rpOpen(); };
+        li.append(ar);
+      } else if (it.go) {
+        var ga = document.createElement('button');
+        ga.type = 'button'; ga.className = 'tgo'; ga.innerHTML = ARW; ga.setAttribute('aria-label', 'Open ' + it.t);
+        ga.onclick = function () { go(it.go); };
+        li.append(ga);
+      }
+      box.append(li);
+    });
+    set('hdCount', nd + ' of ' + items.length + ' done');
+    $('hdFill').style.width = (items.length ? nd / items.length * 100 : 0) + '%';
+    /* More tab */
+    var hs = H && H.summary ? H.summary() : '';
+    set('mt-habits', hs || 'Your daily habits');
+    var ts = $('h-tSum'); set('mt-todo', ts && ts.textContent.trim() ? ts.textContent.trim() : 'Tasks and reminders');
+    set('mt-workout', wk.sub);
+    set('mt-recipes', pin ? 'Today: ' + pin : 'Veg, non-veg, combos, airfryer');
+    var hh = d.getHours(), cur = hh < 11 ? 0 : hh < 16 ? 1 : hh < 19 ? 2 : 3;
+    Array.prototype.forEach.call(document.querySelectorAll('.mealc'), function (li) { li.classList.toggle('now', Number(li.dataset.m) === cur); });
+  }
+  /* Recipe picker for the Cook task: picking pins the recipe, so Recipes opens straight to it */
+  function rpOpen() {
+    $('rpSearch').value = ''; rpPaint();
+    $('rpClear').hidden = !(window.nealPinnedName && window.nealPinnedName());
+    $('rpSheet').hidden = false; $('rpVeil').hidden = false; document.body.style.overflow = 'hidden';
+  }
+  function rpClose() { $('rpSheet').hidden = true; $('rpVeil').hidden = true; document.body.style.overflow = ''; }
+  function rpPaint() {
+    var q = $('rpSearch').value.trim().toLowerCase(), list = window.nealRecipeList ? window.nealRecipeList() : [], box = $('rpList'), pin = window.nealPinnedName ? window.nealPinnedName() : '', last = '';
+    box.textContent = '';
+    list.filter(function (x) { return !q || x.name.toLowerCase().indexOf(q) >= 0; }).forEach(function (x) {
+      if (x.cat !== last) { last = x.cat; var h = document.createElement('p'); h.className = 'rpcat'; h.textContent = x.cat; box.append(h); }
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'rpitem' + (x.name === pin ? ' on' : '');
+      b.textContent = x.name;
+      b.onclick = function () { window.nealSetPin(x.name); rpClose(); renderHome(); if (window.nealToast) window.nealToast('Cooking today: ' + x.name); };
+      box.append(b);
+    });
+    if (!box.children.length) { var e = document.createElement('p'); e.className = 'whint'; e.textContent = 'No recipe matches.'; box.append(e); }
+  }
+  $('rpSearch').addEventListener('input', rpPaint);
+  $('rpClose').onclick = rpClose; $('rpVeil').onclick = rpClose;
+  $('rpClear').onclick = function () { window.nealSetPin(''); rpClose(); renderHome(); };
+  window.nealRpOpen = function () { return !$('rpSheet').hidden; };
+  window.nealRpClose = rpClose;
   window.nealRenderHome = renderHome;
   window.addEventListener('hashchange', function () { showView(location.hash.slice(1)); });
   showView(location.hash.slice(1));
@@ -2756,11 +2942,13 @@ body.rl .cat-tabs .tab[aria-selected="true"] { background: #FFFFFF; color: var(-
     else if (!$('wr').hidden) wrClose();
     else if (!$('wa').hidden) wlClose();
     else if (!$('dnSheet').hidden) dnClose();
+    else if (window.nealRpOpen && window.nealRpOpen()) window.nealRpClose();
     else if (!$('wh').hidden) wHistClose();
     else if (wt) wtClose();
     else if (window.nealHabitsBack && window.nealHabitsBack()) return;
     else if (menuOpen()) setMenu(false);
     else if ($('v-home').hidden) go('home');
+    else if (window.nealHomeTab && window.nealHomeTab() === 'more') window.nealHomeTabSet('today');
     else nativeApp.exitApp();
   });
 })();
@@ -2990,6 +3178,71 @@ const RECIPES = [
     serve: "Serve the Kadhai Masala with rotis, and the Pepper Garlic with rice or toast."
   },
   {
+    name: "Smoky Tandoori Chicken Stir Fry",
+    type: "nonveg",
+    meta: "Tandoori masala + smoked paprika · dhaba-style · iron kadai on induction · 300 g chicken · about 25 min",
+    ingredients: [
+      ["Boneless Chicken", "300 g, small pieces"],
+      ["Tandoori Masala", "2 tbsp"],
+      ["Smoked Paprika", "½ tsp"],
+      ["Ginger-Garlic Paste", "1 tbsp"],
+      ["Salt", "¼ tsp (adjust to taste)"],
+      ["Mustard Oil (or any oil)", "2 tbsp"],
+      ["Red Bell Pepper", "½, cubed"],
+      ["Green Bell Pepper", "½, cubed"],
+      ["Yellow Bell Pepper", "½, cubed"]
+    ],
+    steps: [
+      ["Marinate", "Mix {300 g|Chicken} with {2 tbsp|Tandoori masala}, {½ tsp|Smoked paprika}, {1 tbsp|Ginger-garlic paste}, {¼ tsp|Salt} and {1 tbsp|Mustard oil}. Rest for 15 minutes."],
+      ["Heat the Pan", "Put an iron kadai or tawa on the induction on max for 2–3 minutes, empty. Add the remaining {1 tbsp|Mustard oil} and heat until it just starts smoking. Keep the exhaust on."],
+      ["Char the Chicken", "Add the chicken in a single layer and leave it alone for 2 minutes to char. Turn and cook until done, about 6–7 minutes in all. Cook in two batches if the pan is crowded."],
+      ["Toss the Peppers", "Add {½|Red bell pepper}, {½|Green bell pepper} and {½|Yellow bell pepper}. Toss on high for 2–3 minutes until the edges are a little charred and the peppers are still crunchy."],
+      ["Serve", "Taste, adjust salt and serve hot with roti, rice or green chutney."]
+    ],
+    serve: "Many tandoori masalas already contain salt, so taste before adding more. Smoked paprika is strong: start with ½ tsp and go up to 1 tsp next time if you want it smokier. Keep the exhaust on while the mustard oil heats."
+  },
+  {
+    name: "Chicken Tikka Masala",
+    type: "nonveg",
+    meta: "Seared tikka in a buttery tomato gravy · kadhai on induction · 500 g chicken · serves 2–3 · about 50 min",
+    ingredients: [
+      ["#", "Marinade"],
+      ["Boneless Chicken Thighs", "500 g, 1½-inch pieces, patted dry"],
+      ["Thick Curd", "3 tbsp"],
+      ["Ginger-Garlic Paste", "1 tsp"],
+      ["Kashmiri Chilli Powder", "½ tsp"],
+      ["Turmeric", "½ tsp"],
+      ["Garam Masala", "¼ tsp"],
+      ["Salt", "¾ tsp"],
+      ["Lemon Juice", "1 tsp"],
+      ["Oil", "2 tbsp, for searing"],
+      ["#", "Gravy"],
+      ["Butter", "1½ tbsp"],
+      ["Onions", "2 medium, finely chopped"],
+      ["Ginger-Garlic Paste", "1½ tsp"],
+      ["Kashmiri Chilli Powder", "1½ tsp"],
+      ["Coriander Powder", "1½ tsp"],
+      ["Roasted Cumin Powder", "¾ tsp"],
+      ["Tomatoes", "3 medium, puréed"],
+      ["Salt", "½ tsp"],
+      ["Hot Water", "¾ cup"],
+      ["#", "To finish"],
+      ["Fresh Cream", "3 tbsp"],
+      ["Garam Masala", "½ tsp"],
+      ["Kasuri Methi", "1 tsp, crushed"]
+    ],
+    steps: [
+      ["Marinate", "Mix {500 g|Chicken} with {3 tbsp|Thick curd}, {1 tsp|Ginger-garlic paste}, {½ tsp|Kashmiri chilli}, {½ tsp|Turmeric}, {¼ tsp|Garam masala}, {¾ tsp|Salt} and {1 tsp|Lemon juice}. Rest for at least 20 minutes, or overnight in the fridge."],
+      ["Sear in Two Batches", "Heat {2 tbsp|Oil} in the kadhai on high, then drop to medium-high. Shake off extra marinade and add half the chicken in one layer. Leave it for 2 minutes, turn and sear 2 minutes more until golden with a few charred spots. Lift out and repeat. The inside can still be slightly pink; it finishes in the gravy."],
+      ["Brown the Onions", "In the same kadhai on medium, melt {1½ tbsp|Butter}. Add {2 medium|Onions} and cook 8–10 minutes until golden, scraping up the browned bits from the chicken."],
+      ["Spice the Base", "Stir in {1½ tsp|Ginger-garlic paste} for 1 minute. Add {1½ tsp|Kashmiri chilli}, {1½ tsp|Coriander powder} and {¾ tsp|Roasted cumin powder} and stir for 20 seconds."],
+      ["Cook the Tomatoes", "Add {3 medium|Tomatoes} and {½ tsp|Salt}. Cook 8–10 minutes, stirring now and then, until thick and the oil separates at the edges."],
+      ["Simmer the Chicken", "Add the seared chicken with its juices and {¾ cup|Hot water}. Cover and simmer on low-medium for 8–10 minutes until no pink is left and the juices run clear (74°C if you have a thermometer)."],
+      ["Finish", "Lower the heat and stir in {3 tbsp|Fresh cream}, {½ tsp|Garam masala} and {1 tsp|Kasuri methi}. Simmer 1 minute, taste for salt and switch off."]
+    ],
+    serve: "Serve with naan, roti or jeera rice. Tip: for a smoother, restaurant-style gravy, blend the onion-tomato base before adding the chicken. Keeps 2 days in the fridge."
+  },
+  {
     name: "Two-Way Tikka Masala + Kali Mirch Chicken",
     parts: ["Tikka Masala", "Kali Mirch"],
     type: "nonveg",
@@ -3155,6 +3408,84 @@ const RECIPES = [
       ["Finish", "Crush {⅓ tsp|Kasuri methi} between your palms and sprinkle it in. Stir in {1 tsp|Cream or malai} and {½ tsp|Butter} if using, then switch off."]
     ],
     serve: "Tip: soak the paneer in warm salted water while you chop, so it stays soft. Serve with roti, naan or jeera rice."
+  },
+  {
+    name: "Instant Pot Masoor Dal (2-Day Batch)",
+    type: "veg",
+    meta: "Meal prep · 4 servings (2 people × 2 days) · any Instant Pot · about 35 min · fresh tadka daily",
+    ingredients: [
+      ["#", "Base (cook once)"],
+      ["Masoor Dal (red lentils)", "240 g (1¼ cups)"],
+      ["Ghee or Oil", "1½ tbsp"],
+      ["Cumin Seeds", "1 tsp"],
+      ["Bay Leaf", "1"],
+      ["Hing", "A pinch"],
+      ["Onion", "1 medium, finely chopped"],
+      ["Ginger-Garlic Paste", "2 tsp"],
+      ["Green Chillies", "1–2, slit"],
+      ["Tomatoes", "2 small, chopped (or ½ cup purée)"],
+      ["Turmeric", "½ tsp"],
+      ["Kashmiri Chilli Powder", "¾ tsp"],
+      ["Coriander Powder", "¾ tsp"],
+      ["Cumin Powder", "½ tsp"],
+      ["Salt", "¾ tsp"],
+      ["Water", "2½ cups (600 ml)"],
+      ["Garam Masala", "½ tsp"],
+      ["Kasuri Methi", "1 tsp, crushed"],
+      ["Lemon Juice", "1 tbsp"],
+      ["Salt (to finish)", "2 tsp"],
+      ["#", "Daily tadka (for 2)"],
+      ["Ghee", "1 tsp"],
+      ["Cumin Seeds", "½ tsp"],
+      ["Garlic", "3 cloves, sliced"],
+      ["Dried Red Chilli", "1"],
+      ["Kashmiri Chilli Powder", "A pinch"],
+      ["Coriander Leaves", "A handful"]
+    ],
+    steps: [
+      ["Rinse", "Rinse {240 g|Masoor dal} 3–4 times until the water runs mostly clear. No soaking needed."],
+      ["Temper", "Set the Instant Pot to Sauté on High. Heat {1½ tbsp|Ghee or oil}, then add {1 tsp|Cumin seeds}, {1|Bay leaf} and {a pinch|Hing}. Let the cumin sizzle."],
+      ["Brown the Onion", "Add {1 medium|Onion} and cook for 5–6 minutes until golden. Most of the flavour comes from this, so don't rush it."],
+      ["Build the Masala", "Add {2 tsp|Ginger-garlic paste} and {1–2|Green chillies} and cook for 1 minute. Add {2 small|Tomatoes}, {½ tsp|Turmeric}, {¾ tsp|Kashmiri chilli}, {¾ tsp|Coriander powder}, {½ tsp|Cumin powder} and {¾ tsp|Salt}. Cook 3–4 minutes until soft and jammy."],
+      ["Deglaze", "Pour in {½ cup|Water} and scrape the bottom completely clean. Anything stuck there causes the Burn warning."],
+      ["Pressure Cook", "Add the dal and {2 cups|Water} and stir once. Close, set the valve to Sealing and cook on Pressure Cook, High, for 8 minutes. The time stays the same for a small batch."],
+      ["Release", "Let the pressure drop naturally for 10 minutes, then vent. Lentils foam, so venting early sprays foam out of the valve."],
+      ["Finish", "Whisk for 30 seconds until creamy. Stir in {½ tsp|Garam masala}, {1 tsp|Kasuri methi}, {1 tbsp|Lemon juice} and {2 tsp|Salt}. Simmer on Sauté for 1 minute so the salt dissolves."],
+      ["Store", "Eat half today. Cool the rest and keep it in a closed box in the fridge for tomorrow. It sets thick when cold, which is normal."],
+      ["Daily: Reheat", "Heat the dal with {¼ cup|Water} and bring it to a boil, stirring. On day 1 skip this and go straight to the tadka."],
+      ["Daily: Tadka", "Heat {1 tsp|Ghee}. Add {½ tsp|Cumin seeds}, {3 cloves|Garlic} and {1|Dried red chilli}, and cook until the garlic turns golden. Take it off the heat, add {a pinch|Kashmiri chilli} and pour it over the dal. Top with {a handful|Coriander leaves}."]
+    ],
+    serve: "About 290 kcal and 15 g protein per serving with the daily tadka (rough estimate). Makes about 1 litre, roughly 500 ml a day for two. For variety on day 2, use mustard seeds and curry leaves in the tadka instead of garlic, or stir in a handful of spinach while reheating."
+  },
+  {
+    name: "Garlic Bhindi Fry",
+    type: "veg",
+    meta: "Dry, crisp okra · induction · flat pan, no lid · serves 2–3 · about 25 min",
+    ingredients: [
+      ["Bhindi (Okra)", "400 g"],
+      ["Oil", "4 tbsp"],
+      ["Cumin Seeds", "1 tsp"],
+      ["Green Chillies", "2–3, chopped (to taste)"],
+      ["Garlic", "8 cloves, coarsely chopped"],
+      ["Turmeric", "½ tsp"],
+      ["Red Chilli Powder", "½ tsp"],
+      ["Garam Masala", "½ tsp"],
+      ["Salt", "About ¾ tsp, added near the end"],
+      ["Amchur or Lemon Juice", "1 tsp"]
+    ],
+    steps: [
+      ["Prep the Bhindi", "Wash {400 g|Bhindi} and dry it completely with a cloth. Any water left on it makes it sticky. Cut off both ends and chop into small pieces."],
+      ["Pick the Pan", "Use your widest flat-bottomed induction pan, so the okra cooks in a thin layer and its moisture escapes. A round-bottomed kadhai only heats in the middle on induction."],
+      ["Heat the Oil", "Set the induction to level 6 (about 1400 W). Add {4 tbsp|Oil} and heat for about 1 minute."],
+      ["Temper", "Add {1 tsp|Cumin seeds}. When they crackle, drop to level 5 and add {2–3|Green chillies} and {8 cloves|Garlic}. Sauté for 1–2 minutes until the garlic turns light golden. Induction browns garlic fast, so keep stirring."],
+      ["Cook the Okra", "Add the chopped bhindi, spread it out and mix gently. Keep the lid off, because steam makes okra sticky."],
+      ["Fry until Tender", "Cook on level 5 for 8–10 minutes, tossing every couple of minutes, until tender and slightly crisp at the edges. If it starts catching, drop to level 4."],
+      ["Add Spices", "Drop to level 3 so the powders don't burn. Sprinkle {½ tsp|Turmeric}, {½ tsp|Red chilli powder} and {½ tsp|Garam masala}."],
+      ["Add Salt", "Add {¾ tsp|Salt} now. Salting earlier pulls out moisture and makes the okra sticky. Mix gently."],
+      ["Add Tang", "Sprinkle {1 tsp|Amchur or lemon juice}, toss well and cook 2 more minutes on level 3."],
+      ["Serve", "Switch off the induction and move the pan off the plate. Serve hot with roti, paratha or rice."]
+    ],
+    serve: "Induction tip: the power levels assume a 1–10 dial (about 2000 W max). If yours shows watts, use about 1400 W to fry and about 800 W for the spices. Lemon juice adds moisture, so if you use it instead of amchur, give the bhindi an extra minute uncovered."
   },
   {
     name: "Rice Cooker Veg Pulao",
@@ -3570,11 +3901,36 @@ const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'
 
 let CAT = "veg";
 const catOf = r => r.cat || r.type;
-const CAT_NAME = { veg: "Veg", nonveg: "Non-Veg", combo: "Combo", airfryer: "Airfryer" };
+const CAT_NAME = { veg: "Veg", nonveg: "Non-Veg", combo: "Combo", airfryer: "Airfryer", archived: "Archived" };
+/* Archived recipes: hidden from their tab, kept under Archive until restored (saved on this phone) */
+const ARCH_KEY = "neal-arch-recipes";
+function getArch() { try { const a = JSON.parse(localStorage.getItem(ARCH_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function setArch(a) { try { localStorage.setItem(ARCH_KEY, JSON.stringify(a)); } catch (e) {} }
+const isArch = r => getArch().includes(r.name);
+function countCats() {
+  ["veg", "nonveg", "airfryer"].forEach(t => { $("n-" + t).textContent = RECIPES.filter(r => catOf(r) === t && !isArch(r)).length; });
+  const n = RECIPES.filter(isArch).length;
+  $("n-archived").textContent = n || "";
+}
+function paintArch(i) {
+  const on = isArch(RECIPES[i]), b = $("m-arch");
+  b.setAttribute("aria-pressed", String(on));
+  b.querySelector("span").textContent = on ? "Restore" : "Archive";
+  b.setAttribute("aria-label", on ? "Restore this recipe to " + CAT_NAME[catOf(RECIPES[i])] : "Archive this recipe");
+}
+function toggleArch(i) {
+  const r = RECIPES[i], a = getArch(), on = a.includes(r.name);
+  setArch(on ? a.filter(n => n !== r.name) : a.concat(r.name));
+  if (!on && pinIdx() === i) setPin("");
+  paintArch(i); paintPin($("m-pin"), i); countCats();
+  if (window.nealToast) window.nealToast(on ? r.name + " is back in " + CAT_NAME[catOf(r)] : "Archived. Find it under Archive.");
+  $("modal").close();
+  renderIndex($("search").value);
+}
 const serial = i => RECIPES.slice(0, i + 1).filter(x => catOf(x) === catOf(RECIPES[i])).length;
 function setCat(c) {
   CAT = c;
-  ["veg", "nonveg", "combo", "airfryer"].forEach(t => $("cat-" + t).setAttribute("aria-selected", t === c));
+  ["veg", "nonveg", "combo", "airfryer", "archived"].forEach(t => $("cat-" + t).setAttribute("aria-selected", t === c));
   const combo = c === "combo", ci = RECIPES.findIndex(r => catOf(r) === "combo");
   $("search").hidden = combo; $("index").hidden = combo; $("comboView").hidden = !combo;
   if (combo && ci >= 0) {
@@ -3590,22 +3946,23 @@ function setCat(c) {
   }
   else renderIndex($("search").value);
 }
-["veg", "nonveg", "combo", "airfryer"].forEach(t => {
-  $("n-" + t).textContent = t === "combo" ? "" : RECIPES.filter(r => catOf(r) === t).length;
+["veg", "nonveg", "combo", "airfryer", "archived"].forEach(t => {
   $("cat-" + t).addEventListener("click", () => setCat(t));
 });
+countCats();
 function renderIndex(q = "") {
   const term = q.trim().toLowerCase();
-  const rows = RECIPES.map((r, i) => ({r, i})).filter(({r}) => catOf(r) === CAT).filter(({r}) =>
+  const arc = CAT === "archived";
+  const rows = RECIPES.map((r, i) => ({r, i})).filter(({r}) => arc ? isArch(r) : catOf(r) === CAT && !isArch(r)).filter(({r}) =>
     !term || r.name.toLowerCase().includes(term) ||
     r.ingredients.some(([n]) => n.toLowerCase().includes(term)));
   $("index").innerHTML = rows.length ? rows.map(({r, i}) => `
     <li${r.hl ? ' class="hl"' : ""}><button class="entry" data-i="${i}">
       <span class="num">${pad(serial(i))}</span>
-      <span class="rname">${r.hl ? '<span class="hlbadge">Cook-along</span>' : ""}${pinIdx() === i ? '<span class="pinmark">Pinned</span>' : ""}${esc(r.name)}<span class="meta">${esc(r.meta || r.ingredients.length + " ingredients")}</span></span>
+      <span class="rname">${r.hl ? '<span class="hlbadge">Cook-along</span>' : ""}${pinIdx() === i ? '<span class="pinmark">Pinned</span>' : ""}${esc(r.name)}<span class="meta">${arc ? esc(CAT_NAME[catOf(r)]) + " · " : ""}${esc(r.meta || r.ingredients.length + " ingredients")}</span></span>
       <span class="arrow" aria-hidden="true">→</span>
     </button></li>`).join("")
-    : `<li class="empty">${term ? `No ${CAT_NAME[CAT].toLowerCase()} recipe matches “${esc(q)}”.` : "No recipes here yet."}</li>`;
+    : `<li class="empty">${term ? `No ${CAT_NAME[CAT].toLowerCase()} recipe matches “${esc(q)}”.` : arc ? "Nothing archived. Open a recipe and tap Archive to move it here." : "No recipes here yet."}</li>`;
 }
 
 /* Pinned recipe: Recipes opens straight to it until it's unpinned */
@@ -3627,6 +3984,12 @@ function togglePin(i, btn) {
   if (!$("index").hidden) renderIndex($("search").value);
 }
 window.nealPinnedName = () => { const i = pinIdx(); return i >= 0 ? RECIPES[i].name : ""; };
+window.nealSetPin = name => { setPin(name); if (!$("index").hidden) renderIndex($("search").value); };
+window.nealRecipeList = () => {
+  const order = ["veg", "nonveg", "airfryer", "combo"];
+  return RECIPES.map(r => ({ name: r.name, c: catOf(r) })).filter(x => !isArch(RECIPES.find(r => r.name === x.name)))
+    .sort((a, b) => order.indexOf(a.c) - order.indexOf(b.c)).map(x => ({ name: x.name, cat: CAT_NAME[x.c] }));
+};
 window.nealOpenPinned = () => {
   const i = pinIdx(); if (i < 0) return;
   const r = RECIPES[i];
@@ -3640,7 +4003,7 @@ function openRecipe(i) {
   $("m-meta").textContent = r.meta || "";
   MV.i = i; MV.ticks = new Set(); MV.tab = 0;
   drawRecipe(MV);
-  paintPin($("m-pin"), i);
+  paintPin($("m-pin"), i); paintArch(i);
   const m = $("modal");
   m.showModal();
   m.scrollTop = 0;
@@ -3730,6 +4093,7 @@ function bindRecipeView(V, scroller) {
 bindRecipeView(MV, () => $("modal"));
 bindRecipeView(XV, () => null);
 $("m-pin").addEventListener("click", () => togglePin(MV.i, $("m-pin")));
+$("m-arch").addEventListener("click", () => toggleArch(MV.i));
 $("x-pin").addEventListener("click", () => togglePin(XV.i, $("x-pin")));
 $("xcombos").addEventListener("click", e => {
   const b = e.target.closest("button[data-k]"); if (!b) return;
@@ -4484,6 +4848,14 @@ renderIndex();
   $('impNo').onclick = resetImport;
 
   /* Android app: reminders fire with the app closed, and the back button closes these sheets first */
+  /* Home reads and ticks master habits through this */
+  function byM(m) { ensureMasters(); return S.habits.filter(function (h) { return h.m === m; })[0]; }
+  window.nealHabit = {
+    has: function (m) { return !!byM(m); },
+    done: function (m) { var h = byM(m); return !!h && fin(h, today()); },
+    toggle: function (m) { var h = byM(m); if (h) toggle(h); },
+    summary: function () { var e = document.getElementById('h-sum'); return e ? e.textContent.trim() : ''; }
+  };
   window.nealHabitsBack = function () {
     if (!$('sheet').hidden) { closeSheet(); return true; }
     if (!$('alarm').hidden) { $('alarm').hidden = true; showAlarm(); return true; }
