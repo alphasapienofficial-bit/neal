@@ -1,6 +1,6 @@
 // The top bar, the bottom navigation with its centre action button, and the screen background.
-import React from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
@@ -34,19 +34,28 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'food', icon: 'bowl', label: content.nav.food },
 ];
 
-// A floating capsule: icons only, the open tab grows into a violet pill with its name.
+// A floating capsule with equal tabs. The violet pill slides to the open tab.
+const TAB_W = 74;
 export function BottomNav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
+  const i = TABS.findIndex((t) => t.id === tab);
+  const x = useRef(new Animated.Value(i * TAB_W)).current;
+  useEffect(() => {
+    Animated.spring(x, { toValue: i * TAB_W, useNativeDriver: true, speed: 18, bounciness: 7 }).start();
+  }, [i, x]);
   return (
     <View style={[styles.navWrap, { bottom: insets.bottom + 10 }]} pointerEvents="box-none">
       <View style={styles.nav}>
+        <Animated.View pointerEvents="none" style={[styles.pill, { transform: [{ translateX: x }] }]}>
+          <Grad radius={22} />
+          <Shine radius={22} alpha={0.45} />
+        </Animated.View>
         {TABS.map((t) => {
           const on = t.id === tab;
           return (
-            <Press key={t.id} onPress={() => onTab(t.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} style={[styles.tab, on && styles.tabOn]}>
-              {on ? <><Grad radius={99} /><Shine radius={99} alpha={0.4} /></> : null}
+            <Press key={t.id} to={0.92} onPress={() => onTab(t.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} style={styles.tab}>
               <Icon name={t.icon} size={20} color={on ? colors.onAccent : colors.muted} width={on ? 2.3 : 1.9} />
-              {on ? <Txt size={13} font="bold" color={colors.onAccent}>{t.label}</Txt> : null}
+              <Txt size={10.5} font={on ? 'bold' : 'semibold'} color={on ? colors.onAccent : colors.muted}>{t.label}</Txt>
             </Press>
           );
         })}
@@ -83,8 +92,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingBottom: 10 },
   menuBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   navWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 20, elevation: 20 },
-  nav: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 5, borderRadius: 99, backgroundColor: 'rgba(18,18,23,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 16px 40px rgba(0,0,0,0.75)' },
-  tab: { height: 50, minWidth: 54, paddingHorizontal: 16, borderRadius: 99, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  tabOn: { paddingHorizontal: 18, boxShadow: '0px 8px 22px -8px rgba(106,76,240,0.9)' },
+  nav: { flexDirection: 'row', alignItems: 'center', padding: 5, borderRadius: 27, backgroundColor: 'rgba(18,18,23,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 16px 40px rgba(0,0,0,0.75)' },
+  tab: { width: TAB_W, height: 54, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  pill: { position: 'absolute', left: 5, top: 5, width: TAB_W, height: 54, borderRadius: 22, boxShadow: '0px 8px 22px -8px rgba(106,76,240,0.9)' },
   fab: { position: 'absolute', right: 18, width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },
 });

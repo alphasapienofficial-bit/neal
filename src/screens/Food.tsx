@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { Card, ProTag, VegMark } from '../components/ui';
+import { Grad, Shine } from '../components/Grad';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
 import { colors } from '../constants/theme';
@@ -78,39 +79,50 @@ function FoodBody({ adding, setAdding, open, setOpen, addRecipe, setAddRecipe, b
   return (
     <>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        <Card onPress={() => (pro ? setOpen(!open) : openPro(C.proWhy))} style={{ gap: 14 }}>
+        <Press to={0.985} onPress={() => (pro ? setOpen(!open) : openPro(C.proWhy))} style={styles.track} accessibilityLabel={C.tracker}>
+          <Grad radius={30} />
+          <Shine radius={30} alpha={0.55} />
+          <View pointerEvents="none" style={styles.deco1} />
+          <View pointerEvents="none" style={styles.deco2} />
           <View style={styles.trackHead}>
             <View style={{ flex: 1 }}>
-              <Label color={colors.accentSoft}>{C.tracker}</Label>
-              <Txt size={17} font="display">{label}</Txt>
+              <Label color={'rgba(11,8,22,0.62)'}>{C.tracker}</Label>
+              <Txt size={17} font="display" color={colors.onAccent}>{label}</Txt>
             </View>
             {pro ? (
               <View style={styles.toggle}>
                 <Txt size={12.5} font="bold" color={colors.accentSoft}>{open ? C.hideMeals : C.logFood}</Txt>
                 <Icon name={open ? 'up' : 'down'} size={15} color={colors.accentSoft} />
               </View>
-            ) : <ProTag />}
+            ) : <ProTag dark />}
+          </View>
+          <View style={styles.netBox}>
+            {b.logged ? (
+              <>
+                <Txt size={44} lh={1.05} font="display" spacing={-0.04} color={colors.onAccent}>{`${good ? '−' : '+'}${fmtK(Math.abs(b.net))}`}<Txt size={16} font="semibold" color={'rgba(11,8,22,0.62)'}> kcal</Txt></Txt>
+                <View style={styles.verdict}>
+                  <View style={[styles.vDot, { backgroundColor: good ? '#0E8F57' : '#B26A00' }]} />
+                  <Txt size={12.5} font="bold" color={colors.onAccent}>{`${good ? C.good : C.warn} · ${good ? C.fatLost(g) : C.fatGain(g)}`}</Txt>
+                </View>
+              </>
+            ) : (
+              <>
+                <Txt size={44} lh={1.05} font="display" spacing={-0.04} color={colors.onAccent}>{fmtK(b.out)}<Txt size={16} font="semibold" color={'rgba(11,8,22,0.62)'}> kcal budget</Txt></Txt>
+                <Txt size={12.5} font="semibold" color={'rgba(11,8,22,0.62)'}>{C.startLog}</Txt>
+              </>
+            )}
           </View>
           <View style={styles.cards}>
             {cards.map(([ic, l, v, sign], i) => (
               <Press key={l} to={0.97} disabled={i !== 0 || !pro} onPress={() => setMaint(true)} style={styles.bc}>
-                <View style={styles.bcIc}><Icon name={ic} size={16} color={colors.accentSoft} /></View>
-                <Txt size={17} font="display">{v ? sign + fmtK(v) : '0'}</Txt>
-                <Txt size={11} color={colors.muted}>{l}</Txt>
+                <View style={styles.bcIc}><Icon name={ic} size={15} color={colors.accentSoft} /></View>
+                <Txt size={16} font="display" color={colors.onAccent}>{v ? sign + fmtK(v) : '0'}</Txt>
+                <Txt size={11} font="semibold" color={'rgba(11,8,22,0.62)'}>{l}</Txt>
               </Press>
             ))}
           </View>
-          <View style={[styles.res, b.logged && { borderColor: good ? 'rgba(61,214,140,0.4)' : 'rgba(255,180,84,0.4)' }]}>
-            {b.logged ? (
-              <>
-                <Txt size={12.5} font="bold" color={good ? colors.good : colors.warn}>{good ? C.good : C.warn}</Txt>
-                <Txt size={30} font="display">{`${good ? '−' : '+'}${fmtK(Math.abs(b.net))}`}<Txt size={14} color={colors.muted}> kcal</Txt></Txt>
-                <Txt size={12.5} color={colors.muted}>{good ? C.fatLost(g) : C.fatGain(g)}</Txt>
-              </>
-            ) : <Txt size={13.5} color={colors.muted} center>{C.startLog}</Txt>}
-          </View>
-          <Txt size={12} color={colors.muted} center>{C.bodyNote(fmtK(bb.kcal)) + (bb.personal ? '' : ' ' + C.noProfile)}</Txt>
-        </Card>
+          <Txt size={11.5} color={'rgba(11,8,22,0.62)'} center>{C.bodyNote(fmtK(bb.kcal)) + (bb.personal ? '' : ' ' + C.noProfile)}</Txt>
+        </Press>
         {pro && open ? (
           <View style={styles.dayRow}>
             <Press onPress={() => setDay(addDays(day, -1))} style={styles.arrow} accessibilityLabel="Previous day"><Icon name="back" size={18} /></Press>
@@ -181,6 +193,12 @@ export function FoodScreen({ add, bottom }: { add: number; bottom: number }) {
 }
 
 const styles = StyleSheet.create({
+  vDot: { width: 8, height: 8, borderRadius: 4 },
+  verdict: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', paddingHorizontal: 10, height: 28, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.4)' },
+  netBox: { gap: 6 },
+  deco2: { position: 'absolute', width: 320, height: 320, borderRadius: 160, right: -130, top: -160, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
+  deco1: { position: 'absolute', width: 220, height: 220, borderRadius: 110, right: -80, top: -110, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  track: { borderRadius: 30, padding: 18, gap: 16, overflow: 'hidden', boxShadow: '0px 22px 46px -18px rgba(106,76,240,0.95)' },
   seg: { marginHorizontal: 16, marginBottom: 12 },
   wrap: { paddingHorizontal: 16, paddingTop: 2, gap: 14 },
   secHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
@@ -190,12 +208,12 @@ const styles = StyleSheet.create({
   rc: { width: 168, minHeight: 190, padding: 14, gap: 8, borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   rcTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   trackHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 99, backgroundColor: 'rgba(165,139,255,0.1)' },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingHorizontal: 13, borderRadius: 99, backgroundColor: '#0B0816' },
   dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   arrow: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   cards: { flexDirection: 'row', gap: 8 },
-  bc: { flex: 1, gap: 2, padding: 11, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
-  bcIc: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.12)', marginBottom: 4 },
+  bc: { flex: 1, gap: 2, padding: 11, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
+  bcIc: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0816', marginBottom: 4 },
   res: { alignItems: 'center', gap: 2, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surf2 },
   mealHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   mealIc: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.12)' },
