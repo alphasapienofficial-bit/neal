@@ -1,0 +1,157 @@
+// One store for the whole app. Each part is saved on change; the UI channels (toast, confirm,
+// Pro sheet, confetti) live here too so any screen can use them.
+import notifee, { EventType } from '@notifee/react-native';
+import React, { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { applyAction, syncReminders } from '../api/notifications';
+import { startPurchases } from '../api/purchases';
+import { FocusData, FoodData, GymData, HabitsData, MyRecipes, Prefs, Profile } from '../constants/types';
+import { emptyFood, readFood } from '../helpers/food';
+import { readFocus } from '../helpers/focus';
+import { emptyGym, readGym } from '../helpers/gym';
+import { emptyHabits, readHabits, tidy } from '../helpers/habits';
+import { loadAll, save, StoreKey, wipeAll } from './storage';
+
+export type Confirm = { title: string; text?: string; ok: string; danger?: boolean; onOk: () => void };
+type Mut<T> = (draft: T) => T | void;
+
+type Store = {
+  ready: boolean;
+  pro: boolean;
+  habits: HabitsData;
+  focus: FocusData;
+  gym: GymData;
+  food: FoodData;
+  profile: Profile;
+  recipes: MyRecipes;
+  prefs: Prefs;
+  setHabits: (fn: Mut<HabitsData>) => void;
+  setFocus: (fn: Mut<FocusData>) => void;
+  setGym: (fn: Mut<GymData>) => void;
+  setFood: (fn: Mut<FoodData>) => void;
+  setProfile: (fn: Mut<Profile>) => void;
+  setRecipes: (fn: Mut<MyRecipes>) => void;
+  setPrefs: (fn: Mut<Prefs>) => void;
+  wipe: () => Promise<void>;
+  // UI channels
+  toastMsg: { text: string; id: number } | null;
+  toast: (text: string) => void;
+  confirmBox: Confirm | null;
+  confirm: (c: Confirm) => void;
+  closeConfirm: () => void;
+  proWhy: string | null; // null when the Pro sheet is closed
+  openPro: (why?: string) => void;
+  closePro: () => void;
+  party: number;
+  celebrate: () => void;
+};
+
+const Ctx = createContext<Store | null>(null);
+export const useStore = () => useContext(Ctx)!;
+
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+const defaultPrefs: Prefs = { pro: false, asked: false, sound: true };
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [habits, _setHabits] = useState<HabitsData>(emptyHabits());
+  const [focus, _setFocus] = useState<FocusData>(readFocus(null, false));
+  const [gym, _setGym] = useState<GymData>(emptyGym());
+  const [food, _setFood] = useState<FoodData>(emptyFood());
+  const [profile, _setProfile] = useState<Profile>({});
+  const [recipes, _setRecipes] = useState<MyRecipes>({ add: [], del: [] });
+  const [prefs, _setPrefs] = useState<Prefs>(defaultPrefs);
+  const [toastMsg, setToast] = useState<Store['toastMsg']>(null);
+  const [confirmBox, setConfirm] = useState<Confirm | null>(null);
+  const [proWhy, setProWhy] = useState<string | null>(null);
+  const [party, setParty] = useState(0);
+
+  // A setter that clones, applies the change and saves.
+  const make = <T,>(k: StoreKey, set: React.Dispatch<React.SetStateAction<T>>) => (fn: Mut<T>) =>
+    set((prev) => {
+      const draft = clone(prev);
+      const next = (fn(draft) as T) || draft;
+      save(k, next);
+      return next;
+    });
+  const setHabits = useCallback(make<HabitsData>('habits', _setHabits), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setFocus = useCallback(make<FocusData>('focus', _setFocus), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setGym = useCallback(make<GymData>('gym', _setGym), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setFood = useCallback(make<FoodData>('food', _setFood), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setProfile = useCallback(make<Profile>('profile', _setProfile), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setRecipes = useCallback(make<MyRecipes>('recipes', _setRecipes), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setPrefs = useCallback(make<Prefs>('prefs', _setPrefs), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Load once.
+  useEffect(() => {
+    loadAll().then((all) => {
+      const p: Prefs = { ...defaultPrefs, ...(all.prefs || {}) };
+      const h = readHabits(all.habits);
+      tidy(h);
+      _setHabits(h);
+      _setFocus(readFocus(all.focus, p.pro));
+      _setGym(readGym(all.gym));
+      _setFood(readFood(all.food));
+      _setProfile(all.profile && typeof all.profile === 'object' ? all.profile : {});
+      _setRecipes(all.recipes && Array.isArray(all.recipes.add) ? { add: all.recipes.add, del: all.recipes.del || [] } : { add: [], del: [] });
+      _setPrefs(p);
+      setReady(true);
+      // Pro follows RevenueCat. A new install (no prefs yet) or a phone that had Pro looks for past purchases once.
+      startPurchases((on) => setPrefs((d) => { d.pro = on; }), !all.prefs || p.pro);
+    });
+  }, [setPrefs]);
+
+  // Reminders follow the habits.
+  const firstSync = useRef(true);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => syncReminders(habits), firstSync.current ? 1500 : 600);
+    firstSync.current = false;
+    return () => clearTimeout(t);
+  }, [habits, ready]);
+
+  // Done or Snooze pressed on a notification while the app is open.
+  useEffect(() => notifee.onForegroundEvent(async ({ type, detail }) => {
+    if (type !== EventType.ACTION_PRESS) return;
+    const data = await applyAction(detail);
+    if (data) _setHabits(data);
+  }), []);
+
+  // Coming back to the app: reload habits (a notification may have changed them) and drop old to-dos.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', async (s) => {
+      if (s !== 'active') return;
+      const all = await loadAll();
+      const h = readHabits(all.habits);
+      tidy(h);
+      _setHabits(h);
+    });
+    return () => sub.remove();
+  }, []);
+
+  const toastId = useRef(0);
+  const toast = useCallback((text: string) => setToast({ text, id: ++toastId.current }), []);
+  const confirm = useCallback((c: Confirm) => setConfirm(c), []);
+  const closeConfirm = useCallback(() => setConfirm(null), []);
+  const openPro = useCallback((why?: string) => setProWhy(why || ''), []);
+  const closePro = useCallback(() => setProWhy(null), []);
+  const celebrate = useCallback(() => setParty((n) => n + 1), []);
+
+  const wipe = useCallback(async () => {
+    await wipeAll();
+    _setHabits(emptyHabits());
+    _setGym(emptyGym());
+    _setFood(emptyFood());
+    _setProfile({});
+    _setRecipes({ add: [], del: [] });
+    _setFocus(readFocus(null, false));
+  }, []);
+
+  const value = useMemo<Store>(() => ({
+    ready, pro: prefs.pro, habits, focus, gym, food, profile, recipes, prefs,
+    setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe,
+    toastMsg, toast, confirmBox, confirm, closeConfirm, proWhy, openPro, closePro, party, celebrate,
+  }), [ready, prefs, habits, focus, gym, food, profile, recipes, toastMsg, confirmBox, proWhy, party, setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, toast, confirm, closeConfirm, openPro, closePro, celebrate]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

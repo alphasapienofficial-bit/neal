@@ -1,0 +1,52 @@
+// Calorie maths: what was eaten, what was burnt, and your maintenance.
+import { FOOD_NAMES, FOODDB, UNIT_WORDS } from '../constants/foods';
+import { FoodData, FoodEntry, GymData, Meal, Profile } from '../constants/types';
+import { burnOn } from './gym';
+
+export const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner', 'pre', 'post'];
+export const FD = Object.fromEntries(FOODDB.map(([id, k, u, c]) => [id, { id, k, u, c }]));
+export const emptyFood = (): FoodData => ({ log: {}, mine: [] });
+export function readFood(o: any): FoodData {
+  if (!o || typeof o !== 'object') return emptyFood();
+  return { log: o.log && typeof o.log === 'object' ? o.log : {}, mine: Array.isArray(o.mine) ? o.mine : [] };
+}
+
+export function entryInfo(food: FoodData, e: FoodEntry) {
+  if (e.f) {
+    const f = FD[e.f];
+    return f ? { name: FOOD_NAMES[e.f] || e.f, k: f.k, u: f.u } : null;
+  }
+  const m = food.mine.find((x) => x.id === e.m);
+  return m ? { name: m.n, k: m.k, u: 'srv' } : null;
+}
+export function unitTxt(u: string, q: number) {
+  const w = (q === 1 && UNIT_WORDS[u + '1']) || UNIT_WORDS[u] || '{n}';
+  return w.replace('{n}', String(+q.toFixed(1)));
+}
+export const mealKcal = (food: FoodData, k: string, m: Meal) => (food.log[k]?.[m] || []).reduce((a, e) => {
+  const i = entryInfo(food, e);
+  return a + (i ? i.k * e.q : 0);
+}, 0);
+export const eatenOn = (food: FoodData, k: string) => MEALS.reduce((a, m) => a + mealKcal(food, k, m), 0);
+export const loggedOn = (food: FoodData, k: string) => MEALS.some((m) => (food.log[k]?.[m] || []).length);
+
+// Mifflin-St Jeor, times how active the day is.
+const ACTS = { desk: 1.2, feet: 1.375, physical: 1.55 };
+export function maintFor(P: Profile) {
+  const w = P.weightKg || 70, h = P.heightCm || 165, a = P.age || 30;
+  const s = P.sex === 'male' ? 5 : P.sex === 'female' ? -161 : -78, f = ACTS[P.activity || 'desk'] || 1.2;
+  const bmr = 10 * w + 6.25 * h - 5 * a + s;
+  return { kcal: Math.round((bmr * f) / 10) * 10, personal: !!(P.weightKg && P.heightCm && P.age) };
+}
+export const bodyBurn = (P: Profile) => (P.own && P.own >= 1000 ? { kcal: Math.round(P.own), personal: true, own: true } : { ...maintFor(P), own: false });
+
+export function balance(food: FoodData, gym: GymData, P: Profile, k: string) {
+  const eaten = eatenOn(food, k), burned = burnOn(gym, k), body = bodyBurn(P).kcal, out = body + burned;
+  return { eaten, burned, body, out, net: eaten - out, logged: loggedOn(food, k) };
+}
+
+// Default meal for the time of day.
+export const mealNow = (): Meal => {
+  const h = new Date().getHours();
+  return h < 11 ? 'breakfast' : h < 16 ? 'lunch' : 'dinner';
+};

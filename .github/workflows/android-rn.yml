@@ -1,0 +1,101 @@
+name: Revybe RN APK
+
+# Builds an installable debug APK on every push to the react-native branch.
+# Debug, because RevenueCat's Test Store key only works in debug builds.
+# The APK is uploaded as an artifact, published as a pre-release, and pushed to the apk-rn branch
+# together with the build logs and a TypeScript report.
+
+on:
+  push:
+    branches: [react-native]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: revybe-rn
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-rn-${{ runner.os }}-${{ hashFiles('package.json', 'scripts/prepare-android.mjs') }}
+          restore-keys: gradle-rn-${{ runner.os }}-
+
+      - name: Use a Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d && cp .github/ci/maven-mirror.gradle ~/.gradle/init.d/
+
+      - name: Install dependencies
+        run: |
+          mkdir -p ci-out
+          npm install --no-audit --no-fund --legacy-peer-deps 2>&1 | tee ci-out/install.log
+
+      - name: Type check (report only)
+        continue-on-error: true
+        run: npx tsc --noEmit -p . 2>&1 | tee ci-out/typecheck.log
+
+      - name: Build the APK
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            echo "== Build attempt $attempt" | tee -a ci-out/build.log
+            if node scripts/build.mjs ci 2>&1 | tee -a ci-out/build.log; then exit 0; fi
+            sleep 30
+          done
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revybe-rn-apk
+          path: output/Revybe.apk
+
+      - name: Publish a pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: revybe-rn-v4.0.${{ github.run_number }}
+          name: Revybe RN 4.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body: |
+            Install on Android: download **Revybe.apk** below on your phone, open it, and allow installs if asked.
+            Debug build: RevenueCat Test Store key, shared test signing key. Built from ${{ github.sha }}.
+          files: output/Revybe.apk
+
+      - name: Push the APK and build report to the apk-rn branch
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          OUT="$RUNNER_TEMP/apk"; rm -rf "$OUT"; mkdir -p "$OUT"
+          cp output/Revybe.apk "$OUT/" 2>/dev/null || true
+          for f in ci-out/*.log; do [ -f "$f" ] && tail -n 600 "$f" > "$OUT/$(basename $f)"; done
+          grep -n -i -E "error|what went wrong|exception|failed" ci-out/build.log 2>/dev/null | tail -n 200 > "$OUT/errors.txt" || true
+          echo "job status: ${{ job.status }}" > "$OUT/status.txt"
+          echo "run ${GITHUB_RUN_NUMBER} commit ${GITHUB_SHA}" > "$OUT/BUILD.txt"
+          cd "$OUT"
+          git init -q -b apk-rn
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Revybe RN APK from ${GITHUB_SHA::7}: ${{ job.status }}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk-rn

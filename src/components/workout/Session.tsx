@@ -1,0 +1,268 @@
+// A workout in progress: the clock, the exercise list, logging sets, rest timer and the summary.
+import React, { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { content } from '../../constants/content';
+import { KIND_TXT, kindOf, REST_S } from '../../constants/exercises';
+import { colors } from '../../constants/theme';
+import { GymData, PlanItem, SetEntry } from '../../constants/types';
+import { fmtClock, longDay, plural, today } from '../../helpers/dates';
+import { better, fmtSet, isDone, sessionKcal, setsToday, stored } from '../../helpers/gym';
+import { useStore } from '../../store';
+import { Grad } from '../Grad';
+import { Icon } from '../Icon';
+import { Portal } from '../Portal';
+import { Press } from '../Press';
+import { Sheet } from '../Sheet';
+import { Label, Txt } from '../Txt';
+import { Btn } from '../ui';
+import { useBack } from '../useBack';
+import { ExerciseSheet, Rest, RestBar } from './ExerciseSheet';
+import { LibrarySheet } from './LibrarySheet';
+
+const W = content.session;
+export type Ses = { quick?: boolean; pid?: string; day?: number; t0: number };
+
+const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(g, s.pid || null)?.days[s.day || 0]?.items || []);
+
+export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
+  const { gym, setGym, confirm, celebrate, profile } = useStore();
+  const insets = useSafeAreaInsets();
+  const [, tick] = useState(0);
+  const [cur, setCur] = useState<string | null>(null);
+  const [lib, setLib] = useState(!!ses.quick);
+  const [edit, setEdit] = useState(false);
+  const [rest, setRest] = useState<Rest>(null);
+  const [summary, setSummary] = useState<null | { tiles: [string, string][]; prs: string[]; rows: [string, string][]; day: string; next: string }>(null);
+  const restRef = useRef(rest);
+  restRef.current = rest;
+
+  const plan = ses.quick ? null : stored(gym, ses.pid || null);
+  const items = itemsOf(gym, ses);
+  const label = ses.quick ? content.workout.quick : plan?.days[ses.day || 0]?.name || '';
+  const eyebrow = ses.quick ? longDay() : plan ? `${plan.name} · Day ${(ses.day || 0) + 1} of ${plan.days.length}` : '';
+  const done = items.filter((x) => isDone(gym, x.name)).length;
+  const nxt = items.find((x) => !isDone(gym, x.name));
+  const anySets = items.some((x) => setsToday(gym, x.name).length);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      tick((n) => n + 1);
+      const r = restRef.current;
+      if (r && r.end <= Date.now()) { setRest(null); Vibration.vibrate([0, 120, 80, 120]); }
+    }, 250);
+    return () => clearInterval(t);
+  }, []);
+
+  // Change the list this session works on: the quick list, or the plan day.
+  const mutItems = (fn: (it: PlanItem[]) => void) => setGym((g) => {
+    if (ses.quick) fn(g.quick);
+    else { const p = stored(g, ses.pid || null); if (p) fn(p.days[ses.day || 0].items); }
+  });
+
+  const saveSet = (name: string, entry: SetEntry, msg: { c: 'ok' | 'win'; t: string }) => {
+    const kind = kindOf(name), rec = gym.ex[name] || {}, prev = rec.last;
+    const priorBest = (rec.log || []).filter((e) => e.d < entry.d).reduce<SetEntry | null>((a, e) => (better(e, a, kind) ? e : a), null);
+    const pr = !!priorBest && better(entry, priorBest, kind) && better(entry, rec.best, kind);
+    const n = setsToday(gym, name).length + 1;
+    setGym((g) => {
+      const r = g.ex[name] || {};
+      r.last = entry;
+      if (better(entry, r.best, kind)) r.best = entry;
+      r.log = [...(r.log || []), entry].slice(-40);
+      g.ex[name] = r;
+      const t = today();
+      if ((g.done[t] || []).includes(name)) g.done[t] = g.done[t].filter((x) => x !== name);
+    });
+    msg.c = pr ? 'win' : 'ok';
+    msg.t = (pr ? W.newBest : prev && better(entry, prev, kind) ? W.beatLast : '') + W.saved(n);
+    Vibration.vibrate(pr ? [0, 60, 60, 120] : 30);
+    if (REST_S[kind]) setRest({ end: Date.now() + REST_S[kind] * 1000, total: REST_S[kind] });
+  };
+  const markDone = (name: string) => {
+    setGym((g) => {
+      const t = today(), keep: Record<string, string[]> = {};
+      Object.keys(g.done).sort().slice(-14).forEach((k) => { keep[k] = g.done[k]; });
+      keep[t] = [...new Set([...(keep[t] || []), name])];
+      g.done = keep;
+    });
+    setCur(null);
+  };
+
+  const finish = () => {
+    const t = today(), doneNames = gym.done[t] || [];
+    let sets = 0, reps = 0, vol = 0;
+    const prs: string[] = [], rows: [string, string][] = [];
+    items.forEach(({ name, kind }) => {
+      const rec = gym.ex[name] || {}, td = setsToday(gym, name);
+      if (!td.length && !doneNames.includes(name)) return;
+      sets += td.length;
+      td.forEach((e) => { if (kind === 'r') { reps += e.r; vol += (e.w || 0) * e.r; } });
+      if (rec.best && rec.best.d === t && (rec.log || []).some((e) => e.d < t)) prs.push(`${name}: ${fmtSet(rec.best, kind)}`);
+      rows.push([name, td.length ? td.map((e) => fmtSet(e, kind)).join(' · ') : W.markedDone]);
+    });
+    const dur = Math.round((Date.now() - ses.t0) / 1000), kcal = sessionKcal(dur, profile.weightKg || 70);
+    let next = '';
+    setGym((g) => {
+      g.hist.unshift({ t: Date.now(), d: t, label, plan: plan ? plan.name : '', dur, sets, vol: Math.round(vol), ex: rows.length, kcal });
+      g.hist = g.hist.slice(0, 120);
+      const p = ses.quick ? null : stored(g, ses.pid || null);
+      if (p) { p.next = ((ses.day || 0) + 1) % p.days.length; g.active = p.id; if (p.days.length > 1) next = p.days[p.next].name; }
+    });
+    if (plan && plan.days.length > 1) next = plan.days[((ses.day || 0) + 1) % plan.days.length].name;
+    const T = content.workout.tiles;
+    setRest(null);
+    setCur(null);
+    setSummary({
+      tiles: [[`${rows.length}/${items.length}`, T.exercises], [String(sets), T.sets], [String(reps), T.reps], [fmtClock(dur), T.time], [`≈${kcal}`, T.kcal], [String(prs.length), T.bests]],
+      prs, rows, day: `${label} · ${longDay()}`, next,
+    });
+    celebrate();
+  };
+  const askFinish = () => {
+    const left = items.filter((x) => !isDone(gym, x.name)).length;
+    confirm({ title: W.finishTitle, text: left ? W.finishLeft(left) : W.finishAll, ok: W.finish, onOk: finish });
+  };
+  const leave = () => {
+    if (summary) { onEnd(); return; }
+    if (!anySets) { onEnd(); return; }
+    const s = items.reduce((a, x) => a + setsToday(gym, x.name).length, 0);
+    confirm({ title: W.leaveTitle, text: W.leaveText(s), ok: W.leave, onOk: onEnd });
+  };
+  useBack(() => (edit ? setEdit(false) : leave()), !cur && !lib);
+
+  const exSub = (name: string) => {
+    const kind = kindOf(name), rec = gym.ex[name] || {}, n = setsToday(gym, name).length;
+    if (isDone(gym, name)) return W.doneSub(n);
+    if (n) return W.soFar(n, fmtSet(rec.best, kind));
+    if (rec.last) return W.lastBest(fmtSet(rec.last, kind), fmtSet(rec.best, kind));
+    return KIND_TXT[kind];
+  };
+  const move = (i: number, by: number) => mutItems((it) => { const j = i + by; if (j < 0 || j >= it.length) return; [it[i], it[j]] = [it[j], it[i]]; });
+  const removeAt = (name: string) => confirm({
+    title: W.removeTitle(name), text: W.removeText, ok: W.remove, danger: true,
+    onOk: () => mutItems((it) => { const k = it.findIndex((x) => x.name === name); if (k > -1) it.splice(k, 1); }),
+  });
+
+  return (
+    <Portal>
+      <View style={[StyleSheet.absoluteFill, styles.wrap, { paddingTop: insets.top + 6 }]}>
+        <View style={styles.head}>
+          <Press onPress={leave} style={styles.iconBtn} accessibilityLabel="Close workout"><Icon name="close" size={18} /></Press>
+          <View style={{ flex: 1 }}>
+            <Label color={colors.accentSoft}>{eyebrow}</Label>
+            <Txt size={22} font="display" numberOfLines={1}>{label}</Txt>
+          </View>
+          <View style={styles.clock}><Txt size={15} font="display" color={colors.accentSoft}>{fmtClock((Date.now() - ses.t0) / 1000)}</Txt></View>
+        </View>
+        <View style={styles.progRow}>
+          <View style={styles.prog}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: '100%' }}><Grad radius={99} x2={1} y2={0} /></View></View>
+          <Txt size={12.5} color={colors.muted}>{items.length ? `${done} / ${plural(items.length, 'exercise')}` : ''}</Txt>
+          <Press onPress={() => setEdit(!edit)} style={[styles.editBtn, edit && { backgroundColor: colors.accent }]}>
+            <Txt size={12.5} font="bold" color={edit ? colors.onAccent : colors.fg}>{edit ? W.doneEditing : W.edit}</Txt>
+          </Press>
+        </View>
+        <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+          {items.length ? items.map(({ name, kind }, i) => {
+            const d = isDone(gym, name), isNext = !edit && nxt?.name === name, n = setsToday(gym, name).length;
+            return (
+              <Press key={name} to={0.98} disabled={edit} onPress={() => setCur(name)} style={[styles.ex, d && { opacity: 0.6 }, isNext && styles.exNext]}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Txt size={16} font="semibold">{name}</Txt>
+                  <Txt size={12.5} color={colors.muted}>{edit ? KIND_TXT[kind] : exSub(name)}</Txt>
+                </View>
+                {edit ? (
+                  <View style={styles.er}>
+                    <Press disabled={!i} onPress={() => move(i, -1)} style={[styles.erBtn, !i && { opacity: 0.3 }]}><Icon name="up" size={16} /></Press>
+                    <Press disabled={i >= items.length - 1} onPress={() => move(i, 1)} style={[styles.erBtn, i >= items.length - 1 && { opacity: 0.3 }]}><Icon name="down" size={16} /></Press>
+                    <Press onPress={() => removeAt(name)} style={styles.erBtn}><Icon name="close" size={15} color={colors.danger} /></Press>
+                  </View>
+                ) : (
+                  <View style={styles.rowEnd}>
+                    {isNext ? <Txt size={12.5} font="bold" color={colors.accentSoft}>{n ? W.cont : W.upNext}</Txt> : null}
+                    {d ? <View style={styles.doneDot}><Icon name="check" size={13} color={colors.onAccent} width={3.2} /></View> : <Icon name="chev" size={16} color={colors.muted} />}
+                  </View>
+                )}
+              </Press>
+            );
+          }) : (
+            <View style={styles.empty}>
+              <Txt size={16} font="semibold">{edit ? W.noneLeft : W.nothing}</Txt>
+              <Txt size={13.5} color={colors.muted}>{W.nothingSub}</Txt>
+            </View>
+          )}
+          {!edit ? <Btn kind="ghost" label={W.add} onPress={() => setLib(true)} /> : null}
+        </ScrollView>
+        <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
+          {rest && !cur ? <RestBar rest={rest} onSkip={() => setRest(null)} onPlus={() => setRest((r) => (r ? { end: r.end + 30000, total: r.total + 30 } : r))} /> : null}
+          {anySets && !edit ? <Btn label={W.finish} icon="check" onPress={askFinish} /> : null}
+        </View>
+      </View>
+
+      {cur ? (
+        <ExerciseSheet
+          key={cur}
+          name={cur}
+          pos={W.exOf(items.findIndex((x) => x.name === cur) + 1, items.length)}
+          rest={rest}
+          onSaveSet={(e, m) => saveSet(cur, e, m)}
+          onDone={() => markDone(cur)}
+          onClose={() => setCur(null)}
+          onSkipRest={() => setRest(null)}
+          onPlusRest={() => setRest((r) => (r ? { end: r.end + 30000, total: r.total + 30 } : r))}
+        />
+      ) : null}
+      {lib ? <LibrarySheet target={label} items={items} onAdd={(x) => mutItems((it) => { if (!it.some((y) => y.name === x.name)) it.push(x); })} onClose={() => setLib(false)} /> : null}
+      {summary ? (
+        <Sheet onClose={onEnd} eyebrow={summary.day} title={W.summary} footer={(close) => <Btn label={W.ok} onPress={close} />}>
+          <View style={styles.tiles}>
+            {summary.tiles.map(([v, l]) => (
+              <View key={l} style={styles.tile}>
+                <Txt size={20} font="display">{v}</Txt>
+                <Txt size={11.5} color={colors.muted}>{l}</Txt>
+              </View>
+            ))}
+          </View>
+          {summary.prs.length ? (
+            <View style={styles.prs}>
+              <Txt size={14} font="bold" color={colors.accentSoft}>{W.prs}</Txt>
+              {summary.prs.map((p) => <Txt key={p} size={13.5}>{p}</Txt>)}
+            </View>
+          ) : null}
+          <View style={{ gap: 8 }}>
+            {summary.rows.length ? summary.rows.map(([n, s]) => (
+              <View key={n} style={styles.sumRow}>
+                <Txt size={14.5} font="semibold">{n}</Txt>
+                <Txt size={12.5} color={colors.muted}>{s}</Txt>
+              </View>
+            )) : <Txt size={14} color={colors.muted}>{W.noSetsSaved}</Txt>}
+          </View>
+          {summary.next ? <Txt size={14} font="semibold" color={colors.accentSoft}>{W.nextTime(summary.next)}</Txt> : null}
+        </Sheet>
+      ) : null}
+    </Portal>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { backgroundColor: colors.bg, zIndex: 40, elevation: 40, paddingHorizontal: 16, gap: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  clock: { paddingHorizontal: 12, height: 34, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.1)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)' },
+  progRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: colors.surf3, overflow: 'hidden' },
+  editBtn: { height: 32, paddingHorizontal: 12, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  list: { gap: 10, paddingTop: 4 },
+  ex: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  exNext: { borderColor: 'rgba(165,139,255,0.5)', boxShadow: '0px 10px 26px -14px rgba(106,76,240,0.9)' },
+  rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  doneDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  er: { flexDirection: 'row', gap: 6 },
+  erBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  empty: { padding: 24, gap: 4, alignItems: 'center' },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 10, backgroundColor: 'rgba(0,0,0,0.92)', borderTopWidth: 1, borderTopColor: colors.line },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { width: '30%', flexGrow: 1, padding: 12, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, gap: 2 },
+  prs: { padding: 14, borderRadius: 16, gap: 4, backgroundColor: 'rgba(165,139,255,0.08)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)' },
+  sumRow: { gap: 2, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
+});

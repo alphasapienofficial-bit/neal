@@ -1,0 +1,80 @@
+// Shapes of everything Revybe keeps on the phone.
+
+/* ---------- habits and to-dos ---------- */
+// A to-do is a habit whose repeat is 'once'. Repeats: '1d', '2d', '7d', '1m', '1y'.
+export type Habit = {
+  id: string;
+  name: string;
+  kind: string; // h habit, p pills, w plants, v vaccine
+  time: string; // 'HH:MM' or '' for any time
+  rep: string;
+  next: string; // date key of the next time it is due
+  log: Record<string, number | boolean>;
+  goal?: number; // ticks a day, for habits done several times
+  undo?: string;
+};
+export type DayCount = { d: number; n: number };
+export type HabitsData = {
+  v: 3;
+  habits: Habit[];
+  days: Record<string, DayCount>;
+  snooze: Record<string, number>;
+};
+
+/* ---------- focus timer ---------- */
+export type FocusMode = 'focus' | 'short' | 'long';
+export type FocusData = {
+  mode: FocusMode;
+  focus: number; // minutes
+  left: number; // seconds left while paused
+  end: number; // when it ends while running, else 0
+  ask: boolean; // a finished focus is waiting for the break question
+  day: { d: string; n: number; min: number };
+};
+
+/* ---------- workouts ---------- */
+export type Kind = 'r' | 't' | 'c';
+export type Exercise = { name: string; part: string; eq: string; kind: Kind };
+export type PlanItem = { name: string; kind: Kind };
+export type PlanDay = { name: string; items: PlanItem[] };
+export type Plan = { id: string; name: string; src: string | null; next: number; days: PlanDay[] };
+export type Curated = { id: string; name: string; tag: string; blurb: string; days: [string, string[]][] };
+export type SetEntry = { w: number; r: number; d: string }; // weight kg, reps or seconds, date key
+export type ExRecord = { last?: SetEntry; best?: SetEntry; log?: SetEntry[] };
+export type Session = { t: number; d: string; label: string; plan: string; dur: number; sets: number; vol: number; ex: number; kcal: number };
+export type BurnEntry = { n: string; k: number; t: number };
+export type GymData = {
+  plans: Plan[];
+  active: string | null;
+  quick: PlanItem[];
+  ex: Record<string, ExRecord>;
+  done: Record<string, string[]>;
+  hist: Session[];
+  burn: Record<string, BurnEntry[]>;
+};
+
+/* ---------- food ---------- */
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'pre' | 'post';
+export type FoodEntry = { f?: string; m?: string; q: number }; // f: database food, m: your own food
+export type MyFood = { id: string; n: string; k: number };
+export type FoodData = { log: Record<string, Partial<Record<Meal, FoodEntry[]>>>; mine: MyFood[] };
+export type Profile = { weightKg?: number; heightCm?: number; age?: number; sex?: 'male' | 'female'; activity?: 'desk' | 'feet' | 'physical'; own?: number };
+
+/* ---------- recipes ---------- */
+export type Recipe = {
+  id: string;
+  name: string;
+  type: 'veg' | 'nonveg';
+  meta?: string;
+  ingredients: [string, string][]; // ['#', 'Heading'] starts a group
+  steps: [string, string][];
+  serve?: string;
+  tips?: [string, string][];
+  stats?: [string, string][];
+  mine?: boolean;
+};
+export type MyRecipes = { add: Recipe[]; del: string[] };
+
+/* ---------- app ---------- */
+export type Prefs = { pro: boolean; asked: boolean; sound: boolean };
+export type Tab = 'home' | 'focus' | 'workout' | 'food';

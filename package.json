@@ -1,0 +1,42 @@
+{
+  "name": "revybe",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Revybe: habits, focus, workouts and food in one calm app. React Native.",
+  "scripts": {
+    "android": "react-native run-android",
+    "start": "react-native start",
+    "android:apk": "node scripts/build.mjs debug",
+    "android:aab": "node scripts/build.mjs release",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@notifee/react-native": "9.1.8",
+    "@react-native-async-storage/async-storage": "~2.2.0",
+    "@react-native-community/datetimepicker": "~8.5.1",
+    "react": "19.1.4",
+    "react-native": "0.81.6",
+    "react-native-edge-to-edge": "~1.8.2",
+    "react-native-keyboard-controller": "~1.18.0",
+    "react-native-purchases": "10.16.0",
+    "react-native-purchases-ui": "10.16.0",
+    "react-native-reanimated": "~4.1.0",
+    "react-native-safe-area-context": "~5.6.2",
+    "react-native-svg": "~15.15.4",
+    "react-native-worklets": "~0.5.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/preset-env": "^7.25.3",
+    "@babel/runtime": "^7.25.0",
+    "@react-native-community/cli": "20.0.0",
+    "@react-native-community/cli-platform-android": "20.0.0",
+    "@react-native/babel-preset": "0.81.6",
+    "@react-native/metro-config": "0.81.6",
+    "@types/react": "^19.1.0",
+    "typescript": "^5.8.0"
+  },
+  "engines": {
+    "node": ">=20.19.4"
+  }
+}

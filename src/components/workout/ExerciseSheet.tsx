@@ -1,0 +1,110 @@
+// Log sets for one exercise: weight and reps (or seconds, or minutes), the rest timer, bests.
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { content } from '../../constants/content';
+import { KIND_TXT, kindOf } from '../../constants/exercises';
+import { colors } from '../../constants/theme';
+import { SetEntry } from '../../constants/types';
+import { fmtClock, shortDate, today } from '../../helpers/dates';
+import { fmtSet, isDone, setsToday } from '../../helpers/gym';
+import { useStore } from '../../store';
+import { Sheet } from '../Sheet';
+import { Label, Txt } from '../Txt';
+import { Btn, Stepper } from '../ui';
+
+const W = content.session;
+export type Rest = { end: number; total: number } | null;
+
+export function RestBar({ rest, onSkip, onPlus }: { rest: Rest; onSkip: () => void; onPlus: () => void }) {
+  if (!rest) return null;
+  const left = Math.max(0, (rest.end - Date.now()) / 1000);
+  const c = 2 * Math.PI * 15;
+  return (
+    <View style={styles.rest}>
+      <View style={styles.dial}>
+        <Svg width={52} height={52} viewBox="0 0 36 36">
+          <Circle cx={18} cy={18} r={15} stroke={colors.surf3} strokeWidth={3} fill="none" />
+          <Circle cx={18} cy={18} r={15} stroke={colors.accent} strokeWidth={3} fill="none" strokeLinecap="round" strokeDasharray={`${(left / rest.total) * c} ${c}`} transform="rotate(-90 18 18)" />
+        </Svg>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Label>{W.rest}</Label>
+        <Txt size={22} font="display">{fmtClock(Math.ceil(left))}</Txt>
+      </View>
+      <Btn small kind="ghost" label={W.plus30} onPress={onPlus} />
+      <Btn small kind="ghost" label={W.skip} onPress={onSkip} />
+    </View>
+  );
+}
+
+type Props = {
+  name: string; pos: string; rest: Rest;
+  onSaveSet: (e: SetEntry, msg: { c: 'ok' | 'win'; t: string }) => void;
+  onDone: () => void; onClose: () => void; onSkipRest: () => void; onPlusRest: () => void;
+};
+export function ExerciseSheet({ name, pos, rest, onSaveSet, onDone, onClose, onSkipRest, onPlusRest }: Props) {
+  const { gym, confirm } = useStore();
+  const kind = kindOf(name), rec = gym.ex[name] || {}, today_ = setsToday(gym, name), n = today_.length;
+  const prevDay = (rec.log || []).filter((e) => e.d < today()).map((e) => e.d).pop();
+  const shown = n ? today_ : prevDay ? (rec.log || []).filter((e) => e.d === prevDay) : [];
+  const [w, setW] = useState(rec.last?.w ? String(rec.last.w) : '');
+  const [r, setR] = useState(rec.last ? String(kind === 'c' ? Math.round(rec.last.r / 60) : rec.last.r) : kind === 't' ? '30' : kind === 'c' ? '10' : '');
+  const [msg, setMsg] = useState<{ c: string; t: string } | null>(null);
+  const unit = kind === 'r' ? W.reps : kind === 't' ? W.seconds : W.minutes;
+
+  const save = () => {
+    let rv = parseFloat(r);
+    if (!rv || rv < 1) { setMsg({ c: 'err', t: kind === 'r' ? W.enterReps : kind === 't' ? W.enterSecs : W.enterMins }); return; }
+    rv = Math.round(kind === 'c' ? rv * 60 : rv);
+    const entry: SetEntry = { w: kind === 'r' ? parseFloat(w) || 0 : 0, r: rv, d: today() };
+    const m = { c: 'ok' as 'ok' | 'win', t: '' };
+    onSaveSet(entry, m);
+    setMsg(m);
+  };
+  const finish = () => {
+    if (n || isDone(gym, name)) onDone();
+    else confirm({ title: W.finishNoSets(name), text: W.finishNoSetsText, ok: W.markDone, onOk: onDone });
+  };
+
+  return (
+    <Sheet onClose={onClose} eyebrow={pos} title={name} footer={
+      <View style={styles.acts}>
+        <Btn label={W.save(n + 1)} onPress={save} style={{ flex: 1.4 }} />
+        <Btn label={W.finishEx} kind="ghost" onPress={finish} style={{ flex: 1 }} />
+      </View>
+    }>
+      <RestBar rest={rest} onSkip={onSkipRest} onPlus={onPlusRest} />
+      <View style={styles.setNow}>
+        <Txt size={30} font="display" color={isDone(gym, name) ? colors.muted : colors.white}>{W.set(n + 1)}</Txt>
+        <Txt size={12.5} color={colors.muted}>{!n && prevDay ? W.lastTime(shortDate(prevDay)) : KIND_TXT[kind]}</Txt>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {shown.length ? shown.map((e, i) => (
+          <View key={i} style={[styles.chip, !n && { opacity: 0.6 }]}>
+            <Txt size={10.5} font="bold" color={colors.muted}>{W.set(i + 1).toUpperCase()}</Txt>
+            <Txt size={14} font="semibold">{fmtSet(e, kind)}</Txt>
+          </View>
+        )) : <Txt size={13} color={colors.muted}>{W.noSets}</Txt>}
+        {rec.best ? (
+          <View style={[styles.chip, styles.best]}>
+            <Txt size={10.5} font="bold" color={colors.accentSoft}>{W.bestSet.toUpperCase()}</Txt>
+            <Txt size={14} font="semibold">{fmtSet(rec.best, kind)}</Txt>
+          </View>
+        ) : null}
+      </ScrollView>
+      {kind === 'r' ? <Stepper label={W.weight} value={w} onChange={setW} by={2.5} decimal placeholder="0" /> : null}
+      <Stepper label={unit} value={r} onChange={setR} by={1} min={1} placeholder="0" />
+      {msg?.t ? <Txt size={14} font="semibold" color={msg.c === 'win' ? colors.good : msg.c === 'err' ? colors.danger : colors.accentSoft}>{msg.t}</Txt> : null}
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  rest: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 20, backgroundColor: 'rgba(165,139,255,0.1)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)' },
+  dial: { width: 52, height: 52 },
+  setNow: { gap: 2 },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, gap: 2 },
+  best: { borderColor: 'rgba(165,139,255,0.45)', backgroundColor: 'rgba(165,139,255,0.08)' },
+  acts: { flexDirection: 'row', gap: 10 },
+});

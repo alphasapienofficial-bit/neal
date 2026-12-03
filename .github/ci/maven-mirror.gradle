@@ -1,0 +1,30 @@
+// Gradle init script used by CI: put Google's mirror of Maven Central in front of every
+// repository list, so large artifacts (like the Kotlin compiler) don't depend on the
+// GitHub release redirect that Maven Central uses for them, which sometimes times out.
+import org.gradle.api.initialization.resolve.RepositoriesMode
+
+def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+def addMirror = { RepositoryHandler repos ->
+  if (repos.any { it instanceof MavenArtifactRepository && it.url.toString() == MIRROR }) return
+  def r = repos.maven { url = MIRROR; name = 'MavenCentralMirror' }
+  repos.remove(r)
+  repos.addFirst(r)
+}
+
+settingsEvaluated { s ->
+  // An empty plugin list means "use the Gradle Plugin Portal". Keep that once the mirror is added,
+  // because Notifee's build needs a plugin that only the portal has.
+  def plugins = s.pluginManagement.repositories
+  if (plugins.isEmpty()) plugins.gradlePluginPortal()
+  addMirror(plugins)
+  addMirror(s.dependencyResolutionManagement.repositories)
+  s.gradle.ext.noProjectRepos =
+    s.dependencyResolutionManagement.repositoriesMode.get() == RepositoriesMode.FAIL_ON_PROJECT_REPOS
+}
+
+allprojects { p ->
+  addMirror(p.buildscript.repositories)
+  def strict = p.gradle.ext.has('noProjectRepos') && p.gradle.ext.noProjectRepos
+  if (!strict) addMirror(p.repositories)
+}

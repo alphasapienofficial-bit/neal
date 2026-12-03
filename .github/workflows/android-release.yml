@@ -1,0 +1,109 @@
+name: Revybe RN release (AAB)
+
+# Builds the signed Google Play bundle (Revybe-release.aab) and a signed APK, using the
+# RevenueCat Google Play key. Runs by hand (Actions → Run workflow), or on a push to
+# react-native whose commit message contains [release].
+# The upload key comes from two repository secrets and is never committed:
+#   REVYBE_KEYSTORE_BASE64      revybe-release.jks, base64 encoded
+#   REVYBE_KEYSTORE_PROPERTIES  the text of keystore.properties
+# See release/RELEASE.md.
+
+on:
+  push:
+    branches: [react-native]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: revybe-rn-release
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-rn-${{ runner.os }}-${{ hashFiles('package.json', 'scripts/prepare-android.mjs') }}
+          restore-keys: gradle-rn-${{ runner.os }}-
+
+      - name: Use a Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d && cp .github/ci/maven-mirror.gradle ~/.gradle/init.d/
+
+      - name: Put the upload key in place
+        env:
+          KEYSTORE: ${{ secrets.REVYBE_KEYSTORE_BASE64 }}
+          PROPERTIES: ${{ secrets.REVYBE_KEYSTORE_PROPERTIES }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PROPERTIES" ]; then
+            echo "::error::Add the REVYBE_KEYSTORE_BASE64 and REVYBE_KEYSTORE_PROPERTIES repository secrets first (see release/RELEASE.md)."
+            exit 1
+          fi
+          mkdir -p keys
+          printf '%s' "$KEYSTORE" | tr -d '\r\n ' | base64 -d > keys/revybe-release.jks
+          printf '%s\n' "$PROPERTIES" | tr -d '\r' > keys/keystore.properties
+          grep -q '^keyAlias=' keys/keystore.properties || { echo "::error::keystore.properties secret looks wrong"; exit 1; }
+          test -s keys/revybe-release.jks || { echo "::error::keystore secret could not be decoded"; exit 1; }
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+
+      - name: Build the signed AAB and APK
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            echo "== Build attempt $attempt"
+            if node scripts/build.mjs release 2>&1 | tee -a build.log; then exit 0; fi
+            sleep 30
+          done
+          exit 1
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -rf keys
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revybe-rn-release-${{ github.run_number }}
+          path: |
+            output/Revybe-release.aab
+            output/Revybe-release.apk
+          retention-days: 30
+
+      - name: Push the AAB and report to the release-rn branch
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          OUT="$RUNNER_TEMP/aab"; rm -rf "$OUT"; mkdir -p "$OUT"
+          cp output/Revybe-release.aab output/Revybe-release.apk "$OUT/" 2>/dev/null || true
+          [ -f build.log ] && tail -n 400 build.log > "$OUT/build.log"
+          grep -n -i -E "error|what went wrong|exception|failed" build.log 2>/dev/null | tail -n 150 > "$OUT/errors.txt" || true
+          echo "job status: ${{ job.status }}" > "$OUT/status.txt"
+          echo "run ${GITHUB_RUN_NUMBER} commit ${GITHUB_SHA}" > "$OUT/BUILD.txt"
+          cd "$OUT"
+          git init -q -b release-rn
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Revybe RN AAB from ${GITHUB_SHA::7}: ${{ job.status }}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" release-rn
