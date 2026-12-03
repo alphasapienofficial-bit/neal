@@ -906,6 +906,38 @@ html[data-theme="obsidian"] .eyebrow, html[data-theme="obsidian"] .step, html[da
 .libseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:#121216;border:1px solid var(--line)}
 .libseg button{height:38px;border:0;border-radius:999px;background:none;color:var(--muted);font:700 13.5px var(--body);cursor:pointer}
 .libseg button[aria-pressed="true"]{background:var(--acc);color:#0B0B0F}
+
+.gday.now{background:var(--acc)!important;color:rgba(11,11,15,.7)!important;box-shadow:0 8px 20px -8px rgba(157,140,255,.7)!important;border-color:transparent!important}
+.gday.now b{color:#0B0B0F!important}
+.gday.now i{border-color:rgba(11,11,15,.3)}
+.gday.done i{background:#000!important;border-color:#000!important;color:#fff!important}
+.gday.done i svg{opacity:1}
+#vHome{min-height:100%;box-sizing:border-box}
+#vHome .orb{width:min(76vw,300px,44vh)!important;margin:auto 0 0!important}
+#vHome .lastw{margin:22px 0 auto!important}
+#vHome.nolast .orb{margin-bottom:auto!important}
+#vHome.open .start{margin:auto 0!important}
+.opt2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt2 .opt{flex-direction:column;align-items:flex-start;gap:12px;min-height:132px;padding:16px 14px}
+.opt2 .opt .chev{display:none}
+.opt2 .opt-t b{font-size:15.5px}
+.opt2 .opt[aria-expanded="true"]{box-shadow:0 0 0 1.5px var(--acc) inset}
+.resume{padding:16px 14px!important}
+.bs-c.mt{cursor:pointer;position:relative}
+.bs-c.mt::after{content:"Edit";position:absolute;top:6px;right:8px;font:700 9.5px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.mseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:#121216;border:1px solid var(--line)}
+.mseg button{height:38px;border:0;border-radius:999px;background:none;color:var(--muted);font:700 13.5px var(--body);cursor:pointer}
+.mseg button[aria-pressed="true"]{background:var(--acc);color:#0B0B0F}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mgrid label{display:grid;gap:5px;font:700 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mgrid input{height:48px;border-radius:14px;border:1px solid var(--line);background:#0E0E12;color:var(--fg);font:700 17px var(--body);padding:0 14px;min-width:0}
+.mchips{display:flex;flex-wrap:wrap;gap:6px}
+.mchips button{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#141419;color:var(--fg);font:600 13px var(--body);cursor:pointer;letter-spacing:0;text-transform:none}
+.mchips button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#0B0B0F}
+.mres{display:flex;align-items:baseline;gap:8px;padding:14px 16px;border-radius:18px;background:radial-gradient(120% 140% at 0% 0%,rgba(157,140,255,.2),transparent 60%),#121217;border:1px solid rgba(157,140,255,.3)}
+.mres b{font:700 28px var(--display);letter-spacing:-.02em}
+.mres span{color:var(--muted);font-size:13px}
+.mnote{margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,201,77,.07);border:1px solid rgba(255,201,77,.25);color:#F3DDA0;font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -1137,6 +1169,35 @@ html[data-theme="obsidian"] .eyebrow, html[data-theme="obsidian"] .step, html[da
     </div>
   </div>
 </div>
+<div class="scrim" id="mtSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtTitle">
+    <div class="sh-head">
+      <span class="grab" aria-hidden="true"></span>
+      <div class="sh-top"><div class="t"><div class="eyebrow">Calories you burn without exercise</div><h2 class="h2" id="mtTitle">Maintenance calories</h2></div>
+        <button class="iconbtn" id="mtClose" type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <div class="mseg" id="mtSeg" role="group" aria-label="How to set it"><button type="button" data-m="calc" aria-pressed="true">Calculate</button><button type="button" data-m="own" aria-pressed="false">Enter my own</button></div>
+    </div>
+    <div class="sh-body">
+      <div id="mtCalc">
+        <div class="mgrid">
+          <label>Weight (kg)<input id="mtW" type="number" inputmode="decimal" min="30" max="250" placeholder="70"></label>
+          <label>Height (cm)<input id="mtH" type="number" inputmode="numeric" min="120" max="230" placeholder="165"></label>
+          <label>Age<input id="mtA" type="number" inputmode="numeric" min="12" max="100" placeholder="30"></label>
+          <label>Sex<span class="mchips" id="mtS"><button type="button" data-v="male">Male</button><button type="button" data-v="female">Female</button></span></label>
+        </div>
+        <div class="eyebrow" style="margin-top:14px">Daily activity (outside workouts)</div>
+        <div class="mchips" id="mtAct"><button type="button" data-v="desk">Mostly sitting</button><button type="button" data-v="feet">On my feet</button><button type="button" data-v="physical">Physical job</button></div>
+      </div>
+      <div id="mtOwn" hidden>
+        <div class="mgrid" style="grid-template-columns:1fr"><label>Your maintenance (kcal a day)<input id="mtK" type="number" inputmode="numeric" min="1000" max="5000" placeholder="e.g. 2200"></label></div>
+      </div>
+      <div class="mres"><b id="mtRes">&mdash;</b><span id="mtResT">kcal a day</span></div>
+      <p class="mnote">This is an estimate (Mifflin-St Jeor formula). Real needs vary from person to person, so it is not always accurate. If your weight trend says otherwise, or you know your number, enter your own.</p>
+      <p class="pb-err" id="mtErr" role="alert"></p>
+      <button class="cta" id="mtSave" type="button">Save</button>
+    </div>
+  </div>
+</div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
 <script>
@@ -1312,6 +1373,7 @@ function renderHome(){
   if (START) renderStart();
   const last = D.hist[0];
   $("lastW").hidden = START || !last;
+  $("vHome").classList.toggle("nolast", !last);
   if (last) $("lastW").innerHTML = `Last workout <b>${shortDate(last.d)}</b>${CHEV}`;
 }
 const ICON = {
@@ -1328,8 +1390,8 @@ function renderStart(){
       <span class="rs-ic">${ICON.play}</span>
       <span class="rs-t"><small>Up next · ${esc(act.name)}</small><b>${esc(d.name)}</b><span>Day ${ni + 1} of ${act.days.length} · ${plural(d.items.length, "exercise")}</span></span>
       <span class="rs-go">Continue</span></button>`; }
-  h += `<button class="opt" type="button" data-act="quick"><span class="opt-ic">${ICON.quick}</span><span class="opt-t"><b>Quick workout</b><span>Start empty and add exercises as you go</span></span>${CHEV}</button>`;
-  h += `<button class="opt" type="button" data-act="plans" aria-expanded="${PLANS}"><span class="opt-ic">${ICON.plans}</span><span class="opt-t"><b>Choose a plan</b><span>Push Pull Legs, Bro split, Full body and more</span></span>${CHEV}</button>`;
+  h += `<div class="opt2"><button class="opt" type="button" data-act="quick"><span class="opt-ic">${ICON.quick}</span><span class="opt-t"><b>Quick workout</b><span>Start empty, add as you go</span></span></button>`;
+  h += `<button class="opt" type="button" data-act="plans" aria-expanded="${PLANS}"><span class="opt-ic">${ICON.plans}</span><span class="opt-t"><b>Choose a plan</b><span>Neal Plan, PPL, splits and more</span></span></button></div>`;
   if (PLANS){
     h += `<div class="plans">` + allPlans().map(p => {
       const sel = PSEL === p.id, c = CUR[p.id];
@@ -1804,7 +1866,49 @@ function maintFor(P){
   const bmr = 10 * w + 6.25 * h - 5 * a + s;
   return {bmr:Math.round(bmr), f, kcal:Math.round(bmr * f / 10) * 10, personal:!!(P.weightKg && P.heightCm && P.age)};
 }
-const bodyBurn = () => maintFor(PROFILE);
+try { const pp = JSON.parse(localStorage.getItem("neal-profile") || "null"); if (pp && typeof pp === "object") Object.assign(PROFILE, pp); } catch(e) {}
+const bodyBurn = () => PROFILE.own >= 1000 ? {kcal:Math.round(PROFILE.own), personal:true, own:true} : maintFor(PROFILE);
+let mtMode = "calc", mtDraft = {};
+function mtCalcNow(){ const P = mtDraft; return P.weightKg && P.heightCm && P.age ? maintFor(P).kcal : null; }
+function mtPaint(){
+  document.querySelectorAll("#mtSeg [data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mtMode));
+  $("mtCalc").hidden = mtMode !== "calc"; $("mtOwn").hidden = mtMode !== "own";
+  document.querySelectorAll("#mtS [data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === mtDraft.sex));
+  document.querySelectorAll("#mtAct [data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === (mtDraft.activity || "desk")));
+  const v = mtMode === "own" ? (Math.round(Number($("mtK").value)) || null) : mtCalcNow();
+  $("mtRes").textContent = v ? fmtK(v) : "—";
+  $("mtResT").textContent = v ? (mtMode === "own" ? "kcal a day, your number" : "kcal a day, estimated") : (mtMode === "own" ? "Enter your number" : "Fill in weight, height and age");
+}
+function openMaint(){
+  mtDraft = {weightKg:PROFILE.weightKg, heightCm:PROFILE.heightCm, age:PROFILE.age, sex:PROFILE.sex, activity:PROFILE.activity || "desk"};
+  mtMode = PROFILE.own ? "own" : "calc";
+  $("mtW").value = mtDraft.weightKg || ""; $("mtH").value = mtDraft.heightCm || ""; $("mtA").value = mtDraft.age || ""; $("mtK").value = PROFILE.own || "";
+  $("mtErr").textContent = ""; mtPaint(); $("mtSheet").hidden = false;
+}
+const closeMaint = () => { $("mtSheet").hidden = true; };
+$("mtClose").addEventListener("click", closeMaint);
+$("mtSheet").addEventListener("click", e => {
+  if (e.target === $("mtSheet")){ closeMaint(); return; }
+  const sg = e.target.closest("#mtSeg [data-m]"); if (sg){ mtMode = sg.dataset.m; mtPaint(); return; }
+  const sx = e.target.closest("#mtS [data-v]"); if (sx){ mtDraft.sex = sx.dataset.v; mtPaint(); return; }
+  const ac = e.target.closest("#mtAct [data-v]"); if (ac){ mtDraft.activity = ac.dataset.v; mtPaint(); }
+});
+[["mtW","weightKg"],["mtH","heightCm"],["mtA","age"]].forEach(([id, f]) => $(id).addEventListener("input", () => { const v = Number($(id).value); mtDraft[f] = v > 0 ? v : undefined; mtPaint(); }));
+$("mtK").addEventListener("input", mtPaint);
+$("mtSave").addEventListener("click", () => {
+  if (mtMode === "own"){
+    const v = Math.round(Number($("mtK").value));
+    if (!(v >= 1000 && v <= 5000)){ $("mtErr").textContent = "Enter a number between 1000 and 5000."; return; }
+    PROFILE.own = v;
+  } else {
+    const d = mtDraft;
+    if (!(d.weightKg >= 30 && d.weightKg <= 250 && d.heightCm >= 120 && d.heightCm <= 230 && d.age >= 12 && d.age <= 100)){ $("mtErr").textContent = "Fill in weight, height and age."; return; }
+    Object.assign(PROFILE, {weightKg:d.weightKg, heightCm:d.heightCm, age:d.age, sex:d.sex, activity:d.activity || "desk"}); delete PROFILE.own;
+  }
+  try { localStorage.setItem("neal-profile", JSON.stringify(PROFILE)); } catch(e) {}
+  closeMaint(); cbSig = ""; renderFood();
+});
+
 const goalKcal = () => { const b = bodyBurn().kcal; return Math.max(1200, PROFILE && PROFILE.goal && PROFILE.goal !== 'lose' ? b : b - 500); };
 function balance(k){
   const eaten = eatenOn(k), burned = burnedOn(k), walk = walkKcalOn(k), body = bodyBurn().kcal, out = body + burned + walk;
@@ -1943,6 +2047,7 @@ $('fdcAdd').addEventListener('click', () => {
 });
 $('fdDone').addEventListener('click', closeFoodSheet);
 $('fdSheet').addEventListener('click', e => { if (e.target === $('fdSheet')) closeFoodSheet(); });
+$('cbal').addEventListener('click', e => { if (e.target.closest('.bs-c.mt')) openMaint(); });
 $('cbal').addEventListener('click', e => { if (e.target.closest('#cbWork')){ try { window.parent.nealGo('workout'); } catch(x) { setTab('home'); } if (!START) flip(true); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (foodDay > dayKey()) foodDay = dayKey(); if (TAB === 'food') renderFood(); });
 
@@ -1990,6 +2095,7 @@ $("askSheet").addEventListener("click", e => { if (e.target === $("askSheet")) c
 /* ---------- Android back button (Capacitor): close the top layer, then step back, then leave ---------- */
 function onBack(){
   if (!$("burnSheet").hidden){ closeBurn(); return true; }
+  if (!$("mtSheet").hidden){ closeMaint(); return true; }
   if (!$("askSheet").hidden){ closeAsk(); return true; }
   if (!$("dayDone").hidden){ $("dayDone").hidden = true; return true; }
   if (!$("fdSheet").hidden){ closeFoodSheet(); return true; }
