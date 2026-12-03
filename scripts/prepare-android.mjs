@@ -55,7 +55,8 @@ writeFileSync(`${res}/values-v31/styles.xml`, theme(`
 patch('android/gradle.properties', (x) => x.replace(/reactNativeArchitectures=.*/, 'reactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64'));
 const run = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000); // always higher than the last build
 patch('android/app/build.gradle', (x) => x.replace(/versionCode \d+/, `versionCode ${run}`).replace(/versionName "[^"]*"/, `versionName "4.0.${run}"`));
-patch(`${res}/values/strings.xml`, (x) => x.replace(/(name="app_name">)[^<]*/, '$1Revybe'));
+const strings = `${res}/values/strings.xml`;
+writeFileSync(strings, readFileSync(strings, 'utf8').replace(/(name="app_name">)[^<]*/, '$1Revybe'));
 
 // Puts the JavaScript inside the debug APK, so it runs without a computer attached.
 patch('android/app/build.gradle', (x) => x.replace(/react \{/, 'react {\n    debuggableVariants = []'));
