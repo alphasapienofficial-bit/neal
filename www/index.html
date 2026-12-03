@@ -621,11 +621,16 @@ ol.steps li::before { font-size: 13px; }
 .wrstart:active, .wrbig:active, .wrsum:active { transform: scale(.94); }
 .wrsum { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--seg); color: var(--fg); font: inherit; font-size: .88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .wrsum svg { width: 15px; height: 15px; color: var(--num-b); }
-.wrctr { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; align-items: center; gap: 12px; padding: 8px 0 4px; }
-.wrbig { width: 72px; height: 72px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--seg); color: var(--fg); font: inherit; font-size: 2rem; font-weight: 600; line-height: 1; touch-action: manipulation; }
+.wrctr { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; gap: 8px; padding: 8px 0 4px; }
+.wrbig { width: 64px; height: 64px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--seg); color: var(--fg); font: inherit; font-size: 2rem; font-weight: 600; line-height: 1; touch-action: manipulation; }
 .wrbig.wrplus { border: 0; background: var(--cta); color: var(--on-cta); box-shadow: 0 6px 18px rgba(255,138,115,.35); }
+.wrmid { display: flex; align-items: flex-start; justify-content: center; gap: 6px; min-width: 0; }
+.wrmid .wrnum { flex: 1 1 0; min-width: 0; }
+.wrmid .wrkg { flex: 0 1 78px; padding: 4px 2px 0; border-left: 1px solid var(--line); }
+.wrmid .wrkg input { font-size: 2rem; padding-top: 10px; }
+.wrmid .wrkg input:focus, .wrmid .wrnum input:focus { color: var(--num-b); }
 .wrnum { display: grid; justify-items: center; gap: 0; min-width: 0; }
-.wrnum input { width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--fg); text-align: center; font-family: var(--display); font-weight: 500; font-size: 3.4rem; line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; outline: none; }
+.wrnum input { width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--fg); text-align: center; font-family: var(--display); font-weight: 500; font-size: 3rem; line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; outline: none; }
 .wrnum input::-webkit-outer-spin-button, .wrnum input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .wrnum span { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .wrnum input.shake { animation: wrshake .35s; }
@@ -1019,6 +1024,17 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
 .rpitem { min-height: 46px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--seg); color: var(--fg); font: inherit; font-weight: 600; text-align: left; }
 .rpitem.on { border-color: var(--cta); box-shadow: inset 0 0 0 1px var(--cta); }
 .rpclear { justify-self: start; }
+.h-rolist { display: grid; gap: 6px; max-height: 58vh; overflow-y: auto; }
+.h-rorow { display: flex; align-items: center; gap: 6px; min-height: 54px; padding: 4px 6px 4px 4px; border: 1px solid var(--line); border-radius: 16px; background: var(--seg); }
+.h-rorow.h-lift { box-shadow: 0 10px 24px rgba(0,0,0,.25); border-color: var(--cta); transform: scale(1.02); position: relative; z-index: 2; }
+.h-rogrip { flex: none; width: 40px; height: 44px; display: grid; place-items: center; color: var(--muted); touch-action: none; cursor: grab; }
+.h-rogrip svg { width: 18px; height: 18px; fill: currentColor; }
+.h-roname { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-robtn { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); }
+.h-robtn:disabled { opacity: .3; }
+.h-robtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rodone { min-height: 40px; padding: 0 18px; }
+#h-todayList .h-open, #h-soonList .h-open { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 </style>
 
 <div class="wash" aria-hidden="true"></div>
@@ -1416,7 +1432,7 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     </div>
     <div class="wrctr">
       <button type="button" class="wrbig" id="wrMinus" aria-label="One rep less">&minus;</button>
-      <label class="wrnum"><input id="wrIn" type="number" inputmode="numeric" min="0" max="500" step="1" placeholder="0" aria-label="Reps"><span>reps</span></label>
+      <div class="wrmid"><label class="wrnum"><input id="wrIn" type="number" inputmode="numeric" min="0" max="500" step="1" placeholder="0" aria-label="Reps"><span>reps</span></label><label class="wrnum wrkg" id="wrKgBox"><input id="wrKg" type="number" inputmode="decimal" min="0" max="200" step="0.5" placeholder="0" aria-label="Weight in kg"><span>kg</span></label></div>
       <button type="button" class="wrbig wrplus" id="wrPlus" aria-label="One rep more">+</button>
     </div>
     <div class="wrquick" id="wrQuick" role="group" aria-label="Quick add"><button type="button" data-n="10">+10</button><button type="button" data-n="20">+20</button><button type="button" data-n="30">+30</button><button type="button" data-n="50">+50</button></div>
@@ -1452,6 +1468,17 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     <input class="rpsearch" id="rpSearch" type="search" placeholder="Search recipes" aria-label="Search recipes" autocomplete="off">
     <div class="rplist" id="rpList"></div>
     <button type="button" class="closer rpclear" id="rpClear" hidden>Clear today&rsquo;s recipe</button>
+  </div>
+</div>
+<div class="whveil" id="h-roVeil" hidden></div>
+<div class="wh" id="h-roSheet" role="dialog" aria-modal="true" aria-labelledby="h-roTitle" hidden>
+  <div class="whin">
+    <div class="whtop">
+      <div><p class="label">Habits</p><h2 id="h-roTitle">Reorder</h2></div>
+      <button type="button" class="wtdone rodone" id="h-roDone">Done</button>
+    </div>
+    <p class="whint">Drag a habit by its handle, or use the arrows.</p>
+    <div class="h-rolist" id="h-roList"></div>
   </div>
 </div>
 <div class="whveil" id="wlVeil" hidden></div>
@@ -2430,7 +2457,8 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     }
     if (wDone(k)) {
       var sm = wNode('button', 'wrsum'); sm.type = 'button';
-      sm.innerHTML = CHECK + '<span>' + repTotal(k) + ' reps</span>';
+      var kg1 = (wLog().done[wKey(1, k)] || {}).kg;
+      sm.innerHTML = CHECK + '<span>' + repTotal(k) + ' reps' + (kg1 != null && !LIFT[k].noKg ? ' \u00b7 ' + kg1 + ' kg' : '') + '</span>';
       sm.setAttribute('aria-label', wName(k) + ': ' + repTotal(k) + ' reps. Edit');
       sm.onclick = function () { wrOpen(k); };
       box.append(sm); return box;
@@ -2450,6 +2478,9 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     set('wrTitle', wName(k));
     set('wrSub', add ? (tot ? 'Today ' + tot + ' reps \u00b7 adding more' : (repLast(k) ? 'Last time ' + repLast(k) + ' reps' : 'Count your reps')) : done ? 'Done today \u00b7 edit reps' : 'Count your reps');
     $('wrIn').value = !add && tot ? String(tot) : '';
+    var e1 = wLog().done[wKey(1, k)], kgv = e1 && e1.kg != null ? e1.kg : wSetKg(k, 1);
+    $('wrKgBox').hidden = !!LIFT[k].noKg;
+    $('wrKg').value = !LIFT[k].noKg && kgv !== '' && kgv != null ? String(kgv) : '';
     set('wrDone', add && tot ? 'Add to today' : 'Done');
     $('wrClear').hidden = !done;
     $('wr').hidden = false; $('wrVeil').hidden = false; document.body.style.overflow = 'hidden';
@@ -2478,7 +2509,11 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     v += prev;
     var e = { reps: v, rm: 1 }, d = wLog().done, s;
     if (adds) e.adds = adds;
-    if (!LIFT[k].noKg) { var kg = Number(wSetKg(k, 1)); if (isFinite(kg)) e.kg = kg; }
+    if (!LIFT[k].noKg) {
+      var kgIn = $('wrKg').value.trim(), kg = kgIn === '' ? NaN : Math.round(Number(kgIn) * 2) / 2;
+      if (!isFinite(kg)) kg = Number(wSetKg(k, 1));
+      if (isFinite(kg)) e.kg = Math.max(0, Math.min(200, kg));
+    }
     d[wKey(1, k)] = e; todayLog().kcal += wCalOf(k, e);
     for (s = 2; s <= wBase(k); s++) d[wKey(s, k)] = { reps: 0, rm: 1 };
     try { if (navigator.vibrate) navigator.vibrate(30); } catch (x) {}
@@ -2943,6 +2978,7 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     else if (!$('wa').hidden) wlClose();
     else if (!$('dnSheet').hidden) dnClose();
     else if (window.nealRpOpen && window.nealRpOpen()) window.nealRpClose();
+    else if (window.nealRoOpen && window.nealRoOpen()) window.nealRoClose();
     else if (!$('wh').hidden) wHistClose();
     else if (wt) wtClose();
     else if (window.nealHabitsBack && window.nealHabitsBack()) return;
@@ -4429,9 +4465,71 @@ renderIndex();
 
   /* Drawing */
   function node(tag, cls, text) { var e = document.createElement(tag); if (cls && cls.trim()) e.className = cls.trim().split(/\s+/).map(function (c) { return 'h-' + c; }).join(' '); if (text != null) e.textContent = text; return e; }
+  /* Long press a habit to reorder the list */
+  function longPress(el, fire) {
+    var t = null, x0 = 0, y0 = 0, fired = false;
+    function stop() { clearTimeout(t); t = null; }
+    el.addEventListener('pointerdown', function (e) {
+      fired = false; x0 = e.clientX; y0 = e.clientY; stop();
+      t = setTimeout(function () { fired = true; t = null; try { if (navigator.vibrate) navigator.vibrate(25); } catch (x) {} fire(); }, 480);
+    });
+    el.addEventListener('pointermove', function (e) { if (t && (Math.abs(e.clientX - x0) > 8 || Math.abs(e.clientY - y0) > 8)) stop(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { el.addEventListener(n, stop); });
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.addEventListener('click', function (e) { if (fired) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);
+  }
+  function roOpen() { roPaint(); $('roSheet').hidden = false; $('roVeil').hidden = false; document.body.style.overflow = 'hidden'; }
+  function roClose() { $('roSheet').hidden = true; $('roVeil').hidden = true; document.body.style.overflow = ''; }
+  window.nealRoOpen = function () { return !$('roSheet').hidden; };
+  window.nealRoClose = roClose;
+  function roMove(id, by) {
+    var ids = habitsOnly().map(function (h) { return h.id; }), i = ids.indexOf(id), to = i + by;
+    if (to < 0 || to >= ids.length) return;
+    ids.splice(i, 1); ids.splice(to, 0, id);
+    setOrder(ids); roPaint();
+    var b = document.querySelector('#h-roList [data-id="' + id + '"] .h-ro' + (by < 0 ? 'up' : 'dn'));
+    if (b && !b.disabled) b.focus({ preventScroll: true });
+  }
+  function roPaint() {
+    var box = $('roList'), list = habitsOnly();
+    box.textContent = '';
+    list.forEach(function (h, i) {
+      var r = node('div', 'rorow'); r.dataset.id = h.id;
+      var g = node('span', 'rogrip'); g.setAttribute('aria-hidden', 'true');
+      g.innerHTML = '<svg viewBox="0 0 20 20"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg>';
+      var nm = node('span', 'roname', h.name);
+      var up = node('button', 'robtn roup'); up.type = 'button'; up.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>'; up.setAttribute('aria-label', 'Move ' + h.name + ' up'); up.disabled = i === 0;
+      var dn = node('button', 'robtn rodn'); dn.type = 'button'; dn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>'; dn.setAttribute('aria-label', 'Move ' + h.name + ' down'); dn.disabled = i === list.length - 1;
+      up.onclick = function () { roMove(h.id, -1); };
+      dn.onclick = function () { roMove(h.id, 1); };
+      g.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        var pid = e.pointerId; r.classList.add('h-lift');
+        try { g.setPointerCapture(pid); } catch (x) {}
+        function mv(ev) {
+          if (ev.pointerId !== pid) return;
+          var sibs = Array.prototype.slice.call(box.children).filter(function (x) { return x !== r; });
+          var after = sibs.filter(function (x) { var b = x.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; })[0];
+          box.insertBefore(r, after || null);
+        }
+        function up2(ev) {
+          if (ev.pointerId !== pid) return;
+          g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up2); g.removeEventListener('pointercancel', up2);
+          r.classList.remove('h-lift');
+          setOrder(Array.prototype.map.call(box.children, function (x) { return x.dataset.id; }));
+          roPaint();
+        }
+        g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up2); g.addEventListener('pointercancel', up2);
+      });
+      r.append(g, nm, up, dn);
+      box.append(r);
+    });
+  }
+  $('roDone').onclick = roClose; $('roVeil').onclick = roClose;
   function row(st, line, i) {
     var h = st.h, r = node('div', 'row' + (st.done ? ' done' : ''));
-    var o = node('button', 'open'); o.type = 'button'; o.setAttribute('aria-label', 'Edit ' + h.name); o.onclick = function () { openSheet(h); };
+    var o = node('button', 'open'); o.type = 'button'; o.setAttribute('aria-label', 'Edit ' + h.name + '. Long press to reorder'); o.onclick = function () { openSheet(h); };
+    if (!isTask(h)) longPress(o, roOpen);
     var txt = node('span', 'txt'), meta = node('span', 'meta');
     if (st.tag) meta.append(node('span', 'tag', st.tag));
     meta.append(node('span', '', line));
