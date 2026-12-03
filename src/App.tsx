@@ -13,7 +13,7 @@ import { content } from './constants/content';
 import { Habit, Tab } from './constants/types';
 import { greeting } from './helpers/dates';
 import { isTask } from './helpers/habits';
-import { FocusScreen, useFocusActions } from './screens/Focus';
+import { FocusBar, FocusScreen, isIdle, useFocusActions } from './screens/Focus';
 import { FoodScreen, FoodTab } from './screens/Food';
 import { HomeScreen, HomeTab } from './screens/Home';
 import { Menu } from './screens/Menu';
@@ -34,6 +34,7 @@ function Main() {
   const [burn, setBurn] = useState(false);
   const [play, setPlay] = useState(0);
   const [foodAdd, setFoodAdd] = useState(0);
+  const [picking, setPicking] = useState(false);
   const focusAct = useFocusActions();
   const done = useCallback(() => setSplash(false), []);
 
@@ -43,7 +44,7 @@ function Main() {
   // What the centre button shows and does on each screen.
   const running = !!focus.end;
   const fab = (() => {
-    if (tab === 'focus') return { icon: running ? 'pause' : 'play', label: running ? content.fab.pause : content.fab.start, run: focusAct.toggle } as const;
+    if (tab === 'focus') return { icon: running ? 'pause' : 'play', label: running ? content.fab.pause : content.fab.start, run: () => (isIdle(focus) ? setPicking(true) : focusAct.toggle()) } as const;
     if (tab === 'workout') return { icon: 'play', label: content.fab.startWorkout, run: () => setPlay((n) => n + 1) } as const;
     if (tab === 'food') return { icon: 'plus', label: foodSub === 'recipes' ? content.fab.addRecipe : content.fab.addFood, run: () => setFoodAdd((n) => n + 1) } as const;
     const task = homeSub === 'todo';
@@ -71,11 +72,11 @@ function Main() {
               <HomeScreen sub={homeSub} setSub={setHomeSub} adding={adding} setAdding={setAdding} bottom={bottom}
                 go={(t) => setTab(t)} openBurn={() => { setTab('workout'); setBurn(true); }} />
             </View>
-            <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={bottom} /></View>
+            <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={bottom} picking={picking} setPicking={setPicking} /></View>
             <View style={page('workout')}><WorkoutScreen play={play} burn={burn} setBurn={setBurn} bottom={bottom} /></View>
             <View style={page('food')}><FoodScreen sub={foodSub} setSub={setFoodSub} add={foodAdd} bottom={bottom} /></View>
           </View>
-          <BottomNav tab={tab} onTab={setTab} fabIcon={fab.icon} fabLabel={fab.label} onFab={fab.run} />
+          {tab === 'focus' && !isIdle(focus) ? <FocusBar onHome={() => setTab('home')} /> : <BottomNav tab={tab} onTab={setTab} fabIcon={fab.icon} fabLabel={fab.label} onFab={fab.run} />}
           {menu ? <Menu onClose={() => setMenu(false)} onEditHabit={setMenuEdit} /> : null}
           {menuEdit ? <HabitSheet key={menuEdit.id} habit={menuEdit} task={isTask(menuEdit)} onClose={() => setMenuEdit(null)} /> : null}
         </>

@@ -59,20 +59,20 @@ export const RECIPES: Recipe[] = [
   },
   {
     "id": "r2",
-    "name": "Muesli Protein Bowl",
+    "name": "Greek Yogurt Muesli Bowl",
     "type": "veg",
-    "meta": "Dinner for fat loss · no cooking · 10 min soak · serves 1 · about 470 kcal, 36 g protein",
+    "meta": "Breakfast or a light dinner · no cooking · 10 min soak · serves 1 · about 470 kcal, 36 g protein",
     "ingredients": [
       [
+        "Greek Yogurt",
+        "150 g, plain"
+      ],
+      [
         "Whey Protein",
-        "30 g"
+        "30 g, vanilla"
       ],
       [
-        "Dahi",
-        "150 g"
-      ],
-      [
-        "Water",
+        "Milk",
         "A splash"
       ],
       [
@@ -90,12 +90,16 @@ export const RECIPES: Recipe[] = [
       [
         "Banana",
         "½, sliced"
+      ],
+      [
+        "Honey",
+        "1 tsp (optional)"
       ]
     ],
     "steps": [
       [
         "Whisk",
-        "Whisk {30 g|Whey} into {150 g|Dahi} with {a splash|Water} until smooth."
+        "Whisk {30 g|Whey} into {150 g|Greek yogurt} with {a splash|Milk} until smooth."
       ],
       [
         "Add Muesli",
@@ -103,20 +107,20 @@ export const RECIPES: Recipe[] = [
       ],
       [
         "Top & Soak",
-        "Fold in {50 g|Berries} and {½|Banana}. Rest for 10 minutes, then eat."
+        "Fold in {50 g|Berries} and {½|Banana}, drizzle {1 tsp|Honey} if you like. Rest 10 minutes, then eat."
       ]
     ],
     "serve": "The rest lets the chia and muesli soften."
   },
   {
     "id": "r3",
-    "name": "Chicken Salad",
+    "name": "Chicken Salad, Thousand Island",
     "type": "nonveg",
-    "meta": "Lunch or dinner · grilled chicken · 20 min · serves 1 · about 380 kcal, 40 g protein",
+    "meta": "Lunch or dinner · grilled chicken · 20 min · serves 1 · about 410 kcal, 40 g protein",
     "ingredients": [
       [
-        "Boneless Chicken Breast",
-        "150 g"
+        "Chicken Breast",
+        "150 g, boneless"
       ],
       [
         "Salt",
@@ -127,65 +131,77 @@ export const RECIPES: Recipe[] = [
         "½ tsp"
       ],
       [
-        "Oil",
+        "Paprika",
+        "½ tsp"
+      ],
+      [
+        "Olive Oil",
         "1 tsp"
       ],
       [
+        "Romaine Lettuce",
+        "2 cups, chopped"
+      ],
+      [
+        "Cherry Tomatoes",
+        "8, halved"
+      ],
+      [
         "Cucumber",
-        "1, diced"
-      ],
-      [
-        "Tomato",
-        "1, diced"
-      ],
-      [
-        "Onion",
         "½, sliced"
       ],
       [
-        "Lettuce or Cabbage",
-        "1 cup, shredded"
+        "Red Onion",
+        "¼, thinly sliced"
+      ],
+      [
+        "Sweet Corn",
+        "2 tbsp"
       ],
       [
         "#",
-        "Dressing"
+        "Thousand Island dressing"
       ],
       [
-        "Hung Curd",
-        "3 tbsp"
+        "Greek Yogurt",
+        "2 tbsp"
       ],
       [
-        "Lemon Juice",
+        "Light Mayonnaise",
         "1 tbsp"
       ],
       [
-        "Mustard",
-        "½ tsp"
+        "Tomato Ketchup",
+        "1 tbsp"
       ],
       [
-        "Chaat Masala",
-        "½ tsp"
+        "Pickle Relish or Gherkins",
+        "1 tsp, finely chopped"
+      ],
+      [
+        "Lemon Juice",
+        "1 tsp"
       ]
     ],
     "steps": [
       [
         "Season",
-        "Rub {150 g|Chicken} with {¼ tsp|Salt}, {½ tsp|Black pepper} and {1 tsp|Oil}."
+        "Rub {150 g|Chicken} with {¼ tsp|Salt}, {½ tsp|Black pepper}, {½ tsp|Paprika} and {1 tsp|Olive oil}."
       ],
       [
-        "Cook",
-        "Cook in a hot pan for 5–6 minutes a side until no pink is left. Rest 3 minutes, then slice."
+        "Grill",
+        "Cook in a hot pan or grill for 5–6 minutes a side until no pink is left. Rest 3 minutes, then slice."
       ],
       [
         "Dressing",
-        "Mix {3 tbsp|Hung curd}, {1 tbsp|Lemon juice}, {½ tsp|Mustard} and {½ tsp|Chaat masala}."
+        "Stir together {2 tbsp|Greek yogurt}, {1 tbsp|Light mayonnaise}, {1 tbsp|Ketchup}, {1 tsp|Relish} and {1 tsp|Lemon juice}."
       ],
       [
         "Toss",
-        "Toss {1|Cucumber}, {1|Tomato}, {½|Onion} and {1 cup|Lettuce} with the dressing. Top with the chicken."
+        "Toss {2 cups|Lettuce}, {8|Cherry tomatoes}, {½|Cucumber}, {¼|Red onion} and {2 tbsp|Sweet corn}. Top with the chicken and spoon the dressing over."
       ]
     ],
-    "serve": "Swap chicken for 3 boiled eggs or 100 g paneer for a change."
+    "serve": "Swap the chicken for grilled shrimp, tuna or 3 boiled eggs for a change."
   },
   {
     "id": "r4",
@@ -284,89 +300,6 @@ export const RECIPES: Recipe[] = [
         "Mix {1 tbsp|Soy sauce}, {1 tsp|Vinegar}, {1 tsp|Chilli sauce}, {½ tsp|Honey} and {3 tbsp|Water}. Return the chicken, pour in the sauce and toss 1 minute until glossy. Top with {2 tbsp|Spring onion}."
       ]
     ],
-    "serve": "Have it as is, or over ½ cup cooked brown rice for a fuller meal."
-  },
-  {
-    "id": "r5",
-    "name": "Tofu Bhurji",
-    "type": "veg",
-    "meta": "Breakfast or dinner · one pan · 15 min · serves 1 · about 330 kcal, 24 g protein",
-    "ingredients": [
-      [
-        "Firm Tofu",
-        "200 g, pressed dry"
-      ],
-      [
-        "Oil",
-        "1 tsp"
-      ],
-      [
-        "Cumin Seeds",
-        "½ tsp"
-      ],
-      [
-        "Onion",
-        "1 small, chopped"
-      ],
-      [
-        "Green Chilli",
-        "1, chopped"
-      ],
-      [
-        "Ginger-Garlic Paste",
-        "1 tsp"
-      ],
-      [
-        "Tomato",
-        "1, chopped"
-      ],
-      [
-        "Capsicum",
-        "¼ cup, chopped"
-      ],
-      [
-        "Turmeric",
-        "¼ tsp"
-      ],
-      [
-        "Kashmiri Chilli Powder",
-        "½ tsp"
-      ],
-      [
-        "Salt",
-        "½ tsp"
-      ],
-      [
-        "Black Pepper",
-        "¼ tsp"
-      ],
-      [
-        "Coriander",
-        "2 tbsp, chopped"
-      ],
-      [
-        "Lemon Juice",
-        "1 tsp"
-      ]
-    ],
-    "steps": [
-      [
-        "Crumble",
-        "Press {200 g|Tofu} between kitchen towels for 5 minutes, then crumble it with your fingers."
-      ],
-      [
-        "Base",
-        "Heat {1 tsp|Oil}, add {½ tsp|Cumin seeds}. When they sizzle add {1 small|Onion} and {1|Green chilli}; cook 3 minutes until soft. Stir in {1 tsp|Ginger-garlic paste} for 30 seconds."
-      ],
-      [
-        "Masala",
-        "Add {1|Tomato}, {¼ cup|Capsicum}, {¼ tsp|Turmeric}, {½ tsp|Kashmiri chilli powder} and {½ tsp|Salt}. Cook 3 minutes until the tomato softens."
-      ],
-      [
-        "Tofu",
-        "Add the crumbled tofu and {¼ tsp|Black pepper}. Toss on medium for 3–4 minutes so it dries out a little. Finish with {2 tbsp|Coriander} and {1 tsp|Lemon juice}."
-      ]
-    ],
-    "serve": "Great with 1 multigrain roti or wrapped in a lettuce leaf."
+    "serve": "Have it as is, or over ½ cup cooked brown rice or noodles for a fuller meal."
   }
 ];
