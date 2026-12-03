@@ -937,6 +937,21 @@ html[data-theme="obsidian"] .eyebrow, html[data-theme="obsidian"] .step, html[da
 .mres{display:flex;align-items:baseline;gap:8px;padding:14px 16px;border-radius:18px;background:radial-gradient(120% 140% at 0% 0%,rgba(157,140,255,.2),transparent 60%),#121217;border:1px solid rgba(157,140,255,.3)}
 .mres b{font:700 28px var(--display);letter-spacing:-.02em}
 .mres span{color:var(--muted);font-size:13px}
+.mor{display:flex;align-items:center;gap:10px;color:var(--muted);font:600 12px var(--body);text-transform:uppercase;letter-spacing:.12em}
+.mor::before,.mor::after{content:"";flex:1;height:1px;background:var(--line)}
+.mcalc{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:16px;font:700 15px var(--body)}
+.mcalc svg{width:20px;height:20px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round}
+.mwbar{height:4px;border-radius:99px;background:#1C1C23;overflow:hidden;margin-top:4px}
+.mwbar i{display:block;height:100%;background:var(--bar);transition:width .3s}
+.mwnav{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.mwnav .ghost{height:52px;border-radius:16px}
+.mwnav .ghost[hidden]+.cta{grid-column:1/-1}
+.mopts{display:grid;gap:8px}
+.mopts button{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:#121216;color:var(--fg);cursor:pointer}
+.mopts button b{font:700 14.5px var(--body)}
+.mopts button span{font-size:12.5px;color:var(--muted)}
+.mopts button[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:rgba(157,140,255,.1)}
+.mres.big b{font-size:40px}
 .mnote{margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,201,77,.07);border:1px solid rgba(255,201,77,.25);color:#F3DDA0;font-size:13px;line-height:1.5}
 </style>
 </head>
@@ -1175,26 +1190,51 @@ html[data-theme="obsidian"] .eyebrow, html[data-theme="obsidian"] .step, html[da
       <span class="grab" aria-hidden="true"></span>
       <div class="sh-top"><div class="t"><div class="eyebrow">Calories you burn without exercise</div><h2 class="h2" id="mtTitle">Maintenance calories</h2></div>
         <button class="iconbtn" id="mtClose" type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
-      <div class="mseg" id="mtSeg" role="group" aria-label="How to set it"><button type="button" data-m="calc" aria-pressed="true">Calculate</button><button type="button" data-m="own" aria-pressed="false">Enter my own</button></div>
     </div>
     <div class="sh-body">
-      <div id="mtCalc">
-        <div class="mgrid">
-          <label>Weight (kg)<input id="mtW" type="number" inputmode="decimal" min="30" max="250" placeholder="70"></label>
-          <label>Height (cm)<input id="mtH" type="number" inputmode="numeric" min="120" max="230" placeholder="165"></label>
-          <label>Age<input id="mtA" type="number" inputmode="numeric" min="12" max="100" placeholder="30"></label>
-          <label>Sex<span class="mchips" id="mtS"><button type="button" data-v="male">Male</button><button type="button" data-v="female">Female</button></span></label>
-        </div>
-        <div class="eyebrow" style="margin-top:14px">Daily activity (outside workouts)</div>
-        <div class="mchips" id="mtAct"><button type="button" data-v="desk">Mostly sitting</button><button type="button" data-v="feet">On my feet</button><button type="button" data-v="physical">Physical job</button></div>
-      </div>
-      <div id="mtOwn" hidden>
-        <div class="mgrid" style="grid-template-columns:1fr"><label>Your maintenance (kcal a day)<input id="mtK" type="number" inputmode="numeric" min="1000" max="5000" placeholder="e.g. 2200"></label></div>
-      </div>
-      <div class="mres"><b id="mtRes">&mdash;</b><span id="mtResT">kcal a day</span></div>
-      <p class="mnote">This is an estimate (Mifflin-St Jeor formula). Real needs vary from person to person, so it is not always accurate. If your weight trend says otherwise, or you know your number, enter your own.</p>
+      <div class="mres"><b id="mtNow">&mdash;</b><span id="mtNowT">kcal a day</span></div>
+      <div class="mgrid" style="grid-template-columns:1fr"><label>Enter manually (kcal a day)<input id="mtK" type="number" inputmode="numeric" min="1000" max="5000" placeholder="e.g. 2200"></label></div>
       <p class="pb-err" id="mtErr" role="alert"></p>
       <button class="cta" id="mtSave" type="button">Save</button>
+      <div class="mor"><span>or</span></div>
+      <button class="ghost mcalc" id="mtCalcBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h1M12 12h1M15.5 12h0M8.5 15.5h1M12 15.5h1M15.5 15.5h0"/></svg>Calculate it for me</button>
+    </div>
+  </div>
+</div>
+<div class="scrim" id="mwSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mwTitle">
+    <div class="sh-head">
+      <span class="grab" aria-hidden="true"></span>
+      <div class="sh-top"><div class="t"><div class="eyebrow" id="mwStep">Step 1 of 4</div><h2 class="h2" id="mwTitle">Your height and weight</h2></div>
+        <button class="iconbtn" id="mwClose" type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <div class="mwbar" aria-hidden="true"><i id="mwBar"></i></div>
+    </div>
+    <div class="sh-body">
+      <div class="mwp" data-p="0">
+        <div class="mgrid">
+          <label>Height (cm)<input id="mtH" type="number" inputmode="numeric" min="120" max="230" placeholder="165"></label>
+          <label>Weight (kg)<input id="mtW" type="number" inputmode="decimal" min="30" max="250" placeholder="70"></label>
+        </div>
+      </div>
+      <div class="mwp" data-p="1" hidden>
+        <div class="mgrid" style="grid-template-columns:1fr"><label>Age (years)<input id="mtA" type="number" inputmode="numeric" min="12" max="100" placeholder="30"></label></div>
+      </div>
+      <div class="mwp" data-p="2" hidden>
+        <div class="eyebrow">Sex</div>
+        <div class="mchips" id="mtS"><button type="button" data-v="male">Male</button><button type="button" data-v="female">Female</button><button type="button" data-v="">Prefer not to say</button></div>
+        <div class="eyebrow" style="margin-top:14px">Your day, outside workouts</div>
+        <div class="mopts" id="mtAct">
+          <button type="button" data-v="desk"><b>Mostly sitting</b><span>Desk job, little walking</span></button>
+          <button type="button" data-v="feet"><b>On my feet</b><span>Teaching, retail, lots of walking</span></button>
+          <button type="button" data-v="physical"><b>Physical work</b><span>Labour, deliveries, farm work</span></button>
+        </div>
+      </div>
+      <div class="mwp" data-p="3" hidden>
+        <div class="mres big"><b id="mtRes">&mdash;</b><span>kcal a day, estimated</span></div>
+        <p class="mnote">This is an estimate (Mifflin-St Jeor formula). Real needs vary from person to person, so it is not always accurate. If your weight trend says otherwise, or you know your number, enter your own instead.</p>
+      </div>
+      <p class="pb-err" id="mwErr" role="alert"></p>
+      <div class="mwnav"><button class="ghost" id="mwBack" type="button">Back</button><button class="cta" id="mwNext" type="button">Next</button></div>
     </div>
   </div>
 </div>
@@ -1868,45 +1908,62 @@ function maintFor(P){
 }
 try { const pp = JSON.parse(localStorage.getItem("neal-profile") || "null"); if (pp && typeof pp === "object") Object.assign(PROFILE, pp); } catch(e) {}
 const bodyBurn = () => PROFILE.own >= 1000 ? {kcal:Math.round(PROFILE.own), personal:true, own:true} : maintFor(PROFILE);
-let mtMode = "calc", mtDraft = {};
-function mtCalcNow(){ const P = mtDraft; return P.weightKg && P.heightCm && P.age ? maintFor(P).kcal : null; }
-function mtPaint(){
-  document.querySelectorAll("#mtSeg [data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mtMode));
-  $("mtCalc").hidden = mtMode !== "calc"; $("mtOwn").hidden = mtMode !== "own";
-  document.querySelectorAll("#mtS [data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === mtDraft.sex));
-  document.querySelectorAll("#mtAct [data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === (mtDraft.activity || "desk")));
-  const v = mtMode === "own" ? (Math.round(Number($("mtK").value)) || null) : mtCalcNow();
-  $("mtRes").textContent = v ? fmtK(v) : "—";
-  $("mtResT").textContent = v ? (mtMode === "own" ? "kcal a day, your number" : "kcal a day, estimated") : (mtMode === "own" ? "Enter your number" : "Fill in weight, height and age");
-}
+const saveProfile = () => { try { localStorage.setItem("neal-profile", JSON.stringify(PROFILE)); } catch(e) {} cbSig = ""; renderFood(); };
 function openMaint(){
-  mtDraft = {weightKg:PROFILE.weightKg, heightCm:PROFILE.heightCm, age:PROFILE.age, sex:PROFILE.sex, activity:PROFILE.activity || "desk"};
-  mtMode = PROFILE.own ? "own" : "calc";
-  $("mtW").value = mtDraft.weightKg || ""; $("mtH").value = mtDraft.heightCm || ""; $("mtA").value = mtDraft.age || ""; $("mtK").value = PROFILE.own || "";
-  $("mtErr").textContent = ""; mtPaint(); $("mtSheet").hidden = false;
+  const b = bodyBurn();
+  $("mtNow").textContent = fmtK(b.kcal);
+  $("mtNowT").textContent = PROFILE.own ? "kcal a day, your number" : b.personal ? "kcal a day, calculated" : "kcal a day, a rough default";
+  $("mtK").value = PROFILE.own || ""; $("mtErr").textContent = ""; $("mtSheet").hidden = false;
 }
 const closeMaint = () => { $("mtSheet").hidden = true; };
 $("mtClose").addEventListener("click", closeMaint);
-$("mtSheet").addEventListener("click", e => {
-  if (e.target === $("mtSheet")){ closeMaint(); return; }
-  const sg = e.target.closest("#mtSeg [data-m]"); if (sg){ mtMode = sg.dataset.m; mtPaint(); return; }
-  const sx = e.target.closest("#mtS [data-v]"); if (sx){ mtDraft.sex = sx.dataset.v; mtPaint(); return; }
-  const ac = e.target.closest("#mtAct [data-v]"); if (ac){ mtDraft.activity = ac.dataset.v; mtPaint(); }
-});
-[["mtW","weightKg"],["mtH","heightCm"],["mtA","age"]].forEach(([id, f]) => $(id).addEventListener("input", () => { const v = Number($(id).value); mtDraft[f] = v > 0 ? v : undefined; mtPaint(); }));
-$("mtK").addEventListener("input", mtPaint);
+$("mtSheet").addEventListener("click", e => { if (e.target === $("mtSheet")) closeMaint(); });
 $("mtSave").addEventListener("click", () => {
-  if (mtMode === "own"){
-    const v = Math.round(Number($("mtK").value));
-    if (!(v >= 1000 && v <= 5000)){ $("mtErr").textContent = "Enter a number between 1000 and 5000."; return; }
-    PROFILE.own = v;
-  } else {
-    const d = mtDraft;
-    if (!(d.weightKg >= 30 && d.weightKg <= 250 && d.heightCm >= 120 && d.heightCm <= 230 && d.age >= 12 && d.age <= 100)){ $("mtErr").textContent = "Fill in weight, height and age."; return; }
-    Object.assign(PROFILE, {weightKg:d.weightKg, heightCm:d.heightCm, age:d.age, sex:d.sex, activity:d.activity || "desk"}); delete PROFILE.own;
+  const v = Math.round(Number($("mtK").value));
+  if (!(v >= 1000 && v <= 5000)){ $("mtErr").textContent = "Enter a number between 1000 and 5000."; return; }
+  PROFILE.own = v; saveProfile(); closeMaint();
+});
+/* calculate: a short step-by-step flow */
+let mwStep = 0, mtDraft = {};
+const MW_T = ["Your height and weight", "Your age", "A bit about you", "Your maintenance"];
+function mwPaint(){
+  document.querySelectorAll("#mwSheet .mwp").forEach(x => x.hidden = Number(x.dataset.p) !== mwStep);
+  $("mwStep").textContent = `Step ${mwStep + 1} of 4`; $("mwTitle").textContent = MW_T[mwStep];
+  $("mwBar").style.width = ((mwStep + 1) / 4 * 100) + "%";
+  $("mwBack").hidden = mwStep === 0; $("mwNext").textContent = mwStep === 3 ? "Save" : "Next";
+  document.querySelectorAll("#mtS [data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === (mtDraft.sex || "")));
+  document.querySelectorAll("#mtAct [data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === (mtDraft.activity || "desk")));
+  if (mwStep === 3) $("mtRes").textContent = fmtK(maintFor(mtDraft).kcal);
+  $("mwErr").textContent = "";
+}
+function openWizard(){
+  mtDraft = {weightKg:PROFILE.weightKg, heightCm:PROFILE.heightCm, age:PROFILE.age, sex:PROFILE.sex || "", activity:PROFILE.activity || "desk"};
+  $("mtW").value = mtDraft.weightKg || ""; $("mtH").value = mtDraft.heightCm || ""; $("mtA").value = mtDraft.age || "";
+  mwStep = 0; mwPaint(); closeMaint(); $("mwSheet").hidden = false; setTimeout(() => $("mtH").focus({preventScroll:true}), 150);
+}
+const closeWizard = () => { $("mwSheet").hidden = true; };
+$("mtCalcBtn").addEventListener("click", openWizard);
+$("mwClose").addEventListener("click", closeWizard);
+$("mwSheet").addEventListener("click", e => {
+  if (e.target === $("mwSheet")){ closeWizard(); return; }
+  const sx = e.target.closest("#mtS [data-v]"); if (sx){ mtDraft.sex = sx.dataset.v; mwPaint(); return; }
+  const ac = e.target.closest("#mtAct [data-v]"); if (ac){ mtDraft.activity = ac.dataset.v; mwPaint(); }
+});
+$("mwBack").addEventListener("click", () => { if (mwStep > 0){ mwStep--; mwPaint(); } });
+$("mwNext").addEventListener("click", () => {
+  if (mwStep === 0){
+    const h = Number($("mtH").value), w = Number($("mtW").value);
+    if (!(h >= 120 && h <= 230) || !(w >= 30 && w <= 250)){ $("mwErr").textContent = "Enter height (120–230 cm) and weight (30–250 kg)."; return; }
+    mtDraft.heightCm = h; mtDraft.weightKg = w;
+  } else if (mwStep === 1){
+    const a = Number($("mtA").value);
+    if (!(a >= 12 && a <= 100)){ $("mwErr").textContent = "Enter your age (12–100)."; return; }
+    mtDraft.age = a;
+  } else if (mwStep === 3){
+    Object.assign(PROFILE, {weightKg:mtDraft.weightKg, heightCm:mtDraft.heightCm, age:mtDraft.age, sex:mtDraft.sex || undefined, activity:mtDraft.activity || "desk"});
+    delete PROFILE.own; saveProfile(); closeWizard(); return;
   }
-  try { localStorage.setItem("neal-profile", JSON.stringify(PROFILE)); } catch(e) {}
-  closeMaint(); cbSig = ""; renderFood();
+  mwStep++; mwPaint();
 });
 
 const goalKcal = () => { const b = bodyBurn().kcal; return Math.max(1200, PROFILE && PROFILE.goal && PROFILE.goal !== 'lose' ? b : b - 500); };
@@ -2095,6 +2152,7 @@ $("askSheet").addEventListener("click", e => { if (e.target === $("askSheet")) c
 /* ---------- Android back button (Capacitor): close the top layer, then step back, then leave ---------- */
 function onBack(){
   if (!$("burnSheet").hidden){ closeBurn(); return true; }
+  if (!$("mwSheet").hidden){ if (mwStep > 0){ mwStep--; mwPaint(); } else closeWizard(); return true; }
   if (!$("mtSheet").hidden){ closeMaint(); return true; }
   if (!$("askSheet").hidden){ closeAsk(); return true; }
   if (!$("dayDone").hidden){ $("dayDone").hidden = true; return true; }

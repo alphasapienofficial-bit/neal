@@ -1,6 +1,6 @@
 {
   "appId": "com.neal.app",
-  "appName": "Neal App",
+  "appName": "Revybe",
   "webDir": "www",
   "android": {
     "adjustMarginsForEdgeToEdge": "disable"
