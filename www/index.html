@@ -1146,13 +1146,6 @@ body.obs #modal .card-head h2 { color: #ECECF1; }
     <p class="h-label">Coming up</p>
     <div class="h-list" id="h-soonList"></div>
   </div>
-    <section class="mplan" aria-labelledby="mpTitle">
-    <div class="mphead"><h2 id="mpTitle">Today&rsquo;s meals</h2><span class="mptag">Fat loss</span></div>
-    <article class="mealc" data-m="0"><span class="mcico" aria-hidden="true">☀</span><div class="mcbody"><span class="mpwhen">Breakfast</span><p class="mcmain">Whey protein</p><p class="mcsub">Mixed with water</p></div></article>
-    <article class="mealc" data-m="1"><span class="mcico" aria-hidden="true">◐</span><div class="mcbody"><span class="mpwhen">Lunch</span><p class="mcmain">Home-cooked meal</p><p class="mcsub">Your regular plate</p></div></article>
-    <article class="mealc" data-m="2"><span class="mcico" aria-hidden="true">✦</span><div class="mcbody"><span class="mpwhen">Snacks</span><p class="mcmain">Pick any one</p><p class="mcsub">Boiled eggs &middot; Sweet corn &middot; Cucumber + hummus</p></div></article>
-    <article class="mealc" data-m="3"><span class="mcico" aria-hidden="true">☾</span><div class="mcbody"><span class="mpwhen">Dinner</span><p class="mcmain">Muesli bowl</p><p class="mcsub">30 g whey &middot; 150 g curd &middot; 35 g muesli &middot; 1 tbsp chia &middot; rest 10 min</p></div></article>
-  </section>
 </main>
 
 <button class="h-add" id="h-addBtn" type="button">
@@ -4646,7 +4639,7 @@ renderIndex();
     var now = new Date(), all = S.habits.filter(function (h) { return !isTask(h); }).map(status);
     var day = all.filter(function (s) { return s.due || s.done; }).sort(order);
     var soon = all.filter(function (s) { return !s.due && !s.done; }).sort(function (a, b) { return a.h.next < b.h.next ? -1 : 1; });
-    var wk = workoutRow();
+    var wk = null;
     var finished = day.filter(function (s) { return s.done; }).length + (wk && wk.done ? 1 : 0);
     var total = day.length + (wk ? 1 : 0);
     renderWeek();
