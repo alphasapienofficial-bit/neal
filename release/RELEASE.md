@@ -31,7 +31,7 @@ The `goog_` key is the one for `com.alphasapien.revybe`, so release builds need 
 
 Release builds are signed with an upload key that never goes into git.
 
-**Reuse the same upload key as the old Revybe app** (this is an update to that Play app), the one (`Desktop\revybe\keys`). In this repo (`neal`) go to **Settings → Secrets and variables → Actions** and add:
+**Reuse the same upload key as the old Revybe app** (this is an update to that Play app), from `Desktop\revybe\keys`. In this repo (`neal`) go to **Settings → Secrets and variables → Actions** and add:
 
 - `REVYBE_KEYSTORE_BASE64`: the `revybe-release.jks` file, base64 encoded. On Windows: `certutil -encode revybe-release.jks out.txt`, then paste the lines between the BEGIN and END markers. On a Mac: `base64 -i revybe-release.jks | pbcopy`.
 - `REVYBE_KEYSTORE_PROPERTIES`: the whole text of `keystore.properties`.
