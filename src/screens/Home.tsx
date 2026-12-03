@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
-import { Hero } from '../components/Hero';
 import { TaskQuickSheet } from '../components/TaskQuickSheet';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
@@ -142,7 +141,6 @@ export function HomeScreen({ sub, setSub, adding, setAdding, go, openBurn, botto
   return (
     <>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        <Hero onBurn={openBurn} onFocus={() => go('focus')} onWorkout={() => go('workout')} onTasks={() => setSub('todo')} />
         <Seg<HomeTab>
           value={sub}
           onChange={setSub}

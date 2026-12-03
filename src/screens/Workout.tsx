@@ -216,8 +216,6 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
           <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
             <Press onPress={open} to={0.95} style={[styles.orb, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={content.fab.startWorkout}>
               <Grad radius={size / 2} stops={['#2C2257', '#120F24', '#07060D']} x1={0.5} y1={0} x2={0.5} y2={1} />
-              <Shine radius={size / 2} alpha={0.22} />
-              <View style={[styles.ring, { width: size * 0.82, height: size * 0.82, borderRadius: size }]} />
               <View style={styles.orbIc}><Grad radius={34} /><Icon name="play" size={28} color={colors.onAccent} /></View>
               <Txt size={22} font="display" spacing={-0.02}>{content.fab.startWorkout}</Txt>
               <Txt size={13} color={colors.muted}>{act ? W.next(act.days[act.next || 0]?.name || '') : W.tap}</Txt>

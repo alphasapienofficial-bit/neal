@@ -10,7 +10,7 @@ import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
-export const NAV_H = 74;
+export const NAV_H = 76; // nav height plus its gap above the screen edge
 
 export function TopBar({ title, onMenu }: { title: string; onMenu: () => void }) {
   const insets = useSafeAreaInsets();
@@ -34,30 +34,36 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'food', icon: 'bowl', label: content.nav.food },
 ];
 
-// The centre button changes with the screen: + to add, or play and pause on Focus and Workout.
-export function BottomNav({ tab, onTab, fabIcon, fabLabel, onFab }: { tab: Tab; onTab: (t: Tab) => void; fabIcon: 'plus' | 'play' | 'pause'; fabLabel: string; onFab: () => void }) {
+// A floating capsule: icons only, the open tab grows into a violet pill with its name.
+export function BottomNav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
-  const item = (t: (typeof TABS)[number]) => {
-    const on = t.id === tab;
-    return (
-      <Press key={t.id} onPress={() => onTab(t.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} style={[styles.tab, on && styles.tabOn]}>
-        <Icon name={t.icon} size={21} color={on ? colors.accentSoft : colors.muted} width={on ? 2.2 : 1.9} />
-        <Txt size={10.5} font={on ? 'bold' : 'semibold'} color={on ? colors.fg : colors.muted}>{t.label}</Txt>
-      </Press>
-    );
-  };
   return (
-    <View style={[styles.nav, { paddingBottom: insets.bottom + 6 }]}>
-      {TABS.slice(0, 2).map(item)}
-      <View style={styles.fabSlot}>
-        <Press onPress={onFab} buzz to={0.9} accessibilityLabel={fabLabel} style={styles.fab}>
-          <Grad radius={22} />
-          <Shine radius={22} alpha={0.5} />
-          <Icon name={fabIcon} size={fabIcon === 'plus' ? 26 : 24} color={colors.onAccent} width={2.8} />
-        </Press>
+    <View style={[styles.navWrap, { bottom: insets.bottom + 10 }]} pointerEvents="box-none">
+      <View style={styles.nav}>
+        {TABS.map((t) => {
+          const on = t.id === tab;
+          return (
+            <Press key={t.id} onPress={() => onTab(t.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} style={[styles.tab, on && styles.tabOn]}>
+              {on ? <><Grad radius={99} /><Shine radius={99} alpha={0.4} /></> : null}
+              <Icon name={t.icon} size={20} color={on ? colors.onAccent : colors.muted} width={on ? 2.3 : 1.9} />
+              {on ? <Txt size={13} font="bold" color={colors.onAccent}>{t.label}</Txt> : null}
+            </Press>
+          );
+        })}
       </View>
-      {TABS.slice(2).map(item)}
     </View>
+  );
+}
+
+// The round add button, bottom right above the nav.
+export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Press onPress={onPress} buzz to={0.9} accessibilityLabel={label} style={[styles.fab, { bottom: insets.bottom + NAV_H + 4 }]}>
+      <Grad radius={20} />
+      <Shine radius={20} alpha={0.5} />
+      <Icon name="plus" size={26} color={colors.onAccent} width={2.8} />
+    </Press>
   );
 }
 
@@ -76,9 +82,9 @@ export function Backdrop() {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingBottom: 10 },
   menuBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
-  nav: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'flex-end', paddingTop: 8, paddingHorizontal: 8, backgroundColor: '#050506', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.09)', zIndex: 20, elevation: 20 },
-  tab: { flex: 1, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  tabOn: { backgroundColor: '#15151A' },
-  fabSlot: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: 54 },
-  fab: { width: 60, height: 60, borderRadius: 22, marginBottom: 8, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 0px 0px 4px #050506, 0px 12px 30px -8px rgba(106,76,240,0.9)' },
+  navWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 20, elevation: 20 },
+  nav: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 5, borderRadius: 99, backgroundColor: 'rgba(18,18,23,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 16px 40px rgba(0,0,0,0.75)' },
+  tab: { height: 50, minWidth: 54, paddingHorizontal: 16, borderRadius: 99, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  tabOn: { paddingHorizontal: 18, boxShadow: '0px 8px 22px -8px rgba(106,76,240,0.9)' },
+  fab: { position: 'absolute', right: 18, width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },
 });

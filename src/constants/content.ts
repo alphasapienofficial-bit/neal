@@ -97,6 +97,7 @@ export const content = {
     stop: 'Stop',
     skip: 'Skip',
     plusMin: '+1 min',
+    newTime: 'Time',
     start: 'Start',
     pause: 'Pause',
     resume: 'Resume',

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Backdrop, BottomNav, NAV_H, TopBar } from './components/Chrome';
+import { Backdrop, BottomNav, Fab, NAV_H, TopBar } from './components/Chrome';
 import { FREE_ITEMS, HabitSheet } from './components/HabitSheet';
 import { Confetti, ConfirmDialog, Toast } from './components/Overlays';
 import { PortalHost } from './components/Portal';
@@ -13,7 +13,7 @@ import { content } from './constants/content';
 import { Habit, Tab } from './constants/types';
 import { greeting } from './helpers/dates';
 import { isTask } from './helpers/habits';
-import { FocusBar, FocusScreen, isIdle, useFocusActions } from './screens/Focus';
+import { FocusScreen } from './screens/Focus';
 import { FoodScreen, FoodTab } from './screens/Food';
 import { HomeScreen, HomeTab } from './screens/Home';
 import { Menu } from './screens/Menu';
@@ -22,7 +22,7 @@ import { WorkoutScreen } from './screens/Workout';
 import { StoreProvider, useStore } from './store';
 
 function Main() {
-  const { ready, habits, pro, openPro, focus } = useStore();
+  const { ready, habits, pro, openPro } = useStore();
   const insets = useSafeAreaInsets();
   const [splash, setSplash] = useState(true);
   const [tab, setTab] = useState<Tab>('home');
@@ -32,30 +32,26 @@ function Main() {
   const [menu, setMenu] = useState(false);
   const [menuEdit, setMenuEdit] = useState<Habit | null>(null);
   const [burn, setBurn] = useState(false);
-  const [play, setPlay] = useState(0);
   const [foodAdd, setFoodAdd] = useState(0);
-  const [picking, setPicking] = useState(false);
-  const focusAct = useFocusActions();
   const done = useCallback(() => setSplash(false), []);
 
-  const bottom = NAV_H + insets.bottom + 28;
+  const bottom = NAV_H + insets.bottom + 90; // room for the nav and the add button
+  const navSpace = NAV_H + insets.bottom + 12;
   const title = tab === 'home' ? content.greet[greeting()] : content.titles[tab];
 
-  // What the centre button shows and does on each screen.
-  const running = !!focus.end;
+  // The add button on Home (habits or to-dos) and Food. Workout starts from its orb, Focus from its play button.
   const fab = (() => {
-    if (tab === 'focus') return { icon: running ? 'pause' : 'play', label: running ? content.fab.pause : content.fab.start, run: () => (isIdle(focus) ? setPicking(true) : focusAct.toggle()) } as const;
-    if (tab === 'workout') return { icon: 'play', label: content.fab.startWorkout, run: () => setPlay((n) => n + 1) } as const;
-    if (tab === 'food') return { icon: 'plus', label: foodSub === 'recipes' ? content.fab.addRecipe : content.fab.addFood, run: () => setFoodAdd((n) => n + 1) } as const;
+    if (tab === 'food') return { label: foodSub === 'recipes' ? content.fab.addRecipe : content.fab.addFood, run: () => setFoodAdd((n) => n + 1) };
+    if (tab !== 'home') return null;
     const task = homeSub === 'todo';
     return {
-      icon: 'plus', label: task ? content.fab.addTask : content.fab.addHabit,
+      label: task ? content.fab.addTask : content.fab.addHabit,
       run: () => {
         const count = habits.habits.filter((h) => isTask(h) === task).length;
         if (!pro && count >= FREE_ITEMS) openPro(task ? content.pro.taskLimit : content.pro.habitLimit);
         else setAdding(task ? 'task' : 'habit');
       },
-    } as const;
+    };
   })();
 
   const page = (t: Tab) => [styles.page, tab !== t && styles.hidden];
@@ -72,11 +68,12 @@ function Main() {
               <HomeScreen sub={homeSub} setSub={setHomeSub} adding={adding} setAdding={setAdding} bottom={bottom}
                 go={(t) => setTab(t)} openBurn={() => { setTab('workout'); setBurn(true); }} />
             </View>
-            <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={bottom} picking={picking} setPicking={setPicking} /></View>
-            <View style={page('workout')}><WorkoutScreen play={play} burn={burn} setBurn={setBurn} bottom={bottom} /></View>
+            <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} /></View>
+            <View style={page('workout')}><WorkoutScreen play={0} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('food')}><FoodScreen sub={foodSub} setSub={setFoodSub} add={foodAdd} bottom={bottom} /></View>
           </View>
-          {tab === 'focus' && !isIdle(focus) ? <FocusBar onHome={() => setTab('home')} /> : <BottomNav tab={tab} onTab={setTab} fabIcon={fab.icon} fabLabel={fab.label} onFab={fab.run} />}
+          {fab ? <Fab label={fab.label} onPress={fab.run} /> : null}
+          <BottomNav tab={tab} onTab={setTab} />
           {menu ? <Menu onClose={() => setMenu(false)} onEditHabit={setMenuEdit} /> : null}
           {menuEdit ? <HabitSheet key={menuEdit.id} habit={menuEdit} task={isTask(menuEdit)} onClose={() => setMenuEdit(null)} /> : null}
         </>
