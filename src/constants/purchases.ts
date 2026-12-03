@@ -1,6 +1,6 @@
 // RevenueCat settings: the same RevenueCat project as Revybe Habits. Public SDK keys, safe to ship.
 // The Test Store key works for every app in the project, in debug builds only.
-// The Google Play key belongs to one Play app; see release/RELEASE.md if this app gets its own.
+// The Google Play key is the one for com.alphasapien.revybe, this app's package.
 import { RELEASE_BUILD } from './buildType';
 
 const TEST_STORE_KEY = 'test_SbAtKkmYmPlLbMnmhGLCYcFhsRv';

@@ -1,1 +1,1 @@
-module.exports = { project: { android: { packageName: 'com.alphasapien.revybefit' } } };
+module.exports = { project: { android: { packageName: 'com.alphasapien.revybe' } } };

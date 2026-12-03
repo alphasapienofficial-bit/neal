@@ -2,12 +2,12 @@
 
 Everything below is in the order you do it. Items marked **You** need your accounts; the rest is already set up in this branch.
 
-## 0. Decide the package name (before the first upload)
+## 0. Package name
 
-The app is built as **`com.alphasapien.revybefit`** so it does not collide with the Revybe habits app, which already uses `com.alphasapien.revybe`.
+The app is **`com.alphasapien.revybe`**. It takes over the package of the earlier Revybe habits app, which is being retired, so it uses that app's Play listing, RevenueCat app and Google Play key as they are.
 
-- **Keep it separate (default):** nothing to change.
-- **Make this the Revybe app on Play instead:** change the package in three places, `react-native.config.js`, `APP.pkg` in `scripts/build.mjs`, and the Play Store app in RevenueCat. Google never lets you change it after the first upload.
+- On a phone that still has the old habits app installed, uninstall it first. Android won't install an app over one with the same package that was signed with a different key.
+- On Play, upload this app as the next release of the existing Revybe listing. Its `versionCode` is time-based, so it is always higher than the old builds. Sign it with the **same upload key** as the old app (step 2).
 
 ## 1. RevenueCat (same project as Revybe Habits) — **You**
 
@@ -22,20 +22,16 @@ The app already uses this project's keys and setup (`src/constants/purchases.ts`
 
 The Test Store key works for every app in the project, so debug builds can open the paywall and make test purchases today.
 
-The `goog_` key belongs to one Play app. If you keep `com.alphasapien.revybefit`:
+The `goog_` key is the one for `com.alphasapien.revybe`, so release builds need no key change. In RevenueCat check that:
 
-1. In RevenueCat, open the project and choose **Apps → + New → Google Play Store**.
-2. App name: `Revybe`. Package name: `com.alphasapien.revybefit`.
-3. Upload the same service account JSON you used for Revybe Habits. One service account can serve both apps; in Play Console add the new app under that user's **App permissions**.
-4. Copy the new public key (`goog_…`) into `GOOGLE_PLAY_KEY` in `src/constants/purchases.ts`.
-5. Attach the new app's Play products (step 3) to the `alpha_sapien_pro` entitlement and to the `$rc_monthly` / `$rc_annual` packages of the `default` offering.
-6. Build the paywall in **Paywalls** for the `default` offering if it isn't there yet. The app opens it with RevenueCatUI.
+1. The Play products are attached to the `alpha_sapien_pro` entitlement and to the `$rc_monthly` / `$rc_annual` packages of the `default` offering.
+2. A paywall exists for the `default` offering (Paywalls). The app opens it with RevenueCatUI.
 
 ## 2. Upload key — **You (once)**
 
 Release builds are signed with an upload key that never goes into git.
 
-**Easiest:** reuse the key you already made for Revybe Habits (`Desktop\revybe\keys`). In this repo (`neal`) go to **Settings → Secrets and variables → Actions** and add:
+**Reuse the same upload key as the old Revybe app** (this is an update to that Play app), the one (`Desktop\revybe\keys`). In this repo (`neal`) go to **Settings → Secrets and variables → Actions** and add:
 
 - `REVYBE_KEYSTORE_BASE64`: the `revybe-release.jks` file, base64 encoded. On Windows: `certutil -encode revybe-release.jks out.txt`, then paste the lines between the BEGIN and END markers. On a Mac: `base64 -i revybe-release.jks | pbcopy`.
 - `REVYBE_KEYSTORE_PROPERTIES`: the whole text of `keystore.properties`.
@@ -44,7 +40,7 @@ Or build on your computer: `npm install`, then `npm run android:aab`. The first 
 
 ## 3. Play Console — **You**
 
-1. **Create app**. Name: Revybe. Default language: English (India) or English (US). App, Free, accept the declarations.
+1. **Use the existing Revybe app** in Play Console (same package). Update its listing.
 2. **Store listing**: paste from `store-listing.md`. Upload `graphics/play-icon-512.png` and `graphics/feature-graphic-1024x500.png`, plus 4–8 phone screenshots (take them from the debug APK).
 3. **Privacy policy URL**: host `privacy-policy.html` (for example as `alphasapienlabs.dev/revybe/privacy-policy`, which the app's menu already links to) and paste the URL.
 4. **App content**:

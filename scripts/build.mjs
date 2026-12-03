@@ -11,7 +11,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const APP = { name: 'Revybe', pkg: 'com.alphasapien.revybefit', rn: '0.81.6', cli: '20.0.0' };
+export const APP = { name: 'Revybe', pkg: 'com.alphasapien.revybe', rn: '0.81.6', cli: '20.0.0' };
 
 const mode = ['release', 'ci'].includes(process.argv[2]) ? process.argv[2] : 'debug';
 const home = process.env.REVYBE_SRC || process.cwd(); // where output/ and keys/ live
