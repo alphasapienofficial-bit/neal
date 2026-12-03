@@ -2175,6 +2175,8 @@ function onBack(){
   return false;
 }
 window.nealGymBack = onBack;
+window.nealGymPlay = () => { if (TAB !== "home") setTab("home"); if (SES) return; if (START){ D.quick = []; save(); startSession({quick:true}); return; } ensureAudio(); flip(true); };
+window.nealGymAddFood = () => { if (TAB !== "food") setTab("food"); const h = new Date().getHours(); openFoodSheet(h < 11 ? "breakfast" : h < 16 ? "lunch" : "dinner"); };
 window.nealGymOpenBurn = () => { if (TAB !== "home") setTab("home"); openBurn(); };
 window.nealGymTab = t => { setTab(t); if (SES){ $("wo").hidden = t !== "home"; if (t !== "home") ["exSheet","libSheet","cfSheet"].forEach(id => $(id).hidden = true); } };
 if (false) try {
