@@ -1,13 +1,12 @@
 // Food: Recipes (a grid, three to a row, with veg marks) and Track your calories (Pro).
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { AddFoodSheet, MaintSheet, MaintWizard } from '../components/food/CalorieSheets';
 import { RecipeForm, RecipeSheet } from '../components/food/RecipeSheets';
-import { Glow, Grad } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
-import { Btn, Card, Chip, Field, Seg, VegMark } from '../components/ui';
+import { Card, ProTag, VegMark } from '../components/ui';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
 import { colors } from '../constants/theme';
@@ -17,42 +16,41 @@ import { balance, bodyBurn, entryInfo, mealKcal, MEALS, mealNow, unitTxt } from 
 import { useStore } from '../store';
 
 const R = content.food, C = content.cal;
-export type FoodTab = 'recipes' | 'calories';
 
-function Recipes({ add, setAdd, bottom }: { add: boolean; setAdd: (b: boolean) => void; bottom: number }) {
-  const { recipes } = useStore();
-  const { width } = useWindowDimensions();
-  const [q, setQ] = useState('');
-  const [type, setType] = useState<'all' | 'veg' | 'nonveg'>('all');
+function RecipesRow({ add, setAdd }: { add: boolean; setAdd: (b: boolean) => void }) {
+  const { recipes, pro, openPro } = useStore();
   const [open, setOpen] = useState<Recipe | null>(null);
   const [edit, setEdit] = useState<Recipe | null>(null);
   const all = useMemo(() => [...recipes.add, ...RECIPES.filter((r) => !recipes.del.includes(r.id))], [recipes]);
-  const list = all.filter((r) => (type === 'all' || r.type === type) && (!q.trim() || (r.name + ' ' + r.ingredients.map((i) => i[0]).join(' ')).toLowerCase().includes(q.trim().toLowerCase())));
-  const cw = (Math.min(width, 560) - 32 - 16) / 3;
   return (
     <>
-      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Field placeholder={R.search} value={q} onChangeText={setQ} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Chip small label={R.all} on={type === 'all'} onPress={() => setType('all')} />
-          <Chip small label={R.veg} on={type === 'veg'} onPress={() => setType('veg')} />
-          <Chip small label={R.nonveg} on={type === 'nonveg'} onPress={() => setType('nonveg')} />
-        </View>
-        <View style={styles.grid}>
-          {list.map((r, i) => (
-            <Press key={r.id} to={0.96} onPress={() => setOpen(r)} style={[styles.rc, { width: cw }]} accessibilityLabel={r.name}>
-              <View style={styles.rcTop}>
-                <Txt size={11} font="display" color={colors.accentSoft}>{(i + 1 < 10 ? '0' : '') + (i + 1)}</Txt>
-                <VegMark veg={r.type === 'veg'} />
-              </View>
-              <Txt size={13.5} font="bold" lh={1.25} numberOfLines={3}>{r.name}</Txt>
-              <View style={{ flex: 1 }} />
-              <Txt size={10.5} color={colors.muted} numberOfLines={3} lh={1.35}>{r.mine ? `${R.yours} · ${r.meta || ''}` : r.meta || ''}</Txt>
-            </Press>
-          ))}
-        </View>
-        {!list.length ? <Txt size={14} color={colors.muted} center>{R.noMatch}</Txt> : null}
-      </ScrollView>
+      <View style={styles.secHead}>
+        <Label>{R.recipes}</Label>
+        <Press onPress={() => (pro ? setAdd(true) : openPro(R.proWhy))} style={styles.secAdd} accessibilityLabel={R.addRecipe}>
+          <Icon name="plus" size={14} color={colors.accentSoft} width={2.6} />
+          <Txt size={13} font="bold" color={colors.accentSoft}>{R.addRecipe}</Txt>
+          {!pro ? <Icon name="lock" size={12} color={colors.faint} width={2.6} /> : null}
+        </Press>
+      </View>
+      <FlatList
+        horizontal
+        data={all}
+        keyExtractor={(r) => r.id}
+        showsHorizontalScrollIndicator={false}
+        style={styles.rowList}
+        contentContainerStyle={styles.rowInner}
+        renderItem={({ item: r, index: i }) => (
+          <Press to={0.96} onPress={() => setOpen(r)} style={styles.rc} accessibilityLabel={r.name}>
+            <View style={styles.rcTop}>
+              <Txt size={12} font="display" color={colors.accentSoft}>{(i + 1 < 10 ? '0' : '') + (i + 1)}</Txt>
+              <VegMark veg={r.type === 'veg'} />
+            </View>
+            <Txt size={16} font="bold" lh={1.25} numberOfLines={3}>{r.name}</Txt>
+            <View style={{ flex: 1 }} />
+            <Txt size={11.5} color={colors.muted} numberOfLines={3} lh={1.35}>{r.mine ? `${R.yours} · ${r.meta || ''}` : r.meta || ''}</Txt>
+          </Press>
+        )}
+      />
       {open ? <RecipeSheet key={open.id} r={open} onClose={() => setOpen(null)} onEdit={open.mine ? () => { const r = open; setOpen(null); setTimeout(() => setEdit(r), 260); } : undefined} /> : null}
       {edit ? <RecipeForm key={edit.id} r={edit} onClose={() => setEdit(null)} /> : null}
       {add ? <RecipeForm r={null} onClose={() => setAdd(false)} /> : null}
@@ -60,7 +58,7 @@ function Recipes({ add, setAdd, bottom }: { add: boolean; setAdd: (b: boolean) =
   );
 }
 
-function Calories({ adding, setAdding, bottom }: { adding: Meal | null; setAdding: (m: Meal | null) => void; bottom: number }) {
+function FoodBody({ adding, setAdding, open, setOpen, addRecipe, setAddRecipe, bottom }: { adding: Meal | null; setAdding: (m: Meal | null) => void; open: boolean; setOpen: (b: boolean) => void; addRecipe: boolean; setAddRecipe: (b: boolean) => void; bottom: number }) {
   const { food, gym, profile, setFood, confirm, openPro, pro } = useStore();
   const [day, setDay] = useState(today());
   const [maint, setMaint] = useState(false);
@@ -80,15 +78,22 @@ function Calories({ adding, setAdding, bottom }: { adding: Meal | null; setAddin
   return (
     <>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        <View style={styles.dayRow}>
-          <Press onPress={() => setDay(addDays(day, -1))} style={styles.arrow} accessibilityLabel="Previous day"><Icon name="back" size={18} /></Press>
-          <Txt size={17} font="display">{label}</Txt>
-          <Press disabled={day >= today()} onPress={() => setDay(addDays(day, 1))} style={[styles.arrow, day >= today() && { opacity: 0.3 }]} accessibilityLabel="Next day"><Icon name="chev" size={18} /></Press>
-        </View>
-        <Card style={{ gap: 14 }}>
+        <Card onPress={() => (pro ? setOpen(!open) : openPro(C.proWhy))} style={{ gap: 14 }}>
+          <View style={styles.trackHead}>
+            <View style={{ flex: 1 }}>
+              <Label color={colors.accentSoft}>{C.tracker}</Label>
+              <Txt size={17} font="display">{label}</Txt>
+            </View>
+            {pro ? (
+              <View style={styles.toggle}>
+                <Txt size={12.5} font="bold" color={colors.accentSoft}>{open ? C.hideMeals : C.logFood}</Txt>
+                <Icon name={open ? 'up' : 'down'} size={15} color={colors.accentSoft} />
+              </View>
+            ) : <ProTag />}
+          </View>
           <View style={styles.cards}>
             {cards.map(([ic, l, v, sign], i) => (
-              <Press key={l} to={0.97} disabled={i !== 0} onPress={() => setMaint(true)} style={styles.bc}>
+              <Press key={l} to={0.97} disabled={i !== 0 || !pro} onPress={() => setMaint(true)} style={styles.bc}>
                 <View style={styles.bcIc}><Icon name={ic} size={16} color={colors.accentSoft} /></View>
                 <Txt size={17} font="display">{v ? sign + fmtK(v) : '0'}</Txt>
                 <Txt size={11} color={colors.muted}>{l}</Txt>
@@ -106,7 +111,14 @@ function Calories({ adding, setAdding, bottom }: { adding: Meal | null; setAddin
           </View>
           <Txt size={12} color={colors.muted} center>{C.bodyNote(fmtK(bb.kcal)) + (bb.personal ? '' : ' ' + C.noProfile)}</Txt>
         </Card>
-        {MEALS.map((m) => {
+        {pro && open ? (
+          <View style={styles.dayRow}>
+            <Press onPress={() => setDay(addDays(day, -1))} style={styles.arrow} accessibilityLabel="Previous day"><Icon name="back" size={18} /></Press>
+            <Txt size={15} font="semibold" color={colors.muted}>{label}</Txt>
+            <Press disabled={day >= today()} onPress={() => setDay(addDays(day, 1))} style={[styles.arrow, day >= today() && { opacity: 0.3 }]} accessibilityLabel="Next day"><Icon name="chev" size={18} /></Press>
+          </View>
+        ) : null}
+        {pro && open ? MEALS.map((m) => {
           const items = food.log[day]?.[m] || [], kc = mealKcal(food, day, m);
           return (
             <Card key={m} pad={0}>
@@ -143,7 +155,8 @@ function Calories({ adding, setAdding, bottom }: { adding: Meal | null; setAddin
               })}
             </Card>
           );
-        })}
+        }) : null}
+        <RecipesRow add={addRecipe} setAdd={setAddRecipe} />
       </ScrollView>
       {adding ? <AddFoodSheet day={day} meal={adding} onClose={() => setAdding(null)} /> : null}
       {maint ? <MaintSheet onClose={() => setMaint(false)} onCalc={() => setWizard(true)} /> : null}
@@ -152,45 +165,32 @@ function Calories({ adding, setAdding, bottom }: { adding: Meal | null; setAddin
   );
 }
 
-// What free mode sees on Track your calories.
-function ProWall() {
-  const { openPro } = useStore();
-  return (
-    <View style={styles.wall}>
-      <View style={[StyleSheet.absoluteFill, { top: -80 }]}><Glow spots={[{ x: 50, y: 35, r: 45, color: '#A58BFF', a: 0.28 }]} /></View>
-      <View style={styles.wallIc}><Grad radius={22} /><Icon name="lock" size={26} color={colors.onAccent} width={2.4} /></View>
-      <Label color={colors.accentSoft}>{content.pro.eyebrow}</Label>
-      <Txt size={24} font="display" center>{C.proTitle}</Txt>
-      <Txt size={15} color={colors.muted} center style={{ maxWidth: 300 }}>{C.proText}</Txt>
-      <Btn label={C.unlock} icon="star" onPress={() => openPro(C.proWhy)} style={{ alignSelf: 'stretch', marginTop: 8 }} />
-    </View>
-  );
-}
-
-export function FoodScreen({ sub, setSub, add, bottom }: { sub: FoodTab; setSub: (t: FoodTab) => void; add: number; bottom: number }) {
+export function FoodScreen({ add, bottom }: { add: number; bottom: number }) {
   const { pro, openPro } = useStore();
   const [addRecipe, setAddRecipe] = useState(false);
   const [addMeal, setAddMeal] = useState<Meal | null>(null);
-  // The centre nav button: a recipe on Recipes, food on Calories. Both need Pro.
+  const [open, setOpen] = useState(false);
+  // The + button adds food to the meal for this time of day. Tracking needs Pro.
   useEffect(() => {
     if (!add) return;
-    if (!pro) { openPro(sub === 'recipes' ? R.proWhy : C.proWhy); return; }
-    if (sub === 'recipes') setAddRecipe(true); else setAddMeal(mealNow());
+    if (!pro) { openPro(C.proWhy); return; }
+    setOpen(true);
+    setAddMeal(mealNow());
   }, [add]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <View style={{ flex: 1 }}>
-      <Seg<FoodTab> style={styles.seg} value={sub} onChange={setSub} items={[{ id: 'recipes', label: R.recipes }, { id: 'calories', label: R.calories, locked: !pro }]} />
-      {sub === 'recipes' ? <Recipes add={addRecipe} setAdd={setAddRecipe} bottom={bottom} /> : pro ? <Calories adding={addMeal} setAdding={setAddMeal} bottom={bottom} /> : <ProWall />}
-    </View>
-  );
+  return <FoodBody adding={addMeal} setAdding={setAddMeal} open={open} setOpen={setOpen} addRecipe={addRecipe} setAddRecipe={setAddRecipe} bottom={bottom} />;
 }
 
 const styles = StyleSheet.create({
   seg: { marginHorizontal: 16, marginBottom: 12 },
   wrap: { paddingHorizontal: 16, paddingTop: 2, gap: 14 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  rc: { minHeight: 150, padding: 11, gap: 6, borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  secHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
+  secAdd: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 12, borderRadius: 99, backgroundColor: 'rgba(165,139,255,0.1)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.25)' },
+  rowList: { marginHorizontal: -16 },
+  rowInner: { gap: 10, paddingHorizontal: 16 },
+  rc: { width: 168, minHeight: 190, padding: 14, gap: 8, borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   rcTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  trackHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 99, backgroundColor: 'rgba(165,139,255,0.1)' },
   dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   arrow: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   cards: { flexDirection: 'row', gap: 8 },
@@ -204,6 +204,4 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 12, backgroundColor: colors.surf2 },
   stepBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   rm: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  wall: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 28, paddingBottom: 120 },
-  wallIc: { width: 64, height: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: '0px 14px 34px -10px rgba(106,76,240,0.95)' },
 });

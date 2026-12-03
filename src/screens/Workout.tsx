@@ -98,10 +98,10 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
         transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-90deg', '-90deg', '0deg'] }) }],
       }]}>
         <View style={[StyleSheet.absoluteFill, { height: 420 }]}><Glow spots={[{ x: 50, y: 0, r: 70, color: '#5B3FE0', a: 0.35 }]} /></View>
-        <ScrollView contentContainerStyle={[styles.startInner, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
-          <Press onPress={onClose} style={styles.closeC} accessibilityLabel="Close">
-            <Icon name="close" size={22} color={colors.fg} width={2.4} />
-          </Press>
+        <Press onPress={onClose} style={[styles.closeC, { top: insets.top + 12 }]} accessibilityLabel="Close">
+          <Icon name="close" size={22} color={colors.fg} width={2.4} />
+        </Press>
+        <ScrollView style={{ marginTop: insets.top + 76 }} contentContainerStyle={[styles.startInner, { paddingBottom: insets.bottom + 76 }]} showsVerticalScrollIndicator={false}>
           <View style={{ alignItems: 'center', gap: 4, marginBottom: 8 }}>
             <Label color={colors.accentSoft}>{W.eyebrow}</Label>
             <Txt size={26} font="display" center spacing={-0.02}>{W.how}</Txt>
@@ -211,8 +211,7 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
   return (
     <>
       <View style={[styles.wrap, { paddingBottom: bottom }]}>
-        <View style={{ width: size * 1.5, height: size * 1.5, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={StyleSheet.absoluteFill}><Glow spots={[{ x: 50, y: 50, r: 48, color: '#7A5CFF', a: 0.3 }]} /></View>
+        <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
             <Press onPress={open} to={0.95} style={[styles.orb, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={content.fab.startWorkout}>
               <Grad radius={size / 2} stops={['#2C2257', '#120F24', '#07060D']} x1={0.5} y1={0} x2={0.5} y2={1} />
@@ -248,15 +247,15 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 16 },
-  orb: { alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: 'rgba(165,139,255,0.35)', boxShadow: '0px 0px 0px 8px rgba(165,139,255,0.05), 0px 30px 70px -24px rgba(106,76,240,0.95)' },
+  orb: { alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)', boxShadow: '0px 24px 50px -24px rgba(0,0,0,0.9)' },
   ring: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
   orbIc: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: '0px 12px 30px -8px rgba(106,76,240,0.95)' },
-  pills: { flexDirection: 'row', gap: 10, marginTop: -18 },
+  pills: { flexDirection: 'row', gap: 10, marginTop: 14 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingHorizontal: 14, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   pillN: { height: 20, paddingHorizontal: 7, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.accent },
   start: { backgroundColor: '#030305', zIndex: 42, elevation: 42 },
-  startInner: { paddingHorizontal: 18, gap: 12 },
-  closeC: { alignSelf: 'center', width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi, marginBottom: 10 },
+  startInner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 12 },
+  closeC: { position: 'absolute', alignSelf: 'center', zIndex: 2, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   resume: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rsIc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 88 },

@@ -9,7 +9,7 @@ import { GymData, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
 import { better, fmtSet, isDone, sessionKcal, setsToday, stored } from '../../helpers/gym';
 import { useStore } from '../../store';
-import { Grad } from '../Grad';
+import { Grad, Shine } from '../Grad';
 import { Icon } from '../Icon';
 import { Portal } from '../Portal';
 import { Press } from '../Press';
@@ -33,6 +33,8 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
   const [lib, setLib] = useState(!!ses.quick);
   const [edit, setEdit] = useState(false);
   const [rest, setRest] = useState<Rest>(null);
+  // The clock starts with the first saved set.
+  const [t0, setT0] = useState(0);
   const [summary, setSummary] = useState<null | { tiles: [string, string][]; prs: string[]; rows: [string, string][]; day: string; next: string }>(null);
   const restRef = useRef(rest);
   restRef.current = rest;
@@ -65,6 +67,7 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
     const priorBest = (rec.log || []).filter((e) => e.d < entry.d).reduce<SetEntry | null>((a, e) => (better(e, a, kind) ? e : a), null);
     const pr = !!priorBest && better(entry, priorBest, kind) && better(entry, rec.best, kind);
     const n = setsToday(gym, name).length + 1;
+    if (!t0) setT0(Date.now());
     setGym((g) => {
       const r = g.ex[name] || {};
       r.last = entry;
@@ -101,7 +104,7 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
       if (rec.best && rec.best.d === t && (rec.log || []).some((e) => e.d < t)) prs.push(`${name}: ${fmtSet(rec.best, kind)}`);
       rows.push([name, td.length ? td.map((e) => fmtSet(e, kind)).join(' · ') : W.markedDone]);
     });
-    const dur = Math.round((Date.now() - ses.t0) / 1000), kcal = sessionKcal(dur, profile.weightKg || 70);
+    const dur = t0 ? Math.round((Date.now() - t0) / 1000) : 0, kcal = sessionKcal(dur, profile.weightKg || 70);
     let next = '';
     setGym((g) => {
       g.hist.unshift({ t: Date.now(), d: t, label, plan: plan ? plan.name : '', dur, sets, vol: Math.round(vol), ex: rows.length, kcal });
@@ -125,9 +128,8 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
   };
   const leave = () => {
     if (summary) { onEnd(); return; }
-    if (!anySets) { onEnd(); return; }
     const s = items.reduce((a, x) => a + setsToday(gym, x.name).length, 0);
-    confirm({ title: W.leaveTitle, text: W.leaveText(s), ok: W.leave, onOk: onEnd });
+    confirm({ title: W.leaveTitle, text: s ? W.leaveText(s) : W.leaveEmpty, ok: W.leave, danger: true, onOk: onEnd });
   };
   useBack(() => (edit ? setEdit(false) : leave()), !cur && !lib);
 
@@ -147,22 +149,20 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
   return (
     <Portal>
       <View style={[StyleSheet.absoluteFill, styles.wrap, { paddingTop: insets.top + 6 }]}>
+        <Press onPress={leave} style={styles.closeC} accessibilityLabel={W.leave}><Icon name="close" size={20} width={2.4} /></Press>
         <View style={styles.head}>
-          <Press onPress={leave} style={styles.iconBtn} accessibilityLabel="Close workout"><Icon name="close" size={18} /></Press>
-          <View style={{ flex: 1 }}>
-            <Label color={colors.accentSoft}>{eyebrow}</Label>
-            <Txt size={22} font="display" numberOfLines={1}>{label}</Txt>
+          <Label color={colors.accentSoft}>{eyebrow}</Label>
+          <Txt size={34} lh={1.12} font="display" spacing={-0.03} numberOfLines={2}>{label}</Txt>
+          <View style={styles.metaRow}>
+            <View style={[styles.clock, !t0 && styles.clockOff]}>
+              <Icon name="timer" size={14} color={t0 ? colors.accentSoft : colors.muted} />
+              <Txt size={14} font="display" color={t0 ? colors.accentSoft : colors.muted}>{t0 ? fmtClock((Date.now() - t0) / 1000) : W.clockWaits}</Txt>
+            </View>
+            {items.length ? <Txt size={12.5} color={colors.muted}>{`${done} / ${plural(items.length, 'exercise')}`}</Txt> : null}
           </View>
-          <View style={styles.clock}><Txt size={15} font="display" color={colors.accentSoft}>{fmtClock((Date.now() - ses.t0) / 1000)}</Txt></View>
-        </View>
-        <View style={styles.progRow}>
           <View style={styles.prog}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: '100%' }}><Grad radius={99} x2={1} y2={0} /></View></View>
-          <Txt size={12.5} color={colors.muted}>{items.length ? `${done} / ${plural(items.length, 'exercise')}` : ''}</Txt>
-          <Press onPress={() => setEdit(!edit)} style={[styles.editBtn, edit && { backgroundColor: colors.accent }]}>
-            <Txt size={12.5} font="bold" color={edit ? colors.onAccent : colors.fg}>{edit ? W.doneEditing : W.edit}</Txt>
-          </Press>
         </View>
-        <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 200 + insets.bottom }]} showsVerticalScrollIndicator={false}>
           {items.length ? items.map(({ name, kind }, i) => {
             const d = isDone(gym, name), isNext = !edit && nxt?.name === name, n = setsToday(gym, name).length;
             return (
@@ -191,9 +191,23 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
               <Txt size={13.5} color={colors.muted}>{W.nothingSub}</Txt>
             </View>
           )}
-          {!edit ? <Btn kind="ghost" label={W.add} onPress={() => setLib(true)} /> : null}
         </ScrollView>
-        <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
+        {/* edit sits on top of the big add button */}
+        <View style={[styles.fabs, { bottom: insets.bottom + (anySets && !edit ? 84 : 20) }]}>
+          {items.length ? (
+            <Press onPress={() => setEdit(!edit)} style={[styles.editFab, edit && styles.editOn]} accessibilityLabel={edit ? W.doneEditing : W.edit}>
+              <Icon name={edit ? 'check' : 'edit'} size={19} color={edit ? colors.onAccent : colors.fg} width={2.4} />
+            </Press>
+          ) : null}
+          {!edit ? (
+            <Press onPress={() => setLib(true)} buzz to={0.92} style={styles.addFab} accessibilityLabel={W.add}>
+              <Grad radius={24} />
+              <Shine radius={24} alpha={0.5} />
+              <Icon name="plus" size={30} color={colors.onAccent} width={2.8} />
+            </Press>
+          ) : null}
+        </View>
+        <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
           {rest && !cur ? <RestBar rest={rest} onSkip={() => setRest(null)} onPlus={() => setRest((r) => (r ? { end: r.end + 30000, total: r.total + 30 } : r))} /> : null}
           {anySets && !edit ? <Btn label={W.finish} icon="check" onPress={askFinish} /> : null}
         </View>
@@ -246,12 +260,16 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
 
 const styles = StyleSheet.create({
   wrap: { backgroundColor: colors.bg, zIndex: 40, elevation: 40, paddingHorizontal: 16, gap: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  clock: { paddingHorizontal: 12, height: 34, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.1)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)' },
-  progRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: colors.surf3, overflow: 'hidden' },
-  editBtn: { height: 32, paddingHorizontal: 12, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  closeC: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
+  head: { gap: 8, paddingTop: 4 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  clock: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 99, backgroundColor: 'rgba(165,139,255,0.1)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)' },
+  clockOff: { backgroundColor: colors.surf, borderColor: colors.line },
+  prog: { height: 6, borderRadius: 99, backgroundColor: colors.surf3, overflow: 'hidden' },
+  fabs: { position: 'absolute', right: 18, alignItems: 'center', gap: 12, zIndex: 5 },
+  editFab: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)' },
+  editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
+  addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 36px -10px rgba(106,76,240,0.95)' },
   list: { gap: 10, paddingTop: 4 },
   ex: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   exNext: { borderColor: 'rgba(165,139,255,0.5)', boxShadow: '0px 10px 26px -14px rgba(106,76,240,0.9)' },
