@@ -1035,10 +1035,84 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
 .h-robtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .rodone { min-height: 40px; padding: 0 18px; }
 #h-todayList .h-open, #h-soonList .h-open { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* ===== Whole app: obsidian + bottom tabs ===== */
+body.obs .bar { background: linear-gradient(180deg, #09090B 70%, rgba(9,9,11,0)); }
+body { padding-bottom: calc(104px + var(--sab, env(safe-area-inset-bottom, 0px))) !important; }
+.gtabs { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(12px + var(--sab, env(safe-area-inset-bottom, 0px))); width: min(calc(100% - 24px), 460px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 5px; border: 1px solid #24242C; border-radius: 26px; background: rgba(16,16,20,.9); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 14px 34px rgba(0,0,0,.6); }
+.gtabs button { min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 8px 2px 7px; border: 0; border-radius: 20px; background: none; color: #7C7C8A; font: inherit; font-size: .7rem; font-weight: 700; letter-spacing: .01em; }
+.gtabs button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.gtabs button[aria-current="page"] { background: #1D1C26; color: #ECECF1; }
+.gtabs button[aria-current="page"] svg { color: var(--ob-acc, #9D8CFF); }
+.h-add { bottom: calc(98px + var(--sab, env(safe-area-inset-bottom, 0px))) !important; }
+html.kbup .gtabs { display: none; }
+.h-go { flex: none; width: 42px; height: 42px; display: grid; place-items: center; align-self: center; margin-right: 6px; padding: 0; border: 1px solid #26262F; border-radius: 14px; background: #17171D; color: var(--fg); }
+.h-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.h-cookgo { background: var(--ob-acc, #9D8CFF); border-color: transparent; color: #0B0B0F; box-shadow: 0 4px 16px rgba(157,140,255,.35); }
+.h-swap { flex: none; align-self: center; min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .74rem; font-weight: 700; }
+.h-cookrec { display: block; font-size: .84rem; font-weight: 600; color: #FFC9AB; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-wkic { display: grid; place-items: center; color: #7FE3C4; }
+.h-wkic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.h-wkdone { pointer-events: none; }
+#h-main .mplan { margin-top: 8px; }
+.wlp { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* ===== Recipes in obsidian ===== */
+body.obs dialog#modal, body.obs dialog#guide, body.obs #comboView { color-scheme: dark; --fg: #ECECF1; --ink: #ECECF1; --muted: #8B8B98; --line: #22222A; --surface: #121216; --glass: #16161B; --leaf: #B8CFB0; --leaf-soft: #1A1A20; --track: #1C1C23; --btn: #9D8CFF; --btn-fg: #0B0B0F; --lit: #9D8CFF; --haldi: #FF9A80; --mirch: #B8CFB0; color: #ECECF1; }
+body.obs #modal, body.obs #modal::backdrop { background: #09090B; }
+body.obs dialog#guide { background: #121216; }
+body.obs dialog::backdrop { background: rgba(0,0,0,.7); }
+body.obs :is(#modal, #comboView) .rtabs { background: #16161B; }
+body.obs :is(#modal, #comboView) .rtabs button { color: #8B8B98; }
+body.obs :is(#modal, #comboView) .rtabs button[aria-selected="true"] { background: #26262F; color: #ECECF1; box-shadow: none; }
+body.obs :is(#modal, #comboView) .rtabs button:focus-visible, body.obs #comboView .cpick button:focus-visible { outline-color: #9D8CFF; }
+body.obs #modal .close { background: #17171D; color: #ECECF1; }
+body.obs :is(#modal, #comboView) h3 .count { background: #1C1C23; }
+body.obs :is(#modal, #comboView) ul.ing input { accent-color: #9D8CFF; }
+body.obs :is(#modal, #comboView) ol.steps > li::before { background: #ECECF1; color: #0B0B0F; }
+body.obs :is(#modal, #comboView) .sline { color: #D6D6DE; }
+body.obs :is(#modal, #comboView) .badge { background: #1E1E26; color: #ECECF1; }
+body.obs #comboView { background: #111115; border-color: #22222A; color: #ECECF1; }
+body.obs #comboView .clabel { color: #FF9A80; }
+body.obs #comboView .chead h2, body.obs #comboView .cstats b { color: #ECECF1; }
+body.obs #comboView .cmeta, body.obs #comboView .cstats span { color: #8B8B98; }
+body.obs #comboView .cstats div { background: #17171D; }
+body.obs :is(#modal, #comboView) .tchip { background: #ECECF1; color: #0B0B0F; }
+body.obs :is(#modal, #comboView) .scall.mw { background: rgba(127,227,196,.08); color: #BFE8D9; }
+body.obs :is(#modal, #comboView) .scall.mw b { color: #7FE3C4; }
+body.obs :is(#modal, #comboView) .scall.km { background: rgba(255,154,128,.08); color: #FFD3C4; border-color: rgba(255,154,128,.4); }
+body.obs :is(#modal, #comboView) .scall.km b { color: #FF9A80; }
+body.obs :is(#modal, #comboView) ul.tips li { background: #16161B; }
+body.obs :is(#modal, #comboView) ul.tips b { color: #ECECF1; }
+body.obs :is(#modal, #comboView) ul.tips span { color: #B4B4C0; }
+body.obs #comboView .cpick button { border-color: #2A2A33; background: #16161B; color: #ECECF1; }
+body.obs #comboView .cpick button[aria-selected="true"] { border-color: #ECECF1; background: #ECECF1; color: #0B0B0F; }
+body.obs #comboView .rtabs { box-shadow: 0 0 0 6px #111115; }
+body.obs #index li.hl .entry { background: linear-gradient(135deg, rgba(255,154,128,.12), rgba(157,140,255,.1)); border-color: rgba(255,154,128,.35); }
+body.obs #index li.hl .num { color: #FF9A80; }
+body.obs .addg { background: #16161B; }
+body.obs .addr { color: #ECECF1; }
+body.obs :is(#modal, #comboView) .serve { background: rgba(157,140,255,.1); color: #D8D2FF; }
+body.obs .pinbtn { border-color: #2A2A33; background: #16161B; color: #D8D8E0; }
+body.obs .pinbtn[aria-pressed="true"] { border-color: #ECECF1; background: #ECECF1; color: #0B0B0F; }
+body.obs .archbtn[aria-pressed="true"] { border-color: #7FE3C4; background: #7FE3C4; color: #0B0B0F; }
+body.obs .pinmark { background: #ECECF1; color: #0B0B0F; }
+body.obs .cat-tabs { background: #121216; border-color: #22222A; }
+body.obs .h-add { background: linear-gradient(135deg, #B3A6FF, #8B79F5) !important; color: #0B0B0F !important; box-shadow: 0 10px 28px rgba(139,121,245,.45) !important; }
+body.obs .h-cook .h-meta { display: none; }
+body.obs #modal .card-head { background: rgba(9,9,11,.92); }
+body.obs #modal .card-head h2 { color: #ECECF1; }
+#v-todo .h-hello > h1 { display: none; }
 </style>
 
 <div class="wash" aria-hidden="true"></div>
 
+<nav class="gtabs" id="gtabs" aria-label="Sections">
+  <button type="button" data-go="home" id="gt-home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/></svg><span>Today</span></button>
+  <button type="button" data-go="recipes" id="gt-recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16a8 8 0 0 1-16 0Z"/><path d="M9 8c0-1.5 1-1.5 1-3M13 8c0-1.5 1-1.5 1-3"/></svg><span>Recipes</span></button>
+  <button type="button" data-go="workout" id="gt-workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg><span>Workout</span></button>
+  <button type="button" data-go="todo" id="gt-todo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 1.6 1.6L8.5 5.7"/><path d="m4 15 1.6 1.6 2.9-2.9"/><path d="M12 7h8M12 15h8"/></svg><span>To do</span></button>
+</nav>
 <nav class="bar" aria-label="Sections">
   <div class="barin">
     <button type="button" class="icon backBtn" id="backBtn" aria-label="Back to home" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -1050,32 +1124,6 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
 </nav>
 
 
-<section id="v-home" class="home" hidden aria-label="Home">
-  <div class="hpane" id="hpToday" role="tabpanel" aria-labelledby="htToday">
-    <header class="hd"><p class="hdday" id="hdDay"></p><h2 class="hddate" id="hdDate"></h2>
-      <div class="hdprog"><div class="hdbar" aria-hidden="true"><i id="hdFill"></i></div><span id="hdCount"></span></div></header>
-    <ol class="tasks" id="hTasks" aria-label="Today"></ol>
-  </div>
-  <div class="hpane" id="hpMore" role="tabpanel" aria-labelledby="htMore" hidden>
-    <div class="mgrid">
-      <button type="button" class="mtile" data-go="habits"><span class="mtic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-7"/><path d="M12 13c0-4 3-7 8-7 0 4-3 7-8 7Z"/><path d="M12 15c0-3.3-2.4-5.5-7-5.5 0 3.3 2.4 5.5 7 5.5Z"/></svg></span><span class="mtx"><b>Habits</b><span id="mt-habits"></span></span><svg class="mtar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-      <button type="button" class="mtile" data-go="todo"><span class="mtic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 1.6 1.6L8.5 5.7"/><path d="m4 15 1.6 1.6 2.9-2.9"/><path d="M12 7h8M12 15h8"/></svg></span><span class="mtx"><b>To do</b><span id="mt-todo"></span></span><svg class="mtar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-      <button type="button" class="mtile" data-go="workout"><span class="mtic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg></span><span class="mtx"><b>Workout</b><span id="mt-workout"></span></span><svg class="mtar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-      <button type="button" class="mtile" data-go="recipes"><span class="mtic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16a8 8 0 0 1-16 0Z"/><path d="M9 8c0-1.5 1-1.5 1-3M13 8c0-1.5 1-1.5 1-3"/></svg></span><span class="mtx"><b>Recipes</b><span id="mt-recipes"></span></span><svg class="mtar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    </div>
-    <section class="mplan" aria-labelledby="mpTitle">
-    <div class="mphead"><h2 id="mpTitle">Today&rsquo;s meals</h2><span class="mptag">Fat loss</span></div>
-    <article class="mealc" data-m="0"><span class="mcico" aria-hidden="true">☀</span><div class="mcbody"><span class="mpwhen">Breakfast</span><p class="mcmain">Whey protein</p><p class="mcsub">Mixed with water</p></div></article>
-    <article class="mealc" data-m="1"><span class="mcico" aria-hidden="true">◐</span><div class="mcbody"><span class="mpwhen">Lunch</span><p class="mcmain">Home-cooked meal</p><p class="mcsub">Your regular plate</p></div></article>
-    <article class="mealc" data-m="2"><span class="mcico" aria-hidden="true">✦</span><div class="mcbody"><span class="mpwhen">Snacks</span><p class="mcmain">Pick any one</p><p class="mcsub">Boiled eggs &middot; Sweet corn &middot; Cucumber + hummus</p></div></article>
-    <article class="mealc" data-m="3"><span class="mcico" aria-hidden="true">☾</span><div class="mcbody"><span class="mpwhen">Dinner</span><p class="mcmain">Muesli bowl</p><p class="mcsub">30 g whey &middot; 150 g curd &middot; 35 g muesli &middot; 1 tbsp chia &middot; rest 10 min</p></div></article>
-  </section>
-  </div>
-  <nav class="htabs" role="tablist" aria-label="Home sections">
-    <button type="button" role="tab" id="htToday" aria-selected="true" aria-controls="hpToday"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1Z"/></svg><span>Today</span></button>
-    <button type="button" role="tab" id="htMore" aria-selected="false" aria-controls="hpMore"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg><span>More</span></button>
-  </nav>
-</section>
 
 <section id="v-habits">
 <main class="h-main" id="h-main">
@@ -1098,6 +1146,13 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     <p class="h-label">Coming up</p>
     <div class="h-list" id="h-soonList"></div>
   </div>
+    <section class="mplan" aria-labelledby="mpTitle">
+    <div class="mphead"><h2 id="mpTitle">Today&rsquo;s meals</h2><span class="mptag">Fat loss</span></div>
+    <article class="mealc" data-m="0"><span class="mcico" aria-hidden="true">☀</span><div class="mcbody"><span class="mpwhen">Breakfast</span><p class="mcmain">Whey protein</p><p class="mcsub">Mixed with water</p></div></article>
+    <article class="mealc" data-m="1"><span class="mcico" aria-hidden="true">◐</span><div class="mcbody"><span class="mpwhen">Lunch</span><p class="mcmain">Home-cooked meal</p><p class="mcsub">Your regular plate</p></div></article>
+    <article class="mealc" data-m="2"><span class="mcico" aria-hidden="true">✦</span><div class="mcbody"><span class="mpwhen">Snacks</span><p class="mcmain">Pick any one</p><p class="mcsub">Boiled eggs &middot; Sweet corn &middot; Cucumber + hummus</p></div></article>
+    <article class="mealc" data-m="3"><span class="mcico" aria-hidden="true">☾</span><div class="mcbody"><span class="mpwhen">Dinner</span><p class="mcmain">Muesli bowl</p><p class="mcsub">30 g whey &middot; 150 g curd &middot; 35 g muesli &middot; 1 tbsp chia &middot; rest 10 min</p></div></article>
+  </section>
 </main>
 
 <button class="h-add" id="h-addBtn" type="button">
@@ -1479,6 +1534,17 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     </div>
     <p class="whint">Drag a habit by its handle, or use the arrows.</p>
     <div class="h-rolist" id="h-roList"></div>
+  </div>
+</div>
+<div class="whveil" id="woVeil" hidden></div>
+<div class="wh" id="woSheet" role="dialog" aria-modal="true" aria-labelledby="woTitle" hidden>
+  <div class="whin">
+    <div class="whtop">
+      <div><p class="label" id="woSub">Workout</p><h2 id="woTitle">Reorder exercises</h2></div>
+      <button type="button" class="wtdone rodone" id="woDone">Done</button>
+    </div>
+    <p class="whint">Drag an exercise by its handle, or use the arrows.</p>
+    <div class="h-rolist" id="woList"></div>
   </div>
 </div>
 <div class="whveil" id="wlVeil" hidden></div>
@@ -1935,6 +2001,9 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
           if (v && v.sec >= 15 && v.sec <= 600) cfg.lifts[k] = { sec: v.sec };
         });
         cfg.sound = o.cfg.sound !== false;
+        if (typeof o.cfg.repMode === 'boolean') cfg.repMode = o.cfg.repMode;
+        if (o.cfg.rmV) cfg.rmV = o.cfg.rmV;
+        if (o.cfg.order && typeof o.cfg.order === 'object') { cfg.order = {}; Object.keys(o.cfg.order).forEach(function (t) { if (Array.isArray(o.cfg.order[t])) cfg.order[t] = o.cfg.order[t].filter(function (k) { return typeof k === 'string'; }); }); }
         cfg.theme = o.cfg.theme === 'dark' || o.cfg.theme === 'light' ? o.cfg.theme : null;
       }
       return o;
@@ -2002,46 +2071,28 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
   });
 
   /* Workout and Recipes views */
-  var VIEWS = { home: 'v-home', habits: 'v-habits', todo: 'v-todo', workout: 'app', recipes: 'v-recipes' };
+  var VIEWS = { home: 'v-habits', todo: 'v-todo', workout: 'app', recipes: 'v-recipes' };
+  document.body.classList.add('obs');
   function showView(v) {
+    if (v === 'habits') v = 'home';
     if (!VIEWS[v]) v = 'home';
     Object.keys(VIEWS).forEach(function (k) { $(VIEWS[k]).hidden = k !== v; });
-    $('backBtn').hidden = v === 'home';
-    var hr = new Date().getHours();
-    set('pageTitle', { home: hr < 5 ? 'Good night' : hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening', habits: 'Habits', todo: 'To do', workout: 'Workout', recipes: 'Recipes' }[v]);
+    $('backBtn').hidden = true;
+    Object.keys(VIEWS).forEach(function (k) { var b = $('gt-' + k); if (k === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    set('pageTitle', { home: 'Today', todo: 'To do', workout: 'Workout', recipes: 'Recipes' }[v]);
     if (v === 'home') renderHome();
-    document.body.classList.toggle('rl', v === 'recipes');
-    document.body.classList.toggle('obs', v === 'home');
     window.scrollTo(0, 0);
     if (v === 'workout' && steps.length) paint();
     if (v === 'workout' && window.nealFitNames) window.nealFitNames();
   }
   function go(v) {
-    if (v === 'home' && window.nealHomeTabSet) window.nealHomeTabSet('today');
     try { location.hash = v; } catch (e) {}
     showView(v);
     if (v === 'recipes' && window.nealOpenPinned) window.nealOpenPinned();
   }
   $('backBtn').onclick = function () { go('home'); };
-  Array.prototype.forEach.call(document.querySelectorAll('#v-home [data-go]'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('#gtabs [data-go]'), function (b) { b.onclick = function () { go(b.dataset.go); }; });
   /* Home: four cards around today's date, each with a one-line status */
-  var IC = {
-    trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12a1.5 1.5 0 0 0 1.5 1.4h5a1.5 1.5 0 0 0 1.5-1.4L17 7M10.5 11v5.5M13.5 11v5.5"/>',
-    cook: '<path d="M3 11h14v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Z"/><path d="M17 12.5h3.5M8 8c0-1.3 1-1.3 1-2.6M12 8c0-1.3 1-1.3 1-2.6"/>',
-    workout: '<path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/>',
-    study: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5Z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5Z"/>'
-  };
-  var CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-  var ARW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
-  function hTab(t) {
-    $('hpToday').hidden = t !== 'today'; $('hpMore').hidden = t !== 'more';
-    $('htToday').setAttribute('aria-selected', String(t === 'today')); $('htMore').setAttribute('aria-selected', String(t === 'more'));
-    window.scrollTo(0, 0);
-  }
-  window.nealHomeTab = function () { return $('hpMore').hidden ? 'today' : 'more'; };
-  window.nealHomeTabSet = hTab;
-  $('htToday').onclick = function () { hTab('today'); };
-  $('htMore').onclick = function () { hTab('more'); renderHome(); };
   function wkToday() {
     var c = (cfg.wkHist || {})[wDayKey(new Date())], per = (c && c.t) || {}, full = false, part = false;
     Object.keys(per).forEach(function (t) { if (per[t] === 2) full = true; else if (per[t]) part = true; });
@@ -2050,69 +2101,15 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     return { full: full, part: part || done > 0, sub: TYPES[cfg.wtype].name + ' · ' + done + ' of ' + n + ' done' };
   }
   function renderHome() {
-    var d = new Date(), H = window.nealHabit, pin = window.nealPinnedName ? window.nealPinnedName() : '';
-    set('hdDay', d.toLocaleDateString('en-IN', { weekday: 'long' }));
-    set('hdDate', d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }));
-    var wk = wkToday();
-    var items = [
-      { k: 'trash', m: 'trash', t: 'Take the trash out' },
-      { k: 'cook', m: 'cook', t: 'Cook', sub: pin || 'Pick a recipe for today', cook: true },
-      { k: 'workout', t: 'Workout', sub: wk.sub, done: wk.full, go: 'workout' },
-      { k: 'study', m: 'study', t: 'Study' }
-    ].filter(function (it) { return !it.m || (H && H.has(it.m)); });
-    var box = $('hTasks'), nd = 0;
-    box.textContent = '';
-    items.forEach(function (it) {
-      var done = it.m ? H.done(it.m) : it.done;
-      if (done) nd++;
-      var li = document.createElement('li');
-      li.className = 'task t-' + it.k + (done ? ' done' : '');
-      var chk = document.createElement('button');
-      chk.type = 'button'; chk.className = 'tchk'; chk.innerHTML = CHK;
-      chk.setAttribute('aria-pressed', String(!!done));
-      chk.setAttribute('aria-label', (done ? 'Undo: ' : 'Done: ') + it.t);
-      chk.onclick = function () {
-        if (it.go) { go(it.go); return; }
-        H.toggle(it.m); renderHome();
-      };
-      var main = document.createElement(it.go ? 'button' : 'div');
-      main.className = 'tmain';
-      if (it.go) { main.type = 'button'; main.onclick = function () { go(it.go); }; }
-      main.innerHTML = '<span class="tico" aria-hidden="true"><svg viewBox="0 0 24 24">' + IC[it.k] + '</svg></span><span class="ttx"><b></b>' + (it.sub ? '<span class="tsub"></span>' : '') + '</span>';
-      main.querySelector('b').textContent = it.t;
-      if (it.sub) main.querySelector('.tsub').textContent = it.sub;
-      li.append(chk, main);
-      if (it.cook) {
-        if (pin) {
-          var sw = document.createElement('button');
-          sw.type = 'button'; sw.className = 'tswap'; sw.textContent = 'Change';
-          sw.onclick = function () { rpOpen(); };
-          li.append(sw);
-        }
-        var ar = document.createElement('button');
-        ar.type = 'button'; ar.className = 'tgo'; ar.innerHTML = ARW;
-        ar.setAttribute('aria-label', pin ? 'Open ' + pin : 'Pick a recipe for today');
-        ar.onclick = function () { if (pin) go('recipes'); else rpOpen(); };
-        li.append(ar);
-      } else if (it.go) {
-        var ga = document.createElement('button');
-        ga.type = 'button'; ga.className = 'tgo'; ga.innerHTML = ARW; ga.setAttribute('aria-label', 'Open ' + it.t);
-        ga.onclick = function () { go(it.go); };
-        li.append(ga);
-      }
-      box.append(li);
-    });
-    set('hdCount', nd + ' of ' + items.length + ' done');
-    $('hdFill').style.width = (items.length ? nd / items.length * 100 : 0) + '%';
-    /* More tab */
-    var hs = H && H.summary ? H.summary() : '';
-    set('mt-habits', hs || 'Your daily habits');
-    var ts = $('h-tSum'); set('mt-todo', ts && ts.textContent.trim() ? ts.textContent.trim() : 'Tasks and reminders');
-    set('mt-workout', wk.sub);
-    set('mt-recipes', pin ? 'Today: ' + pin : 'Veg, non-veg, combos, airfryer');
-    var hh = d.getHours(), cur = hh < 11 ? 0 : hh < 16 ? 1 : hh < 19 ? 2 : 3;
+    var hh = new Date().getHours(), cur = hh < 11 ? 0 : hh < 16 ? 1 : hh < 19 ? 2 : 3;
     Array.prototype.forEach.call(document.querySelectorAll('.mealc'), function (li) { li.classList.toggle('now', Number(li.dataset.m) === cur); });
+    if (window.nealHabitsRender) window.nealHabitsRender();
   }
+  /* Today reads these to show the Workout row and the Cook recipe */
+  window.nealWorkoutInfo = wkToday;
+  window.nealGo = function (v) { go(v); };
+  window.nealCookGo = function () { if (window.nealPinnedName && window.nealPinnedName()) go('recipes'); else rpOpen(); };
+  window.nealCookPick = function () { rpOpen(); };
   /* Recipe picker for the Cook task: picking pins the recipe, so Recipes opens straight to it */
   function rpOpen() {
     $('rpSearch').value = ''; rpPaint();
@@ -2141,8 +2138,8 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
   window.nealRenderHome = renderHome;
   window.addEventListener('hashchange', function () { showView(location.hash.slice(1)); });
   showView(location.hash.slice(1));
-  window.addEventListener('load', function () { if (!$('v-home').hidden) renderHome(); });
-  setTimeout(function () { if (!$('v-home').hidden) renderHome(); }, 300);
+  window.addEventListener('load', function () { if (!$('v-habits').hidden) renderHome(); });
+  setTimeout(function () { if (!$('v-habits').hidden) renderHome(); }, 300);
 
   /* Menu */
   function menuOpen() { return $('menu').classList.contains('open'); }
@@ -2419,6 +2416,7 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
       var ssWith = (TYPES[cfg.wtype].ss || {})[k];
       if (ssWith) { row.classList.add('wss'); if (FULL.indexOf(ssWith) > FULL.indexOf(k)) row.classList.add('wss1'); info.append(wNode('span', 'wsstag', 'Superset')); }
       left.append(mark, info);
+      wLongPress(info, woOpen); info.classList.add('wlp');
       if ((cfg.repMode || TYPES[cfg.wtype].rep) && !WARM[k]) { row.classList.add('wrm'); if (TYPES[cfg.wtype].rep) repInfo(k, info); mark.onclick = function (ev) { ev.stopPropagation(); wrOpen(k); }; row.append(left, repCell(k)); list.append(row); return; }
       var chips = wNode('div', 'wsets'), s;
       for (s = 1; s <= sets; s++) chips.append(setChip(k, s));
@@ -2431,6 +2429,65 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     });
     fitNames();
   }
+  /* Long press an exercise to reorder the list */
+  function wLongPress(el, fire) {
+    var t = null, x0 = 0, y0 = 0, fired = false;
+    function stop() { clearTimeout(t); t = null; }
+    el.addEventListener('pointerdown', function (e) { fired = false; x0 = e.clientX; y0 = e.clientY; stop(); t = setTimeout(function () { fired = true; t = null; try { if (navigator.vibrate) navigator.vibrate(25); } catch (x) {} fire(); }, 480); });
+    el.addEventListener('pointermove', function (e) { if (t && (Math.abs(e.clientX - x0) > 8 || Math.abs(e.clientY - y0) > 8)) stop(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { el.addEventListener(n, stop); });
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.addEventListener('click', function (e) { if (fired) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);
+  }
+  function woOpen() { woPaint(); set('woSub', TYPES[cfg.wtype].name); $('woSheet').hidden = false; $('woVeil').hidden = false; document.body.style.overflow = 'hidden'; }
+  function woClose() { $('woSheet').hidden = true; $('woVeil').hidden = true; document.body.style.overflow = ''; }
+  function woSave(keys) {
+    var it = TYPES[cfg.wtype].items;
+    it.sort(function (a, b) { return keys.indexOf(a) - keys.indexOf(b); });
+    cfg.order = cfg.order || {}; cfg.order[cfg.wtype] = it.slice();
+    save(); renderWeights();
+  }
+  function woPaint() {
+    var box = $('woList'), it = TYPES[cfg.wtype].items;
+    box.textContent = '';
+    it.forEach(function (k, i) {
+      var r = document.createElement('div'); r.className = 'h-rorow'; r.dataset.k = k;
+      r.innerHTML = '<span class="h-rogrip" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg></span><span class="h-roname"></span>'
+        + '<button type="button" class="h-robtn" data-d="-1"' + (i === 0 ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>'
+        + '<button type="button" class="h-robtn" data-d="1"' + (i === it.length - 1 ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button>';
+      r.querySelector('.h-roname').textContent = wName(k);
+      Array.prototype.forEach.call(r.querySelectorAll('.h-robtn'), function (b) {
+        var d = Number(b.dataset.d);
+        b.setAttribute('aria-label', 'Move ' + wName(k) + (d < 0 ? ' up' : ' down'));
+        b.onclick = function () {
+          var keys = it.slice(), j = keys.indexOf(k), to = j + d;
+          if (to < 0 || to >= keys.length) return;
+          keys.splice(j, 1); keys.splice(to, 0, k); woSave(keys); woPaint();
+        };
+      });
+      var g = r.querySelector('.h-rogrip');
+      g.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        var pid = e.pointerId; r.classList.add('h-lift');
+        try { g.setPointerCapture(pid); } catch (x) {}
+        function mv(ev) {
+          if (ev.pointerId !== pid) return;
+          var sibs = Array.prototype.slice.call(box.children).filter(function (x) { return x !== r; });
+          var after = sibs.filter(function (x) { var bb = x.getBoundingClientRect(); return ev.clientY < bb.top + bb.height / 2; })[0];
+          box.insertBefore(r, after || null);
+        }
+        function up(ev) {
+          if (ev.pointerId !== pid) return;
+          g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+          r.classList.remove('h-lift');
+          woSave(Array.prototype.map.call(box.children, function (x) { return x.dataset.k; })); woPaint();
+        }
+        g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+      });
+      box.append(r);
+    });
+  }
+  $('woDone').onclick = woClose; $('woVeil').onclick = woClose;
   /* Rep mode: no sets. Start opens a counter; Done logs all the reps for the exercise at once */
   function repEntries(k) { var d = wLog().done, out = [], x; for (x in d) { var p = x.split(':'); if (p[0] === cfg.wtype && p[2] === k) out.push(x); } return out; }
   function repTotal(k) { var d = wLog().done; return repEntries(k).reduce(function (a, x) { return a + (Number(d[x] && d[x].reps) || 0); }, 0); }
@@ -2957,6 +3014,13 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     cfg.setKg = {}; cfg.planV = 3; save();
   }
   if (cfg.planV < 4) { cfg.wtype = 'd3'; cfg.planV = 4; save(); }
+  if (cfg.rmV !== 1) { cfg.repMode = true; cfg.rmV = 1; save(); }
+  /* Saved exercise order per workout type (reordered in place, so FULL keeps pointing at it) */
+  Object.keys(cfg.order || {}).forEach(function (t) {
+    var T = TYPES[t], o = cfg.order[t];
+    if (!T || !Array.isArray(o)) return;
+    T.items.sort(function (a, b) { var x = o.indexOf(a), y = o.indexOf(b); return (x < 0 ? 999 : x) - (y < 0 ? 999 : y); });
+  });
   FULL = TYPES[cfg.wtype].items;
   if (cfg.theme) document.documentElement.setAttribute('data-theme', cfg.theme);
   build();
@@ -2983,8 +3047,8 @@ body.obs .mptag { background: rgba(157,140,255,.14); color: #B7AAFF; }
     else if (wt) wtClose();
     else if (window.nealHabitsBack && window.nealHabitsBack()) return;
     else if (menuOpen()) setMenu(false);
-    else if ($('v-home').hidden) go('home');
-    else if (window.nealHomeTab && window.nealHomeTab() === 'more') window.nealHomeTabSet('today');
+    else if (!$('woSheet').hidden) woClose();
+    else if ($('v-habits').hidden) go('home');
     else nativeApp.exitApp();
   });
 })();
@@ -4526,6 +4590,24 @@ renderIndex();
     });
   }
   $('roDone').onclick = roClose; $('roVeil').onclick = roClose;
+  var GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+  function workoutRow() {
+    var w = window.nealWorkoutInfo ? window.nealWorkoutInfo() : null;
+    if (!w) return null;
+    var r = node('div', 'row wkrow' + (w.full ? ' done' : ''));
+    var o = node('button', 'open'); o.type = 'button'; o.setAttribute('aria-label', 'Open Workout. ' + w.sub);
+    var ic = node('span', 'num wkic'); ic.setAttribute('aria-hidden', 'true');
+    ic.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg>';
+    var txt = node('span', 'txt'), meta = node('span', 'meta');
+    meta.append(node('span', '', w.sub));
+    txt.append(node('b', '', 'Workout'), meta);
+    o.append(ic, txt); o.onclick = function () { window.nealGo('workout'); };
+    var g = node('button', 'go'); g.type = 'button'; g.innerHTML = GO; g.setAttribute('aria-label', 'Open Workout');
+    g.onclick = function () { window.nealGo('workout'); };
+    if (w.full) { var c = node('span', 'tick wkdone'); c.innerHTML = TICK; c.setAttribute('aria-label', 'Workout done'); r.append(o, c); }
+    else r.append(o, g);
+    return { el: r, done: !!w.full };
+  }
   function row(st, line, i) {
     var h = st.h, r = node('div', 'row' + (st.done ? ' done' : ''));
     var o = node('button', 'open'); o.type = 'button'; o.setAttribute('aria-label', 'Edit ' + h.name + '. Long press to reorder'); o.onclick = function () { openSheet(h); };
@@ -4545,6 +4627,18 @@ renderIndex();
       c.onclick = function () { toggle(h); };
       r.append(c);
     }
+    if (h.m === 'cook') {
+      var pin = window.nealPinnedName ? window.nealPinnedName() : '';
+      r.classList.add('h-cook');
+      var cm = node('span', 'cookrec', pin || 'Pick a recipe for today');
+      txt.insertBefore(cm, meta);
+      var tk = r.querySelector('.h-tick');
+      if (pin) { var sw = node('button', 'swap', 'Change'); sw.type = 'button'; sw.onclick = function () { window.nealCookPick(); }; r.insertBefore(sw, tk); }
+      var g = node('button', 'go cookgo'); g.type = 'button'; g.innerHTML = GO;
+      g.setAttribute('aria-label', pin ? 'Open ' + pin : 'Pick a recipe for today');
+      g.onclick = function () { window.nealCookGo(); };
+      r.insertBefore(g, tk);
+    }
     return r;
   }
   function render() {
@@ -4552,13 +4646,16 @@ renderIndex();
     var now = new Date(), all = S.habits.filter(function (h) { return !isTask(h); }).map(status);
     var day = all.filter(function (s) { return s.due || s.done; }).sort(order);
     var soon = all.filter(function (s) { return !s.due && !s.done; }).sort(function (a, b) { return a.h.next < b.h.next ? -1 : 1; });
-    var finished = day.filter(function (s) { return s.done; }).length;
+    var wk = workoutRow();
+    var finished = day.filter(function (s) { return s.done; }).length + (wk && wk.done ? 1 : 0);
+    var total = day.length + (wk ? 1 : 0);
     renderWeek();
     $('dateH').textContent = WEEKDAY[now.getDay()] + ', ' + now.getDate() + ' ' + MONTH[now.getMonth()];
-    $('sum').textContent = day.length ? finished + ' of ' + day.length + ' done' : 'Nothing due today';
-    var bar = $('daybar'); bar.textContent = ''; bar.hidden = !day.length;
-    day.forEach(function (s, i) { bar.append(node('i', i < finished ? 'on' : '')); });
+    $('sum').textContent = total ? finished + ' of ' + total + ' done' : 'Nothing due today';
+    var bar = $('daybar'); bar.textContent = ''; bar.hidden = !total;
+    for (var bi = 0; bi < total; bi++) bar.append(node('i', bi < finished ? 'on' : ''));
     var list = $('todayList'); list.textContent = '';
+    if (wk) list.append(wk.el);
     if (!day.length) list.append(node('p', 'nothing', S.habits.length ? 'You are clear for today.' : 'No habits yet. Tap Add habit to start.'));
     day.forEach(function (s, i) {
       var bits = [];
@@ -4954,6 +5051,7 @@ renderIndex();
     toggle: function (m) { var h = byM(m); if (h) toggle(h); },
     summary: function () { var e = document.getElementById('h-sum'); return e ? e.textContent.trim() : ''; }
   };
+  window.nealHabitsRender = function () { render(); };
   window.nealHabitsBack = function () {
     if (!$('sheet').hidden) { closeSheet(); return true; }
     if (!$('alarm').hidden) { $('alarm').hidden = true; showAlarm(); return true; }
