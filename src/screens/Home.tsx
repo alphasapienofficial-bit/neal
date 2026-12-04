@@ -1,6 +1,6 @@
 // Home: the glassy hero, then Habits and To do with this week's rings and today's list.
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
 import { TaskQuickSheet } from '../components/TaskQuickSheet';
@@ -18,6 +18,7 @@ import { fmtK, MON, WEEK, nice, parse, today, weekKeys } from '../helpers/dates'
 import { focusedToday } from '../helpers/focus';
 import { burnOn, weekCount } from '../helpers/gym';
 import { cnt, countsFor, dayCount, isTask, repText, status, Status, streak, toggle } from '../helpers/habits';
+import { summarize } from '../helpers/summary';
 import { useStore } from '../store';
 
 const H = content.habits;
@@ -135,6 +136,27 @@ function List({ task, onEdit }: { task: boolean; onEdit: (h: Habit) => void }) {
   );
 }
 
+// The written summary of the day, fading in when it changes.
+function SummaryBox() {
+  const { habits, gym, food, profile, focus, mood, pro } = useStore();
+  const sum = summarize(habits, gym, food, profile, focus, mood, pro);
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    t.setValue(0);
+    Animated.timing(t, { toValue: 1, duration: 500, useNativeDriver: true }).start();
+  }, [sum.body, t]);
+  return (
+    <Animated.View style={[styles.sum, { opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }]}>
+      <View style={styles.sumHead}>
+        <Icon name="spark" size={14} color={ON} />
+        <Txt size={11} font="bold" spacing={0.14} color={ON_SOFT}>{content.summary.label.toUpperCase()}</Txt>
+      </View>
+      <Txt size={16} font="display" lh={1.25} color={ON}>{sum.headline}</Txt>
+      <Txt size={13} lh={1.45} color="rgba(11,8,22,0.78)">{sum.body}</Txt>
+    </Animated.View>
+  );
+}
+
 // The short gradient card at the top of Home.
 function HomeHero({ onTasks, onBurn, onFocus, onWorkout }: { onTasks: () => void; onBurn: () => void; onFocus: () => void; onWorkout: () => void }) {
   const { habits, gym, focus } = useStore();
@@ -162,6 +184,7 @@ function HomeHero({ onTasks, onBurn, onFocus, onWorkout }: { onTasks: () => void
           <Txt size={12} color={ON_SOFT}>{content.hero.left(d, n)}</Txt>
         </View>
       </View>
+      <SummaryBox />
       <View style={styles.heroStats}>
         {stats.map(([ic, v, go]) => (
           <Press key={ic} onPress={go} style={[styles.heroChip, CHIP]} accessibilityLabel={v}>
@@ -216,6 +239,8 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   taskPill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 11, borderRadius: 99, backgroundColor: '#0B0816' },
   heroBig: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  sum: { gap: 4, padding: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
+  sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   heroStats: { flexDirection: 'row', gap: 6 },
   heroChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 32, paddingHorizontal: 6, borderRadius: 99 },
   wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },

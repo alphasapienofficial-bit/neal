@@ -1,7 +1,7 @@
-// Adding habits starts with a goal. Pick one to see the habits it adds, untick any you don't
-// want, then confirm. Or add your own habit by hand.
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+// Adding habits starts with a goal: tall cards in a horizontal row. Picking one plays a short
+// "building your plan" animation, then the habits appear one by one to review and save.
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, FlatList, StyleSheet, View } from 'react-native';
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
 import { Goal, GOALS } from '../constants/goals';
@@ -9,29 +9,70 @@ import { colors } from '../constants/theme';
 import { clock, today, uid } from '../helpers/dates';
 import { isTask, repText } from '../helpers/habits';
 import { useStore } from '../store';
-import { Grad } from './Grad';
+import { Grad, Shine } from './Grad';
 import { FREE_ITEMS } from './HabitSheet';
 import { Icon } from './Icon';
 import { Press } from './Press';
 import { Sheet } from './Sheet';
-import { Txt } from './Txt';
+import { Label, Txt } from './Txt';
 import { Btn } from './ui';
 
 const G = content.goals;
+type Stage = 'pick' | 'gen' | 'review';
+
+// The pulsing orb and changing lines while the plan is "built".
+function Building({ goal, onDone }: { goal: Goal; onDone: () => void }) {
+  const pulse = useRef(new Animated.Value(0)).current;
+  const spin = useRef(new Animated.Value(0)).current;
+  const [line, setLine] = useState(0);
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+    ]));
+    loop.start();
+    Animated.timing(spin, { toValue: 1, duration: 1800, easing: Easing.linear, useNativeDriver: true }).start();
+    const a = setTimeout(() => setLine(1), 600), b = setTimeout(() => setLine(2), 1200), c = setTimeout(onDone, 1800);
+    return () => { loop.stop(); clearTimeout(a); clearTimeout(b); clearTimeout(c); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <View style={styles.build}>
+      <View style={styles.orbWrap}>
+        <Animated.View style={[styles.halo, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.7] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.25] }) }] }]} />
+        <Animated.View style={[styles.orb, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }, { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }] }]}>
+          <Grad radius={40} />
+          <Shine radius={40} alpha={0.5} />
+          <Icon name="spark" size={34} color={colors.onAccent} />
+        </Animated.View>
+      </View>
+      <Txt size={19} font="display" center>{G.building(goal.short)}</Txt>
+      <Txt size={13.5} color={colors.muted} center>{G.steps[line]}</Txt>
+    </View>
+  );
+}
+
+// One habit in the review list, sliding in after the one before it.
+function Reveal({ i, children }: { i: number; children: React.ReactNode }) {
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(t, { toValue: 1, duration: 380, delay: i * 110, easing: Easing.out(Easing.back(1.3)), useNativeDriver: true }).start(); }, [i, t]);
+  return <Animated.View style={{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>{children}</Animated.View>;
+}
 
 export function GoalSheet({ onClose, onManual }: { onClose: () => void; onManual: () => void }) {
   const { habits, setHabits, pro, openPro, toast, celebrate } = useStore();
   const [goal, setGoal] = useState<Goal | null>(null);
+  const [stage, setStage] = useState<Stage>('pick');
   const [on, setOn] = useState<boolean[]>([]);
   const have = habits.habits.filter((h) => !isTask(h));
   const exists = (n: string) => have.some((h) => h.name.toLowerCase() === n.toLowerCase());
 
-  const choose = (g: Goal) => { setGoal(g); setOn(g.habits.map((h) => !exists(h.name))); };
+  const choose = (g: Goal) => { setGoal(g); setOn(g.habits.map((h) => !exists(h.name))); setStage('gen'); };
   const picked = goal ? goal.habits.filter((h, i) => on[i] && !exists(h.name)) : [];
+  const over = !pro && have.length + picked.length > FREE_ITEMS;
 
-  const confirm = async (close: () => void) => {
+  const save = async (close: () => void) => {
     if (!goal || !picked.length) return;
-    if (!pro && have.length + picked.length > FREE_ITEMS) { openPro(content.pro.habitLimit); return; }
+    if (over) { openPro(content.pro.habitLimit); return; }
     const t = today();
     setHabits((d) => {
       picked.forEach((h) => d.habits.push({ id: uid(), name: h.name, kind: 'h', time: h.time, rep: h.rep, next: t, log: {}, ...(h.goal ? { goal: h.goal } : {}) }));
@@ -42,56 +83,89 @@ export function GoalSheet({ onClose, onManual }: { onClose: () => void; onManual
     if (!(await canNotify())) askToNotify();
   };
 
+  const cards = [...GOALS.map((g) => ({ g })), { g: null as Goal | null }];
+
   return (
-    <Sheet tall={!!goal} onClose={onClose} eyebrow={goal ? G.preview : G.eyebrow} title={goal ? goal.title : G.title}
-      footer={(close) => goal ? (
+    <Sheet
+      tall={stage !== 'pick'}
+      onClose={onClose}
+      eyebrow={stage === 'review' ? G.preview : G.eyebrow}
+      title={stage === 'pick' ? G.title : goal?.title}
+      footer={stage === 'review' ? (close) => (
         <View style={styles.foot}>
-          <Btn label={content.common.back} kind="ghost" onPress={() => setGoal(null)} style={{ flex: 1 }} />
-          <Btn label={G.confirm(picked.length)} disabled={!picked.length} locked={!pro && have.length + picked.length > FREE_ITEMS} onPress={() => confirm(close)} style={{ flex: 1.6 }} />
+          <Btn label={content.common.back} kind="ghost" onPress={() => setStage('pick')} style={{ flex: 1 }} />
+          <Btn label={G.confirm(picked.length)} disabled={!picked.length} locked={over} onPress={() => save(close)} style={{ flex: 1.6 }} />
         </View>
-      ) : (
-        <Btn label={G.manual} kind="ghost" icon="edit" onPress={() => { close(); setTimeout(onManual, 260); }} />
-      )}
+      ) : undefined}
     >
-      {!goal ? (
-        <View style={{ gap: 10 }}>
-          {GOALS.map((g) => (
-            <Press key={g.id} onPress={() => choose(g)} to={0.98} style={styles.goal} accessibilityLabel={g.title}>
-              <View style={styles.goalIc}><Grad radius={16} /><Icon name={g.icon} size={20} color={colors.onAccent} width={2.4} /></View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt size={16} font="bold">{g.title}</Txt>
-                <Txt size={12.5} color={colors.muted}>{g.sub}</Txt>
-              </View>
-              <Icon name="chev" size={18} color={colors.muted} />
+      {(close) => stage === 'pick' ? (
+        <FlatList
+          horizontal
+          data={cards}
+          keyExtractor={(c) => c.g?.id || 'manual'}
+          showsHorizontalScrollIndicator={false}
+          style={styles.row}
+          contentContainerStyle={styles.rowIn}
+          renderItem={({ item: { g } }) => g ? (
+            <Press onPress={() => choose(g)} to={0.96} style={styles.card} accessibilityLabel={g.title}>
+              <View style={styles.cardIc}><Grad radius={18} /><Shine radius={18} alpha={0.45} /><Icon name={g.icon} size={22} color={colors.onAccent} width={2.4} /></View>
+              <View style={{ flex: 1 }} />
+              <Txt size={18} lh={1.2} font="display" spacing={-0.02}>{g.short}</Txt>
+              <Txt size={12} color={colors.muted} lh={1.35} numberOfLines={3}>{g.sub}</Txt>
+              <View style={styles.count}><Icon name="spark" size={11} color={colors.accentSoft} /><Txt size={11.5} font="bold" color={colors.accentSoft}>{G.count(g.habits.length)}</Txt></View>
             </Press>
-          ))}
-        </View>
-      ) : (
+          ) : (
+            <Press onPress={() => { close(); setTimeout(onManual, 260); }} to={0.96} style={[styles.card, styles.manual]} accessibilityLabel={G.manual}>
+              <View style={[styles.cardIc, styles.manualIc]}><Icon name="edit" size={20} color={colors.accentSoft} /></View>
+              <View style={{ flex: 1 }} />
+              <Txt size={18} lh={1.2} font="display" spacing={-0.02}>{G.manualShort}</Txt>
+              <Txt size={12} color={colors.muted} lh={1.35}>{G.manualSub}</Txt>
+            </Press>
+          )}
+        />
+      ) : stage === 'gen' && goal ? (
+        <Building goal={goal} onDone={() => setStage('review')} />
+      ) : goal ? (
         <View style={{ gap: 10 }}>
-          <Txt size={13.5} color={colors.muted}>{G.previewText}</Txt>
+          <View style={styles.ready}>
+            <Icon name="spark" size={16} color={colors.accentSoft} />
+            <Txt size={13.5} color={colors.fg} style={{ flex: 1 }}>{G.previewText}</Txt>
+          </View>
           {goal.habits.map((h, i) => {
             const dup = exists(h.name), sel = on[i] && !dup;
             return (
-              <Press key={h.name} disabled={dup} onPress={() => setOn((o) => o.map((x, j) => (j === i ? !x : x)))} to={0.98} style={[styles.item, sel && styles.itemOn, dup && { opacity: 0.5 }]} accessibilityRole="checkbox" accessibilityState={{ checked: sel }}>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Txt size={15} font="semibold">{h.name}</Txt>
-                  <Txt size={12} color={colors.muted}>{dup ? G.already : `${clock(h.time)} · ${h.goal ? `${h.goal} times a day` : repText(h.rep)}`}</Txt>
-                  <Txt size={12} color={colors.accentSoft}>{h.why}</Txt>
-                </View>
-                <View style={[styles.box, sel && styles.boxOn]}>{sel ? <Icon name="check" size={14} color={colors.white} width={3.2} /> : null}</View>
-              </Press>
+              <Reveal key={h.name} i={i}>
+                <Press disabled={dup} onPress={() => setOn((o) => o.map((x, j) => (j === i ? !x : x)))} to={0.98} style={[styles.item, sel && styles.itemOn, dup && { opacity: 0.5 }]} accessibilityRole="checkbox" accessibilityState={{ checked: sel }}>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Txt size={15} font="semibold">{h.name}</Txt>
+                    <Txt size={12} color={colors.muted}>{dup ? G.already : `${clock(h.time)} · ${h.goal ? `${h.goal} times a day` : repText(h.rep)}`}</Txt>
+                    <Txt size={12} color={colors.accentSoft}>{h.why}</Txt>
+                  </View>
+                  <View style={[styles.box, sel && styles.boxOn]}>{sel ? <Icon name="check" size={14} color={colors.white} width={3.2} /> : null}</View>
+                </Press>
+              </Reveal>
             );
           })}
-          {!pro ? <Txt size={12.5} color={colors.muted}>{G.freeNote(Math.max(0, FREE_ITEMS - have.length))}</Txt> : null}
+          {!pro ? <Label>{G.freeNote(Math.max(0, FREE_ITEMS - have.length))}</Label> : null}
         </View>
-      )}
+      ) : null}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
-  goalIc: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 20px -8px rgba(106,76,240,0.9)' },
+  row: { marginHorizontal: -20 },
+  rowIn: { gap: 10, paddingHorizontal: 20, paddingBottom: 6 },
+  card: { width: 150, height: 220, padding: 14, gap: 6, borderRadius: 24, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  cardIc: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 20px -8px rgba(106,76,240,0.9)' },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  manual: { borderStyle: 'dashed', borderColor: 'rgba(165,139,255,0.45)', backgroundColor: 'transparent' },
+  manualIc: { backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, boxShadow: 'none' },
+  build: { alignItems: 'center', gap: 10, paddingVertical: 40 },
+  orbWrap: { width: 140, height: 140, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  halo: { position: 'absolute', width: 130, height: 130, borderRadius: 65, backgroundColor: 'rgba(165,139,255,0.35)' },
+  orb: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 40px -10px rgba(106,76,240,0.95)' },
+  ready: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 16, backgroundColor: 'rgba(165,139,255,0.08)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.25)' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   itemOn: { borderColor: 'rgba(165,139,255,0.5)', backgroundColor: 'rgba(165,139,255,0.06)' },
   box: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surf3 },

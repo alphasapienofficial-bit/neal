@@ -31,6 +31,7 @@ const ICONS: Record<string, { d?: string[]; fill?: boolean; draw?: (c: string, w
   edit: { d: ['M4 20h4L19 9l-4-4L4 16z'] },
   star: { fill: true, d: ['m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'] },
   arrow: { d: ['M5 12h14', 'm13 6 6 6-6 6'] },
+  spark: { fill: true, d: ['M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5Z', 'M19 15.5c.2 1.8 1.2 2.8 3 3-1.8.2-2.8 1.2-3 3-.2-1.8-1.2-2.8-3-3 1.8-.2 2.8-1.2 3-3Z'] },
   arrowUp: { d: ['M12 19V5', 'm6 11 6-6 6 6'] },
   cal: { draw: (c, w) => <><Rect x="4" y="5.5" width="16" height="14.5" rx="3" stroke={c} strokeWidth={w} fill="none" /><Path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke={c} strokeWidth={w} strokeLinecap="round" /></> },
   stop: { fill: true, draw: (c) => <Rect x="6" y="6" width="12" height="12" rx="2.5" fill={c} /> },
