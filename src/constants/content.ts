@@ -171,6 +171,8 @@ export const content = {
     doneEditing: 'Done',
     upNext: 'Up next',
     cont: 'Continue',
+    start: 'Start',
+    doneWord: 'Done',
     leaveTitle: 'End this workout?',
     leaveEmpty: 'Nothing is saved yet, so it will just close.',
     clockWaits: 'Starts with your first set',

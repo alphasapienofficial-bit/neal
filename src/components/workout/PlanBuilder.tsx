@@ -2,7 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { content } from '../../constants/content';
-import { KIND_TXT } from '../../constants/exercises';
+import { partOf } from '../../constants/exercises';
 import { colors } from '../../constants/theme';
 import { Plan } from '../../constants/types';
 import { CUR, getPlan } from '../../helpers/gym';
@@ -76,7 +76,7 @@ export function PlanBuilder({ id, onClose, onSaved }: { id: string | null; onClo
               <View key={x.name} style={styles.item}>
                 <View style={{ flex: 1 }}>
                   <Txt size={14.5} font="semibold">{x.name}</Txt>
-                  <Txt size={11.5} color={colors.muted}>{KIND_TXT[x.kind]}</Txt>
+                  <Txt size={11.5} color={colors.muted}>{partOf(x.name)}</Txt>
                 </View>
                 <Press disabled={!j} onPress={() => edit((p) => { const it = p.days[i].items; [it[j - 1], it[j]] = [it[j], it[j - 1]]; })} style={[styles.x, !j && { opacity: 0.3 }]}><Icon name="up" size={15} /></Press>
                 <Press disabled={j >= d.items.length - 1} onPress={() => edit((p) => { const it = p.days[i].items; [it[j + 1], it[j]] = [it[j], it[j + 1]]; })} style={[styles.x, j >= d.items.length - 1 && { opacity: 0.3 }]}><Icon name="down" size={15} /></Press>

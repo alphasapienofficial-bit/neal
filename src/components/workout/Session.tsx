@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
-import { KIND_TXT, kindOf, REST_S } from '../../constants/exercises';
+import { kindOf, partOf, REST_S } from '../../constants/exercises';
 import { colors } from '../../constants/theme';
 import { GymData, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
@@ -22,6 +22,7 @@ import { ExerciseSheet, Rest, RestBar } from './ExerciseSheet';
 import { LibrarySheet } from './LibrarySheet';
 
 const W = content.session;
+const GREEN = '#22C55E';
 export type Ses = { quick?: boolean; pid?: string; day?: number; t0: number };
 
 const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(g, s.pid || null)?.days[s.day || 0]?.items || []);
@@ -134,13 +135,6 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
   };
   useBack(() => (edit ? setEdit(false) : leave()), !cur && !lib);
 
-  const exSub = (name: string) => {
-    const kind = kindOf(name), rec = gym.ex[name] || {}, n = setsToday(gym, name).length;
-    if (isDone(gym, name)) return W.doneSub(n);
-    if (n) return W.soFar(n, fmtSet(rec.best, kind));
-    if (rec.last) return W.lastBest(fmtSet(rec.last, kind), fmtSet(rec.best, kind));
-    return KIND_TXT[kind];
-  };
   const move = (i: number, by: number) => mutItems((it) => { const j = i + by; if (j < 0 || j >= it.length) return; [it[i], it[j]] = [it[j], it[i]]; });
   const removeAt = (name: string) => confirm({
     title: W.removeTitle(name), text: W.removeText, ok: W.remove, danger: true,
@@ -171,10 +165,15 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
           {items.length ? items.map(({ name, kind }, i) => {
             const d = isDone(gym, name), isNext = !edit && nxt?.name === name, n = setsToday(gym, name).length;
             return (
-              <Press key={name} to={0.98} disabled={edit} onPress={() => setCur(name)} style={[styles.ex, d && { opacity: 0.6 }, isNext && styles.exNext]}>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Txt size={16} font="semibold">{name}</Txt>
-                  <Txt size={12.5} color={colors.muted}>{edit ? KIND_TXT[kind] : exSub(name)}</Txt>
+              <Press key={name} to={0.98} disabled={edit} onPress={() => setCur(name)} style={[styles.ex, isNext && styles.exNext, d && styles.exDone]}>
+                <View style={[styles.numC, isNext && styles.numNext, d && styles.numDone]}>
+                  {d ? <Icon name="check" size={15} color={colors.white} width={3.2} />
+                    : isNext ? <><Grad radius={16} /><Txt size={13} font="display" color={colors.onAccent}>{i + 1}</Txt></>
+                    : <Txt size={13} font="display" color={colors.fg}>{i + 1}</Txt>}
+                </View>
+                <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+                  <Txt size={15} font="semibold" numberOfLines={1} color={d ? colors.muted : colors.fg}>{name}</Txt>
+                  <Txt size={12} color={d ? GREEN : colors.muted} numberOfLines={1}>{d ? `${partOf(name)} · ${W.doneWord}` : partOf(name)}</Txt>
                 </View>
                 {edit ? (
                   <View style={styles.er}>
@@ -182,12 +181,13 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
                     <Press disabled={i >= items.length - 1} onPress={() => move(i, 1)} style={[styles.erBtn, i >= items.length - 1 && { opacity: 0.3 }]}><Icon name="down" size={16} /></Press>
                     <Press onPress={() => removeAt(name)} style={styles.erBtn}><Icon name="close" size={15} color={colors.danger} /></Press>
                   </View>
-                ) : (
-                  <View style={styles.rowEnd}>
-                    {isNext ? <Txt size={12.5} font="semibold" color={colors.muted}>{n ? W.cont : W.upNext}</Txt> : null}
-                    {d ? <View style={styles.doneDot}><Icon name="check" size={13} color={colors.white} width={3.2} /></View> : <Icon name="chev" size={16} color={colors.muted} />}
-                  </View>
-                )}
+                ) : isNext ? (
+                  <Press onPress={() => setCur(name)} to={0.94} style={styles.startBtn} accessibilityLabel={`${n ? W.cont : W.start} ${name}`}>
+                    <Grad radius={99} />
+                    <Icon name="play" size={11} color={colors.onAccent} />
+                    <Txt size={12.5} font="bold" color={colors.onAccent}>{n ? W.cont : W.start}</Txt>
+                  </Press>
+                ) : d ? null : <Icon name="chev" size={15} color={colors.faint} />}
               </Press>
             );
           }) : (
@@ -276,10 +276,13 @@ const styles = StyleSheet.create({
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
   addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 36px -10px rgba(106,76,240,0.95)' },
   list: { gap: 10, paddingTop: 4 },
-  ex: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
-  exNext: { borderColor: colors.lineHi, backgroundColor: colors.surf2 },
-  rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  doneDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000', borderWidth: 1, borderColor: colors.lineHi },
+  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  exNext: { borderColor: 'rgba(165,139,255,0.5)', borderTopColor: 'rgba(165,139,255,0.6)', backgroundColor: colors.surf2 },
+  exDone: { borderColor: 'rgba(34,197,94,0.3)', borderTopColor: 'rgba(34,197,94,0.4)' },
+  numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.03)' },
+  numNext: { borderColor: 'transparent', boxShadow: '0px 6px 14px -4px rgba(106,76,240,0.8)' },
+  numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: '0px 6px 14px -5px rgba(34,197,94,0.7)' },
+  startBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 99, overflow: 'hidden' },
   er: { flexDirection: 'row', gap: 6 },
   erBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   empty: { padding: 24, gap: 4, alignItems: 'center' },

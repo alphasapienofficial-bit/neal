@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
-import { KIND_TXT, LIB, PARTS } from '../../constants/exercises';
+import { LIB, PARTS } from '../../constants/exercises';
 import { colors } from '../../constants/theme';
 import { PlanItem } from '../../constants/types';
 import { Icon } from '../Icon';
@@ -36,7 +36,7 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
             <View key={x.name} style={styles.row}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt size={15} font="semibold">{x.name}</Txt>
-                <Txt size={12} color={colors.muted}>{`${x.part} · ${x.eq} · ${KIND_TXT[x.kind]}`}</Txt>
+                <Txt size={12} color={colors.muted}>{x.part}</Txt>
               </View>
               <Press disabled={added} onPress={() => onAdd({ name: x.name, kind: x.kind })} style={[styles.add, added && styles.added]} accessibilityLabel={added ? `${x.name} added` : `Add ${x.name}`}>
                 {added ? <Icon name="check" size={14} color={colors.accentSoft} width={3} /> : null}

@@ -37,6 +37,7 @@ export const BY_NAME: Record<string, Exercise> = Object.fromEntries(LIB.map((x) 
 export const PARTS = ['All', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Legs', 'Glutes', 'Core', 'Full Body'];
 export const KIND_TXT = { r: 'Weight & reps', t: 'Timed hold', c: 'Cardio' } as const;
 export const REST_S = { r: 90, t: 60, c: 0 } as const;
+export const partOf = (name: string) => BY_NAME[name]?.part || 'Custom';
 export const kindOf = (name: string) => BY_NAME[name]?.kind || 'r';
 
 export const CURATED: Curated[] = [

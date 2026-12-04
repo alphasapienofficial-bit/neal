@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { content } from '../../constants/content';
-import { KIND_TXT, kindOf } from '../../constants/exercises';
+import { kindOf, partOf } from '../../constants/exercises';
 import { colors } from '../../constants/theme';
 import { SetEntry } from '../../constants/types';
 import { fmtClock, shortDate, today } from '../../helpers/dates';
@@ -117,7 +117,7 @@ export function ExerciseSheet({ name, pos, rest, onSaveSet, onDone, onClose, onS
         <>
           <View style={styles.setNow}>
             <Txt size={30} font="display" color={isDone(gym, name) ? colors.muted : colors.white}>{W.set(n + 1)}</Txt>
-            <Txt size={12.5} color={colors.muted}>{!n && prevDay ? W.lastTime(shortDate(prevDay)) : KIND_TXT[kind]}</Txt>
+            <Txt size={12.5} color={colors.muted}>{!n && prevDay ? W.lastTime(shortDate(prevDay)) : partOf(name)}</Txt>
           </View>
           {kind === 'r' ? <Stepper label={W.weight} value={w} onChange={setW} by={2.5} decimal placeholder="0" /> : null}
           <Stepper label={unit} value={r} onChange={setR} by={1} min={1} placeholder="0" />
