@@ -1,7 +1,8 @@
-// Home: a calm start screen. A greeting, one question, and a 3-3-1 grid of choices for today.
-// Picking a tile shows a short hint and a Next button that takes you to the right screen.
+// Home: a calm start screen, centred. A greeting, one question, and wrapped pills of choices for today.
+// Picking a pill brings in a short hint and a shimmering Next button that takes you to the right screen.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { ArrowRight, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Sprout } from 'lucide-react-native';
 import { Grad, Shine } from '../components/Grad';
 import { Press } from '../components/Press';
@@ -28,22 +29,15 @@ const OPTIONS: { id: Option; Ic: typeof Sprout; tint: string }[] = [
 
 export function HomeScreen({ onGo, bottom }: { onGo: (a: StartAction) => void; bottom: number }) {
   const { habits } = useStore();
-  const { width } = useWindowDimensions();
-  const tileW = Math.floor((Math.min(width, 480) - 40 - 20) / 3);
   // Once there are habits, the first choice becomes "Track habits".
   const hasHabits = habits.habits.some((h) => !isTask(h));
   const idOf = (o: Option): StartAction => (o === 'habit' && hasHabits ? 'track' : o);
   const [pick, setPick] = useState<StartAction | null>(null);
   const intro = useRef(new Animated.Value(0)).current;
-  const next = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.timing(intro, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [intro]);
-  useEffect(() => {
-    next.setValue(0);
-    if (pick) Animated.spring(next, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 6 }).start();
-  }, [pick, next]);
 
   const go = () => {
     if (!pick) return;
@@ -61,41 +55,75 @@ export function HomeScreen({ onGo, bottom }: { onGo: (a: StartAction) => void; b
         <Txt size={16} lh={1.4} color={colors.muted} center>{S.ask}</Txt>
       </Animated.View>
 
-      <Animated.View style={[styles.grid, rise(22)]}>
+      <Animated.View style={[styles.pills, rise(22)]}>
         {OPTIONS.map(({ id: o, Ic, tint }) => {
           const id = idOf(o), on = pick === id;
           return (
-            <Press key={o} onPress={() => setPick(on ? null : id)} to={0.95} style={[styles.tile, { width: tileW }, on && styles.tileOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={S.options[id]}>
-              {on ? <><Grad radius={22} /><Shine radius={22} alpha={0.45} /></> : null}
+            <Press key={o} onPress={() => setPick(on ? null : id)} to={0.95} style={[styles.pill, on && styles.pillOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={S.options[id]}>
+              {on ? <><Grad radius={99} /><Shine radius={99} alpha={0.45} /></> : null}
               <View style={[styles.dot, { backgroundColor: on ? 'rgba(11,8,22,0.9)' : `${tint}1F` }]}>
-                <Ic size={19} color={tint} strokeWidth={2.3} />
+                <Ic size={14} color={tint} strokeWidth={2.4} />
               </View>
-              <Txt size={13} lh={1.25} font="semibold" center color={on ? colors.onAccent : colors.fg} numberOfLines={2}>{S.options[id]}</Txt>
+              <Txt size={13.5} font="semibold" color={on ? colors.onAccent : colors.fg} numberOfLines={1}>{S.options[id]}</Txt>
             </Press>
           );
         })}
       </Animated.View>
 
-      <Animated.View pointerEvents={pick ? 'auto' : 'none'} style={[styles.nextWrap, { opacity: next, transform: [{ translateY: next.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }, { scale: next.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }]}>
-        <Txt size={13.5} lh={1.45} color={colors.muted} center>{pick ? S.hint[pick] : ' '}</Txt>
-        <Press onPress={go} to={0.95} buzz style={styles.next} accessibilityLabel={S.next}>
-          <Grad radius={99} />
-          <Shine radius={99} alpha={0.5} />
-          <Txt size={15} font="bold" color={colors.onAccent}>{S.next}</Txt>
-          <ArrowRight size={18} color={colors.onAccent} strokeWidth={2.6} />
-        </Press>
-      </Animated.View>
+      {pick ? <Next key={pick} hint={S.hint[pick]} onPress={go} /> : null}
     </ScrollView>
+  );
+}
+
+// The hint and Next button. They rise in, then a soft light sweeps across the button every couple of seconds.
+function Next({ hint, onPress }: { hint: string; onPress: () => void }) {
+  const inT = useRef(new Animated.Value(0)).current;
+  const sweep = useRef(new Animated.Value(0)).current;
+  const [w, setW] = useState(160);
+  useEffect(() => {
+    Animated.spring(inT, { toValue: 1, useNativeDriver: true, speed: 15, bounciness: 7 }).start();
+    const loop = Animated.loop(Animated.sequence([
+      Animated.delay(250),
+      Animated.timing(sweep, { toValue: 1, duration: 950, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(sweep, { toValue: 0, duration: 0, useNativeDriver: true }),
+      Animated.delay(1300),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [inT, sweep]);
+  return (
+    <Animated.View style={[styles.nextWrap, { opacity: inT, transform: [{ translateY: inT.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }, { scale: inT.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
+      <Txt size={13.5} lh={1.45} color={colors.muted} center>{hint}</Txt>
+      <Press onPress={onPress} to={0.95} buzz style={styles.next} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityLabel={S.next}>
+        <Grad radius={99} />
+        <Shine radius={99} alpha={0.5} />
+        <Animated.View pointerEvents="none" style={[styles.shimmer, { transform: [{ translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-70, w + 20] }) }, { skewX: '-20deg' }] }]}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="sh" x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor="#fff" stopOpacity="0" />
+                <Stop offset="0.5" stopColor="#fff" stopOpacity="0.75" />
+                <Stop offset="1" stopColor="#fff" stopOpacity="0" />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#sh)" />
+          </Svg>
+        </Animated.View>
+        <Txt size={15} font="bold" color={colors.onAccent}>{S.next}</Txt>
+        <ArrowRight size={18} color={colors.onAccent} strokeWidth={2.6} />
+      </Press>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, justifyContent: 'center', gap: 24, paddingTop: 8 },
   head: { gap: 8, paddingHorizontal: 24, alignItems: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, paddingHorizontal: 20 },
-  tile: { height: 108, alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 8, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
-  tileOn: { borderColor: 'transparent', boxShadow: '0px 12px 26px -10px rgba(106,76,240,0.95)' },
-  dot: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  nextWrap: { alignItems: 'center', gap: 12, paddingHorizontal: 32, minHeight: 100 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 18 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingLeft: 6, paddingRight: 15, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  pillOn: { borderColor: 'transparent', boxShadow: '0px 10px 22px -10px rgba(106,76,240,0.95)' },
+  dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  nextWrap: { alignItems: 'center', gap: 12, paddingHorizontal: 32 },
+  shimmer: { position: 'absolute', top: -6, bottom: -6, left: 0, width: 54 },
   next: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 30, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 14px 30px -12px rgba(106,76,240,0.95)' },
 });
