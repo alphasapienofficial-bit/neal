@@ -7,7 +7,7 @@ import { kindOf, partOf } from '../../constants/exercises';
 import { colors } from '../../constants/theme';
 import { SetEntry } from '../../constants/types';
 import { fmtClock, shortDate, today } from '../../helpers/dates';
-import { fmtSet, isDone, setsToday } from '../../helpers/gym';
+import { fmtSet } from '../../helpers/gym';
 import { useStore } from '../../store';
 import { Sheet } from '../Sheet';
 import { Label, Txt } from '../Txt';
@@ -40,14 +40,16 @@ export function RestBar({ rest, onSkip, onPlus }: { rest: Rest; onSkip: () => vo
 
 type Props = {
   name: string; pos: string; rest: Rest;
+  sets: SetEntry[]; done: boolean; // this workout's sets and whether it was marked done
   onSaveSet: (e: SetEntry, msg: { c: 'ok' | 'win'; t: string }) => void;
   onDone: () => void; onClose: () => void; onSkipRest: () => void; onPlusRest: () => void;
 };
-export function ExerciseSheet({ name, pos, rest, onSaveSet, onDone, onClose, onSkipRest, onPlusRest }: Props) {
+export function ExerciseSheet({ name, pos, rest, sets, done, onSaveSet, onDone, onClose, onSkipRest, onPlusRest }: Props) {
   const { gym, confirm } = useStore();
-  const kind = kindOf(name), rec = gym.ex[name] || {}, today_ = setsToday(gym, name), n = today_.length;
-  const prevDay = (rec.log || []).filter((e) => e.d < today()).map((e) => e.d).pop();
-  const shown = n ? today_ : prevDay ? (rec.log || []).filter((e) => e.d === prevDay) : [];
+  const kind = kindOf(name), rec = gym.ex[name] || {}, n = sets.length;
+  // Before the first set, show the sets from the last time as a guide.
+  const prevDay = (rec.log || []).map((e) => e.d).pop();
+  const shown = n ? sets : prevDay ? (rec.log || []).filter((e) => e.d === prevDay).slice(-6) : [];
   const [w, setW] = useState(rec.last?.w ? String(rec.last.w) : '');
   const [r, setR] = useState(rec.last ? String(kind === 'c' ? Math.round(rec.last.r / 60) : rec.last.r) : kind === 't' ? '30' : kind === 'c' ? '10' : '');
   const [msg, setMsg] = useState<{ c: string; t: string } | null>(null);
@@ -63,7 +65,7 @@ export function ExerciseSheet({ name, pos, rest, onSaveSet, onDone, onClose, onS
     setMsg(m);
   };
   const finish = () => {
-    if (n || isDone(gym, name)) onDone();
+    if (n || done) onDone();
     else confirm({ title: W.finishNoSets(name), text: W.finishNoSetsText, ok: W.markDone, onOk: onDone });
   };
 
@@ -116,7 +118,7 @@ export function ExerciseSheet({ name, pos, rest, onSaveSet, onDone, onClose, onS
       ) : (
         <>
           <View style={styles.setNow}>
-            <Txt size={30} font="display" color={isDone(gym, name) ? colors.muted : colors.white}>{W.set(n + 1)}</Txt>
+            <Txt size={30} font="display" color={done ? colors.muted : colors.white}>{W.set(n + 1)}</Txt>
             <Txt size={12.5} color={colors.muted}>{!n && prevDay ? W.lastTime(shortDate(prevDay)) : partOf(name)}</Txt>
           </View>
           {kind === 'r' ? <Stepper label={W.weight} value={w} onChange={setW} by={2.5} decimal placeholder="0" /> : null}

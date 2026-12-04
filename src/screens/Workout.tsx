@@ -14,12 +14,12 @@ import { Btn, Card, Chip, ProTag } from '../components/ui';
 import { useBack } from '../components/useBack';
 import { BurnSheet } from '../components/workout/BurnSheet';
 import { PlanBuilder } from '../components/workout/PlanBuilder';
-import { Ses, Session } from '../components/workout/Session';
+import { Session } from '../components/workout/Session';
 import { content } from '../constants/content';
 import { kindOf } from '../constants/exercises';
 import { colors } from '../constants/theme';
 import { MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
-import { allPlans, burnOn, CUR, exCount, fmtSet, getPlan, stored, trainedOn } from '../helpers/gym';
+import { allPlans, burnOn, CUR, exCount, fmtSet, getPlan, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
 import { useStore } from '../store';
 
 const W = content.workout;
@@ -176,7 +176,7 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
   const { width, height } = useWindowDimensions();
   const [start, setStart] = useState(false);
   const [progress, setProgress] = useState(false);
-  const [ses, setSes] = useState<Ses | null>(null);
+  const [running, setRunning] = useState(false);
   const [builder, setBuilder] = useState<{ id: string | null } | null>(null);
   const flip = useRef(new Animated.Value(0)).current;
 
@@ -186,20 +186,22 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
     Animated.timing(flip, { toValue: 1, duration: 520, easing: Easing.bezier(0.3, 0.7, 0.2, 1), useNativeDriver: true }).start();
   };
   const close = (after?: () => void) => Animated.timing(flip, { toValue: 0, duration: 380, easing: Easing.in(Easing.ease), useNativeDriver: true }).start(() => { setStart(false); after?.(); });
-  const quick = () => { setGym((g) => { g.quick = []; }); setSes({ quick: true, t0: Date.now() }); setStart(false); flip.setValue(0); };
+  // Starting a workout always begins a fresh one; an unfinished one from today is replaced.
+  const quick = () => { setGym((g) => { g.quick = []; g.live = newLive({ quick: true }); }); setRunning(true); setStart(false); flip.setValue(0); };
   const startPlan = (id: string, day: number) => {
     setGym((g) => {
       if (!stored(g, id)) { const p = getPlan(g, id); if (p) g.plans.push(p); }
       g.active = id;
+      g.live = newLive({ pid: id, day });
     });
-    setSes({ pid: id, day, t0: Date.now() });
+    setRunning(true);
     setStart(false);
     flip.setValue(0);
   };
 
   // The centre nav button: first opens the options, then starts a Quick workout.
   useEffect(() => {
-    if (!play || ses) return;
+    if (!play || running) return;
     if (start) quick(); else open();
   }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -208,6 +210,11 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
   const trained = weekKeys().filter((x) => trainedOn(gym, x)).length;
   const size = Math.min(width * 0.74, height * 0.4, 320);
   const last = gym.hist[0];
+  // An unfinished workout from today, offered under the orb.
+  const live = liveNow(gym);
+  const liveItems = live ? (live.quick ? gym.quick : stored(gym, live.pid || null)?.days[live.day || 0]?.items || []) : [];
+  const liveLabel = live ? (live.quick ? W.quick : stored(gym, live.pid || null)?.days[live.day || 0]?.name || W.quick) : '';
+  const liveDone = live ? liveItems.filter((x) => live.done.includes(x.name) || (live.sets[x.name] || []).length).length : 0;
 
   return (
     <>
@@ -233,6 +240,16 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
             </Press>
           </Animated.View>
         </View>
+        {live && !running ? (
+          <Press onPress={() => setRunning(true)} to={0.96} buzz style={styles.resumeBtn} accessibilityLabel={W.resume}>
+            <View style={styles.resumeIc}><Grad radius={17} /><Icon name="play" size={14} color={colors.onAccent} /></View>
+            <View style={{ flexShrink: 1 }}>
+              <Txt size={14} font="bold">{W.resume}</Txt>
+              <Txt size={12} color={colors.muted} numberOfLines={1}>{W.resumeSub(liveLabel, liveDone, liveItems.length)}</Txt>
+            </View>
+            <Icon name="chev" size={15} color={colors.muted} />
+          </Press>
+        ) : null}
         <View style={styles.pills}>
           <Press onPress={() => setProgress(true)} style={styles.pill} accessibilityLabel={W.progress}>
             <Icon name="dumbbell" size={15} color={colors.accentSoft} />
@@ -252,7 +269,7 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
       {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
       {burn ? <BurnSheet onClose={() => setBurn(false)} /> : null}
       {builder ? <PlanBuilder id={builder.id} onClose={() => setBuilder(null)} onSaved={() => {}} /> : null}
-      {ses ? <Session ses={ses} onEnd={() => setSes(null)} /> : null}
+      {running ? <Session onEnd={() => setRunning(false)} /> : null}
     </>
   );
 }
@@ -263,6 +280,8 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
   orbIc: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: '0px 12px 30px -8px rgba(106,76,240,0.95)' },
   pills: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  resumeBtn: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 14, height: 56, paddingLeft: 11, paddingRight: 16, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: 'rgba(165,139,255,0.5)', borderTopColor: 'rgba(165,139,255,0.65)', boxShadow: '0px 12px 28px -12px rgba(106,76,240,0.8)' },
+  resumeIc: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingHorizontal: 14, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   pillN: { height: 20, paddingHorizontal: 7, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.accent },
   start: { backgroundColor: '#030305', zIndex: 42, elevation: 42 },

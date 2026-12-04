@@ -1,9 +1,9 @@
 // Workout logic: plans, sets, bests and the calories a session burns.
 import { CURATED, kindOf } from '../constants/exercises';
-import { Curated, GymData, Kind, Plan, SetEntry } from '../constants/types';
+import { Curated, GymData, Kind, Live, Plan, SetEntry } from '../constants/types';
 import { today, weekKeys } from './dates';
 
-export const emptyGym = (): GymData => ({ plans: [], active: null, quick: [], ex: {}, done: {}, hist: [], burn: {} });
+export const emptyGym = (): GymData => ({ plans: [], active: null, quick: [], ex: {}, done: {}, hist: [], burn: {}, live: null });
 export function readGym(o: any): GymData {
   const g = emptyGym();
   if (!o || typeof o !== 'object') return g;
@@ -15,6 +15,7 @@ export function readGym(o: any): GymData {
     done: o.done && typeof o.done === 'object' ? o.done : {},
     hist: Array.isArray(o.hist) ? o.hist : [],
     burn: o.burn && typeof o.burn === 'object' ? o.burn : {},
+    live: o.live && typeof o.live === 'object' && o.live.d === today() ? o.live : null,
   };
 }
 
@@ -39,6 +40,10 @@ export function fmtSet(e: SetEntry | undefined, k: Kind) {
 }
 export const better = (a: SetEntry, b: SetEntry | null | undefined, k: Kind) => (!b ? true : k !== 'r' ? a.r > b.r : a.w > b.w || (a.w === b.w && a.r > b.r));
 
+// Today's unfinished workout, if any. One from an earlier day counts as gone.
+export const liveNow = (g: GymData): Live | null => (g.live && g.live.d === today() ? g.live : null);
+export const newLive = (o: { quick?: boolean; pid?: string; day?: number }): Live => ({ ...o, d: today(), t0: Date.now(), clock: 0, sets: {}, done: [] });
+export const liveCount = (l: Live) => Object.values(l.sets).reduce((a, x) => a + x.length, 0) + l.done.length;
 export const setsToday = (g: GymData, name: string) => (g.ex[name]?.log || []).filter((e) => e.d === today());
 export const isDone = (g: GymData, name: string) => (g.done[today()] || []).includes(name);
 

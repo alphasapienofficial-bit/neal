@@ -162,6 +162,8 @@ export const content = {
     next: (n: string) => `Next: ${n}`,
     quick: 'Quick workout',
     quickSub: 'Start empty, add as you go',
+    resume: 'Resume workout',
+    resumeSub: (label: string, d: number, n: number) => `${label} · ${d}/${n} done`,
     plans: 'Choose a plan',
     plansSub: 'PPL, splits and more',
     upNext: (p: string) => `Up next · ${p}`,
@@ -188,6 +190,7 @@ export const content = {
     proWhy: 'Workout plans',
   },
   session: {
+    paused: 'Workout paused. Resume it any time today.',
     nothing: 'Nothing here yet.',
     nothingSub: 'Tap + Add exercise to pick your first one.',
     noneLeft: 'No exercises left.',

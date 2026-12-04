@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
 import { kindOf, partOf, REST_S } from '../../constants/exercises';
 import { colors } from '../../constants/theme';
-import { GymData, PlanItem, SetEntry } from '../../constants/types';
+import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
-import { better, fmtSet, isDone, sessionKcal, setsToday, stored } from '../../helpers/gym';
+import { better, fmtSet, liveCount, liveNow, sessionKcal, stored } from '../../helpers/gym';
 import { useStore } from '../../store';
 import { Grad, Shine } from '../Grad';
 import { GradCard, ON, ON_SOFT } from '../GradCard';
@@ -23,20 +23,26 @@ import { LibrarySheet } from './LibrarySheet';
 
 const W = content.session;
 const GREEN = '#22C55E';
-export type Ses = { quick?: boolean; pid?: string; day?: number; t0: number };
+type Ses = Pick<Live, 'quick' | 'pid' | 'day'>;
 
 const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(g, s.pid || null)?.days[s.day || 0]?.items || []);
 
-export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
-  const { gym, setGym, confirm, celebrate, profile } = useStore();
+// The workout in progress lives in gym.live, so leaving keeps it for Resume and a new one starts clean.
+export function Session({ onEnd }: { onEnd: () => void }) {
+  const { gym, setGym, confirm, celebrate, profile, toast } = useStore();
+  const live = liveNow(gym);
+  const [ses] = useState<Ses>(() => { const l = liveNow(gym); return { quick: l?.quick, pid: l?.pid, day: l?.day }; });
+  const sesSets = (name: string) => live?.sets[name] || [];
+  const isDone = (_g: GymData, name: string) => !!live?.done.includes(name);
+  const setsToday = (_g: GymData, name: string) => sesSets(name);
   const insets = useSafeAreaInsets();
   const [, tick] = useState(0);
   const [cur, setCur] = useState<string | null>(null);
-  const [lib, setLib] = useState(!!ses.quick);
+  const [lib, setLib] = useState(!!ses.quick && !live?.clock && !gym.quick.length);
   const [edit, setEdit] = useState(false);
   const [rest, setRest] = useState<Rest>(null);
-  // The clock starts with the first saved set.
-  const [t0, setT0] = useState(0);
+  // The clock starts with the first saved set and survives leaving and resuming.
+  const t0 = live?.clock || 0;
   const [summary, setSummary] = useState<null | { tiles: [string, string][]; prs: string[]; rows: [string, string][]; day: string; next: string }>(null);
   const restRef = useRef(rest);
   restRef.current = rest;
@@ -47,7 +53,10 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
   const eyebrow = ses.quick ? longDay() : plan ? `${plan.name} · Day ${(ses.day || 0) + 1} of ${plan.days.length}` : '';
   const done = items.filter((x) => isDone(gym, x.name)).length;
   const nxt = items.find((x) => !isDone(gym, x.name));
-  const anySets = items.some((x) => setsToday(gym, x.name).length);
+  const anySets = !!live && liveCount(live) > 0;
+
+  // Past midnight the unfinished workout is dropped; close this screen too.
+  useEffect(() => { if (!live && !summary) onEnd(); }, [live, summary]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -69,15 +78,17 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
     const priorBest = (rec.log || []).filter((e) => e.d < entry.d).reduce<SetEntry | null>((a, e) => (better(e, a, kind) ? e : a), null);
     const pr = !!priorBest && better(entry, priorBest, kind) && better(entry, rec.best, kind);
     const n = setsToday(gym, name).length + 1;
-    if (!t0) setT0(Date.now());
     setGym((g) => {
+      if (g.live) {
+        if (!g.live.clock) g.live.clock = Date.now();
+        g.live.sets[name] = [...(g.live.sets[name] || []), entry];
+        g.live.done = g.live.done.filter((x) => x !== name);
+      }
       const r = g.ex[name] || {};
       r.last = entry;
       if (better(entry, r.best, kind)) r.best = entry;
       r.log = [...(r.log || []), entry].slice(-40);
       g.ex[name] = r;
-      const t = today();
-      if ((g.done[t] || []).includes(name)) g.done[t] = g.done[t].filter((x) => x !== name);
     });
     msg.c = pr ? 'win' : 'ok';
     msg.t = (pr ? W.newBest : prev && better(entry, prev, kind) ? W.beatLast : '') + W.saved(n);
@@ -90,12 +101,13 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
       Object.keys(g.done).sort().slice(-14).forEach((k) => { keep[k] = g.done[k]; });
       keep[t] = [...new Set([...(keep[t] || []), name])];
       g.done = keep;
+      if (g.live && !g.live.done.includes(name)) g.live.done.push(name);
     });
     setCur(null);
   };
 
   const finish = () => {
-    const t = today(), doneNames = gym.done[t] || [];
+    const t = today(), doneNames = live?.done || [];
     let sets = 0, reps = 0, vol = 0;
     const prs: string[] = [], rows: [string, string][] = [];
     items.forEach(({ name, kind }) => {
@@ -103,7 +115,7 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
       if (!td.length && !doneNames.includes(name)) return;
       sets += td.length;
       td.forEach((e) => { if (kind === 'r') { reps += e.r; vol += (e.w || 0) * e.r; } });
-      if (rec.best && rec.best.d === t && (rec.log || []).some((e) => e.d < t)) prs.push(`${name}: ${fmtSet(rec.best, kind)}`);
+      if (rec.best && rec.best.d === t && td.some((e) => e.w === rec.best!.w && e.r === rec.best!.r) && (rec.log || []).some((e) => e.d < t)) prs.push(`${name}: ${fmtSet(rec.best, kind)}`);
       rows.push([name, td.length ? td.map((e) => fmtSet(e, kind)).join(' · ') : W.markedDone]);
     });
     const dur = t0 ? Math.round((Date.now() - t0) / 1000) : 0, kcal = sessionKcal(dur, profile.weightKg || 70);
@@ -111,6 +123,7 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
     setGym((g) => {
       g.hist.unshift({ t: Date.now(), d: t, label, plan: plan ? plan.name : '', dur, sets, vol: Math.round(vol), ex: rows.length, kcal });
       g.hist = g.hist.slice(0, 120);
+      g.live = null; // finished: keep the log, clear the card states
       const p = ses.quick ? null : stored(g, ses.pid || null);
       if (p) { p.next = ((ses.day || 0) + 1) % p.days.length; g.active = p.id; if (p.days.length > 1) next = p.days[p.next].name; }
     });
@@ -128,10 +141,12 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
     const left = items.filter((x) => !isDone(gym, x.name)).length;
     confirm({ title: W.finishTitle, text: left ? W.finishLeft(left) : W.finishAll, ok: W.finish, onOk: finish });
   };
+  // Leaving keeps an unfinished workout for Resume. One with nothing logged is simply dropped.
   const leave = () => {
     if (summary) { onEnd(); return; }
-    const s = items.reduce((a, x) => a + setsToday(gym, x.name).length, 0);
-    confirm({ title: W.leaveTitle, text: s ? W.leaveText(s) : W.leaveEmpty, ok: W.leave, danger: true, onOk: onEnd });
+    if (!live || !liveCount(live)) { setGym((g) => { g.live = null; }); onEnd(); return; }
+    toast(W.paused);
+    onEnd();
   };
   useBack(() => (edit ? setEdit(false) : leave()), !cur && !lib);
 
@@ -224,6 +239,8 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
           name={cur}
           pos={W.exOf(items.findIndex((x) => x.name === cur) + 1, items.length)}
           rest={rest}
+          sets={sesSets(cur)}
+          done={isDone(gym, cur)}
           onSaveSet={(e, m) => saveSet(cur, e, m)}
           onDone={() => markDone(cur)}
           onClose={() => setCur(null)}

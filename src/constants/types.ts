@@ -43,6 +43,9 @@ export type SetEntry = { w: number; r: number; d: string }; // weight kg, reps o
 export type ExRecord = { last?: SetEntry; best?: SetEntry; log?: SetEntry[] };
 export type Session = { t: number; d: string; label: string; plan: string; dur: number; sets: number; vol: number; ex: number; kcal: number };
 export type BurnEntry = { n: string; k: number; t: number };
+// The workout in progress today. Only this decides which exercise cards show sets or a tick, so a new
+// workout always starts clean. It is dropped when the workout is finished or the day changes.
+export type Live = { quick?: boolean; pid?: string; day?: number; d: string; t0: number; clock: number; sets: Record<string, SetEntry[]>; done: string[] };
 export type GymData = {
   plans: Plan[];
   active: string | null;
@@ -51,6 +54,7 @@ export type GymData = {
   done: Record<string, string[]>;
   hist: Session[];
   burn: Record<string, BurnEntry[]>;
+  live: Live | null;
 };
 
 /* ---------- food ---------- */
