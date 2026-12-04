@@ -1,6 +1,7 @@
 import React, { ReactNode, useCallback, useEffect, useRef } from 'react';
-import { Animated, Easing, Keyboard, PanResponder, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { Animated, Easing, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import Reanimated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/theme';
 import { Icon } from './Icon';
@@ -23,14 +24,17 @@ type Props = {
   closeRef?: React.MutableRefObject<(() => void) | null>;
 };
 
-// A sheet that rises from the bottom. Its content scrolls and keeps the focused input above the
-// keyboard (react-native-keyboard-controller); the whole sheet lifts with the keyboard.
+// The one bottom sheet used everywhere. It rises from the bottom; when the keyboard opens the whole sheet
+// sits on top of it and shrinks to the space left (header and footer stay put, the middle scrolls), so
+// nothing is pushed off screen. Keyboard height comes from react-native-keyboard-controller.
 export function Sheet({ onClose, title, eyebrow, children, footer, tall, dismissable = true, closeRef }: Props) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const y = useRef(new Animated.Value(height)).current;
   const fade = useRef(new Animated.Value(0)).current;
   const closing = useRef(false);
+  const kb = useReanimatedKeyboardAnimation(); // kb.height: 0 down to -keyboard height
+  const dock = useAnimatedStyle(() => ({ paddingBottom: Math.max(0, -kb.height.value - insets.bottom) }));
 
   const close = useCallback(() => {
     if (closing.current) return;
@@ -72,8 +76,8 @@ export function Sheet({ onClose, title, eyebrow, children, footer, tall, dismiss
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.veil, opacity: fade }]}>
           <Pressable style={styles.fill} onPress={dismissable ? close : undefined} accessibilityLabel="Close" />
         </Animated.View>
-        <KeyboardAvoidingView behavior="padding" style={styles.kav} pointerEvents="box-none">
-          <Animated.View style={[styles.sheet, tall && { height: '88%' }, { paddingBottom: foot ? 0 : insets.bottom, transform: [{ translateY: y }] }]}>
+        <Reanimated.View style={[styles.dock, { top: insets.top + 10 }, dock]} pointerEvents="box-none">
+          <Animated.View style={[styles.sheet, tall && { height: height * 0.88 }, { paddingBottom: foot ? 0 : insets.bottom, transform: [{ translateY: y }] }]}>
             <View {...pull.panHandlers} style={styles.handle}>
               <View style={styles.grab} />
               {title || eyebrow ? (
@@ -90,19 +94,18 @@ export function Sheet({ onClose, title, eyebrow, children, footer, tall, dismiss
                 </View>
               ) : null}
             </View>
-            <KeyboardAwareScrollView
-              bottomOffset={24}
+            <ScrollView
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               overScrollMode="never"
-              style={tall ? styles.grow : undefined}
+              style={tall ? styles.grow : styles.shrink}
               contentContainerStyle={styles.inner}
             >
               {body}
-            </KeyboardAwareScrollView>
+            </ScrollView>
             {foot ? <View style={[styles.foot, { paddingBottom: 14 + insets.bottom }]}>{foot}</View> : null}
           </Animated.View>
-        </KeyboardAvoidingView>
+        </Reanimated.View>
       </View>
     </Portal>
   );
@@ -111,12 +114,13 @@ export function Sheet({ onClose, title, eyebrow, children, footer, tall, dismiss
 const styles = StyleSheet.create({
   cover: { zIndex: 50, elevation: 50 },
   fill: { flex: 1 },
-  kav: { flex: 1, justifyContent: 'flex-end' },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, justifyContent: 'flex-end' },
   sheet: {
-    maxHeight: '92%', backgroundColor: colors.sheet, borderTopLeftRadius: 30, borderTopRightRadius: 30,
+    flexShrink: 1, backgroundColor: colors.sheet, borderTopLeftRadius: 30, borderTopRightRadius: 30,
     borderWidth: 1, borderBottomWidth: 0, borderColor: colors.lineHi, boxShadow: '0px -20px 50px rgba(0,0,0,0.6)',
   },
-  grow: { flexGrow: 1 },
+  grow: { flex: 1 },
+  shrink: { flexGrow: 0, flexShrink: 1 },
   handle: { paddingTop: 10, paddingHorizontal: 20, paddingBottom: 6, gap: 12 },
   grab: { width: 40, height: 4, borderRadius: 99, alignSelf: 'center', backgroundColor: colors.lineHi },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 4 },
