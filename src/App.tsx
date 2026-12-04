@@ -1,4 +1,4 @@
-// Revybe: Home (what to do today), Habits+ (habits and to-dos), Focus, Workout and Food.
+// Revybe: Home (what to do today), Habits, To-do, Focus, Workout and Food.
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SystemBars } from 'react-native-edge-to-edge';
@@ -16,7 +16,7 @@ import { Habit, Tab } from './constants/types';
 import { isTask } from './helpers/habits';
 import { FocusScreen } from './screens/Focus';
 import { FoodScreen } from './screens/Food';
-import { HabitsScreen, HabitsTab } from './screens/Habits';
+import { HabitsScreen } from './screens/Habits';
 import { HomeScreen, StartAction } from './screens/Home';
 import { Menu } from './screens/Menu';
 import { WorkoutScreen } from './screens/Workout';
@@ -28,7 +28,6 @@ function Main() {
   const insets = useSafeAreaInsets();
   const [splash, setSplash] = useState(true);
   const [tab, setTab] = useState<Tab>('home');
-  const [homeSub, setHomeSub] = useState<HabitsTab>('habits');
   const [adding, setAdding] = useState<'' | 'habit' | 'task'>('');
   const [menu, setMenu] = useState(false);
   const [menuEdit, setMenuEdit] = useState<Habit | null>(null);
@@ -41,11 +40,11 @@ function Main() {
   const navSpace = NAV_H + insets.bottom + 12;
   const title = content.titles[tab];
 
-  // The add button on Habits+ (habits or to-dos) and Food. Workout starts from its orb, Focus from its play button.
+  // The add button on Habits, To-do and Food. Workout starts from its orb, Focus from its play button.
   const fab = (() => {
     if (tab === 'food') return { label: content.fab.addFood, run: () => setFoodAdd((n) => n + 1) };
-    if (tab !== 'habits') return null;
-    const task = homeSub === 'todo';
+    if (tab !== 'habits' && tab !== 'todo') return null;
+    const task = tab === 'todo';
     return {
       label: task ? content.fab.addTask : content.fab.addHabit,
       run: () => {
@@ -58,8 +57,9 @@ function Main() {
 
   // Where each Home choice leads.
   const start = (a: StartAction) => {
-    if (a === 'habit') { setTab('habits'); setHomeSub('habits'); setTimeout(() => setAdding('habit'), 250); }
-    else if (a === 'todo') { setTab('habits'); setHomeSub('todo'); setTimeout(() => setAdding('task'), 250); }
+    if (a === 'habit') { setTab('habits'); setTimeout(() => setAdding('habit'), 250); }
+    else if (a === 'track') setTab('habits');
+    else if (a === 'todo') { setTab('todo'); setTimeout(() => setAdding('task'), 250); }
     else if (a === 'workout') setTab('workout');
     else if (a === 'calories') { setTab('food'); setTimeout(() => setFoodAdd((n) => n + 1), 250); }
     else if (a === 'cook') setTab('food');
@@ -77,10 +77,8 @@ function Main() {
           <TopBar title={title} onMenu={() => setMenu(true)} />
           <View style={styles.body}>
             <View style={page('home')}><HomeScreen onGo={start} bottom={navSpace} /></View>
-            <View style={page('habits')}>
-              <HabitsScreen sub={homeSub} setSub={setHomeSub} adding={adding} setAdding={setAdding} bottom={bottom}
-                go={(t) => setTab(t)} openBurn={() => { setTab('workout'); setBurn(true); }} />
-            </View>
+            <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
+            <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')}><WorkoutScreen play={0} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('food')}><FoodScreen add={foodAdd} bottom={bottom} /></View>

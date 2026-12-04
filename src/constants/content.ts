@@ -2,14 +2,15 @@
 export const content = {
   app: { name: 'Revybe', eyebrow: 'REVYBE' },
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
-  nav: { home: 'Home', habits: 'Habits+', focus: 'Focus', workout: 'Workout', food: 'Food' },
-  titles: { home: '', habits: 'Habits+', focus: 'Focus', workout: 'Workout', food: 'Food' },
+  nav: { home: 'Home', habits: 'Habits', todo: 'To-do', focus: 'Focus', workout: 'Workout', food: 'Food' },
+  titles: { home: '', habits: 'Habits', todo: 'To-do', focus: 'Focus', workout: 'Workout', food: 'Food' },
   start: {
     eyebrow: 'REVYBE',
     ask: 'What do you want to do today?',
     next: 'Next',
     options: {
       habit: 'Build me a habit',
+      track: 'Track habits',
       workout: 'Workout',
       todo: 'Quick track to-do',
       calories: 'Track calories',
@@ -19,6 +20,7 @@ export const content = {
     },
     hint: {
       habit: 'Pick a goal and get a ready-made set of habits.',
+      track: 'Tick off today\'s habits and keep your streaks going.',
       workout: 'Open your plan and start training.',
       todo: 'Jot down a quick task for today.',
       calories: 'Log what you ate for this meal.',
@@ -84,6 +86,7 @@ export const content = {
     setTime: 'Set a time',
     repeat: 'Repeat',
     date: 'Date',
+    tomorrow: 'Tomorrow',
     nextReminder: 'Next reminder',
     save: 'Save changes',
     remove: (w: string) => `Remove ${w}`,

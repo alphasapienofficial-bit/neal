@@ -31,7 +31,8 @@ export function TopBar({ title, onMenu }: { title: string; onMenu: () => void })
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'home', icon: 'home', label: content.nav.home },
-  { id: 'habits', icon: 'check', label: content.nav.habits },
+  { id: 'habits', icon: 'flame', label: content.nav.habits },
+  { id: 'todo', icon: 'check', label: content.nav.todo },
   { id: 'focus', icon: 'timer', label: content.nav.focus },
   { id: 'workout', icon: 'dumbbell', label: content.nav.workout },
   { id: 'food', icon: 'bowl', label: content.nav.food },
@@ -41,7 +42,7 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
 export function BottomNav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const TAB_W = Math.min(70, Math.floor((width - 34) / TABS.length));
+  const TAB_W = Math.min(66, Math.floor((width - 30) / TABS.length));
   const i = TABS.findIndex((t) => t.id === tab);
   const x = useRef(new Animated.Value(i * TAB_W)).current;
   useEffect(() => {
@@ -58,8 +59,8 @@ export function BottomNav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void })
           const on = t.id === tab;
           return (
             <Press key={t.id} to={0.92} onPress={() => onTab(t.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} style={[styles.tab, { width: TAB_W }]}>
-              <Icon name={t.icon} size={20} color={on ? colors.onAccent : colors.muted} width={on ? 2.3 : 1.9} />
-              <Txt size={10.5} font={on ? 'bold' : 'semibold'} color={on ? colors.onAccent : colors.muted} numberOfLines={1}>{t.label}</Txt>
+              <Icon name={t.icon} size={19} color={on ? colors.onAccent : colors.muted} width={on ? 2.3 : 1.9} />
+              <Txt size={10} font={on ? 'bold' : 'semibold'} color={on ? colors.onAccent : colors.muted} numberOfLines={1}>{t.label}</Txt>
             </Press>
           );
         })}

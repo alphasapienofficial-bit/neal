@@ -1,19 +1,19 @@
-// Add a task in one row: the text, a bell for a reminder time, a calendar for the date, and add.
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import React, { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+// Add a to-do: a smaller version of the habit sheet. The task, then a reminder time and a day side by side.
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import React, { useRef, useState } from 'react';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
-import { colors, font } from '../constants/theme';
+import { colors } from '../constants/theme';
 import { addDays, clock, key, nice, pad, parse, today, uid } from '../helpers/dates';
 import { isTask } from '../helpers/habits';
 import { useStore } from '../store';
-import { Grad } from './Grad';
 import { FREE_ITEMS } from './HabitSheet';
 import { Icon } from './Icon';
 import { Press } from './Press';
 import { Sheet } from './Sheet';
-import { Txt } from './Txt';
+import { Label, Txt } from './Txt';
+import { Btn, Field } from './ui';
 
 const S = content.sheet;
 
@@ -22,78 +22,98 @@ export function TaskQuickSheet({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('');
   const [time, setTime] = useState('');
   const [date, setDate] = useState(today());
+  const [err, setErr] = useState('');
+  const [ios, setIos] = useState<'' | 'time' | 'date'>('');
+  const input = useRef<TextInput>(null);
+  const t = today(), tmr = addDays(t, 1);
 
-  const pickTime = () => {
+  const timeValue = () => {
     const d = new Date();
     if (time) { const [h, m] = time.split(':'); d.setHours(+h, +m, 0, 0); } else { d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); }
-    DateTimePickerAndroid.open({ value: d, mode: 'time', is24Hour: false, onChange: (e, v) => { if (e.type === 'set' && v) setTime(`${pad(v.getHours())}:${pad(v.getMinutes())}`); } });
+    return d;
   };
-  const pickDate = () => DateTimePickerAndroid.open({ value: parse(date), mode: 'date', minimumDate: parse(today()), onChange: (e, v) => { if (e.type === 'set' && v) setDate(key(v)); } });
+  const pickTime = () => {
+    if (Platform.OS !== 'android') { setIos('time'); return; }
+    DateTimePickerAndroid.open({ value: timeValue(), mode: 'time', is24Hour: false, onChange: (e, v) => { if (e.type === 'set' && v) setTime(`${pad(v.getHours())}:${pad(v.getMinutes())}`); } });
+  };
+  const pickDate = () => {
+    if (Platform.OS !== 'android') { setIos('date'); return; }
+    DateTimePickerAndroid.open({ value: parse(date), mode: 'date', minimumDate: parse(t), onChange: (e, v) => { if (e.type === 'set' && v) setDate(key(v)); } });
+  };
 
   const add = async (close: () => void) => {
     const n = name.trim();
-    if (!n) return;
+    if (!n) { setErr(S.errTask); input.current?.focus(); return; }
     if (!pro && habits.habits.filter(isTask).length >= FREE_ITEMS) { close(); openPro(content.pro.taskLimit); return; }
     setHabits((d) => { d.habits.push({ id: uid(), name: n, kind: 'h', time, rep: 'once', next: date, log: {} }); });
     toast(S.added(n));
     close();
     if (time && !(await canNotify())) askToNotify();
   };
-  const dateTxt = date === today() ? content.habits.today : date === addDays(today(), 1) ? 'Tomorrow' : nice(date);
+
+  const dayTxt = date === t ? content.habits.today : date === tmr ? S.tomorrow : nice(date);
 
   return (
-    <Sheet onClose={onClose}>
+    <Sheet onClose={onClose} title={S.addTask} footer={(close) => <Btn label={S.addTask} onPress={() => add(close)} />}>
       {(close) => (
-        <View style={{ gap: 10 }}>
-          <View style={styles.row}>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder={S.taskPh}
-              placeholderTextColor={colors.faint}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
-              autoFocus
-              maxLength={60}
-              returnKeyType="done"
-              onSubmitEditing={() => add(close)}
-              allowFontScaling={false}
-              style={styles.input}
-              accessibilityLabel={S.addTask}
-            />
-            <Press onPress={pickTime} style={[styles.icon, !!time && styles.iconOn]} accessibilityLabel={S.remindAt}>
-              <Icon name="bell" size={19} color={time ? colors.accentSoft : colors.muted} />
-            </Press>
-            <Press onPress={pickDate} style={[styles.icon, date !== today() && styles.iconOn]} accessibilityLabel={S.date}>
-              <Icon name="cal" size={19} color={date !== today() ? colors.accentSoft : colors.muted} />
-            </Press>
-            <Press onPress={() => add(close)} disabled={!name.trim()} style={[styles.send, !name.trim() && { opacity: 0.4 }]} accessibilityLabel={S.addTask}>
-              <Grad radius={16} />
-              <Icon name="arrowUp" size={20} color={colors.onAccent} width={2.6} />
-            </Press>
-          </View>
-          {time || date !== today() ? (
-            <View style={styles.chips}>
-              <Press onPress={pickDate} style={styles.chip}><Icon name="cal" size={13} color={colors.accentSoft} /><Txt size={12.5} font="semibold">{dateTxt}</Txt></Press>
-              {time ? (
-                <Press onPress={() => setTime('')} style={styles.chip} accessibilityLabel="Clear reminder">
-                  <Icon name="bell" size={13} color={colors.accentSoft} /><Txt size={12.5} font="semibold">{clock(time)}</Txt><Icon name="close" size={11} color={colors.muted} />
-                </Press>
-              ) : null}
+        <>
+          <Field
+            ref={input}
+            label={S.yourTask}
+            placeholder={S.taskPh}
+            value={name}
+            onChangeText={(v) => { setName(v); setErr(''); }}
+            autoFocus
+            maxLength={60}
+            returnKeyType="done"
+            onSubmitEditing={() => add(close)}
+            error={err}
+          />
+          <View style={styles.pair}>
+            <View style={styles.col}>
+              <Label>{S.remindAt}</Label>
+              <Press onPress={pickTime} style={[styles.box, !!time && styles.boxOn]} accessibilityLabel={S.remindAt}>
+                <Icon name="bell" size={17} color={time ? colors.accentSoft : colors.muted} />
+                <Txt size={15} font={time ? 'semibold' : 'medium'} color={time ? colors.fg : colors.muted} numberOfLines={1} style={{ flex: 1 }}>{time ? clock(time) : S.noTime}</Txt>
+                {time ? <Press onPress={() => setTime('')} hitSlop={10} accessibilityLabel={S.noTime}><Icon name="close" size={13} color={colors.muted} /></Press> : null}
+              </Press>
             </View>
+            <View style={styles.col}>
+              <Label>{S.date}</Label>
+              <Press onPress={pickDate} style={[styles.box, date !== t && styles.boxOn]} accessibilityLabel={S.date}>
+                <Icon name="cal" size={17} color={date !== t ? colors.accentSoft : colors.muted} />
+                <Txt size={15} font="semibold" numberOfLines={1} style={{ flex: 1 }}>{dayTxt}</Txt>
+              </Press>
+            </View>
+          </View>
+          <View style={styles.quick}>
+            {[t, tmr].map((d) => (
+              <Press key={d} onPress={() => setDate(d)} style={[styles.chip, date === d && styles.chipOn]}>
+                <Txt size={12.5} font="semibold" color={date === d ? colors.fg : colors.muted}>{d === t ? content.habits.today : S.tomorrow}</Txt>
+              </Press>
+            ))}
+          </View>
+          {ios ? (
+            <DateTimePicker
+              value={ios === 'time' ? timeValue() : parse(date)}
+              mode={ios}
+              display="spinner"
+              minimumDate={ios === 'date' ? parse(t) : undefined}
+              onChange={(_, v) => { if (v) { if (ios === 'time') setTime(`${pad(v.getHours())}:${pad(v.getMinutes())}`); else setDate(key(v)); } }}
+            />
           ) : null}
-        </View>
+        </>
       )}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { flex: 1, height: 52, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, color: colors.fg, fontFamily: font.medium, fontSize: 16 },
-  icon: { width: 46, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
-  iconOn: { borderColor: 'rgba(165,139,255,0.5)', backgroundColor: 'rgba(165,139,255,0.1)' },
-  send: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 20px -8px rgba(106,76,240,0.9)' },
-  chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  pair: { flexDirection: 'row', gap: 10 },
+  col: { flex: 1, gap: 8 },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 50, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  boxOn: { borderColor: 'rgba(165,139,255,0.45)' },
+  quick: { flexDirection: 'row', gap: 8, marginTop: -4 },
+  chip: { height: 30, paddingHorizontal: 12, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  chipOn: { borderColor: 'rgba(165,139,255,0.5)', backgroundColor: 'rgba(165,139,255,0.12)' },
 });
