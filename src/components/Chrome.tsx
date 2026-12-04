@@ -17,8 +17,10 @@ export function TopBar({ title, onMenu }: { title: string; onMenu: () => void })
   return (
     <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
       <View style={{ flex: 1 }}>
-        <Txt size={11} font="bold" spacing={0.2} color={colors.muted}>{content.app.eyebrow}</Txt>
-        <Txt size={26} lh={1.2} font="display" spacing={-0.02} numberOfLines={1}>{title}</Txt>
+        {title ? <>
+          <Txt size={11} font="bold" spacing={0.2} color={colors.muted}>{content.app.eyebrow}</Txt>
+          <Txt size={26} lh={1.2} font="display" spacing={-0.02} numberOfLines={1}>{title}</Txt>
+        </> : null}
       </View>
       <Press onPress={onMenu} style={styles.menuBtn} accessibilityLabel="Menu">
         <Icon name="menu" size={20} color={colors.fg} />
@@ -29,33 +31,35 @@ export function TopBar({ title, onMenu }: { title: string; onMenu: () => void })
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'home', icon: 'home', label: content.nav.home },
+  { id: 'habits', icon: 'check', label: content.nav.habits },
   { id: 'focus', icon: 'timer', label: content.nav.focus },
   { id: 'workout', icon: 'dumbbell', label: content.nav.workout },
   { id: 'food', icon: 'bowl', label: content.nav.food },
 ];
 
 // A floating capsule with equal tabs. The violet pill slides to the open tab.
-const TAB_W = 74;
 export function BottomNav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const TAB_W = Math.min(70, Math.floor((width - 34) / TABS.length));
   const i = TABS.findIndex((t) => t.id === tab);
   const x = useRef(new Animated.Value(i * TAB_W)).current;
   useEffect(() => {
     Animated.spring(x, { toValue: i * TAB_W, useNativeDriver: true, speed: 18, bounciness: 7 }).start();
-  }, [i, x]);
+  }, [i, x, TAB_W]);
   return (
     <View style={[styles.navWrap, { bottom: insets.bottom + 10 }]} pointerEvents="box-none">
       <View style={styles.nav}>
-        <Animated.View pointerEvents="none" style={[styles.pill, { transform: [{ translateX: x }] }]}>
+        <Animated.View pointerEvents="none" style={[styles.pill, { width: TAB_W, transform: [{ translateX: x }] }]}>
           <Grad radius={22} />
           <Shine radius={22} alpha={0.45} />
         </Animated.View>
         {TABS.map((t) => {
           const on = t.id === tab;
           return (
-            <Press key={t.id} to={0.92} onPress={() => onTab(t.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} style={styles.tab}>
+            <Press key={t.id} to={0.92} onPress={() => onTab(t.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} style={[styles.tab, { width: TAB_W }]}>
               <Icon name={t.icon} size={20} color={on ? colors.onAccent : colors.muted} width={on ? 2.3 : 1.9} />
-              <Txt size={10.5} font={on ? 'bold' : 'semibold'} color={on ? colors.onAccent : colors.muted}>{t.label}</Txt>
+              <Txt size={10.5} font={on ? 'bold' : 'semibold'} color={on ? colors.onAccent : colors.muted} numberOfLines={1}>{t.label}</Txt>
             </Press>
           );
         })}
@@ -93,7 +97,7 @@ const styles = StyleSheet.create({
   menuBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   navWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 20, elevation: 20 },
   nav: { flexDirection: 'row', alignItems: 'center', padding: 5, borderRadius: 27, backgroundColor: 'rgba(18,18,23,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 16px 40px rgba(0,0,0,0.75)' },
-  tab: { width: TAB_W, height: 54, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  pill: { position: 'absolute', left: 5, top: 5, width: TAB_W, height: 54, borderRadius: 22, boxShadow: '0px 8px 22px -8px rgba(106,76,240,0.9)' },
+  tab: { height: 54, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  pill: { position: 'absolute', left: 5, top: 5, height: 54, borderRadius: 22, boxShadow: '0px 8px 22px -8px rgba(106,76,240,0.9)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },
 });

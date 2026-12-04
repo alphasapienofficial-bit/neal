@@ -2,8 +2,31 @@
 export const content = {
   app: { name: 'Revybe', eyebrow: 'REVYBE' },
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
-  nav: { home: 'Home', focus: 'Focus', workout: 'Workout', food: 'Food' },
-  titles: { home: '', focus: 'Focus', workout: 'Workout', food: 'Food' },
+  nav: { home: 'Home', habits: 'Habits+', focus: 'Focus', workout: 'Workout', food: 'Food' },
+  titles: { home: '', habits: 'Habits+', focus: 'Focus', workout: 'Workout', food: 'Food' },
+  start: {
+    eyebrow: 'REVYBE',
+    ask: 'What do you want to do today?',
+    next: 'Next',
+    options: {
+      habit: 'Build me a habit',
+      workout: 'Workout',
+      todo: 'Quick track to-do',
+      calories: 'Track calories',
+      cook: 'Cook something',
+      study: 'Study',
+      work: 'Work in focus mode',
+    },
+    hint: {
+      habit: 'Pick a goal and get a ready-made set of habits.',
+      workout: 'Open your plan and start training.',
+      todo: 'Jot down a quick task for today.',
+      calories: 'Log what you ate for this meal.',
+      cook: 'Browse recipes and pick one to cook.',
+      study: 'Set a focus timer and study without breaks.',
+      work: 'Set a focus timer and get deep work done.',
+    },
+  },
   fab: { addHabit: 'Add habit', addTask: 'Add task', addRecipe: 'Add recipe', addFood: 'Add food', start: 'Start', pause: 'Pause', startWorkout: 'Start workout' },
 
   hero: {

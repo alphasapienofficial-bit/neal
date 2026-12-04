@@ -81,4 +81,4 @@ export type MoodLog = Record<string, { m: number; t: number }>;
 
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean };
-export type Tab = 'home' | 'focus' | 'workout' | 'food';
+export type Tab = 'home' | 'habits' | 'focus' | 'workout' | 'food';

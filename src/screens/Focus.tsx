@@ -75,7 +75,7 @@ export function useFocusActions() {
   return { toggle, begin, reset, stop, addMinute, startBreak, skipBreak: stop, check };
 }
 
-export function FocusScreen({ visible, bottom }: { visible: boolean; bottom: number }) {
+export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
   const { focus, pro, openPro } = useStore();
   const { begin, startBreak, skipBreak, check, toggle, reset, stop, addMinute } = useFocusActions();
   const [picking, setPicking] = useState(false);
@@ -89,6 +89,9 @@ export function FocusScreen({ visible, bottom }: { visible: boolean; bottom: num
     const t = setInterval(() => { setNow(Date.now()); check(); }, 500);
     return () => clearInterval(t);
   }, [focus.end, check]);
+
+  // Home's Study / Work buttons open the time picker when nothing is running.
+  useEffect(() => { if (ask && !focus.end) setPicking(true); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const idle = isIdle(focus);
   const run = !!focus.end, left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left);
