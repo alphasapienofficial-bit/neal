@@ -10,6 +10,7 @@ import { Confetti, ConfirmDialog, Toast } from './components/Overlays';
 import { PortalHost } from './components/Portal';
 import { Splash } from './components/Splash';
 import { MoodCheck } from './components/MoodCheck';
+import { useBack } from './components/useBack';
 import { today } from './helpers/dates';
 import { content } from './constants/content';
 import { Habit, Tab } from './constants/types';
@@ -66,6 +67,9 @@ function Main() {
     else { setDesk((d) => { d.view = a === 'work' ? 'work' : 'study'; }); setTab('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 250); }
   };
 
+  // With no nav on Home, the back button on any other tab returns there.
+  useBack(() => setTab('home'), ready && tab !== 'home');
+
   const page = (t: Tab) => [styles.page, tab !== t && styles.hidden];
 
   return (
@@ -76,7 +80,7 @@ function Main() {
         <>
           <TopBar title={title} onMenu={() => setMenu(true)} />
           <View style={styles.body}>
-            <View style={page('home')}><HomeScreen onGo={start} bottom={navSpace} /></View>
+            <View style={page('home')}><HomeScreen onGo={start} bottom={insets.bottom + 24} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
@@ -84,7 +88,7 @@ function Main() {
             <View style={page('food')}><FoodScreen add={foodAdd} bottom={bottom} /></View>
           </View>
           {fab ? <Fab label={fab.label} onPress={fab.run} /> : null}
-          <BottomNav tab={tab} onTab={setTab} />
+          {tab !== 'home' ? <BottomNav tab={tab} onTab={setTab} /> : null}
           {menu ? <Menu onClose={() => setMenu(false)} onEditHabit={setMenuEdit} /> : null}
           {menuEdit ? <HabitSheet key={menuEdit.id} habit={menuEdit} task={isTask(menuEdit)} onClose={() => setMenuEdit(null)} /> : null}
         </>
