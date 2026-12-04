@@ -367,6 +367,33 @@ export const content = {
     errAge: 'Enter your age (12–100).',
   },
 
+  goals: {
+    eyebrow: 'Add habits',
+    title: 'What do you want to work on?',
+    manual: 'Add a habit manually',
+    preview: 'These habits will be added',
+    previewText: 'Untick any you don’t want. You can change times later.',
+    confirm: (n: number) => (n ? `Add ${n} ${n === 1 ? 'habit' : 'habits'}` : 'Pick at least one'),
+    added: (n: number) => `${n} ${n === 1 ? 'habit' : 'habits'} added`,
+    already: 'Already in your habits',
+    freeNote: (n: number) => `Free plan: ${n} more ${n === 1 ? 'habit' : 'habits'}. Pro adds as many as you like.`,
+  },
+
+  mood: {
+    eyebrow: 'Daily check-in',
+    title: 'How are you feeling today?',
+    log: 'Log mood',
+    skip: 'Not now',
+    saved: (m: string) => `Mood logged: ${m}`,
+    faces: [
+      { emoji: '😞', label: 'Awful', note: 'Rough day. Be gentle with yourself.' },
+      { emoji: '😕', label: 'Low', note: 'One small win can turn it around.' },
+      { emoji: '😐', label: 'Okay', note: 'Steady is good. Keep going.' },
+      { emoji: '🙂', label: 'Good', note: 'Nice. Use the energy well.' },
+      { emoji: '😄', label: 'Great', note: 'Love that. Make it count.' },
+    ],
+  },
+
   pro: {
     eyebrow: 'Revybe Pro',
     title: 'Unlock everything',

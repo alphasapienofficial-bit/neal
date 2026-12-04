@@ -6,7 +6,7 @@ import { AppState } from 'react-native';
 import { applyAction, syncReminders } from '../api/notifications';
 import { restorePurchases, showPaywall, startPurchases } from '../api/purchases';
 import { content } from '../constants/content';
-import { FocusData, FoodData, GymData, HabitsData, MyRecipes, Prefs, Profile } from '../constants/types';
+import { FocusData, FoodData, GymData, HabitsData, MoodLog, MyRecipes, Prefs, Profile } from '../constants/types';
 import { emptyFood, readFood } from '../helpers/food';
 import { readFocus } from '../helpers/focus';
 import { emptyGym, readGym } from '../helpers/gym';
@@ -32,6 +32,8 @@ type Store = {
   setFood: (fn: Mut<FoodData>) => void;
   setProfile: (fn: Mut<Profile>) => void;
   setRecipes: (fn: Mut<MyRecipes>) => void;
+  mood: MoodLog;
+  setMood: (fn: Mut<MoodLog>) => void;
   setPrefs: (fn: Mut<Prefs>) => void;
   wipe: () => Promise<void>;
   // UI channels
@@ -60,6 +62,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [food, _setFood] = useState<FoodData>(emptyFood());
   const [profile, _setProfile] = useState<Profile>({});
   const [recipes, _setRecipes] = useState<MyRecipes>({ add: [], del: [] });
+  const [mood, _setMood] = useState<MoodLog>({});
   const [prefs, _setPrefs] = useState<Prefs>(defaultPrefs);
   const [toastMsg, setToast] = useState<Store['toastMsg']>(null);
   const [confirmBox, setConfirm] = useState<Confirm | null>(null);
@@ -79,6 +82,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setFood = useCallback(make<FoodData>('food', _setFood), []); // eslint-disable-line react-hooks/exhaustive-deps
   const setProfile = useCallback(make<Profile>('profile', _setProfile), []); // eslint-disable-line react-hooks/exhaustive-deps
   const setRecipes = useCallback(make<MyRecipes>('recipes', _setRecipes), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setMood = useCallback(make<MoodLog>('mood', _setMood), []); // eslint-disable-line react-hooks/exhaustive-deps
   const setPrefs = useCallback(make<Prefs>('prefs', _setPrefs), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load once.
@@ -92,6 +96,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       _setGym(readGym(all.gym));
       _setFood(readFood(all.food));
       _setProfile(all.profile && typeof all.profile === 'object' ? all.profile : {});
+      _setMood(all.mood && typeof all.mood === 'object' ? all.mood : {});
       _setRecipes(all.recipes && Array.isArray(all.recipes.add) ? { add: all.recipes.add, del: all.recipes.del || [] } : { add: [], del: [] });
       _setPrefs(p);
       setReady(true);
@@ -165,14 +170,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     _setFood(emptyFood());
     _setProfile({});
     _setRecipes({ add: [], del: [] });
+    _setMood({});
     _setFocus(readFocus(null, false));
   }, []);
 
   const value = useMemo<Store>(() => ({
     ready, pro: prefs.pro, habits, focus, gym, food, profile, recipes, prefs,
-    setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe,
+    setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, mood, setMood,
     toastMsg, toast, confirmBox, confirm, closeConfirm, openPro, restore, party, celebrate,
-  }), [ready, prefs, habits, focus, gym, food, profile, recipes, toastMsg, confirmBox, party, setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, toast, confirm, closeConfirm, openPro, restore, celebrate]);
+  }), [ready, prefs, habits, focus, gym, food, profile, recipes, mood, setMood, toastMsg, confirmBox, party, setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, toast, confirm, closeConfirm, openPro, restore, celebrate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

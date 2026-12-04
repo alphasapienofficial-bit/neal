@@ -8,6 +8,7 @@ export const KEYS = {
   food: 'rv-food',
   profile: 'rv-profile',
   recipes: 'rv-recipes',
+  mood: 'rv-mood',
   prefs: 'rv-prefs',
 } as const;
 export type StoreKey = keyof typeof KEYS;

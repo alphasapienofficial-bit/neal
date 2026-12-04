@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
 import { TaskQuickSheet } from '../components/TaskQuickSheet';
+import { GoalSheet } from '../components/GoalSheet';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
@@ -180,6 +181,7 @@ export function HomeScreen({ sub, setSub, adding, setAdding, go, openBurn, botto
 }) {
   const { habits } = useStore();
   const [editing, setEditing] = useState<Habit | null>(null);
+  const [manual, setManual] = useState(false);
   const open = habits.habits.filter(isTask).map((h) => status(habits, h)).filter((s) => s.due && !s.done).length;
   return (
     <>
@@ -201,7 +203,8 @@ export function HomeScreen({ sub, setSub, adding, setAdding, go, openBurn, botto
         ) : <List task onEdit={setEditing} />}
       </ScrollView>
       {editing ? <HabitSheet key={editing.id} habit={editing} task={isTask(editing)} onClose={() => setEditing(null)} /> : null}
-      {adding === 'habit' ? <HabitSheet habit={null} task={false} onClose={() => setAdding('')} /> : null}
+      {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}
+      {manual ? <HabitSheet habit={null} task={false} onClose={() => setManual(false)} /> : null}
       {adding === 'task' ? <TaskQuickSheet onClose={() => setAdding('')} /> : null}
     </>
   );

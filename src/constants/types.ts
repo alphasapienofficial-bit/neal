@@ -75,6 +75,10 @@ export type Recipe = {
 };
 export type MyRecipes = { add: Recipe[]; del: string[] };
 
+/* ---------- mood ---------- */
+// One check-in a day. m: 1 awful to 5 great, 0 when skipped.
+export type MoodLog = Record<string, { m: number; t: number }>;
+
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean };
 export type Tab = 'home' | 'focus' | 'workout' | 'food';

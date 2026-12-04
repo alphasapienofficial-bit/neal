@@ -9,6 +9,8 @@ import { FREE_ITEMS, HabitSheet } from './components/HabitSheet';
 import { Confetti, ConfirmDialog, Toast } from './components/Overlays';
 import { PortalHost } from './components/Portal';
 import { Splash } from './components/Splash';
+import { MoodCheck } from './components/MoodCheck';
+import { today } from './helpers/dates';
 import { content } from './constants/content';
 import { Habit, Tab } from './constants/types';
 import { greeting } from './helpers/dates';
@@ -21,7 +23,8 @@ import { WorkoutScreen } from './screens/Workout';
 import { StoreProvider, useStore } from './store';
 
 function Main() {
-  const { ready, habits, pro, openPro } = useStore();
+  const { ready, habits, pro, openPro, mood } = useStore();
+  const [moodDone, setMoodDone] = useState(false);
   const insets = useSafeAreaInsets();
   const [splash, setSplash] = useState(true);
   const [tab, setTab] = useState<Tab>('home');
@@ -76,6 +79,7 @@ function Main() {
           {menuEdit ? <HabitSheet key={menuEdit.id} habit={menuEdit} task={isTask(menuEdit)} onClose={() => setMenuEdit(null)} /> : null}
         </>
       ) : null}
+      {ready && !splash && !moodDone && !mood[today()] ? <MoodCheck onDone={() => setMoodDone(true)} /> : null}
       {splash ? <Splash onDone={done} /> : null}
     </View>
   );
