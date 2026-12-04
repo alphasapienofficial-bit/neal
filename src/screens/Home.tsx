@@ -1,6 +1,6 @@
 // Home: the glassy hero, then Habits and To do with this week's rings and today's list.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import { Animated, FlatList, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { CircleCheck, Dumbbell, Flame, Timer } from 'lucide-react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
@@ -160,24 +160,28 @@ function HomeHero({ onBurn, onFocus, onWorkout, onHabits }: { onBurn: () => void
   ];
   return (
     <GradCard style={styles.hero}>
-      <Animated.View style={{ gap: 6, opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
-        <Txt size={20} font="display" lh={1.2} spacing={-0.02} color={ON}>{sum.headline}</Txt>
-        <Txt size={13.5} lh={1.45} color="rgba(11,8,22,0.8)">{sum.body}</Txt>
+      <Animated.View style={{ gap: 4, opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
+        <Txt size={17} font="display" lh={1.2} spacing={-0.02} color={ON}>{sum.headline}</Txt>
+        <Txt size={12.5} lh={1.45} color="rgba(11,8,22,0.75)">{sum.body}</Txt>
       </Animated.View>
-      <View style={styles.badges}>
-        {badges.map(([k, label, val, go]) => {
+      <FlatList
+        horizontal
+        data={badges}
+        keyExtractor={(x) => x[0]}
+        showsHorizontalScrollIndicator={false}
+        style={styles.badgeRow}
+        contentContainerStyle={styles.badgeRowIn}
+        renderItem={({ item: [k, label, val, go] }) => {
           const [Ic, tint] = BADGE_ICONS[k];
           return (
-            <Press key={k} onPress={go} to={0.96} style={styles.badge} accessibilityLabel={`${label} ${val}`}>
-              <View style={[styles.badgeIc, { backgroundColor: `${tint}22` }]}><Ic size={15} color={tint} strokeWidth={2.4} /></View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt size={10.5} font="bold" spacing={0.08} color="rgba(255,255,255,0.55)" numberOfLines={1}>{label.toUpperCase()}</Txt>
-                <Txt size={13.5} font="bold" color="#fff" numberOfLines={1}>{val}</Txt>
-              </View>
+            <Press onPress={go} to={0.95} style={styles.badge} accessibilityLabel={`${label} ${val}`}>
+              <Ic size={13} color={tint} strokeWidth={2.5} />
+              <Txt size={12.5} font="bold" color="#fff" numberOfLines={1}>{val}</Txt>
+              <Txt size={11.5} color="rgba(255,255,255,0.5)" numberOfLines={1}>{label}</Txt>
             </Press>
           );
-        })}
-      </View>
+        }}
+      />
     </GradCard>
   );
 }
@@ -220,10 +224,10 @@ export function HomeScreen({ sub, setSub, adding, setAdding, go, openBurn, botto
 export { FREE_ITEMS };
 
 const styles = StyleSheet.create({
-  hero: { gap: 14, paddingVertical: 16 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  badge: { flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 9, paddingHorizontal: 10, borderRadius: 16, backgroundColor: '#0B0816', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  badgeIc: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  hero: { gap: 12, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 24 },
+  badgeRow: { marginHorizontal: -14, flexGrow: 0 },
+  badgeRowIn: { gap: 6, paddingHorizontal: 14 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 11, borderRadius: 99, backgroundColor: '#0B0816' },
   wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
