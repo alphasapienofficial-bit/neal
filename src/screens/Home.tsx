@@ -10,7 +10,7 @@ import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { Empty, Seg } from '../components/ui';
-import { Grad, Shine } from '../components/Grad';
+import { Grad } from '../components/Grad';
 import { GradCard, ON } from '../components/GradCard';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
@@ -23,6 +23,7 @@ import { summarize } from '../helpers/summary';
 import { useStore } from '../store';
 
 const H = content.habits;
+const GREEN = '#22C55E';
 export type HomeTab = 'habits' | 'todo';
 
 function Ring({ d, n }: { d: number; n: number }) {
@@ -80,14 +81,13 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
   const done = s.done;
   return (
     <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
-      {done ? <><Grad radius={22} /><Shine radius={22} alpha={0.45} /></> : null}
       <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
-        <Txt size={15} font="display" color={done ? 'rgba(11,8,22,0.55)' : colors.accentSoft} style={styles.num}>{(i + 1 < 10 ? '0' : '') + (i + 1)}</Txt>
+        <View style={styles.num}><Txt size={15} lh={1} font="display" center color={done ? GREEN : colors.accentSoft}>{(i + 1 < 10 ? '0' : '') + (i + 1)}</Txt></View>
         <View style={{ flex: 1, gap: 3 }}>
-          <Txt size={16} font="semibold" numberOfLines={2} color={done ? colors.onAccent : colors.fg}>{h.name}</Txt>
+          <Txt size={16} font="semibold" numberOfLines={2} color={colors.fg}>{h.name}</Txt>
           <View style={styles.meta}>
             {s.tag && !done ? <View style={styles.tag}><Txt size={11.5} font="bold" color={colors.onAccent}>{s.tag}</Txt></View> : null}
-            <Txt size={12.5} color={done ? 'rgba(11,8,22,0.7)' : colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{line}</Txt>
+            <Txt size={12.5} color={colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{line}</Txt>
           </View>
         </View>
       </Press>
@@ -153,14 +153,15 @@ function HomeHero({ onBurn, onFocus, onWorkout, onHabits }: { onBurn: () => void
     Animated.timing(t, { toValue: 1, duration: 500, useNativeDriver: true }).start();
   }, [sum.body, t]);
   const badges: [keyof typeof BADGE_ICONS, string, string, () => void][] = [
+    ['habits', B.habits, n ? `${d}/${n} done` : '0 due', onHabits],
     ['burnt', B.burnt, `${fmtK(burnOn(gym))} kcal`, onBurn],
     ['workout', B.workout, content.hero.workoutVal(session ? Math.round(session.dur / 60) : 0, weekCount(gym)), onWorkout],
     ['focus', B.focus, `${focusedToday(focus).min} min`, onFocus],
-    ['habits', B.habits, n ? `${d}/${n} done` : '0 due', onHabits],
   ];
   return (
     <GradCard style={styles.hero}>
       <Animated.View style={{ gap: 6, opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
+        <Txt size={10.5} font="bold" spacing={0.16} color="rgba(11,8,22,0.55)">{content.summary.label.toUpperCase()}</Txt>
         <Txt size={19} font="display" lh={1.2} spacing={-0.025} color={ON}>{sum.headline}</Txt>
         <Txt size={13} lh={1.55} color="rgba(11,8,22,0.72)">{sum.body}</Txt>
       </Animated.View>
@@ -239,11 +240,11 @@ const styles = StyleSheet.create({
   full: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
   cards: { gap: 10 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 14, borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi, boxShadow: '0px 10px 26px -16px rgba(0,0,0,0.9)' },
-  cardDone: { borderColor: 'transparent', boxShadow: '0px 14px 30px -14px rgba(106,76,240,0.85)' },
+  cardDone: { borderColor: 'rgba(34,197,94,0.35)', borderTopColor: 'rgba(34,197,94,0.45)' },
   rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 17, paddingLeft: 16 },
-  num: { width: 26 },
+  num: { width: 26, alignSelf: 'stretch', justifyContent: 'center' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tag: { paddingHorizontal: 8, height: 20, borderRadius: 99, backgroundColor: colors.accent, justifyContent: 'center' },
   tick: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surf3 },
-  tickOn: { backgroundColor: '#000', borderColor: '#000', boxShadow: '0px 6px 14px -4px rgba(0,0,0,0.6)' },
+  tickOn: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: '0px 8px 18px -6px rgba(34,197,94,0.75)' },
 });

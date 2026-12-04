@@ -370,7 +370,7 @@ export const content = {
   },
 
   summary: {
-    label: 'Your day',
+    label: 'Summary',
     h: {
       allIn: 'You showed up today',
       strong: 'Strong day so far',
