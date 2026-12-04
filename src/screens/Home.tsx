@@ -2,7 +2,7 @@
 // Picking a pill brings in a short hint and a shimmering Next button that takes you to the right screen.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { ArrowRight, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Sprout } from 'lucide-react-native';
 import { Grad, Shine } from '../components/Grad';
 import { Press } from '../components/Press';
@@ -27,7 +27,7 @@ const OPTIONS: { id: Option; Ic: typeof Sprout; tint: string }[] = [
   { id: 'work', Ic: Briefcase, tint: '#7DD3FC' },
 ];
 
-export function HomeScreen({ onGo, bottom }: { onGo: (a: StartAction) => void; bottom: number }) {
+export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartAction) => void; onMenu: () => void; top: number; bottom: number }) {
   const { habits } = useStore();
   // Once there are habits, the first choice becomes "Track habits".
   const hasHabits = habits.habits.some((h) => !isTask(h));
@@ -48,8 +48,21 @@ export function HomeScreen({ onGo, bottom }: { onGo: (a: StartAction) => void; b
   const rise = (from: number) => ({ opacity: intro, transform: [{ translateY: intro.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] });
 
   return (
-    <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       <Animated.View style={[styles.head, rise(14)]}>
+        <Press onPress={onMenu} to={0.9} style={styles.menu} accessibilityLabel={S.menu}>
+          <Svg width={22} height={22} viewBox="0 0 24 24">
+            <Defs>
+              <LinearGradient id="dots" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#E4DCFF" />
+                <Stop offset="1" stopColor="#8E72FF" />
+              </LinearGradient>
+            </Defs>
+            <Circle cx={12} cy={5.5} r={3} fill="url(#dots)" />
+            <Circle cx={5.5} cy={17} r={3} fill="url(#dots)" />
+            <Circle cx={18.5} cy={17} r={3} fill="url(#dots)" />
+          </Svg>
+        </Press>
         <Txt size={11.5} font="bold" spacing={0.28} color={colors.accentSoft} center>{S.eyebrow}</Txt>
         <ShimmerTitle text={content.greet[greeting()]} size={34} />
         <Txt size={16} lh={1.4} color={colors.muted} center>{S.ask}</Txt>
@@ -173,6 +186,7 @@ function Next({ hint, onPress }: { hint: string; onPress: () => void }) {
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, justifyContent: 'center', gap: 24, paddingTop: 8 },
   head: { gap: 8, paddingHorizontal: 24, alignItems: 'center' },
+  menu: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 14, backgroundColor: colors.surf, borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)', borderTopColor: 'rgba(165,139,255,0.5)', boxShadow: '0px 12px 28px -14px rgba(106,76,240,0.9)' },
   row: { flexGrow: 0 },
   rowIn: { gap: 8, paddingHorizontal: 20 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingLeft: 6, paddingRight: 15, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },

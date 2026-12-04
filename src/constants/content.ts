@@ -7,6 +7,7 @@ export const content = {
   start: {
     eyebrow: 'REVYBE',
     ask: 'What do you want to do today?',
+    menu: 'Menu',
     next: 'Next',
     options: {
       habit: 'Build me a habit',
@@ -149,6 +150,15 @@ export const content = {
     tapPlay: 'Tap play below to choose how long',
     paused: 'Paused',
     howLong: 'How long?',
+    setUp: 'Start a focus session',
+    study: 'Study',
+    work: 'Work',
+    studyQ: 'What are you studying for?',
+    studyPh: 'Final exams in March',
+    workQ: 'What are you working for?',
+    workPh: 'Ship the new landing page',
+    studyingFor: (p: string) => `Studying for ${p}`,
+    workingOn: (p: string) => `Working on ${p}`,
     home: 'Home',
     resetShort: 'Reset',
     stop: 'Stop',

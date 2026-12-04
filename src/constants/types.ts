@@ -88,7 +88,7 @@ export type MoodLog = Record<string, { m: number; t: number }>;
 // whose items can be tied to to-dos (task is the to-do's id).
 export type BoardItem = { id: string; t: 'img' | 'note'; v: string }; // v: a data: image, or the note
 export type CheckItem = { id: string; text: string; done: boolean; task?: string };
-export type Desk = { view: 'study' | 'work'; what: string; why: string; list: CheckItem[] };
+export type Desk = { view: 'study' | 'work'; what: string; why: string; list: CheckItem[]; studyFor?: string; workFor?: string };
 
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean };

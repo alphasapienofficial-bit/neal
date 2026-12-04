@@ -9,9 +9,8 @@ import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
-import { Btn, Field } from '../components/ui';
+import { Btn, Field, Seg } from '../components/ui';
 import { Dialog } from '../components/Dialog';
-import { FocusDesk } from '../components/FocusDesk';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { content } from '../constants/content';
 import { colors, GRAD, GRAD_BREAK } from '../constants/theme';
@@ -78,7 +77,9 @@ export function useFocusActions() {
 }
 
 export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
-  const { focus, pro, openPro } = useStore();
+  const { focus, pro, openPro, desk, setDesk } = useStore();
+  const study = desk.view === 'study';
+  const purpose = ((study ? desk.studyFor : desk.workFor) || '').trim();
   const { begin, startBreak, skipBreak, check, toggle, reset, stop, addMinute } = useFocusActions();
   const [picking, setPicking] = useState(false);
   const { width, height } = useWindowDimensions();
@@ -101,7 +102,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const size = Math.min(width * 0.86, 390, height * 0.5);
   const r = 108, circ = 2 * Math.PI * r;
   const today = focusedToday(focus);
-  const label = { focus: F.focus, short: F.short, long: F.long }[focus.mode];
+  const label = { focus: study ? F.study : F.work, short: F.short, long: F.long }[focus.mode];
 
   const choose = (n: number | 'c') => {
     if (n !== FREE_MIN && !pro) { openPro(F.proWhy(String(n))); return; }
@@ -136,7 +137,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
             ) : (
               <>
                 <Txt size={Math.min(72, size * 0.2)} lh={1} font="display" spacing={-0.04} color={colors.white}>{fmt(left)}</Txt>
-                <Txt size={13} color={colors.muted}>{isBreak ? F.breathe : run ? F.running : F.paused}</Txt>
+                <Txt size={13} color={colors.muted} center numberOfLines={2} style={{ maxWidth: size * 0.62 }}>{isBreak ? F.breathe : purpose ? (study ? F.studyingFor(purpose) : F.workingOn(purpose)) : run ? F.running : F.paused}</Txt>
               </>
             )}
           </View>
@@ -164,12 +165,26 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
           </View>
         )}
         <Txt size={13} color={colors.muted} center>{F.stat(today.n, today.min)}</Txt>
-        <FocusDesk />
       </KeyboardAwareScrollView>
 
       {visible && picking ? (
-        <Dialog onClose={() => { setPicking(false); setCustom(null); }} eyebrow={F.focus} title={F.howLong}>
+        <Dialog onClose={() => { setPicking(false); setCustom(null); }} eyebrow={F.focus} title={F.setUp}>
             <>
+              <Seg<'study' | 'work'>
+                value={desk.view}
+                onChange={(v) => setDesk((d) => { d.view = v; })}
+                items={[{ id: 'study', label: F.study }, { id: 'work', label: F.work }]}
+              />
+              <Field
+                key={desk.view}
+                label={study ? F.studyQ : F.workQ}
+                placeholder={study ? F.studyPh : F.workPh}
+                value={(study ? desk.studyFor : desk.workFor) || ''}
+                onChangeText={(v) => setDesk((d) => { if (d.view === 'study') d.studyFor = v; else d.workFor = v; })}
+                maxLength={80}
+                returnKeyType="done"
+              />
+              <Label>{F.howLong}</Label>
               <View style={styles.grid}>
                 {[...PRESETS, 'c' as const].map((n) => {
                   const locked = n !== FREE_MIN && !pro;

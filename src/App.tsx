@@ -78,9 +78,9 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          <TopBar title={title} onMenu={() => setMenu(true)} />
+          {tab !== 'home' ? <TopBar title={title} onMenu={() => setMenu(true)} /> : null}
           <View style={styles.body}>
-            <View style={page('home')}><HomeScreen onGo={start} bottom={insets.bottom + 24} /></View>
+            <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} top={insets.top + 12} bottom={insets.bottom + 24} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>

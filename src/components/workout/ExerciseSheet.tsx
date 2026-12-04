@@ -6,7 +6,7 @@ import { content } from '../../constants/content';
 import { kindOf, partOf } from '../../constants/exercises';
 import { colors } from '../../constants/theme';
 import { SetEntry } from '../../constants/types';
-import { fmtClock, shortDate, today } from '../../helpers/dates';
+import { fmtClock, today } from '../../helpers/dates';
 import { fmtSet } from '../../helpers/gym';
 import { useStore } from '../../store';
 import { Sheet } from '../Sheet';
@@ -45,13 +45,14 @@ type Props = {
   onDone: () => void; onClose: () => void; onSkipRest: () => void; onPlusRest: () => void;
 };
 export function ExerciseSheet({ name, pos, rest, sets, done, onSaveSet, onDone, onClose, onSkipRest, onPlusRest }: Props) {
-  const { gym, confirm } = useStore();
-  const kind = kindOf(name), rec = gym.ex[name] || {}, n = sets.length;
-  // Before the first set, show the sets from the last time as a guide.
-  const prevDay = (rec.log || []).map((e) => e.d).pop();
-  const shown = n ? sets : prevDay ? (rec.log || []).filter((e) => e.d === prevDay).slice(-6) : [];
-  const [w, setW] = useState(rec.last?.w ? String(rec.last.w) : '');
-  const [r, setR] = useState(rec.last ? String(kind === 'c' ? Math.round(rec.last.r / 60) : rec.last.r) : kind === 't' ? '30' : kind === 'c' ? '10' : '');
+  const { confirm } = useStore();
+  const kind = kindOf(name), n = sets.length;
+  // Only this workout's sets. Nothing logged before (even earlier today) is shown.
+  const shown = sets;
+  // Start from this workout's last set, never from an earlier workout.
+  const prev = sets[sets.length - 1];
+  const [w, setW] = useState(prev?.w ? String(prev.w) : '');
+  const [r, setR] = useState(prev ? String(kind === 'c' ? Math.round(prev.r / 60) : prev.r) : kind === 't' ? '30' : kind === 'c' ? '10' : '');
   const [msg, setMsg] = useState<{ c: string; t: string } | null>(null);
   const unit = kind === 'r' ? W.reps : kind === 't' ? W.seconds : W.minutes;
 
@@ -84,17 +85,11 @@ export function ExerciseSheet({ name, pos, rest, sets, done, onSaveSet, onDone, 
     }>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {shown.length ? shown.map((e, i) => (
-          <View key={i} style={[styles.chip, !n && { opacity: 0.6 }]}>
+          <View key={i} style={styles.chip}>
             <Txt size={10.5} font="bold" color={colors.muted}>{W.set(i + 1).toUpperCase()}</Txt>
             <Txt size={14} font="semibold">{fmtSet(e, kind)}</Txt>
           </View>
         )) : <Txt size={13} color={colors.muted}>{W.noSets}</Txt>}
-        {rec.best ? (
-          <View style={[styles.chip, styles.best]}>
-            <Txt size={10.5} font="bold" color={colors.accentSoft}>{W.bestSet.toUpperCase()}</Txt>
-            <Txt size={14} font="semibold">{fmtSet(rec.best, kind)}</Txt>
-          </View>
-        ) : null}
       </ScrollView>
       {resting ? (
         /* the rest timer takes the place of the next set until it ends or is skipped */
@@ -119,7 +114,7 @@ export function ExerciseSheet({ name, pos, rest, sets, done, onSaveSet, onDone, 
         <>
           <View style={styles.setNow}>
             <Txt size={30} font="display" color={done ? colors.muted : colors.white}>{W.set(n + 1)}</Txt>
-            <Txt size={12.5} color={colors.muted}>{!n && prevDay ? W.lastTime(shortDate(prevDay)) : partOf(name)}</Txt>
+            <Txt size={12.5} color={colors.muted}>{partOf(name)}</Txt>
           </View>
           {kind === 'r' ? <Stepper label={W.weight} value={w} onChange={setW} by={2.5} decimal placeholder="0" /> : null}
           <Stepper label={unit} value={r} onChange={setR} by={1} min={1} placeholder="0" />
