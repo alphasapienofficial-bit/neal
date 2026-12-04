@@ -66,7 +66,7 @@ function EditHabits({ onBack, onEdit }: { onBack: () => void; onEdit: (h: Habit)
 }
 
 export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabit: (h: Habit) => void }) {
-  const { pro, openPro, profile, setProfile, confirm, wipe, toast } = useStore();
+  const { pro, openPro, restore, profile, setProfile, confirm, wipe, toast } = useStore();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const x = useRef(new Animated.Value(width)).current;
@@ -134,7 +134,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
               <Label>{M.data}</Label>
               <View style={styles.group}>
                 <Item icon="download" label={M.exportData} onPress={exportData} />
-                {!pro ? <Item icon="star" label={content.pro.restore} onPress={() => openPro()} /> : null}
+                {!pro ? <Item icon="star" label={content.pro.restore} onPress={restore} /> : null}
                 <Item icon="trash" danger label={M.deleteAll} onPress={() => confirm({ title: M.deleteTitle, text: M.deleteText, ok: M.deleteOk, danger: true, onOk: async () => { await wipe(); toast(M.deleted); } })} />
               </View>
 

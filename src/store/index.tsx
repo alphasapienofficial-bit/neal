@@ -4,7 +4,8 @@ import notifee, { EventType } from '@notifee/react-native';
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { applyAction, syncReminders } from '../api/notifications';
-import { startPurchases } from '../api/purchases';
+import { restorePurchases, showPaywall, startPurchases } from '../api/purchases';
+import { content } from '../constants/content';
 import { FocusData, FoodData, GymData, HabitsData, MyRecipes, Prefs, Profile } from '../constants/types';
 import { emptyFood, readFood } from '../helpers/food';
 import { readFocus } from '../helpers/focus';
@@ -39,9 +40,8 @@ type Store = {
   confirmBox: Confirm | null;
   confirm: (c: Confirm) => void;
   closeConfirm: () => void;
-  proWhy: string | null; // null when the Pro sheet is closed
-  openPro: (why?: string) => void;
-  closePro: () => void;
+  openPro: (why?: string) => void; // opens RevenueCat's paywall straight away
+  restore: () => void;
   party: number;
   celebrate: () => void;
 };
@@ -63,7 +63,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [prefs, _setPrefs] = useState<Prefs>(defaultPrefs);
   const [toastMsg, setToast] = useState<Store['toastMsg']>(null);
   const [confirmBox, setConfirm] = useState<Confirm | null>(null);
-  const [proWhy, setProWhy] = useState<string | null>(null);
   const [party, setParty] = useState(0);
 
   // A setter that clones, applies the change and saves.
@@ -133,8 +132,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((text: string) => setToast({ text, id: ++toastId.current }), []);
   const confirm = useCallback((c: Confirm) => setConfirm(c), []);
   const closeConfirm = useCallback(() => setConfirm(null), []);
-  const openPro = useCallback((why?: string) => setProWhy(why || ''), []);
-  const closePro = useCallback(() => setProWhy(null), []);
+  // Every Unlock Pro tap goes straight to the RevenueCat paywall for the default offering.
+  const paywallOpen = useRef(false);
+  const unlocked = useCallback(() => {
+    setPrefs((p) => { p.pro = true; });
+    setParty((n) => n + 1);
+    toast(content.pro.welcome);
+  }, [setPrefs, toast]);
+  const openPro = useCallback(async (_why?: string) => {
+    if (paywallOpen.current) return;
+    paywallOpen.current = true;
+    try {
+      if (await showPaywall()) unlocked();
+    } catch (e) {
+      toast(content.pro.failed);
+    }
+    paywallOpen.current = false;
+  }, [toast, unlocked]);
+  const restore = useCallback(async () => {
+    try {
+      if (await restorePurchases()) unlocked(); else toast(content.pro.notFound);
+    } catch (e) {
+      toast(content.pro.failed);
+    }
+  }, [toast, unlocked]);
   const celebrate = useCallback(() => setParty((n) => n + 1), []);
 
   const wipe = useCallback(async () => {
@@ -150,8 +171,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(() => ({
     ready, pro: prefs.pro, habits, focus, gym, food, profile, recipes, prefs,
     setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe,
-    toastMsg, toast, confirmBox, confirm, closeConfirm, proWhy, openPro, closePro, party, celebrate,
-  }), [ready, prefs, habits, focus, gym, food, profile, recipes, toastMsg, confirmBox, proWhy, party, setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, toast, confirm, closeConfirm, openPro, closePro, celebrate]);
+    toastMsg, toast, confirmBox, confirm, closeConfirm, openPro, restore, party, celebrate,
+  }), [ready, prefs, habits, focus, gym, food, profile, recipes, toastMsg, confirmBox, party, setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, toast, confirm, closeConfirm, openPro, restore, celebrate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

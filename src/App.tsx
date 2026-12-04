@@ -17,7 +17,6 @@ import { FocusScreen } from './screens/Focus';
 import { FoodScreen } from './screens/Food';
 import { HomeScreen, HomeTab } from './screens/Home';
 import { Menu } from './screens/Menu';
-import { ProSheet } from './screens/Pro';
 import { WorkoutScreen } from './screens/Workout';
 import { StoreProvider, useStore } from './store';
 
@@ -87,7 +86,7 @@ export default function App() {
     <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
       <SafeAreaProvider>
         <StoreProvider>
-          <PortalHost tail={<><ProSheet /><ConfirmDialog /><Toast /><Confetti /></>}>
+          <PortalHost tail={<><ConfirmDialog /><Toast /><Confetti /></>}>
             <Main />
           </PortalHost>
         </StoreProvider>
