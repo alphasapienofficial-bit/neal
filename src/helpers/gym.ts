@@ -7,7 +7,7 @@ export const emptyGym = (): GymData => ({ plans: [], active: null, quick: [], ex
 export function readGym(o: any): GymData {
   const g = emptyGym();
   if (!o || typeof o !== 'object') return g;
-  return {
+  const out: GymData = {
     plans: Array.isArray(o.plans) ? o.plans : g.plans,
     active: o.active || null,
     quick: Array.isArray(o.quick) ? o.quick : [],
@@ -15,8 +15,11 @@ export function readGym(o: any): GymData {
     done: o.done && typeof o.done === 'object' ? o.done : {},
     hist: Array.isArray(o.hist) ? o.hist : [],
     burn: o.burn && typeof o.burn === 'object' ? o.burn : {},
-    live: o.live && typeof o.live === 'object' && o.live.d === today() ? o.live : null,
+    live: o.live && typeof o.live === 'object' && o.live.sets ? o.live : null,
   };
+  // An unfinished workout from an earlier day goes into history with what was logged.
+  if (out.live && out.live.d !== today()) archiveLive(out);
+  return out;
 }
 
 export const CUR: Record<string, Curated> = Object.fromEntries(CURATED.map((c) => [c.id, c]));
@@ -44,6 +47,22 @@ export const better = (a: SetEntry, b: SetEntry | null | undefined, k: Kind) => 
 export const liveNow = (g: GymData): Live | null => (g.live && g.live.d === today() ? g.live : null);
 export const newLive = (o: { quick?: boolean; pid?: string; day?: number }): Live => ({ ...o, d: today(), t0: Date.now(), clock: 0, sets: {}, done: [] });
 export const liveCount = (l: Live) => Object.values(l.sets).reduce((a, x) => a + x.length, 0) + l.done.length;
+// Close the unfinished workout. If anything was logged it is kept in history (marked unfinished), so progress
+// is never lost; the card states are cleared either way.
+export function archiveLive(g: GymData) {
+  const l = g.live;
+  g.live = null;
+  if (!l || !liveCount(l)) return;
+  let sets = 0, vol = 0;
+  Object.entries(l.sets).forEach(([n, es]) => { sets += es.length; if (kindOf(n) === 'r') es.forEach((e) => { vol += (e.w || 0) * e.r; }); });
+  const p = l.pid ? g.plans.find((x) => x.id === l.pid) : undefined;
+  const label = !l.quick && p ? p.days[l.day || 0]?.name || p.name : 'Quick workout';
+  const ex = new Set([...Object.keys(l.sets).filter((k) => l.sets[k].length), ...l.done]).size;
+  const dur = l.clock ? Math.min(3 * 3600, Math.max(0, Math.round(((l.end || l.clock) - l.clock) / 1000))) : 0;
+  g.hist.unshift({ t: l.t0, d: l.d, label, plan: p && !l.quick ? p.name : '', dur, sets, vol: Math.round(vol), ex, kcal: 0, part: true });
+  g.hist.sort((a, b) => b.t - a.t);
+  g.hist = g.hist.slice(0, 120);
+}
 export const setsToday = (g: GymData, name: string) => (g.ex[name]?.log || []).filter((e) => e.d === today());
 export const isDone = (g: GymData, name: string) => (g.done[today()] || []).includes(name);
 

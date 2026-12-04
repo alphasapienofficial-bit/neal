@@ -41,11 +41,11 @@ export type Plan = { id: string; name: string; src: string | null; next: number;
 export type Curated = { id: string; name: string; tag: string; blurb: string; days: [string, string[]][] };
 export type SetEntry = { w: number; r: number; d: string }; // weight kg, reps or seconds, date key
 export type ExRecord = { last?: SetEntry; best?: SetEntry; log?: SetEntry[] };
-export type Session = { t: number; d: string; label: string; plan: string; dur: number; sets: number; vol: number; ex: number; kcal: number };
+export type Session = { t: number; d: string; label: string; plan: string; dur: number; sets: number; vol: number; ex: number; kcal: number; part?: boolean }; // part: left unfinished
 export type BurnEntry = { n: string; k: number; t: number };
 // The workout in progress today. Only this decides which exercise cards show sets or a tick, so a new
 // workout always starts clean. It is dropped when the workout is finished or the day changes.
-export type Live = { quick?: boolean; pid?: string; day?: number; d: string; t0: number; clock: number; sets: Record<string, SetEntry[]>; done: string[] };
+export type Live = { quick?: boolean; pid?: string; day?: number; d: string; t0: number; clock: number; end?: number; sets: Record<string, SetEntry[]>; done: string[] }; // end: time of the last logged set
 export type GymData = {
   plans: Plan[];
   active: string | null;
@@ -82,6 +82,13 @@ export type MyRecipes = { add: Recipe[]; del: string[] };
 /* ---------- mood ---------- */
 // One check-in a day. m: 1 awful to 5 great, 0 when skipped.
 export type MoodLog = Record<string, { m: number; t: number }>;
+
+/* ---------- focus desk ---------- */
+// Study: a vision board of photos and notes. Work: what you're doing, what it's for, and a checklist
+// whose items can be tied to to-dos (task is the to-do's id).
+export type BoardItem = { id: string; t: 'img' | 'note'; v: string }; // v: a data: image, or the note
+export type CheckItem = { id: string; text: string; done: boolean; task?: string };
+export type Desk = { view: 'study' | 'work'; what: string; why: string; list: CheckItem[] };
 
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean };

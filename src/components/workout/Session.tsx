@@ -81,6 +81,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
     setGym((g) => {
       if (g.live) {
         if (!g.live.clock) g.live.clock = Date.now();
+        g.live.end = Date.now();
         g.live.sets[name] = [...(g.live.sets[name] || []), entry];
         g.live.done = g.live.done.filter((x) => x !== name);
       }
@@ -101,7 +102,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
       Object.keys(g.done).sort().slice(-14).forEach((k) => { keep[k] = g.done[k]; });
       keep[t] = [...new Set([...(keep[t] || []), name])];
       g.done = keep;
-      if (g.live && !g.live.done.includes(name)) g.live.done.push(name);
+      if (g.live && !g.live.done.includes(name)) { g.live.done.push(name); g.live.end = Date.now(); }
     });
     setCur(null);
   };

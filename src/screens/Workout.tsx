@@ -19,7 +19,7 @@ import { content } from '../constants/content';
 import { kindOf } from '../constants/exercises';
 import { colors } from '../constants/theme';
 import { MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
-import { allPlans, burnOn, CUR, exCount, fmtSet, getPlan, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
+import { allPlans, archiveLive, burnOn, CUR, exCount, fmtSet, getPlan, liveCount, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
 import { useStore } from '../store';
 
 const W = content.workout;
@@ -27,6 +27,7 @@ const W = content.workout;
 function ProgressSheet({ onClose }: { onClose: () => void }) {
   const { gym } = useStore();
   const k = today();
+  const live = liveNow(gym);
   const trained = weekKeys().filter((x) => trainedOn(gym, x)).length;
   const bests = Object.entries(gym.ex).filter(([, r]) => r.best).sort((a, b) => (b[1].best!.d > a[1].best!.d ? 1 : -1)).slice(0, 12);
   const tot = gym.hist.length, sets = gym.hist.reduce((a, h) => a + (h.sets || 0), 0), time = gym.hist.reduce((a, h) => a + (h.dur || 0), 0);
@@ -68,13 +69,22 @@ function ProgressSheet({ onClose }: { onClose: () => void }) {
       </View>
       <Label>{W.history}</Label>
       <View style={styles.box}>
+        {live && liveCount(live) ? (
+          <View style={styles.li}>
+            <View style={{ flex: 1 }}>
+              <Txt size={14.5} font="semibold">{live.quick ? W.quick : stored(gym, live.pid || null)?.days[live.day || 0]?.name || W.quick}</Txt>
+              <Txt size={12} color={colors.muted}>{`${shortDate(live.d)} · ${plural(Object.values(live.sets).reduce((a, x) => a + x.length, 0), 'set')}`}</Txt>
+            </View>
+            <View style={styles.tag}><Txt size={11} font="bold" color={colors.accentSoft}>{W.inProgress}</Txt></View>
+          </View>
+        ) : null}
         {gym.hist.length ? gym.hist.slice(0, 20).map((h) => (
           <View key={h.t} style={styles.li}>
             <View style={{ flex: 1 }}>
               <Txt size={14.5} font="semibold">{h.label}</Txt>
-              <Txt size={12} color={colors.muted}>{`${shortDate(h.d)}${h.plan ? ' · ' + h.plan : ''} · ${plural(h.sets, 'set')} · ${h.kcal} kcal`}</Txt>
+              <Txt size={12} color={colors.muted}>{`${shortDate(h.d)}${h.plan ? ' · ' + h.plan : ''} · ${plural(h.sets, 'set')}${h.part ? '' : ` · ${h.kcal} kcal`}`}</Txt>
             </View>
-            <Txt size={14} font="display">{fmtClock(h.dur)}</Txt>
+            {h.part ? <View style={styles.tag}><Txt size={11} font="bold" color={colors.muted}>{W.unfinished}</Txt></View> : <Txt size={14} font="display">{fmtClock(h.dur)}</Txt>}
           </View>
         )) : <Txt size={13.5} color={colors.muted} style={styles.empty}>{W.noHistory}</Txt>}
       </View>
@@ -187,17 +197,21 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
   };
   const close = (after?: () => void) => Animated.timing(flip, { toValue: 0, duration: 380, easing: Easing.in(Easing.ease), useNativeDriver: true }).start(() => { setStart(false); after?.(); });
   // Starting a workout always begins a fresh one; an unfinished one from today is replaced.
-  const quick = () => { setGym((g) => { g.quick = []; g.live = newLive({ quick: true }); }); setRunning(true); setStart(false); flip.setValue(0); };
+  const quick = () => { setGym((g) => { archiveLive(g); g.quick = []; g.live = newLive({ quick: true }); }); setRunning(true); setStart(false); flip.setValue(0); };
   const startPlan = (id: string, day: number) => {
     setGym((g) => {
       if (!stored(g, id)) { const p = getPlan(g, id); if (p) g.plans.push(p); }
       g.active = id;
+      archiveLive(g);
       g.live = newLive({ pid: id, day });
     });
     setRunning(true);
     setStart(false);
     flip.setValue(0);
   };
+
+  // Past midnight, yesterday's unfinished workout moves to history.
+  useEffect(() => { if (gym.live && gym.live.d !== today()) setGym((g) => archiveLive(g)); }, [gym.live, setGym]);
 
   // The centre nav button: first opens the options, then starts a Quick workout.
   useEffect(() => {

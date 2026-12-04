@@ -1,7 +1,7 @@
 // Focus: one big ring. Play opens a sheet to choose the length; once running, the bottom bar
 // turns into the timer's controls. A finished focus asks about a short or long break.
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { askToNotify, cancelFocusEnd, canNotify, scheduleFocusEnd } from '../api/notifications';
 import { Glow, Grad, Shine } from '../components/Grad';
@@ -11,6 +11,8 @@ import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Field } from '../components/ui';
 import { Dialog } from '../components/Dialog';
+import { FocusDesk } from '../components/FocusDesk';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { content } from '../constants/content';
 import { colors, GRAD, GRAD_BREAK } from '../constants/theme';
 import { FocusData, FocusMode } from '../constants/types';
@@ -110,7 +112,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 
   return (
     <>
-      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         <View style={{ width: size, height: size }}>
           <View style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.25 }] }]}>
             <Glow spots={[{ x: 50, y: 50, r: 46, color: isBreak ? '#3CC79A' : '#7A5CFF', a: idle ? 0.18 : 0.32 }]} />
@@ -162,7 +164,8 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
           </View>
         )}
         <Txt size={13} color={colors.muted} center>{F.stat(today.n, today.min)}</Txt>
-      </ScrollView>
+        <FocusDesk />
+      </KeyboardAwareScrollView>
 
       {visible && picking ? (
         <Dialog onClose={() => { setPicking(false); setCustom(null); }} eyebrow={F.focus} title={F.howLong}>

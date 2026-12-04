@@ -23,7 +23,7 @@ import { WorkoutScreen } from './screens/Workout';
 import { StoreProvider, useStore } from './store';
 
 function Main() {
-  const { ready, habits, pro, openPro, mood } = useStore();
+  const { ready, habits, pro, openPro, mood, setDesk } = useStore();
   const [moodDone, setMoodDone] = useState(false);
   const insets = useSafeAreaInsets();
   const [splash, setSplash] = useState(true);
@@ -63,7 +63,7 @@ function Main() {
     else if (a === 'workout') setTab('workout');
     else if (a === 'calories') { setTab('food'); setTimeout(() => setFoodAdd((n) => n + 1), 250); }
     else if (a === 'cook') setTab('food');
-    else { setTab('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 250); }
+    else { setDesk((d) => { d.view = a === 'work' ? 'work' : 'study'; }); setTab('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 250); }
   };
 
   const page = (t: Tab) => [styles.page, tab !== t && styles.hidden];
