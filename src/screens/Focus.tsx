@@ -2,7 +2,7 @@
 // turns into the timer's controls. A finished focus asks about a short or long break.
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { askToNotify, cancelFocusEnd, canNotify, scheduleFocusEnd } from '../api/notifications';
 import { Glow, Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
@@ -14,7 +14,7 @@ import { Dialog } from '../components/Dialog';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { content } from '../constants/content';
 import { colors, GRAD, GRAD_BREAK } from '../constants/theme';
-import { FocusData, FocusMode } from '../constants/types';
+import { FocusData, FocusMode, Shape } from '../constants/types';
 import { finish, fmt, focusedToday, FREE_MIN, leftOf, minsOf, PRESETS, setMode } from '../helpers/focus';
 import { useStore } from '../store';
 
@@ -76,11 +76,19 @@ export function useFocusActions() {
   return { toggle, begin, reset, stop, addMinute, startBreak, skipBreak: stop, check };
 }
 
+// Timer outlines on a 240 grid, each starting at the top and running clockwise, with their lengths.
+// dy nudges the text down (a triangle's middle sits low); k shrinks it to fit.
+const SHAPES: Record<Shape, { d: string; len: number; dy: number; k: number }> = {
+  circle: { d: 'M120 12 A108 108 0 1 1 120 228 A108 108 0 1 1 120 12', len: 2 * Math.PI * 108, dy: 0, k: 1 },
+  square: { d: 'M120 18 H186 A36 36 0 0 1 222 54 V186 A36 36 0 0 1 186 222 H54 A36 36 0 0 1 18 186 V54 A36 36 0 0 1 54 18 Z', len: 4 * 132 + 2 * Math.PI * 36, dy: 0, k: 1 },
+  triangle: { d: 'M120 16 L226 206 L14 206 Z', len: 2 * Math.hypot(106, 190) + 212, dy: 0.1, k: 0.72 },
+};
+
 export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
   const { focus, pro, openPro, desk, setDesk } = useStore();
   const study = desk.view === 'study';
   const purpose = ((study ? desk.studyFor : desk.workFor) || '').trim();
-  const { begin, startBreak, skipBreak, check, toggle, reset, stop, addMinute } = useFocusActions();
+  const { begin, startBreak, skipBreak, check, toggle, stop, addMinute } = useFocusActions();
   const [picking, setPicking] = useState(false);
   const { width, height } = useWindowDimensions();
   const [, setNow] = useState(0);
@@ -100,7 +108,8 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const run = !!focus.end, left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left);
   const isBreak = focus.mode !== 'focus';
   const size = Math.min(width * 0.86, 390, height * 0.5);
-  const r = 108, circ = 2 * Math.PI * r;
+  const shape: Shape = desk.shape || 'circle';
+  const sh = SHAPES[shape];
   const today = focusedToday(focus);
   const label = { focus: study ? F.study : F.work, short: F.short, long: F.long }[focus.mode];
 
@@ -114,6 +123,19 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   return (
     <>
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+        {/* the timer's shape */}
+        <View style={styles.shapes}>
+          {(['circle', 'square', 'triangle'] as Shape[]).map((k) => {
+            const on = shape === k;
+            return (
+              <Press key={k} onPress={() => setDesk((d) => { d.shape = k; })} to={0.9} style={[styles.shapeBtn, on && styles.shapeOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={F.shapes[k]}>
+                <Svg width={18} height={18} viewBox="0 0 240 240">
+                  <Path d={SHAPES[k].d} stroke={on ? colors.onAccent : colors.muted} strokeWidth={26} strokeLinejoin="round" fill="none" />
+                </Svg>
+              </Press>
+            );
+          })}
+        </View>
         <View style={{ width: size, height: size }}>
           <View style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.25 }] }]}>
             <Glow spots={[{ x: 50, y: 50, r: 46, color: isBreak ? '#3CC79A' : '#7A5CFF', a: idle ? 0.18 : 0.32 }]} />
@@ -124,19 +146,19 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
                 {(isBreak ? GRAD_BREAK : GRAD).map((c, i, arr) => <Stop key={i} offset={i / (arr.length - 1)} stopColor={c} />)}
               </LinearGradient>
             </Defs>
-            <Circle cx={120} cy={120} r={r} stroke="#15141C" strokeWidth={10} fill="none" />
-            {!idle ? <Circle cx={120} cy={120} r={r} stroke="url(#fg)" strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={`${(left / total) * circ} ${circ}`} transform="rotate(-90 120 120)" /> : null}
+            <Path d={sh.d} stroke="#15141C" strokeWidth={10} strokeLinejoin="round" fill="#07060D" />
+            {!idle ? <Path d={sh.d} stroke="url(#fg)" strokeWidth={10} strokeLinejoin="round" fill="none" strokeLinecap="round" strokeDasharray={`${(left / total) * sh.len} ${sh.len}`} /> : null}
           </Svg>
-          <View style={[styles.center, { margin: size * 0.11, borderRadius: size }]}>
+          <View style={[styles.center, { paddingTop: size * sh.dy * 2, paddingHorizontal: size * 0.16 }]}>
             <Label color={isBreak ? colors.mintSoft : colors.accentSoft}>{label}</Label>
             {idle ? (
               <>
-                <Txt size={Math.min(44, size * 0.13)} lh={1.1} font="display" spacing={-0.03} color={colors.white}>{F.ready}</Txt>
+                <Txt size={Math.min(44, size * 0.13 * sh.k)} lh={1.1} font="display" spacing={-0.03} color={colors.white}>{F.ready}</Txt>
                 <Txt size={13} color={colors.muted} center style={{ maxWidth: size * 0.6 }}>{F.tapPlay}</Txt>
               </>
             ) : (
               <>
-                <Txt size={Math.min(72, size * 0.2)} lh={1} font="display" spacing={-0.04} color={colors.white}>{fmt(left)}</Txt>
+                <Txt size={Math.min(72, size * 0.2 * sh.k)} lh={1} font="display" spacing={-0.04} color={colors.white}>{fmt(left)}</Txt>
                 <Txt size={13} color={colors.muted} center numberOfLines={2} style={{ maxWidth: size * 0.62 }}>{isBreak ? F.breathe : purpose ? (study ? F.studyingFor(purpose) : F.workingOn(purpose)) : run ? F.running : F.paused}</Txt>
               </>
             )}
@@ -150,18 +172,17 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
             <Txt size={16} font="bold" color={colors.onAccent}>{F.start}</Txt>
           </Press>
         ) : (
+          // Just three: stop, play/pause, and +1 min (or skip on a break).
           <View style={styles.ctl}>
-            <Press onPress={reset} style={styles.small} accessibilityLabel={F.resetShort}><Icon name="reset" size={19} /><Txt size={10.5} font="semibold" color={colors.muted}>{F.resetShort}</Txt></Press>
-            <Press onPress={stop} style={styles.small} accessibilityLabel={F.stop}><Icon name="stop" size={18} /><Txt size={10.5} font="semibold" color={colors.muted}>{F.stop}</Txt></Press>
+            <Press onPress={stop} style={styles.small} accessibilityLabel={F.stop}><Icon name="stop" size={18} /></Press>
             <Press onPress={toggle} buzz to={0.92} style={styles.big} accessibilityLabel={run ? F.pause : F.resume}>
               <Grad radius={36} stops={isBreak ? GRAD_BREAK : GRAD} />
               <Shine radius={36} alpha={0.5} />
               <Icon name={run ? 'pause' : 'play'} size={28} color={colors.onAccent} />
             </Press>
             {isBreak
-              ? <Press onPress={stop} style={styles.small} accessibilityLabel={F.skip}><Icon name="skip" size={18} /><Txt size={10.5} font="semibold" color={colors.muted}>{F.skip}</Txt></Press>
-              : <Press onPress={addMinute} style={styles.small} accessibilityLabel={F.plusMin}><Icon name="plus" size={19} /><Txt size={10.5} font="semibold" color={colors.muted}>{F.plusMin}</Txt></Press>}
-            <Press onPress={() => setPicking(true)} style={styles.small} accessibilityLabel={F.howLong}><Icon name="timer" size={19} /><Txt size={10.5} font="semibold" color={colors.muted}>{F.newTime}</Txt></Press>
+              ? <Press onPress={stop} style={styles.small} accessibilityLabel={F.skip}><Icon name="skip" size={18} /></Press>
+              : <Press onPress={addMinute} style={styles.small} accessibilityLabel={F.plusMin}><Txt size={14} font="display">+1</Txt></Press>}
           </View>
         )}
         <Txt size={13} color={colors.muted} center>{F.stat(today.n, today.min)}</Txt>
@@ -238,7 +259,10 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 16, paddingTop: 8 },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#07060D', borderWidth: 1, borderColor: 'rgba(157,140,255,0.16)', boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.12)' },
+  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  shapes: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  shapeBtn: { width: 40, height: 34, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
+  shapeOn: { backgroundColor: colors.accent },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   pre: { width: '30%', flexGrow: 1, height: 88, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   lock: { position: 'absolute', top: 8, right: 8, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -248,7 +272,7 @@ const styles = StyleSheet.create({
   brk: { flexDirection: 'row', gap: 10 },
   brkBtn: { flex: 1, gap: 2, paddingVertical: 16, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(60,199,154,0.35)', backgroundColor: 'rgba(60,199,154,0.1)' },
   play: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 60, paddingLeft: 26, paddingRight: 32, borderRadius: 99, boxShadow: '0px 14px 34px -10px rgba(106,76,240,0.9)' },
-  ctl: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  small: { width: 52, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
-  big: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', marginHorizontal: 4, boxShadow: '0px 14px 34px -10px rgba(106,76,240,0.9)' },
+  ctl: { flexDirection: 'row', alignItems: 'center', gap: 22 },
+  small: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  big: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 14px 34px -10px rgba(106,76,240,0.9)' },
 });

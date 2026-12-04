@@ -38,6 +38,7 @@ export const kg = (w: number) => String(Math.round(w * 10) / 10);
 export function fmtSet(e: SetEntry | undefined, k: Kind) {
   if (!e) return '—';
   if (k === 'r') return `${e.w ? kg(e.w) + ' kg' : 'BW'} × ${e.r}`;
+  if (k === 'b') return `${e.r} reps`;
   if (k === 'c') return `${Math.round(e.r / 60)} min`;
   return `${e.r} s`;
 }
@@ -46,6 +47,12 @@ export const better = (a: SetEntry, b: SetEntry | null | undefined, k: Kind) => 
 // Today's unfinished workout, if any. One from an earlier day counts as gone.
 export const liveNow = (g: GymData): Live | null => (g.live && g.live.d === today() ? g.live : null);
 export const newLive = (o: { quick?: boolean; pid?: string; day?: number }): Live => ({ ...o, d: today(), t0: Date.now(), clock: 0, sets: {}, done: [] });
+// Seconds on the workout clock, leaving out paused time.
+export const liveElapsed = (l: Live | null, now = Date.now()) => (l && l.clock ? Math.max(0, ((l.pausedAt || now) - l.clock - (l.pausedMs || 0)) / 1000) : 0);
+export function pauseLive(l: Live, on: boolean) {
+  if (on && !l.pausedAt && l.clock) l.pausedAt = Date.now();
+  if (!on && l.pausedAt) { l.pausedMs = (l.pausedMs || 0) + Date.now() - l.pausedAt; delete l.pausedAt; }
+}
 export const liveCount = (l: Live) => Object.values(l.sets).reduce((a, x) => a + x.length, 0) + l.done.length;
 // Close the unfinished workout. If anything was logged it is kept in history (marked unfinished), so progress
 // is never lost; the card states are cleared either way.
@@ -58,7 +65,7 @@ export function archiveLive(g: GymData) {
   const p = l.pid ? g.plans.find((x) => x.id === l.pid) : undefined;
   const label = !l.quick && p ? p.days[l.day || 0]?.name || p.name : 'Quick workout';
   const ex = new Set([...Object.keys(l.sets).filter((k) => l.sets[k].length), ...l.done]).size;
-  const dur = l.clock ? Math.min(3 * 3600, Math.max(0, Math.round(((l.end || l.clock) - l.clock) / 1000))) : 0;
+  const dur = l.clock ? Math.min(3 * 3600, Math.max(0, Math.round(((l.end || l.clock) - l.clock - (l.pausedMs || 0)) / 1000))) : 0;
   g.hist.unshift({ t: l.t0, d: l.d, label, plan: p && !l.quick ? p.name : '', dur, sets, vol: Math.round(vol), ex, kcal: 0, part: true });
   g.hist.sort((a, b) => b.t - a.t);
   g.hist = g.hist.slice(0, 120);

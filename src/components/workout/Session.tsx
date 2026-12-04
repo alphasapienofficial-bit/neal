@@ -7,7 +7,7 @@ import { kindOf, partOf, REST_S } from '../../constants/exercises';
 import { colors } from '../../constants/theme';
 import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
-import { better, fmtSet, liveCount, liveNow, sessionKcal, stored } from '../../helpers/gym';
+import { better, fmtSet, liveCount, liveElapsed, liveNow, pauseLive, sessionKcal, stored } from '../../helpers/gym';
 import { useStore } from '../../store';
 import { Grad, Shine } from '../Grad';
 import { GradCard, ON, ON_SOFT } from '../GradCard';
@@ -55,6 +55,11 @@ export function Session({ onEnd }: { onEnd: () => void }) {
   const nxt = items.find((x) => !isDone(gym, x.name));
   const anySets = !!live && liveCount(live) > 0;
 
+  // Resuming picks the clock back up where it was left.
+  useEffect(() => { setGym((g) => { if (g.live) pauseLive(g.live, false); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const paused = !!live?.pausedAt;
+  const togglePause = () => setGym((g) => { if (g.live) pauseLive(g.live, !g.live.pausedAt); });
+
   // Past midnight the unfinished workout is dropped; close this screen too.
   useEffect(() => { if (!live && !summary) onEnd(); }, [live, summary]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -81,6 +86,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
     setGym((g) => {
       if (g.live) {
         if (!g.live.clock) g.live.clock = Date.now();
+        pauseLive(g.live, false); // logging a set restarts a paused clock
         g.live.end = Date.now();
         g.live.sets[name] = [...(g.live.sets[name] || []), entry];
         g.live.done = g.live.done.filter((x) => x !== name);
@@ -111,15 +117,16 @@ export function Session({ onEnd }: { onEnd: () => void }) {
     const t = today(), doneNames = live?.done || [];
     let sets = 0, reps = 0, vol = 0;
     const prs: string[] = [], rows: [string, string][] = [];
-    items.forEach(({ name, kind }) => {
+    items.forEach(({ name }) => {
+      const kind = kindOf(name);
       const rec = gym.ex[name] || {}, td = setsToday(gym, name);
       if (!td.length && !doneNames.includes(name)) return;
       sets += td.length;
-      td.forEach((e) => { if (kind === 'r') { reps += e.r; vol += (e.w || 0) * e.r; } });
+      td.forEach((e) => { if (kind === 'r' || kind === 'b') reps += e.r; if (kind === 'r') vol += (e.w || 0) * e.r; });
       if (rec.best && rec.best.d === t && td.some((e) => e.w === rec.best!.w && e.r === rec.best!.r) && (rec.log || []).some((e) => e.d < t)) prs.push(`${name}: ${fmtSet(rec.best, kind)}`);
       rows.push([name, td.length ? td.map((e) => fmtSet(e, kind)).join(' · ') : W.markedDone]);
     });
-    const dur = t0 ? Math.round((Date.now() - t0) / 1000) : 0, kcal = sessionKcal(dur, profile.weightKg || 70);
+    const dur = Math.round(liveElapsed(live)), kcal = sessionKcal(dur, profile.weightKg || 70);
     let next = '';
     setGym((g) => {
       g.hist.unshift({ t: Date.now(), d: t, label, plan: plan ? plan.name : '', dur, sets, vol: Math.round(vol), ex: rows.length, kcal });
@@ -146,6 +153,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
   const leave = () => {
     if (summary) { onEnd(); return; }
     if (!live || !liveCount(live)) { setGym((g) => { g.live = null; }); onEnd(); return; }
+    setGym((g) => { if (g.live) pauseLive(g.live, true); }); // the clock waits while you are away
     toast(W.paused);
     onEnd();
   };
@@ -164,12 +172,6 @@ export function Session({ onEnd }: { onEnd: () => void }) {
         <GradCard style={styles.hero}>
           <View style={styles.heroTop}>
             <Txt size={11.5} font="bold" spacing={0.12} color={ON_SOFT} numberOfLines={1} style={{ flex: 1 }}>{eyebrow.toUpperCase()}</Txt>
-            {t0 ? (
-              <View style={styles.clock}>
-                <Icon name="timer" size={13} color={colors.accentSoft} />
-                <Txt size={13} font="display" color={colors.accentSoft}>{fmtClock((Date.now() - t0) / 1000)}</Txt>
-              </View>
-            ) : null}
           </View>
           <Txt size={28} lh={1.12} font="display" spacing={-0.03} color={ON} numberOfLines={2}>{label}</Txt>
           <View style={styles.heroProg}>
@@ -230,7 +232,17 @@ export function Session({ onEnd }: { onEnd: () => void }) {
         </View>
         <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
           {rest && !cur && rest.end > Date.now() ? <RestBar rest={rest} onSkip={() => setRest(null)} onPlus={() => setRest((r) => (r ? { end: r.end + 30000, total: r.total + 30 } : r))} /> : null}
-          {anySets && !edit ? <Btn label={W.finish} icon="check" onPress={askFinish} /> : null}
+          {anySets && !edit ? (
+            <View style={styles.barRow}>
+              {t0 ? (
+                <Press onPress={togglePause} to={0.94} style={[styles.clock, paused && styles.clockPaused]} accessibilityLabel={paused ? W.resumeClock : W.pauseClock}>
+                  <View style={styles.clockBtn}><Icon name={paused ? 'play' : 'pause'} size={13} color={colors.onAccent} /></View>
+                  <Txt size={15} font="display" color={paused ? colors.muted : colors.fg}>{fmtClock(liveElapsed(live))}</Txt>
+                </Press>
+              ) : null}
+              <Btn label={W.finish} icon="check" onPress={askFinish} style={{ flex: 1 }} />
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -286,7 +298,10 @@ const styles = StyleSheet.create({
   closeC: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   hero: { gap: 8, paddingVertical: 14 },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },
-  clock: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 28, borderRadius: 99, backgroundColor: '#0B0816' },
+  clock: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 52, paddingLeft: 8, paddingRight: 16, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi },
+  clockPaused: { borderColor: 'rgba(165,139,255,0.5)' },
+  clockBtn: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  barRow: { flexDirection: 'row', gap: 10 },
   heroProg: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: 'rgba(11,8,22,0.18)', overflow: 'hidden' },
   fabs: { position: 'absolute', right: 18, alignItems: 'center', gap: 12, zIndex: 5 },
@@ -304,7 +319,7 @@ const styles = StyleSheet.create({
   er: { flexDirection: 'row', gap: 6 },
   erBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   empty: { padding: 24, gap: 4, alignItems: 'center' },
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 10, backgroundColor: 'rgba(0,0,0,0.92)', borderTopWidth: 1, borderTopColor: colors.line },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 10, backgroundColor: 'rgba(0,0,0,0.92)' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { width: '30%', flexGrow: 1, padding: 12, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, gap: 2 },
   prs: { padding: 14, borderRadius: 16, gap: 4, backgroundColor: 'rgba(165,139,255,0.08)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)' },

@@ -1,6 +1,6 @@
 // Log sets for one exercise: weight and reps (or seconds, or minutes), the rest timer, bests.
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { content } from '../../constants/content';
 import { kindOf, partOf } from '../../constants/exercises';
@@ -9,6 +9,8 @@ import { SetEntry } from '../../constants/types';
 import { fmtClock, today } from '../../helpers/dates';
 import { fmtSet } from '../../helpers/gym';
 import { useStore } from '../../store';
+import { Icon } from '../Icon';
+import { Press } from '../Press';
 import { Sheet } from '../Sheet';
 import { Label, Txt } from '../Txt';
 import { Btn, Stepper } from '../ui';
@@ -54,11 +56,11 @@ export function ExerciseSheet({ name, pos, rest, sets, done, onSaveSet, onDone, 
   const [w, setW] = useState(prev?.w ? String(prev.w) : '');
   const [r, setR] = useState(prev ? String(kind === 'c' ? Math.round(prev.r / 60) : prev.r) : kind === 't' ? '30' : kind === 'c' ? '10' : '');
   const [msg, setMsg] = useState<{ c: string; t: string } | null>(null);
-  const unit = kind === 'r' ? W.reps : kind === 't' ? W.seconds : W.minutes;
+  const unit = kind === 'r' || kind === 'b' ? W.reps : kind === 't' ? W.seconds : W.minutes;
 
   const save = () => {
     let rv = parseFloat(r);
-    if (!rv || rv < 1) { setMsg({ c: 'err', t: kind === 'r' ? W.enterReps : kind === 't' ? W.enterSecs : W.enterMins }); return; }
+    if (!rv || rv < 1) { setMsg({ c: 'err', t: kind === 'r' || kind === 'b' ? W.enterReps : kind === 't' ? W.enterSecs : W.enterMins }); return; }
     rv = Math.round(kind === 'c' ? rv * 60 : rv);
     const entry: SetEntry = { w: kind === 'r' ? parseFloat(w) || 0 : 0, r: rv, d: today() };
     const m = { c: 'ok' as 'ok' | 'win', t: '' };
@@ -83,6 +85,12 @@ export function ExerciseSheet({ name, pos, rest, sets, done, onSaveSet, onDone, 
         <Btn label={W.finishEx} kind="ghost" onPress={finish} style={{ flex: 1 }} />
       </View>
     }>
+      {/* Opens YouTube (the app if installed) with this exercise in the search box. */}
+      <Press onPress={() => Linking.openURL(`https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} exercise form`)}`).catch(() => {})} to={0.96} style={styles.yt} accessibilityRole="link" accessibilityLabel={W.youtube}>
+        <View style={styles.ytIc}><Icon name="play" size={11} color="#fff" /></View>
+        <Txt size={13} font="semibold">{W.youtube}</Txt>
+        <Icon name="arrow" size={14} color={colors.muted} />
+      </Press>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {shown.length ? shown.map((e, i) => (
           <View key={i} style={styles.chip}>
@@ -130,6 +138,8 @@ const styles = StyleSheet.create({
   dial: { width: 52, height: 52 },
   setNow: { gap: 2 },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, gap: 2 },
+  yt: { flexDirection: 'row', alignItems: 'center', gap: 9, alignSelf: 'flex-start', height: 36, paddingLeft: 6, paddingRight: 13, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  ytIc: { width: 26, height: 20, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FF0033' },
   best: { borderColor: 'rgba(165,139,255,0.45)', backgroundColor: 'rgba(165,139,255,0.08)' },
   acts: { flexDirection: 'row', gap: 10 },
   restBox: { alignItems: 'center', gap: 12, paddingVertical: 6 },

@@ -8,6 +8,7 @@ export const content = {
     eyebrow: 'REVYBE',
     ask: 'What do you want to do today?',
     menu: 'Menu',
+    choose: 'Choose what to do',
     next: 'Next',
     options: {
       habit: 'Build me a habit',
@@ -151,6 +152,7 @@ export const content = {
     paused: 'Paused',
     howLong: 'How long?',
     setUp: 'Start a focus session',
+    shapes: { circle: 'Circle timer', square: 'Square timer', triangle: 'Triangle timer' },
     study: 'Study',
     work: 'Work',
     studyQ: 'What are you studying for?',
@@ -231,6 +233,9 @@ export const content = {
   },
   session: {
     paused: 'Workout paused. Resume it any time today.',
+    pauseClock: 'Pause workout clock',
+    resumeClock: 'Resume workout clock',
+    youtube: 'Learn on YouTube',
     nothing: 'Nothing here yet.',
     nothingSub: 'Tap + Add exercise to pick your first one.',
     noneLeft: 'No exercises left.',

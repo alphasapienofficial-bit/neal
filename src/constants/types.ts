@@ -33,7 +33,7 @@ export type FocusData = {
 };
 
 /* ---------- workouts ---------- */
-export type Kind = 'r' | 't' | 'c';
+export type Kind = 'r' | 'b' | 't' | 'c'; // r weight and reps, b reps only (bodyweight), t timed hold, c cardio minutes
 export type Exercise = { name: string; part: string; eq: string; kind: Kind };
 export type PlanItem = { name: string; kind: Kind };
 export type PlanDay = { name: string; items: PlanItem[] };
@@ -45,7 +45,7 @@ export type Session = { t: number; d: string; label: string; plan: string; dur: 
 export type BurnEntry = { n: string; k: number; t: number };
 // The workout in progress today. Only this decides which exercise cards show sets or a tick, so a new
 // workout always starts clean. It is dropped when the workout is finished or the day changes.
-export type Live = { quick?: boolean; pid?: string; day?: number; d: string; t0: number; clock: number; end?: number; sets: Record<string, SetEntry[]>; done: string[] }; // end: time of the last logged set
+export type Live = { quick?: boolean; pid?: string; day?: number; d: string; t0: number; clock: number; end?: number; pausedAt?: number; pausedMs?: number; sets: Record<string, SetEntry[]>; done: string[] }; // end: time of the last logged set
 export type GymData = {
   plans: Plan[];
   active: string | null;
@@ -88,7 +88,8 @@ export type MoodLog = Record<string, { m: number; t: number }>;
 // whose items can be tied to to-dos (task is the to-do's id).
 export type BoardItem = { id: string; t: 'img' | 'note'; v: string }; // v: a data: image, or the note
 export type CheckItem = { id: string; text: string; done: boolean; task?: string };
-export type Desk = { view: 'study' | 'work'; what: string; why: string; list: CheckItem[]; studyFor?: string; workFor?: string };
+export type Desk = { view: 'study' | 'work'; what: string; why: string; list: CheckItem[]; studyFor?: string; workFor?: string; shape?: Shape };
+export type Shape = 'circle' | 'square' | 'triangle';
 
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean };

@@ -1,9 +1,9 @@
-// Home: a calm start screen, centred. A shimmering greeting, one question, and a row of choice pills.
-// Picking a pill brings in a short hint and a shimmering Next button that takes you to the right screen.
+// Home: a calm start screen, centred. A shimmering greeting, one question, and a dropdown of choices.
+// Picking one brings in a short hint and a shimmering Next button that takes you to the right screen.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { ArrowRight, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Sprout } from 'lucide-react-native';
+import { ArrowRight, BookOpen, Briefcase, Check, ChefHat, ChevronDown, Dumbbell, Flame, ListTodo, Sprout } from 'lucide-react-native';
 import { Grad, Shine } from '../components/Grad';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
@@ -68,31 +68,76 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
         <Txt size={16} lh={1.4} color={colors.muted} center>{S.ask}</Txt>
       </Animated.View>
 
-      <Animated.View style={rise(22)}>
-        <FlatList
-          horizontal
-          data={OPTIONS}
-          keyExtractor={(o) => o.id}
-          showsHorizontalScrollIndicator={false}
-          style={styles.row}
-          contentContainerStyle={styles.rowIn}
-          renderItem={({ item: { id: o, Ic, tint } }) => {
-            const id = idOf(o), on = pick === id;
-            return (
-              <Press onPress={() => setPick(on ? null : id)} to={0.95} style={[styles.pill, on && styles.pillOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={S.options[id]}>
-                {on ? <><Grad radius={99} /><Shine radius={99} alpha={0.45} /></> : null}
-                <View style={[styles.dot, { backgroundColor: on ? 'rgba(11,8,22,0.9)' : `${tint}1F` }]}>
-                  <Ic size={14} color={tint} strokeWidth={2.4} />
-                </View>
-                <Txt size={13.5} font="semibold" color={on ? colors.onAccent : colors.fg} numberOfLines={1}>{S.options[id]}</Txt>
-              </Press>
-            );
-          }}
-        />
+      <Animated.View style={[styles.ddWrap, rise(22)]}>
+        <Dropdown options={OPTIONS.map((o) => ({ ...o, id: idOf(o.id) }))} pick={pick} onPick={setPick} />
       </Animated.View>
 
       {pick ? <Next key={pick} hint={S.hint[pick]} onPress={go} /> : null}
     </ScrollView>
+  );
+}
+
+// A dropdown whose closed field slowly cycles through the choices (fade in, hold a second, fade out),
+// so you see what's possible. Tapping opens the full list; picking one fills the field.
+type Opt = { id: StartAction; Ic: typeof Sprout; tint: string };
+function Dropdown({ options, pick, onPick }: { options: Opt[]; pick: StartAction | null; onPick: (a: StartAction | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const [i, setI] = useState(0);
+  const fade = useRef(new Animated.Value(0)).current;
+  const menu = useRef(new Animated.Value(0)).current;
+  const cycling = !pick && !open;
+
+  useEffect(() => {
+    if (!cycling) { fade.stopAnimation(); fade.setValue(1); return; }
+    let alive = true;
+    const step = () => {
+      fade.setValue(0);
+      Animated.sequence([
+        Animated.timing(fade, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.delay(1000),
+        Animated.timing(fade, { toValue: 0, duration: 420, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+      ]).start(({ finished }) => {
+        if (!alive || !finished) return;
+        setI((n) => (n + 1) % options.length);
+        step();
+      });
+    };
+    step();
+    return () => { alive = false; fade.stopAnimation(); };
+  }, [cycling, fade, options.length]);
+
+  useEffect(() => {
+    Animated.spring(menu, { toValue: open ? 1 : 0, useNativeDriver: true, speed: 18, bounciness: open ? 5 : 0 }).start();
+  }, [open, menu]);
+
+  const shown = (pick && options.find((o) => o.id === pick)) || options[i % options.length];
+  const S2 = content.start;
+  return (
+    <View style={{ gap: 8 }}>
+      <Press onPress={() => setOpen((o) => !o)} to={0.97} style={[styles.dd, (open || pick) && styles.ddOn]} accessibilityRole="combobox" accessibilityState={{ expanded: open }} accessibilityLabel={pick ? S2.options[pick] : S2.choose}>
+        <Animated.View style={[styles.ddVal, { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [cycling ? 8 : 0, 0] }) }] }]}>
+          <View style={[styles.dot, { backgroundColor: `${shown.tint}1F` }]}><shown.Ic size={15} color={shown.tint} strokeWidth={2.4} /></View>
+          <Txt size={15} font="semibold" numberOfLines={1} color={pick ? colors.fg : colors.muted} style={{ flexShrink: 1 }}>{S2.options[shown.id]}</Txt>
+        </Animated.View>
+        <Animated.View style={{ transform: [{ rotate: menu.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}>
+          <ChevronDown size={18} color={colors.accentSoft} strokeWidth={2.4} />
+        </Animated.View>
+      </Press>
+      {open ? (
+        <Animated.View style={[styles.menuBox, { opacity: menu, transform: [{ translateY: menu.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }, { scale: menu.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}>
+          {options.map((o) => {
+            const on = pick === o.id;
+            return (
+              <Press key={o.id} onPress={() => { onPick(o.id); setOpen(false); }} to={0.98} style={[styles.opt, on && styles.optOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={S2.options[o.id]}>
+                <View style={[styles.dot, { backgroundColor: `${o.tint}1F` }]}><o.Ic size={15} color={o.tint} strokeWidth={2.4} /></View>
+                <Txt size={14.5} font="semibold" style={{ flex: 1 }}>{S2.options[o.id]}</Txt>
+                {on ? <Check size={16} color={colors.accentSoft} strokeWidth={2.8} /> : null}
+              </Press>
+            );
+          })}
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
 
@@ -187,11 +232,14 @@ const styles = StyleSheet.create({
   wrap: { flexGrow: 1, justifyContent: 'center', gap: 24, paddingTop: 8 },
   head: { gap: 8, paddingHorizontal: 24, alignItems: 'center' },
   menu: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 14, backgroundColor: colors.surf, borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)', borderTopColor: 'rgba(165,139,255,0.5)', boxShadow: '0px 12px 28px -14px rgba(106,76,240,0.9)' },
-  row: { flexGrow: 0 },
-  rowIn: { gap: 8, paddingHorizontal: 20 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingLeft: 6, paddingRight: 15, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
-  pillOn: { borderColor: 'transparent', boxShadow: '0px 10px 22px -10px rgba(106,76,240,0.95)' },
-  dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  ddWrap: { alignSelf: 'center', width: '100%', maxWidth: 380, paddingHorizontal: 24 },
+  dd: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingLeft: 10, paddingRight: 16, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi, boxShadow: '0px 14px 30px -18px rgba(0,0,0,0.9)' },
+  ddOn: { borderColor: 'rgba(165,139,255,0.55)', borderTopColor: 'rgba(165,139,255,0.7)' },
+  ddVal: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  menuBox: { padding: 6, gap: 2, borderRadius: 24, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 24px 50px -20px rgba(0,0,0,0.95)' },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 11, height: 50, paddingHorizontal: 8, borderRadius: 18 },
+  optOn: { backgroundColor: 'rgba(165,139,255,0.12)' },
+  dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   nextWrap: { alignItems: 'center', gap: 12, paddingHorizontal: 32 },
   shimmer: { position: 'absolute', top: -6, bottom: -6, left: 0, width: 54 },
   next: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 30, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 14px 30px -12px rgba(106,76,240,0.95)' },

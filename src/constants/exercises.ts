@@ -1,5 +1,9 @@
-// Exercise library and curated plans. [name, body part, equipment, type]: "c" cardio in minutes, "t" timed hold in seconds, otherwise weight and reps.
-import { Curated, Exercise } from './types';
+// Exercise library and curated plans. [name, body part, equipment, type]: "c" cardio in minutes, "t" timed hold in seconds,
+// "n" a cardio drill done for time. Bodyweight moves log reps only; everything else logs weight and reps.
+import { Curated, Exercise, Kind } from './types';
+
+const REPS_ONLY = new Set(['Burpees', 'Ab Wheel Rollout']);
+const TIMED = new Set(['Battle Ropes']);
 
 export const LIB: Exercise[] = [
   ["Barbell Bench Press","Chest","Barbell",""],["Incline Barbell Bench Press","Chest","Barbell",""],["Decline Bench Press","Chest","Barbell",""],
@@ -31,12 +35,21 @@ export const LIB: Exercise[] = [
   ["Spot Run","Cardio","Bodyweight","n"],["March in Place","Cardio","Bodyweight","n"],["High Knees","Cardio","Bodyweight","n"],["High Knees Claps","Cardio","Bodyweight","n"],
   ["Jumping Jacks","Cardio","Bodyweight","n"],["Punches","Cardio","Bodyweight","n"],["Burpees","Cardio","Bodyweight","n"],["Mountain Climbers","Cardio","Bodyweight","n"],
   ["Butt Kicks","Cardio","Bodyweight","n"],["Skaters","Cardio","Bodyweight","n"],["Brisk Walk","Cardio","Other","c"],["Outdoor Run","Cardio","Other","c"],["Cycling","Cardio","Other","c"]
-].map(([name, part, eq, ty]) => ({ name, part, eq, kind: ty === 'c' ? 'c' : ty === 't' ? 't' : 'r' }) as Exercise);
+].map(([name, part, eq, ty]) => ({ name, part, eq, kind: kindFor(name, eq, ty) }) as Exercise);
+
+// What each exercise logs. Plank: time. Bench press: weight and reps. Push-ups: reps only.
+function kindFor(name: string, eq: string, ty: string): Kind {
+  if (REPS_ONLY.has(name)) return 'b';
+  if (TIMED.has(name)) return 't';
+  if (ty === 'c') return 'c';
+  if (ty === 't' || ty === 'n') return 't';
+  return eq === 'Bodyweight' ? 'b' : 'r';
+}
 
 export const BY_NAME: Record<string, Exercise> = Object.fromEntries(LIB.map((x) => [x.name, x]));
 export const PARTS = ['All', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Legs', 'Glutes', 'Core', 'Full Body'];
-export const KIND_TXT = { r: 'Weight & reps', t: 'Timed hold', c: 'Cardio' } as const;
-export const REST_S = { r: 90, t: 60, c: 0 } as const;
+export const KIND_TXT = { r: 'Weight & reps', b: 'Reps', t: 'Time', c: 'Cardio' } as const;
+export const REST_S = { r: 90, b: 60, t: 60, c: 0 } as const;
 export const partOf = (name: string) => BY_NAME[name]?.part || 'Custom';
 export const kindOf = (name: string) => BY_NAME[name]?.kind || 'r';
 
