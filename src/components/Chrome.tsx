@@ -69,9 +69,9 @@ export function Fab({ label, onPress }: { label: string; onPress: () => void }) 
   const insets = useSafeAreaInsets();
   return (
     <Press onPress={onPress} buzz to={0.9} accessibilityLabel={label} style={[styles.fab, { bottom: insets.bottom + NAV_H + 4 }]}>
-      <Grad radius={20} />
-      <Shine radius={20} alpha={0.5} />
-      <Icon name="plus" size={26} color={colors.onAccent} width={2.8} />
+      <Grad radius={24} />
+      <Shine radius={24} alpha={0.5} />
+      <Icon name="plus" size={30} color={colors.onAccent} width={2.8} />
     </Press>
   );
 }
@@ -95,5 +95,5 @@ const styles = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center', padding: 5, borderRadius: 27, backgroundColor: 'rgba(18,18,23,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 16px 40px rgba(0,0,0,0.75)' },
   tab: { width: TAB_W, height: 54, alignItems: 'center', justifyContent: 'center', gap: 3 },
   pill: { position: 'absolute', left: 5, top: 5, width: TAB_W, height: 54, borderRadius: 22, boxShadow: '0px 8px 22px -8px rgba(106,76,240,0.9)' },
-  fab: { position: 'absolute', right: 18, width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },
+  fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },
 });

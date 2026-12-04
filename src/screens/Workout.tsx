@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { Glow, Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
@@ -35,11 +36,11 @@ function ProgressSheet({ onClose }: { onClose: () => void }) {
         {weekKeys().map((x) => {
           const d = parse(x), did = trainedOn(gym, x), now = x === k;
           return (
-            <View key={x} style={[styles.day, now && styles.dayNow, x > k && { opacity: 0.45 }]}>
-              {now ? <Grad radius={18} /> : null}
-              <Txt size={10.5} font="semibold" color={now ? colors.onAccent : colors.muted}>{WEEK[d.getDay()]}</Txt>
-              <Txt size={15} font="display" color={now ? colors.onAccent : colors.fg}>{String(d.getDate())}</Txt>
-              <Txt size={9.5} color={now ? 'rgba(11,8,22,0.7)' : colors.faint}>{MON[d.getMonth()]}</Txt>
+            <View key={x} style={[styles.day, did && styles.dayFull, now && styles.dayNow, x > k && { opacity: 0.45 }]}>
+              {did ? <Grad radius={18} /> : null}
+              <Txt size={10.5} font="semibold" color={did ? 'rgba(11,8,22,0.65)' : now ? colors.accentSoft : colors.muted}>{WEEK[d.getDay()]}</Txt>
+              <Txt size={15} font="display" color={did ? colors.onAccent : colors.fg}>{String(d.getDate())}</Txt>
+              <Txt size={9.5} color={did ? 'rgba(11,8,22,0.6)' : colors.faint}>{MON[d.getMonth()]}</Txt>
               <View style={[styles.dot, did && styles.dotOn]}>{did ? <Icon name="check" size={11} color="#fff" width={3.4} /> : null}</View>
             </View>
           );
@@ -214,7 +215,18 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
         <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
             <Press onPress={open} to={0.95} style={[styles.orb, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={content.fab.startWorkout}>
-              <Grad radius={size / 2} stops={['#2C2257', '#120F24', '#07060D']} x1={0.5} y1={0} x2={0.5} y2={1} />
+              <Grad radius={size / 2} stops={['#2A2A33', '#141418', '#070709', '#000000']} x1={0.15} y1={0} x2={0.85} y2={1} />
+              <Shine radius={size / 2} alpha={0.28} />
+              <Svg pointerEvents="none" width={size} height={size} style={StyleSheet.absoluteFill}>
+                <Defs>
+                  <LinearGradient id="orbRim" x1="0" y1="0" x2="1" y2="1">
+                    <Stop offset="0" stopColor="#E4DCFF" stopOpacity={0.9} />
+                    <Stop offset="0.45" stopColor="#A58BFF" stopOpacity={0.35} />
+                    <Stop offset="1" stopColor="#6A4CF0" stopOpacity={0.05} />
+                  </LinearGradient>
+                </Defs>
+                <Circle cx={size / 2} cy={size / 2} r={size / 2 - 1.5} stroke="url(#orbRim)" strokeWidth={2} fill="none" />
+              </Svg>
               <View style={styles.orbIc}><Grad radius={34} /><Icon name="play" size={28} color={colors.onAccent} /></View>
               <Txt size={22} font="display" spacing={-0.02}>{content.fab.startWorkout}</Txt>
               <Txt size={13} color={colors.muted}>{act ? W.next(act.days[act.next || 0]?.name || '') : W.tap}</Txt>
@@ -247,7 +259,7 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 16 },
-  orb: { alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)', boxShadow: '0px 24px 50px -24px rgba(0,0,0,0.9)' },
+  orb: { alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0px 28px 60px -22px rgba(0,0,0,0.95)' },
   ring: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
   orbIc: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: '0px 12px 30px -8px rgba(106,76,240,0.95)' },
   pills: { flexDirection: 'row', gap: 10, marginTop: 14 },
@@ -269,9 +281,10 @@ const styles = StyleSheet.create({
   dash: { height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(165,139,255,0.45)' },
   week: { flexDirection: 'row', gap: 5 },
   day: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  dayNow: { borderColor: 'transparent' },
+  dayFull: { borderColor: 'transparent' },
+  dayNow: { borderWidth: 1.5, borderColor: colors.accent },
   dot: { marginTop: 5, width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.surf3, alignItems: 'center', justifyContent: 'center' },
-  dotOn: { backgroundColor: '#000', borderColor: colors.lineHi },
+  dotOn: { backgroundColor: '#000', borderColor: '#000' },
   tiles: { flexDirection: 'row', gap: 8 },
   tile: { flex: 1, gap: 2, padding: 12, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   box: { borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },

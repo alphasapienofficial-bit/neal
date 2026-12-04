@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { AddFoodSheet, MaintSheet, MaintWizard } from '../components/food/CalorieSheets';
 import { RecipeForm, RecipeSheet } from '../components/food/RecipeSheets';
+import { BurnSheet } from '../components/workout/BurnSheet';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
@@ -64,6 +65,7 @@ function FoodBody({ adding, setAdding, open, setOpen, addRecipe, setAddRecipe, b
   const [day, setDay] = useState(today());
   const [maint, setMaint] = useState(false);
   const [wizard, setWizard] = useState(false);
+  const [burn, setBurn] = useState(false);
   const b = balance(food, gym, profile, day);
   const good = b.net <= 0, g = Math.round(Math.abs(b.net) / 7.7);
   const bb = bodyBurn(profile);
@@ -113,13 +115,23 @@ function FoodBody({ adding, setAdding, open, setOpen, addRecipe, setAddRecipe, b
             )}
           </View>
           <View style={styles.cards}>
-            {cards.map(([ic, l, v, sign], i) => (
-              <Press key={l} to={0.97} disabled={i !== 0 || !pro} onPress={() => setMaint(true)} style={styles.bc}>
-                <View style={styles.bcIc}><Icon name={ic} size={15} color={colors.accentSoft} /></View>
-                <Txt size={16} font="display" color={colors.onAccent}>{v ? sign + fmtK(v) : '0'}</Txt>
-                <Txt size={11} font="semibold" color={'rgba(11,8,22,0.62)'}>{l}</Txt>
-              </Press>
-            ))}
+            {cards.map(([ic, l, v, sign], i) => {
+              const act = [
+                { label: C.actMaint, go: () => setMaint(true) },
+                { label: C.actFood, go: () => { setOpen(true); setAdding(mealNow()); } },
+                { label: C.actBurn, go: () => setBurn(true) },
+              ][i];
+              return (
+                <View key={l} style={styles.bc}>
+                  <View style={styles.bcIc}><Icon name={ic} size={15} color={colors.accentSoft} /></View>
+                  <Txt size={16} font="display" color={colors.onAccent}>{v ? sign + fmtK(v) : '0'}</Txt>
+                  <Txt size={11} font="semibold" color="rgba(11,8,22,0.62)">{l}</Txt>
+                  <Press onPress={() => (pro ? act.go() : openPro(C.proWhy))} style={styles.bcBtn} accessibilityLabel={act.label}>
+                    <Txt size={11.5} font="bold" color={colors.accentSoft} numberOfLines={1}>{act.label}</Txt>
+                  </Press>
+                </View>
+              );
+            })}
           </View>
           <Txt size={11.5} color={'rgba(11,8,22,0.62)'} center>{C.bodyNote(fmtK(bb.kcal)) + (bb.personal ? '' : ' ' + C.noProfile)}</Txt>
         </Press>
@@ -173,6 +185,7 @@ function FoodBody({ adding, setAdding, open, setOpen, addRecipe, setAddRecipe, b
       {adding ? <AddFoodSheet day={day} meal={adding} onClose={() => setAdding(null)} /> : null}
       {maint ? <MaintSheet onClose={() => setMaint(false)} onCalc={() => setWizard(true)} /> : null}
       {wizard ? <MaintWizard onClose={() => setWizard(false)} /> : null}
+      {burn ? <BurnSheet onClose={() => setBurn(false)} /> : null}
     </>
   );
 }
@@ -212,7 +225,8 @@ const styles = StyleSheet.create({
   dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   arrow: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   cards: { flexDirection: 'row', gap: 8 },
-  bc: { flex: 1, gap: 2, padding: 11, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
+  bc: { flex: 1, gap: 2, padding: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
+  bcBtn: { marginTop: 8, height: 30, borderRadius: 99, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, backgroundColor: '#0B0816' },
   bcIc: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0816', marginBottom: 4 },
   res: { alignItems: 'center', gap: 2, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surf2 },
   mealHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },

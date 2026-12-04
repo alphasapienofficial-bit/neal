@@ -67,18 +67,19 @@ export function ExerciseSheet({ name, pos, rest, onSaveSet, onDone, onClose, onS
     else confirm({ title: W.finishNoSets(name), text: W.finishNoSetsText, ok: W.markDone, onOk: onDone });
   };
 
+  const resting = !!rest && rest.end > Date.now();
+  const restLeft = resting ? Math.max(0, (rest!.end - Date.now()) / 1000) : 0;
+  const circ = 2 * Math.PI * 15;
+
   return (
     <Sheet onClose={onClose} eyebrow={pos} title={name} footer={
       <View style={styles.acts}>
-        <Btn label={W.save(n + 1)} onPress={save} style={{ flex: 1.4 }} />
+        {resting
+          ? <Btn label={W.skipRest} icon="skip" onPress={onSkipRest} style={{ flex: 1.4 }} />
+          : <Btn label={W.save(n + 1)} onPress={save} style={{ flex: 1.4 }} />}
         <Btn label={W.finishEx} kind="ghost" onPress={finish} style={{ flex: 1 }} />
       </View>
     }>
-      <RestBar rest={rest} onSkip={onSkipRest} onPlus={onPlusRest} />
-      <View style={styles.setNow}>
-        <Txt size={30} font="display" color={isDone(gym, name) ? colors.muted : colors.white}>{W.set(n + 1)}</Txt>
-        <Txt size={12.5} color={colors.muted}>{!n && prevDay ? W.lastTime(shortDate(prevDay)) : KIND_TXT[kind]}</Txt>
-      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {shown.length ? shown.map((e, i) => (
           <View key={i} style={[styles.chip, !n && { opacity: 0.6 }]}>
@@ -93,8 +94,35 @@ export function ExerciseSheet({ name, pos, rest, onSaveSet, onDone, onClose, onS
           </View>
         ) : null}
       </ScrollView>
-      {kind === 'r' ? <Stepper label={W.weight} value={w} onChange={setW} by={2.5} decimal placeholder="0" /> : null}
-      <Stepper label={unit} value={r} onChange={setR} by={1} min={1} placeholder="0" />
+      {resting ? (
+        /* the rest timer takes the place of the next set until it ends or is skipped */
+        <View style={styles.restBox}>
+          <View style={styles.restDial}>
+            <Svg width={150} height={150} viewBox="0 0 36 36">
+              <Circle cx={18} cy={18} r={15} stroke={colors.surf3} strokeWidth={2.2} fill="none" />
+              <Circle cx={18} cy={18} r={15} stroke={colors.accent} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeDasharray={`${(restLeft / rest!.total) * circ} ${circ}`} transform="rotate(-90 18 18)" />
+            </Svg>
+            <View style={styles.restMid}>
+              <Txt size={11} font="bold" spacing={0.14} color={colors.muted}>{W.rest.toUpperCase()}</Txt>
+              <Txt size={34} font="display" color={colors.white}>{fmtClock(Math.ceil(restLeft))}</Txt>
+            </View>
+          </View>
+          <Txt size={13.5} color={colors.muted} center>{W.restNext(n + 1)}</Txt>
+          <View style={styles.restBtns}>
+            <Btn small kind="ghost" label={W.plus30} onPress={onPlusRest} style={{ flex: 1 }} />
+            <Btn small kind="ghost" label={W.skip} icon="skip" onPress={onSkipRest} style={{ flex: 1 }} />
+          </View>
+        </View>
+      ) : (
+        <>
+          <View style={styles.setNow}>
+            <Txt size={30} font="display" color={isDone(gym, name) ? colors.muted : colors.white}>{W.set(n + 1)}</Txt>
+            <Txt size={12.5} color={colors.muted}>{!n && prevDay ? W.lastTime(shortDate(prevDay)) : KIND_TXT[kind]}</Txt>
+          </View>
+          {kind === 'r' ? <Stepper label={W.weight} value={w} onChange={setW} by={2.5} decimal placeholder="0" /> : null}
+          <Stepper label={unit} value={r} onChange={setR} by={1} min={1} placeholder="0" />
+        </>
+      )}
       {msg?.t ? <Txt size={14} font="semibold" color={msg.c === 'win' ? colors.good : msg.c === 'err' ? colors.danger : colors.accentSoft}>{msg.t}</Txt> : null}
     </Sheet>
   );
@@ -107,4 +135,8 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, gap: 2 },
   best: { borderColor: 'rgba(165,139,255,0.45)', backgroundColor: 'rgba(165,139,255,0.08)' },
   acts: { flexDirection: 'row', gap: 10 },
+  restBox: { alignItems: 'center', gap: 12, paddingVertical: 6 },
+  restDial: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
+  restMid: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  restBtns: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
 });

@@ -9,11 +9,14 @@ import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { Empty, Seg } from '../components/ui';
 import { Grad, Shine } from '../components/Grad';
+import { CHIP, GradCard, ON, ON_SOFT } from '../components/GradCard';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { Habit } from '../constants/types';
-import { MON, WEEK, nice, parse, today, weekKeys } from '../helpers/dates';
-import { cnt, countsFor, isTask, repText, status, Status, streak, toggle } from '../helpers/habits';
+import { fmtK, MON, WEEK, nice, parse, today, weekKeys } from '../helpers/dates';
+import { focusedToday } from '../helpers/focus';
+import { burnOn, weekCount } from '../helpers/gym';
+import { cnt, countsFor, dayCount, isTask, repText, status, Status, streak, toggle } from '../helpers/habits';
 import { useStore } from '../store';
 
 const H = content.habits;
@@ -42,13 +45,13 @@ function Week() {
   return (
     <View style={styles.week}>
       {weekKeys().map((k) => {
-        const d = parse(k), future = k > t, c = future ? { d: 0, n: 0 } : countsFor(habits, k), now = k === t;
+        const d = parse(k), future = k > t, c = future ? { d: 0, n: 0 } : countsFor(habits, k), now = k === t, full = c.n > 0 && c.d >= c.n;
         return (
-          <Press key={k} disabled={future} onPress={() => toast(H.dayToast(nice(k), c.d, c.n))} style={[styles.day, now && styles.dayNow, future && { opacity: 0.45 }]}>
-            {now ? <Grad radius={20} /> : null}
-            <Txt size={11} font="semibold" color={now ? colors.onAccent : colors.muted}>{WEEK[d.getDay()]}</Txt>
-            <Txt size={16} font="display" color={now ? colors.onAccent : colors.fg}>{String(d.getDate())}</Txt>
-            <Txt size={10} color={now ? 'rgba(11,8,22,0.7)' : colors.faint}>{MON[d.getMonth()]}</Txt>
+          <Press key={k} disabled={future} onPress={() => toast(H.dayToast(nice(k), c.d, c.n))} style={[styles.day, full && styles.dayFull, now && styles.dayNow, future && { opacity: 0.45 }]}>
+            {full ? <Grad radius={20} /> : null}
+            <Txt size={11} font="semibold" color={full ? 'rgba(11,8,22,0.65)' : now ? colors.accentSoft : colors.muted}>{WEEK[d.getDay()]}</Txt>
+            <Txt size={16} font="display" color={full ? colors.onAccent : colors.fg}>{String(d.getDate())}</Txt>
+            <Txt size={10} color={full ? 'rgba(11,8,22,0.6)' : colors.faint}>{MON[d.getMonth()]}</Txt>
             <View style={{ marginTop: 4 }}><Ring {...c} /></View>
           </Press>
         );
@@ -131,6 +134,45 @@ function List({ task, onEdit }: { task: boolean; onEdit: (h: Habit) => void }) {
   );
 }
 
+// The short gradient card at the top of Home.
+function HomeHero({ onTasks, onBurn, onFocus, onWorkout }: { onTasks: () => void; onBurn: () => void; onFocus: () => void; onWorkout: () => void }) {
+  const { habits, gym, focus } = useStore();
+  const { d, n } = dayCount(habits);
+  const tasksOpen = habits.habits.filter(isTask).map((h) => status(habits, h)).filter((x) => x.due && !x.done).length;
+  const now = new Date();
+  const stats: [string, string, () => void][] = [
+    ['flame', `${fmtK(burnOn(gym))} kcal`, onBurn],
+    ['timer', `${focusedToday(focus).min} min`, onFocus],
+    ['dumbbell', `${weekCount(gym)} this week`, onWorkout],
+  ];
+  return (
+    <GradCard style={styles.hero}>
+      <View style={styles.heroTop}>
+        <Txt size={11.5} font="bold" spacing={0.14} color={ON_SOFT}>{`${WEEK[now.getDay()].toUpperCase()} · ${now.getDate()} ${MON[now.getMonth()].toUpperCase()}`}</Txt>
+        <Press onPress={onTasks} style={styles.taskPill} accessibilityLabel={content.hero.tasks(tasksOpen)}>
+          <Icon name="check" size={12} color={colors.accentSoft} width={3} />
+          <Txt size={12} font="bold" color={colors.accentSoft}>{`${tasksOpen} ${content.hero.tasks(tasksOpen)}`}</Txt>
+        </Press>
+      </View>
+      <View style={styles.heroBig}>
+        <Txt size={34} lh={1.05} font="display" spacing={-0.04} color={ON}>{n ? `${d}/${n}` : '0'}</Txt>
+        <View style={{ flex: 1, paddingBottom: 3 }}>
+          <Txt size={14} font="bold" color={ON}>{content.hero.habitsWord}</Txt>
+          <Txt size={12} color={ON_SOFT}>{content.hero.left(d, n)}</Txt>
+        </View>
+      </View>
+      <View style={styles.heroStats}>
+        {stats.map(([ic, v, go]) => (
+          <Press key={ic} onPress={go} style={[styles.heroChip, CHIP]} accessibilityLabel={v}>
+            <Icon name={ic} size={13} color={ON} width={2.4} />
+            <Txt size={12} font="bold" color={ON} numberOfLines={1}>{v}</Txt>
+          </Press>
+        ))}
+      </View>
+    </GradCard>
+  );
+}
+
 export function HomeScreen({ sub, setSub, adding, setAdding, go, openBurn, bottom }: {
   sub: HomeTab; setSub: (t: HomeTab) => void;
   adding: '' | 'habit' | 'task'; setAdding: (a: '' | 'habit' | 'task') => void;
@@ -142,6 +184,7 @@ export function HomeScreen({ sub, setSub, adding, setAdding, go, openBurn, botto
   return (
     <>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+        <HomeHero onTasks={() => setSub('todo')} onBurn={openBurn} onFocus={() => go('focus')} onWorkout={() => go('workout')} />
         <Seg<HomeTab>
           value={sub}
           onChange={setSub}
@@ -166,11 +209,18 @@ export function HomeScreen({ sub, setSub, adding, setAdding, go, openBurn, botto
 export { FREE_ITEMS };
 
 const styles = StyleSheet.create({
+  hero: { gap: 10, paddingVertical: 14 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  taskPill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 11, borderRadius: 99, backgroundColor: '#0B0816' },
+  heroBig: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  heroStats: { flexDirection: 'row', gap: 6 },
+  heroChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 32, paddingHorizontal: 6, borderRadius: 99 },
   wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
-  dayNow: { borderColor: 'transparent', boxShadow: '0px 10px 24px -10px rgba(106,76,240,0.9)' },
-  full: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#000', borderWidth: 1, borderColor: colors.lineHi, alignItems: 'center', justifyContent: 'center' },
+  dayFull: { borderColor: 'transparent', boxShadow: '0px 10px 24px -12px rgba(106,76,240,0.9)' },
+  dayNow: { borderWidth: 1.5, borderColor: colors.accent, borderTopColor: colors.accent },
+  full: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
   cards: { gap: 10 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 14, borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi, boxShadow: '0px 10px 26px -16px rgba(0,0,0,0.9)' },
   cardDone: { borderColor: 'transparent', boxShadow: '0px 14px 30px -14px rgba(106,76,240,0.85)' },

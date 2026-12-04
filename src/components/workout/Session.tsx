@@ -10,6 +10,7 @@ import { fmtClock, longDay, plural, today } from '../../helpers/dates';
 import { better, fmtSet, isDone, sessionKcal, setsToday, stored } from '../../helpers/gym';
 import { useStore } from '../../store';
 import { Grad, Shine } from '../Grad';
+import { GradCard, ON, ON_SOFT } from '../GradCard';
 import { Icon } from '../Icon';
 import { Portal } from '../Portal';
 import { Press } from '../Press';
@@ -150,18 +151,22 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
     <Portal>
       <View style={[StyleSheet.absoluteFill, styles.wrap, { paddingTop: insets.top + 6 }]}>
         <Press onPress={leave} style={styles.closeC} accessibilityLabel={W.leave}><Icon name="close" size={20} width={2.4} /></Press>
-        <View style={styles.head}>
-          <Label color={colors.accentSoft}>{eyebrow}</Label>
-          <Txt size={34} lh={1.12} font="display" spacing={-0.03} numberOfLines={2}>{label}</Txt>
-          <View style={styles.metaRow}>
-            <View style={[styles.clock, !t0 && styles.clockOff]}>
-              <Icon name="timer" size={14} color={t0 ? colors.accentSoft : colors.muted} />
-              <Txt size={14} font="display" color={t0 ? colors.accentSoft : colors.muted}>{t0 ? fmtClock((Date.now() - t0) / 1000) : W.clockWaits}</Txt>
-            </View>
-            {items.length ? <Txt size={12.5} color={colors.muted}>{`${done} / ${plural(items.length, 'exercise')}`}</Txt> : null}
+        <GradCard style={styles.hero}>
+          <View style={styles.heroTop}>
+            <Txt size={11.5} font="bold" spacing={0.12} color={ON_SOFT} numberOfLines={1} style={{ flex: 1 }}>{eyebrow.toUpperCase()}</Txt>
+            {t0 ? (
+              <View style={styles.clock}>
+                <Icon name="timer" size={13} color={colors.accentSoft} />
+                <Txt size={13} font="display" color={colors.accentSoft}>{fmtClock((Date.now() - t0) / 1000)}</Txt>
+              </View>
+            ) : null}
           </View>
-          <View style={styles.prog}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: '100%' }}><Grad radius={99} x2={1} y2={0} /></View></View>
-        </View>
+          <Txt size={28} lh={1.12} font="display" spacing={-0.03} color={ON} numberOfLines={2}>{label}</Txt>
+          <View style={styles.heroProg}>
+            <View style={styles.prog}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: '100%', borderRadius: 99, backgroundColor: ON }} /></View>
+            <Txt size={12} font="bold" color={ON}>{items.length ? `${done}/${items.length}` : '0'}</Txt>
+          </View>
+        </GradCard>
         <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 200 + insets.bottom }]} showsVerticalScrollIndicator={false}>
           {items.length ? items.map(({ name, kind }, i) => {
             const d = isDone(gym, name), isNext = !edit && nxt?.name === name, n = setsToday(gym, name).length;
@@ -179,8 +184,8 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
                   </View>
                 ) : (
                   <View style={styles.rowEnd}>
-                    {isNext ? <Txt size={12.5} font="bold" color={colors.accentSoft}>{n ? W.cont : W.upNext}</Txt> : null}
-                    {d ? <View style={styles.doneDot}><Icon name="check" size={13} color={colors.onAccent} width={3.2} /></View> : <Icon name="chev" size={16} color={colors.muted} />}
+                    {isNext ? <Txt size={12.5} font="semibold" color={colors.muted}>{n ? W.cont : W.upNext}</Txt> : null}
+                    {d ? <View style={styles.doneDot}><Icon name="check" size={13} color={colors.white} width={3.2} /></View> : <Icon name="chev" size={16} color={colors.muted} />}
                   </View>
                 )}
               </Press>
@@ -208,7 +213,7 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
           ) : null}
         </View>
         <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
-          {rest && !cur ? <RestBar rest={rest} onSkip={() => setRest(null)} onPlus={() => setRest((r) => (r ? { end: r.end + 30000, total: r.total + 30 } : r))} /> : null}
+          {rest && !cur && rest.end > Date.now() ? <RestBar rest={rest} onSkip={() => setRest(null)} onPlus={() => setRest((r) => (r ? { end: r.end + 30000, total: r.total + 30 } : r))} /> : null}
           {anySets && !edit ? <Btn label={W.finish} icon="check" onPress={askFinish} /> : null}
         </View>
       </View>
@@ -261,20 +266,20 @@ export function Session({ ses, onEnd }: { ses: Ses; onEnd: () => void }) {
 const styles = StyleSheet.create({
   wrap: { backgroundColor: colors.bg, zIndex: 40, elevation: 40, paddingHorizontal: 16, gap: 12 },
   closeC: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
-  head: { gap: 8, paddingTop: 4 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  clock: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 99, backgroundColor: 'rgba(165,139,255,0.1)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)' },
-  clockOff: { backgroundColor: colors.surf, borderColor: colors.line },
-  prog: { height: 6, borderRadius: 99, backgroundColor: colors.surf3, overflow: 'hidden' },
+  hero: { gap: 8, paddingVertical: 14 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },
+  clock: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 28, borderRadius: 99, backgroundColor: '#0B0816' },
+  heroProg: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: 'rgba(11,8,22,0.18)', overflow: 'hidden' },
   fabs: { position: 'absolute', right: 18, alignItems: 'center', gap: 12, zIndex: 5 },
   editFab: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)' },
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
   addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 36px -10px rgba(106,76,240,0.95)' },
   list: { gap: 10, paddingTop: 4 },
   ex: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
-  exNext: { borderColor: 'rgba(165,139,255,0.5)', boxShadow: '0px 10px 26px -14px rgba(106,76,240,0.9)' },
+  exNext: { borderColor: colors.lineHi, backgroundColor: colors.surf2 },
   rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  doneDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  doneDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000', borderWidth: 1, borderColor: colors.lineHi },
   er: { flexDirection: 'row', gap: 6 },
   erBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   empty: { padding: 24, gap: 4, alignItems: 'center' },
