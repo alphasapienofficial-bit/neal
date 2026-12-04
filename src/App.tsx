@@ -16,7 +16,7 @@ import { content } from './constants/content';
 import { Habit, Tab } from './constants/types';
 import { isTask } from './helpers/habits';
 import { FocusScreen } from './screens/Focus';
-import { FoodScreen } from './screens/Food';
+import { FoodScreen, FoodTab } from './screens/Food';
 import { HabitsScreen } from './screens/Habits';
 import { HomeScreen, StartAction } from './screens/Home';
 import { Menu } from './screens/Menu';
@@ -35,6 +35,7 @@ function Main() {
   const [burn, setBurn] = useState(false);
   const [foodAdd, setFoodAdd] = useState(0);
   const [focusAsk, setFocusAsk] = useState(0);
+  const [foodTab, setFoodTab] = useState<FoodTab>('tracker');
   const done = useCallback(() => setSplash(false), []);
 
   const bottom = NAV_H + insets.bottom + 90; // room for the nav and the add button
@@ -62,8 +63,8 @@ function Main() {
     else if (a === 'track') setTab('habits');
     else if (a === 'todo') { setTab('todo'); setTimeout(() => setAdding('task'), 250); }
     else if (a === 'workout') setTab('workout');
-    else if (a === 'calories') { setTab('food'); setTimeout(() => setFoodAdd((n) => n + 1), 250); }
-    else if (a === 'cook') setTab('food');
+    else if (a === 'calories') { setFoodTab('tracker'); setTab('food'); }
+    else if (a === 'cook') { setFoodTab('recipes'); setTab('food'); }
     else { setDesk((d) => { d.view = a === 'work' ? 'work' : 'study'; }); setTab('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 250); }
   };
 
@@ -85,7 +86,7 @@ function Main() {
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')}><WorkoutScreen play={0} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
-            <View style={page('food')}><FoodScreen add={foodAdd} bottom={bottom} /></View>
+            <View style={page('food')}><FoodScreen add={foodAdd} tab={foodTab} setTab={setFoodTab} bottom={bottom} /></View>
           </View>
           {fab ? <Fab label={fab.label} onPress={fab.run} /> : null}
           {tab !== 'home' ? <BottomNav tab={tab} onTab={setTab} /> : null}

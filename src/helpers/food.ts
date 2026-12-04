@@ -3,12 +3,20 @@ import { FOOD_NAMES, FOODDB, UNIT_WORDS } from '../constants/foods';
 import { FoodData, FoodEntry, GymData, Meal, Profile } from '../constants/types';
 import { burnOn } from './gym';
 
-export const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner', 'pre', 'post'];
+export const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner'];
+const NAMES: Record<string, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', pre: 'Pre-workout', post: 'Post-workout' };
+export const mealName = (food: FoodData, m: Meal) => NAMES[m] || food.extra.find((x) => x.id === m)?.n || 'Meal';
+// The meals shown for a day: the three main ones, any you added, and any others that have food logged.
+export const mealsOn = (food: FoodData, k: string): Meal[] => {
+  const out = [...MEALS, ...food.extra.map((x) => x.id)];
+  Object.keys(food.log[k] || {}).forEach((m) => { if (!out.includes(m) && (food.log[k][m] || []).length) out.push(m); });
+  return out;
+};
 export const FD = Object.fromEntries(FOODDB.map(([id, k, u, c]) => [id, { id, k, u, c }]));
-export const emptyFood = (): FoodData => ({ log: {}, mine: [] });
+export const emptyFood = (): FoodData => ({ log: {}, mine: [], extra: [] });
 export function readFood(o: any): FoodData {
   if (!o || typeof o !== 'object') return emptyFood();
-  return { log: o.log && typeof o.log === 'object' ? o.log : {}, mine: Array.isArray(o.mine) ? o.mine : [] };
+  return { log: o.log && typeof o.log === 'object' ? o.log : {}, mine: Array.isArray(o.mine) ? o.mine : [], extra: Array.isArray(o.extra) ? o.extra : [], diet: o.diet };
 }
 
 export function entryInfo(food: FoodData, e: FoodEntry) {
@@ -27,8 +35,8 @@ export const mealKcal = (food: FoodData, k: string, m: Meal) => (food.log[k]?.[m
   const i = entryInfo(food, e);
   return a + (i ? i.k * e.q : 0);
 }, 0);
-export const eatenOn = (food: FoodData, k: string) => MEALS.reduce((a, m) => a + mealKcal(food, k, m), 0);
-export const loggedOn = (food: FoodData, k: string) => MEALS.some((m) => (food.log[k]?.[m] || []).length);
+export const eatenOn = (food: FoodData, k: string) => Object.keys(food.log[k] || {}).reduce((a, m) => a + mealKcal(food, k, m), 0);
+export const loggedOn = (food: FoodData, k: string) => Object.values(food.log[k] || {}).some((l) => (l || []).length);
 
 // Mifflin-St Jeor, times how active the day is.
 const ACTS = { desk: 1.2, feet: 1.375, physical: 1.55 };

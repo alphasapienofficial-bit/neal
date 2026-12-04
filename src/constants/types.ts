@@ -58,10 +58,11 @@ export type GymData = {
 };
 
 /* ---------- food ---------- */
-export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'pre' | 'post';
+// breakfast, lunch, dinner, pre, post, or the id of a meal you added (see FoodData.extra).
+export type Meal = string;
 export type FoodEntry = { f?: string; m?: string; q: number }; // f: database food, m: your own food
 export type MyFood = { id: string; n: string; k: number };
-export type FoodData = { log: Record<string, Partial<Record<Meal, FoodEntry[]>>>; mine: MyFood[] };
+export type FoodData = { log: Record<string, Record<Meal, FoodEntry[]>>; mine: MyFood[]; extra: { id: string; n: string }[]; diet?: 'indian' | 'american' | 'english' };
 export type Profile = { weightKg?: number; heightCm?: number; age?: number; sex?: 'male' | 'female'; activity?: 'desk' | 'feet' | 'physical'; own?: number };
 
 /* ---------- recipes ---------- */
