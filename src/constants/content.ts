@@ -234,6 +234,9 @@ export const content = {
   },
   session: {
     paused: 'Workout paused. Resume it any time today.',
+    end: 'End',
+    endTitle: 'End this workout?',
+    pauseLeave: 'Pause and leave',
     pauseClock: 'Pause workout clock',
     resumeClock: 'Resume workout clock',
     youtube: 'Learn on YouTube',

@@ -1,7 +1,6 @@
 // Habits and To-do screens: this week's rings, today's list and what's coming up.
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
 import { TaskQuickSheet } from '../components/TaskQuickSheet';
 import { GoalSheet } from '../components/GoalSheet';
@@ -13,29 +12,13 @@ import { Grad } from '../components/Grad';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { Habit } from '../constants/types';
-import { MON, WEEK, nice, parse, today, weekKeys } from '../helpers/dates';
+import { WEEK, nice, parse, today, weekKeys } from '../helpers/dates';
 import { cnt, countsFor, isTask, repText, status, Status, streak, toggle } from '../helpers/habits';
 import { useStore } from '../store';
 
 const H = content.habits;
 const GREEN = '#22C55E';
 
-function Ring({ d, n }: { d: number; n: number }) {
-  const pct = n ? Math.round((d / n) * 100) : 0;
-  if (n && d >= n) {
-    return (
-      <View style={styles.full}>
-        <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="m5 12.5 4.5 4.5L19 7.5" stroke="#fff" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-      </View>
-    );
-  }
-  return (
-    <Svg width={26} height={26} viewBox="0 0 36 36">
-      <Circle cx={18} cy={18} r={15} stroke={colors.surf3} strokeWidth={4} fill="none" />
-      {pct ? <Circle cx={18} cy={18} r={15} stroke={colors.accent} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${(pct / 100) * 94.2} 94.2`} transform="rotate(-90 18 18)" /> : null}
-    </Svg>
-  );
-}
 
 function Week() {
   const { habits, toast } = useStore();
@@ -46,11 +29,10 @@ function Week() {
         const d = parse(k), future = k > t, c = future ? { d: 0, n: 0 } : countsFor(habits, k), now = k === t, full = c.n > 0 && c.d >= c.n;
         return (
           <Press key={k} disabled={future} onPress={() => toast(H.dayToast(nice(k), c.d, c.n))} style={[styles.day, full && styles.dayFull, now && styles.dayNow, future && { opacity: 0.45 }]}>
-            {full ? <Grad radius={20} /> : null}
-            <Txt size={11} font="semibold" color={full ? 'rgba(11,8,22,0.65)' : now ? colors.accentSoft : colors.muted}>{WEEK[d.getDay()]}</Txt>
-            <Txt size={16} font="display" color={full ? colors.onAccent : colors.fg}>{String(d.getDate())}</Txt>
-            <Txt size={10} color={full ? 'rgba(11,8,22,0.6)' : colors.faint}>{MON[d.getMonth()]}</Txt>
-            <View style={{ marginTop: 4 }}><Ring {...c} /></View>
+            {full ? <Grad radius={14} /> : null}
+            <Txt size={10} font="semibold" color={full ? 'rgba(11,8,22,0.65)' : now ? colors.accentSoft : colors.muted}>{WEEK[d.getDay()].slice(0, 2)}</Txt>
+            <Txt size={14} font="display" color={full ? colors.onAccent : colors.fg}>{String(d.getDate())}</Txt>
+            {!full ? <View style={styles.mini}><View style={[styles.miniFill, { width: `${c.n ? Math.round((c.d / c.n) * 100) : 0}%` }]} /></View> : <View style={styles.miniDone} />}
           </Press>
         );
       })}
@@ -76,18 +58,18 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
   return (
     <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
       <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
-        <View style={styles.num}><Txt size={15} lh={1} font="display" center color={done ? GREEN : colors.accentSoft}>{(i + 1 < 10 ? '0' : '') + (i + 1)}</Txt></View>
-        <View style={{ flex: 1, gap: 3 }}>
-          <Txt size={16} font="semibold" numberOfLines={2} color={colors.fg}>{h.name}</Txt>
+        <View style={styles.num}><Txt size={13} lh={1} font="display" center color={done ? GREEN : colors.accentSoft}>{(i + 1 < 10 ? '0' : '') + (i + 1)}</Txt></View>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Txt size={14.5} font="semibold" numberOfLines={1} color={colors.fg}>{h.name}</Txt>
           <View style={styles.meta}>
-            {s.tag && !done ? <View style={styles.tag}><Txt size={11.5} font="bold" color={colors.onAccent}>{s.tag}</Txt></View> : null}
-            <Txt size={12.5} color={colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{line}</Txt>
+            {s.tag && !done ? <View style={styles.tag}><Txt size={10.5} font="bold" color={colors.onAccent}>{s.tag}</Txt></View> : null}
+            <Txt size={11.5} color={colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{line}</Txt>
           </View>
         </View>
       </Press>
       {s.due || done ? (
         <Press onPress={tick} to={0.88} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`Done: ${h.name}`} style={[styles.tick, done && styles.tickOn]}>
-          {counting ? <Txt size={12} font="bold">{`${cnt(h, today())}/${h.goal}`}</Txt> : <Icon name="check" size={18} color={done ? colors.white : colors.faint} width={3} />}
+          {counting ? <Txt size={10.5} font="bold">{`${cnt(h, today())}/${h.goal}`}</Txt> : <Icon name="check" size={15} color={done ? colors.white : colors.faint} width={3} />}
         </Press>
       ) : null}
     </View>
@@ -162,18 +144,20 @@ export { FREE_ITEMS };
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
-  week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  week: { flexDirection: 'row', gap: 5 },
+  mini: { width: '56%', height: 3, marginTop: 3, borderRadius: 99, backgroundColor: colors.surf3, overflow: 'hidden' },
+  miniFill: { height: '100%', borderRadius: 99, backgroundColor: colors.accent },
+  miniDone: { width: '56%', height: 3, marginTop: 3, borderRadius: 99, backgroundColor: 'rgba(11,8,22,0.55)' },
+  day: { flex: 1, alignItems: 'center', gap: 1, paddingVertical: 7, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   dayFull: { borderColor: 'transparent', boxShadow: '0px 10px 24px -12px rgba(106,76,240,0.9)' },
   dayNow: { borderWidth: 1.5, borderColor: colors.accent, borderTopColor: colors.accent },
-  full: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
-  cards: { gap: 10 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 14, borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi, boxShadow: '0px 10px 26px -16px rgba(0,0,0,0.9)' },
+  cards: { gap: 8 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 10, borderRadius: 16, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi, boxShadow: '0px 10px 26px -16px rgba(0,0,0,0.9)' },
   cardDone: { borderColor: 'rgba(34,197,94,0.35)', borderTopColor: 'rgba(34,197,94,0.45)' },
-  rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 17, paddingLeft: 16 },
-  num: { width: 26, alignSelf: 'stretch', justifyContent: 'center' },
+  rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 10, paddingLeft: 13 },
+  num: { width: 22, alignSelf: 'stretch', justifyContent: 'center' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tag: { paddingHorizontal: 8, height: 20, borderRadius: 99, backgroundColor: colors.accent, justifyContent: 'center' },
-  tick: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surf3 },
+  tag: { paddingHorizontal: 7, height: 17, borderRadius: 99, backgroundColor: colors.accent, justifyContent: 'center' },
+  tick: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surf3 },
   tickOn: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: '0px 8px 18px -6px rgba(34,197,94,0.75)' },
 });

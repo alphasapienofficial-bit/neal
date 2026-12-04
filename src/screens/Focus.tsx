@@ -108,8 +108,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const run = !!focus.end, left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left);
   const isBreak = focus.mode !== 'focus';
   const size = Math.min(width * 0.86, 390, height * 0.5);
-  const shape: Shape = desk.shape || 'circle';
-  const sh = SHAPES[shape];
+  const sh = SHAPES.circle; // the timer is always a circle
   const today = focusedToday(focus);
   const label = { focus: study ? F.study : F.work, short: F.short, long: F.long }[focus.mode];
 
@@ -123,19 +122,6 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   return (
     <>
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        {/* the timer's shape */}
-        <View style={styles.shapes}>
-          {(['circle', 'square', 'triangle'] as Shape[]).map((k) => {
-            const on = shape === k;
-            return (
-              <Press key={k} onPress={() => setDesk((d) => { d.shape = k; })} to={0.9} style={[styles.shapeBtn, on && styles.shapeOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={F.shapes[k]}>
-                <Svg width={18} height={18} viewBox="0 0 240 240">
-                  <Path d={SHAPES[k].d} stroke={on ? colors.onAccent : colors.muted} strokeWidth={26} strokeLinejoin="round" fill="none" />
-                </Svg>
-              </Press>
-            );
-          })}
-        </View>
         <View style={{ width: size, height: size }}>
           <View style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.25 }] }]}>
             <Glow spots={[{ x: 50, y: 50, r: 46, color: isBreak ? '#3CC79A' : '#7A5CFF', a: idle ? 0.18 : 0.32 }]} />
@@ -153,12 +139,12 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
             <Label color={isBreak ? colors.mintSoft : colors.accentSoft}>{label}</Label>
             {idle ? (
               <>
-                <Txt size={Math.min(44, size * 0.13 * sh.k)} lh={1.1} font="display" spacing={-0.03} color={colors.white}>{F.ready}</Txt>
+                <Txt size={Math.min(36, size * 0.12)} lh={1.1} font="display" spacing={-0.03} color={colors.white} numberOfLines={1}>{F.ready}</Txt>
                 <Txt size={13} color={colors.muted} center style={{ maxWidth: size * 0.6 }}>{F.tapPlay}</Txt>
               </>
             ) : (
               <>
-                <Txt size={Math.min(72, size * 0.2 * sh.k)} lh={1} font="display" spacing={-0.04} color={colors.white}>{fmt(left)}</Txt>
+                <Txt size={Math.min(46, size * 0.15)} lh={1.1} font="display" spacing={-0.03} color={colors.white} numberOfLines={1} adjustsFontSizeToFit>{fmt(left)}</Txt>
                 <Txt size={13} color={colors.muted} center numberOfLines={2} style={{ maxWidth: size * 0.62 }}>{isBreak ? F.breathe : purpose ? (study ? F.studyingFor(purpose) : F.workingOn(purpose)) : run ? F.running : F.paused}</Txt>
               </>
             )}
@@ -260,9 +246,6 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 16, paddingTop: 8 },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  shapes: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  shapeBtn: { width: 40, height: 34, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
-  shapeOn: { backgroundColor: colors.accent },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   pre: { width: '30%', flexGrow: 1, height: 88, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   lock: { position: 'absolute', top: 8, right: 8, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

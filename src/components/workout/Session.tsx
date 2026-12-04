@@ -18,6 +18,7 @@ import { Sheet } from '../Sheet';
 import { Label, Txt } from '../Txt';
 import { Btn } from '../ui';
 import { useBack } from '../useBack';
+import { Dialog } from '../Dialog';
 import { ExerciseSheet, Rest, RestBar } from './ExerciseSheet';
 import { LibrarySheet } from './LibrarySheet';
 
@@ -145,6 +146,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
     });
     celebrate();
   };
+  const [ending, setEnding] = useState(false);
   const askFinish = () => {
     const left = items.filter((x) => !isDone(gym, x.name)).length;
     confirm({ title: W.finishTitle, text: left ? W.finishLeft(left) : W.finishAll, ok: W.finish, onOk: finish });
@@ -233,19 +235,30 @@ export function Session({ onEnd }: { onEnd: () => void }) {
         <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
           {rest && !cur && rest.end > Date.now() ? <RestBar rest={rest} onSkip={() => setRest(null)} onPlus={() => setRest((r) => (r ? { end: r.end + 30000, total: r.total + 30 } : r))} /> : null}
           {anySets && !edit ? (
-            <View style={styles.barRow}>
-              {t0 ? (
-                <Press onPress={togglePause} to={0.94} style={[styles.clock, paused && styles.clockPaused]} accessibilityLabel={paused ? W.resumeClock : W.pauseClock}>
-                  <View style={styles.clockBtn}><Icon name={paused ? 'play' : 'pause'} size={13} color={colors.onAccent} /></View>
-                  <Txt size={15} font="display" color={paused ? colors.muted : colors.fg}>{fmtClock(liveElapsed(live))}</Txt>
-                </Press>
-              ) : null}
-              <Btn label={W.finish} icon="check" onPress={askFinish} style={{ flex: 1 }} />
+            // The workout clock, centred: pause/resume on the left, End on the right.
+            <View style={[styles.clock, paused && styles.clockPaused]}>
+              <Press onPress={togglePause} to={0.9} style={styles.clockBtn} accessibilityLabel={paused ? W.resumeClock : W.pauseClock}>
+                <Icon name={paused ? 'play' : 'pause'} size={14} color={colors.fg} />
+              </Press>
+              <Txt size={20} font="display" spacing={-0.02} color={paused ? colors.muted : colors.fg} style={styles.clockTxt}>{fmtClock(liveElapsed(live))}</Txt>
+              <Press onPress={() => setEnding(true)} to={0.92} style={styles.endBtn} accessibilityLabel={W.end}>
+                <Grad radius={99} />
+                <Txt size={13.5} font="bold" color={colors.onAccent}>{W.end}</Txt>
+              </Press>
             </View>
           ) : null}
         </View>
       </View>
 
+      {ending ? (
+        <Dialog onClose={() => setEnding(false)} eyebrow={W.end} title={W.endTitle}>
+          <Txt size={14} lh={1.5} color={colors.muted}>{(() => { const left = items.filter((x) => !isDone(gym, x.name)).length; return left ? W.finishLeft(left) : W.finishAll; })()}</Txt>
+          <View style={{ gap: 10 }}>
+            <Btn label={W.finish} icon="check" onPress={() => { setEnding(false); finish(); }} />
+            <Btn label={W.pauseLeave} kind="ghost" icon="pause" onPress={() => { setEnding(false); leave(); }} />
+          </View>
+        </Dialog>
+      ) : null}
       {cur ? (
         <ExerciseSheet
           key={cur}
@@ -298,10 +311,11 @@ const styles = StyleSheet.create({
   closeC: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   hero: { gap: 8, paddingVertical: 14 },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },
-  clock: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 52, paddingLeft: 8, paddingRight: 16, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi },
+  clock: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 12, height: 58, paddingHorizontal: 7, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 14px 30px -14px rgba(0,0,0,0.9)' },
+  clockTxt: { minWidth: 74, textAlign: 'center' },
+  endBtn: { height: 44, paddingHorizontal: 20, borderRadius: 99, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   clockPaused: { borderColor: 'rgba(165,139,255,0.5)' },
-  clockBtn: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
-  barRow: { flexDirection: 'row', gap: 10 },
+  clockBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf3 },
   heroProg: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: 'rgba(11,8,22,0.18)', overflow: 'hidden' },
   fabs: { position: 'absolute', right: 18, alignItems: 'center', gap: 12, zIndex: 5 },
@@ -319,7 +333,7 @@ const styles = StyleSheet.create({
   er: { flexDirection: 'row', gap: 6 },
   erBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   empty: { padding: 24, gap: 4, alignItems: 'center' },
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 10, backgroundColor: 'rgba(0,0,0,0.92)' },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 10 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { width: '30%', flexGrow: 1, padding: 12, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, gap: 2 },
   prs: { padding: 14, borderRadius: 16, gap: 4, backgroundColor: 'rgba(165,139,255,0.08)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)' },
