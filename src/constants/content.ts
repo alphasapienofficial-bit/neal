@@ -15,6 +15,8 @@ export const content = {
     tasks: (n: number) => (n === 1 ? 'task left' : 'tasks left'),
     addBurn: 'Add calories you burnt',
     tasksLabel: 'Tasks today',
+    badges: { burnt: 'Burnt', workout: 'Workouts', focus: 'Focus', habits: 'Habits' },
+    workoutVal: (today: number, week: number) => (today ? `${today} min` : `${week} this wk`),
     habitsWord: 'habits done',
     habitsShort: 'habits',
   },

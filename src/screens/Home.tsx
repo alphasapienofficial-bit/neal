@@ -1,6 +1,7 @@
 // Home: the glassy hero, then Habits and To do with this week's rings and today's list.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import { CircleCheck, Dumbbell, Flame, Timer } from 'lucide-react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
 import { TaskQuickSheet } from '../components/TaskQuickSheet';
@@ -10,7 +11,7 @@ import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { Empty, Seg } from '../components/ui';
 import { Grad, Shine } from '../components/Grad';
-import { CHIP, GradCard, ON, ON_SOFT } from '../components/GradCard';
+import { GradCard, ON } from '../components/GradCard';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { Habit } from '../constants/types';
@@ -137,61 +138,45 @@ function List({ task, onEdit }: { task: boolean; onEdit: (h: Habit) => void }) {
 }
 
 // The written summary of the day, fading in when it changes.
-function SummaryBox() {
+// The gradient card at the top of Home: the day's summary, then four black badges.
+const BADGE_ICONS = { burnt: [Flame, '#FF8A4C'], workout: [Dumbbell, '#5CC8FF'], focus: [Timer, '#C4A8FF'], habits: [CircleCheck, '#4ADE80'] } as const;
+
+function HomeHero({ onBurn, onFocus, onWorkout, onHabits }: { onBurn: () => void; onFocus: () => void; onWorkout: () => void; onHabits: () => void }) {
   const { habits, gym, food, profile, focus, mood, pro } = useStore();
   const sum = summarize(habits, gym, food, profile, focus, mood, pro);
+  const { d, n } = dayCount(habits);
+  const session = gym.hist.find((x) => x.d === today());
+  const B = content.hero.badges;
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     t.setValue(0);
     Animated.timing(t, { toValue: 1, duration: 500, useNativeDriver: true }).start();
   }, [sum.body, t]);
-  return (
-    <Animated.View style={[styles.sum, { opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }]}>
-      <View style={styles.sumHead}>
-        <Icon name="spark" size={14} color={ON} />
-        <Txt size={11} font="bold" spacing={0.14} color={ON_SOFT}>{content.summary.label.toUpperCase()}</Txt>
-      </View>
-      <Txt size={16} font="display" lh={1.25} color={ON}>{sum.headline}</Txt>
-      <Txt size={13} lh={1.45} color="rgba(11,8,22,0.78)">{sum.body}</Txt>
-    </Animated.View>
-  );
-}
-
-// The short gradient card at the top of Home.
-function HomeHero({ onTasks, onBurn, onFocus, onWorkout }: { onTasks: () => void; onBurn: () => void; onFocus: () => void; onWorkout: () => void }) {
-  const { habits, gym, focus } = useStore();
-  const { d, n } = dayCount(habits);
-  const tasksOpen = habits.habits.filter(isTask).map((h) => status(habits, h)).filter((x) => x.due && !x.done).length;
-  const now = new Date();
-  const stats: [string, string, () => void][] = [
-    ['flame', `${fmtK(burnOn(gym))} kcal`, onBurn],
-    ['timer', `${focusedToday(focus).min} min`, onFocus],
-    ['dumbbell', `${weekCount(gym)} this week`, onWorkout],
+  const badges: [keyof typeof BADGE_ICONS, string, string, () => void][] = [
+    ['burnt', B.burnt, `${fmtK(burnOn(gym))} kcal`, onBurn],
+    ['workout', B.workout, content.hero.workoutVal(session ? Math.round(session.dur / 60) : 0, weekCount(gym)), onWorkout],
+    ['focus', B.focus, `${focusedToday(focus).min} min`, onFocus],
+    ['habits', B.habits, n ? `${d}/${n} done` : '0 due', onHabits],
   ];
   return (
     <GradCard style={styles.hero}>
-      <View style={styles.heroTop}>
-        <Txt size={11.5} font="bold" spacing={0.14} color={ON_SOFT}>{`${WEEK[now.getDay()].toUpperCase()} · ${now.getDate()} ${MON[now.getMonth()].toUpperCase()}`}</Txt>
-        <Press onPress={onTasks} style={styles.taskPill} accessibilityLabel={content.hero.tasks(tasksOpen)}>
-          <Icon name="check" size={12} color={colors.accentSoft} width={3} />
-          <Txt size={12} font="bold" color={colors.accentSoft}>{`${tasksOpen} ${content.hero.tasks(tasksOpen)}`}</Txt>
-        </Press>
-      </View>
-      <View style={styles.heroBig}>
-        <Txt size={34} lh={1.05} font="display" spacing={-0.04} color={ON}>{n ? `${d}/${n}` : '0'}</Txt>
-        <View style={{ flex: 1, paddingBottom: 3 }}>
-          <Txt size={14} font="bold" color={ON}>{content.hero.habitsWord}</Txt>
-          <Txt size={12} color={ON_SOFT}>{content.hero.left(d, n)}</Txt>
-        </View>
-      </View>
-      <SummaryBox />
-      <View style={styles.heroStats}>
-        {stats.map(([ic, v, go]) => (
-          <Press key={ic} onPress={go} style={[styles.heroChip, CHIP]} accessibilityLabel={v}>
-            <Icon name={ic} size={13} color={ON} width={2.4} />
-            <Txt size={12} font="bold" color={ON} numberOfLines={1}>{v}</Txt>
-          </Press>
-        ))}
+      <Animated.View style={{ gap: 6, opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
+        <Txt size={20} font="display" lh={1.2} spacing={-0.02} color={ON}>{sum.headline}</Txt>
+        <Txt size={13.5} lh={1.45} color="rgba(11,8,22,0.8)">{sum.body}</Txt>
+      </Animated.View>
+      <View style={styles.badges}>
+        {badges.map(([k, label, val, go]) => {
+          const [Ic, tint] = BADGE_ICONS[k];
+          return (
+            <Press key={k} onPress={go} to={0.96} style={styles.badge} accessibilityLabel={`${label} ${val}`}>
+              <View style={[styles.badgeIc, { backgroundColor: `${tint}22` }]}><Ic size={15} color={tint} strokeWidth={2.4} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Txt size={10.5} font="bold" spacing={0.08} color="rgba(255,255,255,0.55)" numberOfLines={1}>{label.toUpperCase()}</Txt>
+                <Txt size={13.5} font="bold" color="#fff" numberOfLines={1}>{val}</Txt>
+              </View>
+            </Press>
+          );
+        })}
       </View>
     </GradCard>
   );
@@ -209,7 +194,7 @@ export function HomeScreen({ sub, setSub, adding, setAdding, go, openBurn, botto
   return (
     <>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        <HomeHero onTasks={() => setSub('todo')} onBurn={openBurn} onFocus={() => go('focus')} onWorkout={() => go('workout')} />
+        <HomeHero onBurn={openBurn} onFocus={() => go('focus')} onWorkout={() => go('workout')} onHabits={() => setSub('habits')} />
         <Seg<HomeTab>
           value={sub}
           onChange={setSub}
@@ -235,14 +220,10 @@ export function HomeScreen({ sub, setSub, adding, setAdding, go, openBurn, botto
 export { FREE_ITEMS };
 
 const styles = StyleSheet.create({
-  hero: { gap: 10, paddingVertical: 14 },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  taskPill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 11, borderRadius: 99, backgroundColor: '#0B0816' },
-  heroBig: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  sum: { gap: 4, padding: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
-  sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  heroStats: { flexDirection: 'row', gap: 6 },
-  heroChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 32, paddingHorizontal: 6, borderRadius: 99 },
+  hero: { gap: 14, paddingVertical: 16 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  badge: { flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 9, paddingHorizontal: 10, borderRadius: 16, backgroundColor: '#0B0816', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  badgeIc: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
