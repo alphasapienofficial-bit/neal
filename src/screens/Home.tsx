@@ -160,10 +160,11 @@ function HomeHero({ onBurn, onFocus, onWorkout, onHabits }: { onBurn: () => void
   ];
   return (
     <GradCard style={styles.hero}>
-      <Animated.View style={{ gap: 4, opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
-        <Txt size={17} font="display" lh={1.2} spacing={-0.02} color={ON}>{sum.headline}</Txt>
-        <Txt size={12.5} lh={1.45} color="rgba(11,8,22,0.75)">{sum.body}</Txt>
+      <Animated.View style={{ gap: 6, opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
+        <Txt size={19} font="display" lh={1.2} spacing={-0.025} color={ON}>{sum.headline}</Txt>
+        <Txt size={13} lh={1.55} color="rgba(11,8,22,0.72)">{sum.body}</Txt>
       </Animated.View>
+      <View style={styles.heroRule} />
       <FlatList
         horizontal
         data={badges}
@@ -175,7 +176,7 @@ function HomeHero({ onBurn, onFocus, onWorkout, onHabits }: { onBurn: () => void
           const [Ic, tint] = BADGE_ICONS[k];
           return (
             <Press onPress={go} to={0.95} style={styles.badge} accessibilityLabel={`${label} ${val}`}>
-              <Ic size={13} color={tint} strokeWidth={2.5} />
+              <View style={[styles.badgeDot, { backgroundColor: `${tint}26` }]}><Ic size={12} color={tint} strokeWidth={2.6} /></View>
               <Txt size={12.5} font="bold" color="#fff" numberOfLines={1}>{val}</Txt>
               <Txt size={11.5} color="rgba(255,255,255,0.5)" numberOfLines={1}>{label}</Txt>
             </Press>
@@ -224,10 +225,12 @@ export function HomeScreen({ sub, setSub, adding, setAdding, go, openBurn, botto
 export { FREE_ITEMS };
 
 const styles = StyleSheet.create({
-  hero: { gap: 12, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 24 },
-  badgeRow: { marginHorizontal: -14, flexGrow: 0 },
-  badgeRowIn: { gap: 6, paddingHorizontal: 14 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 11, borderRadius: 99, backgroundColor: '#0B0816' },
+  hero: { gap: 16, paddingVertical: 22, paddingHorizontal: 20, borderRadius: 26 },
+  heroRule: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(11,8,22,0.18)' },
+  badgeRow: { flexGrow: 0, borderRadius: 99, overflow: 'hidden' },
+  badgeRowIn: { gap: 6 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 34, paddingLeft: 5, paddingRight: 13, borderRadius: 99, backgroundColor: '#0B0816', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
+  badgeDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
