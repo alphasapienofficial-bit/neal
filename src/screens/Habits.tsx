@@ -1,7 +1,7 @@
 // Habits and To-do screens: this week's rings, today's list and what's coming up.
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
 import { TaskQuickSheet } from '../components/TaskQuickSheet';
 import { GoalSheet } from '../components/GoalSheet';
@@ -13,13 +13,30 @@ import { Grad } from '../components/Grad';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { Habit } from '../constants/types';
-import { WEEK, nice, parse, today, weekKeys } from '../helpers/dates';
+import { MON, WEEK, nice, parse, today, weekKeys } from '../helpers/dates';
 import { cnt, countsFor, isTask, repText, status, Status, streak, toggle } from '../helpers/habits';
 import { useStore } from '../store';
 
 const H = content.habits;
 const GREEN = '#22C55E';
 
+
+function Ring({ d, n }: { d: number; n: number }) {
+  const pct = n ? Math.round((d / n) * 100) : 0;
+  if (n && d >= n) {
+    return (
+      <View style={styles.full}>
+        <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="m5 12.5 4.5 4.5L19 7.5" stroke="#fff" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+      </View>
+    );
+  }
+  return (
+    <Svg width={26} height={26} viewBox="0 0 36 36">
+      <Circle cx={18} cy={18} r={15} stroke={colors.surf3} strokeWidth={4} fill="none" />
+      {pct ? <Circle cx={18} cy={18} r={15} stroke={colors.accent} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${(pct / 100) * 94.2} 94.2`} transform="rotate(-90 18 18)" /> : null}
+    </Svg>
+  );
+}
 
 function Week() {
   const { habits, toast } = useStore();
@@ -29,11 +46,12 @@ function Week() {
       {weekKeys().map((k) => {
         const d = parse(k), future = k > t, c = future ? { d: 0, n: 0 } : countsFor(habits, k), now = k === t, full = c.n > 0 && c.d >= c.n;
         return (
-          <Press key={k} disabled={future} onPress={() => toast(H.dayToast(nice(k), c.d, c.n))} style={[styles.day, full && styles.dayFull, now && styles.dayNow, future && { opacity: 0.45 }]}>
-            {full ? <Grad radius={14} /> : null}
-            <Txt size={10} font="semibold" color={full ? 'rgba(11,8,22,0.65)' : now ? colors.accentSoft : colors.muted}>{WEEK[d.getDay()].slice(0, 2)}</Txt>
-            <Txt size={14} font="display" color={full ? colors.onAccent : colors.fg}>{String(d.getDate())}</Txt>
-            {!full ? <View style={styles.mini}><View style={[styles.miniFill, { width: `${c.n ? Math.round((c.d / c.n) * 100) : 0}%` }]} /></View> : <View style={styles.miniDone} />}
+          <Press key={k} disabled={future} onPress={() => toast(H.dayToast(nice(k), c.d, c.n))} style={[styles.day, now && !full && styles.dayNow, full && styles.dayFull, future && { opacity: 0.45 }]}>
+            {full ? <Grad radius={20} /> : null}
+            <Txt size={11} font="semibold" color={full ? 'rgba(11,8,22,0.65)' : now ? colors.accentSoft : colors.muted}>{WEEK[d.getDay()]}</Txt>
+            <Txt size={16} font="display" color={full ? colors.onAccent : colors.fg}>{String(d.getDate())}</Txt>
+            <Txt size={10} color={full ? 'rgba(11,8,22,0.6)' : colors.faint}>{MON[d.getMonth()]}</Txt>
+            <View style={{ marginTop: 4 }}><Ring {...c} /></View>
           </Press>
         );
       })}
@@ -62,6 +80,29 @@ function Obsidian() {
   );
 }
 
+// The check button. Ticking it pops the circle, fills it green with a glow, and sends out a soft ring.
+function Tick({ done, onPress, label, children }: { done: boolean; onPress: () => void; label: string; children: React.ReactNode }) {
+  const pop = useRef(new Animated.Value(1)).current;
+  const ring = useRef(new Animated.Value(0)).current;
+  const was = useRef(done);
+  useEffect(() => {
+    if (done && !was.current) {
+      pop.setValue(0.78); ring.setValue(0);
+      Animated.parallel([
+        Animated.spring(pop, { toValue: 1, speed: 14, bounciness: 14, useNativeDriver: true }),
+        Animated.timing(ring, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      ]).start();
+    }
+    was.current = done;
+  }, [done, pop, ring]);
+  return (
+    <Press onPress={onPress} to={0.86} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={label} style={styles.tickHit}>
+      <Animated.View pointerEvents="none" style={[styles.ring, { opacity: ring.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.7, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 1.9] }) }] }]} />
+      <Animated.View style={[styles.tick, done && styles.tickOn, { transform: [{ scale: pop }] }]}>{children}</Animated.View>
+    </Press>
+  );
+}
+
 function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdit: (h: Habit) => void }) {
   const { habits, setHabits, toast, celebrate } = useStore();
   const h = s.h;
@@ -81,19 +122,19 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
     <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
       <Obsidian />
       <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
-        <View style={[styles.num, done && styles.numDone]}><Txt size={10.5} lh={1.1} font="bold" center numberOfLines={1} color={done ? GREEN : colors.accentSoft}>{String(i + 1)}</Txt></View>
-        <View style={{ flex: 1, gap: 1 }}>
-          <Txt size={14.5} font="semibold" numberOfLines={1} color={colors.fg}>{h.name}</Txt>
+        <View style={[styles.num, done && styles.numDone]}><Txt size={11.5} lh={1.1} font="bold" center numberOfLines={1} color={done ? GREEN : colors.accentSoft}>{String(i + 1)}</Txt></View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Txt size={15.5} font="semibold" numberOfLines={1} color={done ? 'rgba(244,244,246,0.75)' : colors.fg}>{h.name}</Txt>
           <View style={styles.meta}>
             {s.tag && !done ? <View style={styles.tag}><Txt size={10.5} font="bold" color={colors.onAccent}>{s.tag}</Txt></View> : null}
-            <Txt size={11.5} color={colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{line}</Txt>
+            <Txt size={12} color={done ? GREEN : colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{line}</Txt>
           </View>
         </View>
       </Press>
       {s.due || done ? (
-        <Press onPress={tick} to={0.88} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`Done: ${h.name}`} style={[styles.tick, done && styles.tickOn]}>
-          {counting ? <Txt size={10.5} font="bold">{`${cnt(h, today())}/${h.goal}`}</Txt> : <Icon name="check" size={15} color={done ? colors.white : colors.faint} width={3} />}
-        </Press>
+        <Tick done={done} onPress={tick} label={`Done: ${h.name}`}>
+          {counting ? <Txt size={11} font="bold">{`${cnt(h, today())}/${h.goal}`}</Txt> : <Icon name="check" size={17} color={done ? colors.white : colors.faint} width={3.2} />}
+        </Tick>
       ) : null}
     </View>
   );
@@ -166,22 +207,22 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
 export { FREE_ITEMS };
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
-  week: { flexDirection: 'row', gap: 5 },
-  mini: { width: '56%', height: 3, marginTop: 3, borderRadius: 99, backgroundColor: colors.surf3, overflow: 'hidden' },
-  miniFill: { height: '100%', borderRadius: 99, backgroundColor: colors.accent },
-  miniDone: { width: '56%', height: 3, marginTop: 3, borderRadius: 99, backgroundColor: 'rgba(11,8,22,0.55)' },
-  day: { flex: 1, alignItems: 'center', gap: 1, paddingVertical: 7, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
-  dayFull: { borderColor: 'transparent', boxShadow: '0px 10px 24px -12px rgba(106,76,240,0.9)' },
+  week: { flexDirection: 'row', gap: 6 },
+  day: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  dayFull: { borderWidth: 0, borderColor: 'transparent', boxShadow: '0px 10px 24px -12px rgba(106,76,240,0.9)' },
   dayNow: { borderWidth: 1.5, borderColor: colors.accent, borderTopColor: colors.accent },
-  cards: { gap: 6 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 10, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0D0C12', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)', borderTopColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 12px 26px -14px rgba(0,0,0,0.95)' },
+  full: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
+  wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
+  cards: { gap: 10 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0D0C12', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)', borderTopColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 12px 26px -14px rgba(0,0,0,0.95)' },
   cardDone: { borderColor: 'rgba(34,197,94,0.28)', borderTopColor: 'rgba(34,197,94,0.42)' },
-  rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 10, paddingLeft: 13 },
-  num: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(165,139,255,0.35)', backgroundColor: 'rgba(165,139,255,0.08)' },
+  rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 16, paddingLeft: 15 },
+  num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(165,139,255,0.35)', backgroundColor: 'rgba(165,139,255,0.08)' },
   numDone: { borderColor: 'rgba(34,197,94,0.45)', backgroundColor: 'rgba(34,197,94,0.1)' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tag: { paddingHorizontal: 7, height: 17, borderRadius: 99, backgroundColor: colors.accent, justifyContent: 'center' },
-  tick: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surf3 },
-  tickOn: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: '0px 8px 18px -6px rgba(34,197,94,0.75)' },
+  tickHit: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  tick: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(255,255,255,0.03)' },
+  ring: { position: 'absolute', width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: GREEN },
+  tickOn: { backgroundColor: GREEN, borderColor: '#4ADE80', boxShadow: '0px 0px 18px 2px rgba(34,197,94,0.55)' },
 });
