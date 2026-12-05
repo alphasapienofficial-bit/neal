@@ -10,7 +10,7 @@ import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
-export const NAV_H = 76; // nav height plus its gap above the screen edge
+export const NAV_H = 62; // nav height plus its gap above the screen edge
 
 export function TopBar({ title, onMenu }: { title: string; onMenu: () => void }) {
   const insets = useSafeAreaInsets();
@@ -42,7 +42,7 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
 export function BottomNav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const TAB_W = Math.min(66, Math.floor((width - 30) / TABS.length));
+  const TAB_W = Math.min(50, Math.floor((width - 40) / TABS.length)); // icon-only tabs
   const i = TABS.findIndex((t) => t.id === tab);
   const x = useRef(new Animated.Value(i * TAB_W)).current;
   useEffect(() => {
@@ -52,15 +52,14 @@ export function BottomNav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void })
     <View style={[styles.navWrap, { bottom: insets.bottom + 10 }]} pointerEvents="box-none">
       <View style={styles.nav}>
         <Animated.View pointerEvents="none" style={[styles.pill, { width: TAB_W, transform: [{ translateX: x }] }]}>
-          <Grad radius={22} />
-          <Shine radius={22} alpha={0.45} />
+          <Grad radius={21} />
+          <Shine radius={21} alpha={0.45} />
         </Animated.View>
         {TABS.map((t) => {
           const on = t.id === tab;
           return (
             <Press key={t.id} to={0.92} onPress={() => onTab(t.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} style={[styles.tab, { width: TAB_W }]}>
-              <Icon name={t.icon} size={19} color={on ? colors.onAccent : colors.muted} width={on ? 2.3 : 1.9} />
-              <Txt size={10} font={on ? 'bold' : 'semibold'} color={on ? colors.onAccent : colors.muted} numberOfLines={1}>{t.label}</Txt>
+              <Icon name={t.icon} size={20} color={on ? colors.onAccent : colors.muted} width={on ? 2.4 : 1.9} />
             </Press>
           );
         })}
@@ -97,8 +96,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingBottom: 10 },
   menuBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   navWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 20, elevation: 20 },
-  nav: { flexDirection: 'row', alignItems: 'center', padding: 5, borderRadius: 27, backgroundColor: 'rgba(18,18,23,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 16px 40px rgba(0,0,0,0.75)' },
-  tab: { height: 54, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  pill: { position: 'absolute', left: 5, top: 5, height: 54, borderRadius: 22, boxShadow: '0px 8px 22px -8px rgba(106,76,240,0.9)' },
+  nav: { flexDirection: 'row', alignItems: 'center', padding: 4, borderRadius: 25, backgroundColor: 'rgba(18,18,23,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 16px 40px rgba(0,0,0,0.75)' },
+  tab: { height: 42, alignItems: 'center', justifyContent: 'center' },
+  pill: { position: 'absolute', left: 4, top: 4, height: 42, borderRadius: 21, boxShadow: '0px 8px 22px -8px rgba(106,76,240,0.9)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },
 });

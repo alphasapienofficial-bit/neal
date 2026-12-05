@@ -1,6 +1,7 @@
 // Habits and To-do screens: this week's rings, today's list and what's coming up.
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
 import { TaskQuickSheet } from '../components/TaskQuickSheet';
 import { GoalSheet } from '../components/GoalSheet';
@@ -40,6 +41,27 @@ function Week() {
   );
 }
 
+// The polished-black card face: a soft diagonal sheen over near-black, like obsidian.
+function Obsidian() {
+  return (
+    <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
+      <Defs>
+        <LinearGradient id="obs" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#1C1A26" />
+          <Stop offset="0.45" stopColor="#0E0D14" />
+          <Stop offset="1" stopColor="#07070A" />
+        </LinearGradient>
+        <LinearGradient id="obsHi" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#A58BFF" stopOpacity="0.10" />
+          <Stop offset="0.5" stopColor="#A58BFF" stopOpacity="0" />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100" height="100" fill="url(#obs)" />
+      <Rect width="100" height="100" fill="url(#obsHi)" />
+    </Svg>
+  );
+}
+
 function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdit: (h: Habit) => void }) {
   const { habits, setHabits, toast, celebrate } = useStore();
   const h = s.h;
@@ -57,8 +79,9 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
   const done = s.done;
   return (
     <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
+      <Obsidian />
       <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
-        <View style={styles.num}><Txt size={13} lh={1} font="display" center color={done ? GREEN : colors.accentSoft}>{(i + 1 < 10 ? '0' : '') + (i + 1)}</Txt></View>
+        <View style={[styles.num, done && styles.numDone]}><Txt size={10.5} lh={1.1} font="bold" center numberOfLines={1} color={done ? GREEN : colors.accentSoft}>{String(i + 1)}</Txt></View>
         <View style={{ flex: 1, gap: 1 }}>
           <Txt size={14.5} font="semibold" numberOfLines={1} color={colors.fg}>{h.name}</Txt>
           <View style={styles.meta}>
@@ -151,11 +174,12 @@ const styles = StyleSheet.create({
   day: { flex: 1, alignItems: 'center', gap: 1, paddingVertical: 7, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   dayFull: { borderColor: 'transparent', boxShadow: '0px 10px 24px -12px rgba(106,76,240,0.9)' },
   dayNow: { borderWidth: 1.5, borderColor: colors.accent, borderTopColor: colors.accent },
-  cards: { gap: 8 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 10, borderRadius: 16, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi, boxShadow: '0px 10px 26px -16px rgba(0,0,0,0.9)' },
-  cardDone: { borderColor: 'rgba(34,197,94,0.35)', borderTopColor: 'rgba(34,197,94,0.45)' },
+  cards: { gap: 6 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 10, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0D0C12', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)', borderTopColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 12px 26px -14px rgba(0,0,0,0.95)' },
+  cardDone: { borderColor: 'rgba(34,197,94,0.28)', borderTopColor: 'rgba(34,197,94,0.42)' },
   rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 10, paddingLeft: 13 },
-  num: { width: 22, alignSelf: 'stretch', justifyContent: 'center' },
+  num: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(165,139,255,0.35)', backgroundColor: 'rgba(165,139,255,0.08)' },
+  numDone: { borderColor: 'rgba(34,197,94,0.45)', backgroundColor: 'rgba(34,197,94,0.1)' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tag: { paddingHorizontal: 7, height: 17, borderRadius: 99, backgroundColor: colors.accent, justifyContent: 'center' },
   tick: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surf3 },
