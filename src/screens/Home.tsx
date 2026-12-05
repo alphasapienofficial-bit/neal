@@ -1,5 +1,5 @@
 // Home: a calm start screen, centred. A shimmering greeting, one question, and seven choice pills
-// (four on top, three below) with a light sweeping across them one after another. Tapping a pill shows
+// (four on top, three below). Tapping a pill shows
 // a short loading screen with a quick progress bar, then opens that screen.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -32,7 +32,6 @@ const ROWS: Opt[][] = [
     { id: 'cook', Ic: ChefHat, tint: '#F472B6' },
   ],
 ];
-const COUNT = 7, STEP = 520, REST = 900; // the sweep spends STEP ms on each pill, then rests
 
 export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartAction) => void; onMenu: () => void; top: number; bottom: number }) {
   const { habits } = useStore();
@@ -40,22 +39,13 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
   const hasHabits = habits.habits.some((h) => !isTask(h));
   const idOf = (o: Option): StartAction => (o === 'habit' && hasHabits ? 'track' : o);
   const intro = useRef(new Animated.Value(0)).current;
-  const sweep = useRef(new Animated.Value(-1)).current;
   const [loading, setLoading] = useState<StartAction | null>(null);
 
   useEffect(() => {
     Animated.timing(intro, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(sweep, { toValue: -1, duration: 0, useNativeDriver: true }),
-      Animated.delay(REST),
-      Animated.timing(sweep, { toValue: COUNT, duration: (COUNT + 1) * STEP, easing: Easing.linear, useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [intro, sweep]);
+  }, [intro]);
 
   const rise = (from: number) => ({ opacity: intro, transform: [{ translateY: intro.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] });
-  let n = 0;
 
   return (
     <View style={{ flex: 1 }}>
@@ -82,10 +72,7 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
       <Animated.View style={[styles.rows, rise(22)]}>
         {ROWS.map((row, r) => (
           <View key={r} style={styles.row}>
-            {row.map((o) => {
-              const k = n++;
-              return <Pill key={o.id} opt={o} k={k} sweep={sweep} onPress={() => setLoading(idOf(o.id))} />;
-            })}
+            {row.map((o) => <Pill key={o.id} opt={o} onPress={() => setLoading(idOf(o.id))} />)}
           </View>
         ))}
       </Animated.View>
@@ -95,25 +82,10 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
   );
 }
 
-// One choice. The shared sweep value passes over pill k while it runs from k to k + 1.
-function Pill({ opt, k, sweep, onPress }: { opt: Opt; k: number; sweep: Animated.Value; onPress: () => void }) {
-  const [w, setW] = useState(90);
-  const tx = sweep.interpolate({ inputRange: [k - 0.01, k, k + 1, k + 1.01], outputRange: [-60, -60, w + 10, w + 10], extrapolate: 'clamp' });
-  const op = sweep.interpolate({ inputRange: [k - 0.01, k, k + 1, k + 1.01], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
+// One choice.
+function Pill({ opt, onPress }: { opt: Opt; onPress: () => void }) {
   return (
-    <Press onPress={onPress} buzz to={0.94} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={styles.pill} accessibilityLabel={S.options[opt.id]}>
-      <Animated.View pointerEvents="none" style={[styles.sheen, { opacity: op, transform: [{ translateX: tx }, { skewX: '-18deg' }] }]}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <LinearGradient id={`pill${k}`} x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0" stopColor="#C9B8FF" stopOpacity="0" />
-              <Stop offset="0.5" stopColor="#C9B8FF" stopOpacity="0.45" />
-              <Stop offset="1" stopColor="#C9B8FF" stopOpacity="0" />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill={`url(#pill${k})`} />
-        </Svg>
-      </Animated.View>
+    <Press onPress={onPress} buzz to={0.94} style={styles.pill} accessibilityLabel={S.options[opt.id]}>
       <opt.Ic size={14} color={opt.tint} strokeWidth={2.4} />
       <Txt size={13} font="semibold" numberOfLines={1}>{S.options[opt.id]}</Txt>
     </Press>
@@ -200,7 +172,6 @@ const styles = StyleSheet.create({
   rows: { gap: 8, alignItems: 'center', paddingHorizontal: 12 },
   row: { flexDirection: 'row', justifyContent: 'center', gap: 7 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 12, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
-  sheen: { position: 'absolute', top: -4, bottom: -4, left: 0, width: 44 },
   loading: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 14, backgroundColor: colors.bg, zIndex: 50 },
   track: { height: 6, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surf2, marginTop: 6 },
   fill: { height: '100%', borderRadius: 99, overflow: 'hidden' },

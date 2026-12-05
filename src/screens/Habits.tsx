@@ -1,13 +1,14 @@
 // Habits and To-do screens: this week's rings, today's list and what's coming up.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
 import { TaskQuickSheet } from '../components/TaskQuickSheet';
 import { GoalSheet } from '../components/GoalSheet';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
+import { Obsidian } from '../components/Obsidian';
 import { Empty } from '../components/ui';
 import { Grad } from '../components/Grad';
 import { content } from '../constants/content';
@@ -59,26 +60,6 @@ function Week() {
   );
 }
 
-// The polished-black card face: a soft diagonal sheen over near-black, like obsidian.
-function Obsidian() {
-  return (
-    <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
-      <Defs>
-        <LinearGradient id="obs" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#1C1A26" />
-          <Stop offset="0.45" stopColor="#0E0D14" />
-          <Stop offset="1" stopColor="#07070A" />
-        </LinearGradient>
-        <LinearGradient id="obsHi" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#A58BFF" stopOpacity="0.10" />
-          <Stop offset="0.5" stopColor="#A58BFF" stopOpacity="0" />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100" height="100" fill="url(#obs)" />
-      <Rect width="100" height="100" fill="url(#obsHi)" />
-    </Svg>
-  );
-}
 
 // The check button. Ticking it pops the circle, fills it green with a glow, and sends out a soft ring.
 function Tick({ done, onPress, label, children }: { done: boolean; onPress: () => void; label: string; children: React.ReactNode }) {
