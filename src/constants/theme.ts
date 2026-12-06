@@ -38,7 +38,7 @@ export const font = {
   medium: 'GoogleSans500',
   semibold: 'GoogleSans600',
   bold: 'GoogleSans700',
-  display: 'SpaceMono700', // titles and numbers
+  display: 'GoogleSans700', // titles and numbers
   mono: 'SpaceMono400', // small technical labels
 } as const;
 

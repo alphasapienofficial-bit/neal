@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Backdrop, BottomNav, Fab, NAV_H, TopBar } from './components/Chrome';
+import { Backdrop, BottomNav, NAV_H, TopBar } from './components/Chrome';
 import { FREE_ITEMS, HabitSheet } from './components/HabitSheet';
 import { Confetti, ConfirmDialog, Toast } from './components/Overlays';
 import { PortalHost } from './components/Portal';
@@ -38,7 +38,7 @@ function Main() {
   const [foodTab, setFoodTab] = useState<FoodTab>('tracker');
   const done = useCallback(() => setSplash(false), []);
 
-  const bottom = NAV_H + insets.bottom + 90; // room for the nav and the add button
+  const bottom = NAV_H + insets.bottom + 24; // room for the nav
   const navSpace = NAV_H + insets.bottom + 12;
   const title = content.titles[tab];
 
@@ -88,8 +88,7 @@ function Main() {
             <View style={page('workout')}><WorkoutScreen play={0} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('food')}><FoodScreen add={foodAdd} tab={foodTab} setTab={setFoodTab} bottom={bottom} /></View>
           </View>
-          {fab ? <Fab label={fab.label} onPress={fab.run} /> : null}
-          {tab !== 'home' ? <BottomNav tab={tab} onTab={setTab} /> : null}
+          {tab !== 'home' ? <BottomNav tab={tab} onTab={setTab} add={fab} /> : null}
           {menu ? <Menu onClose={() => setMenu(false)} onEditHabit={setMenuEdit} /> : null}
           {menuEdit ? <HabitSheet key={menuEdit.id} habit={menuEdit} task={isTask(menuEdit)} onClose={() => setMenuEdit(null)} /> : null}
         </>
