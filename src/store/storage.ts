@@ -10,6 +10,7 @@ export const KEYS = {
   recipes: 'rv-recipes',
   mood: 'rv-mood',
   desk: 'rv-desk',
+  sleep: 'rv-sleep',
   board: 'rv-board',
   prefs: 'rv-prefs',
 } as const;

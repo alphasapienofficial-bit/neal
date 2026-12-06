@@ -4,8 +4,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
-import { BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Sprout } from 'lucide-react-native';
-import { Mark } from '../components/Chrome';
+import { BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout } from 'lucide-react-native';
+import { fmtHM, sleptMin } from './Sleep';
+import { addDays } from '../helpers/dates';
 import { Icon } from '../components/Icon';
 import { Obsidian } from '../components/Obsidian';
 import { Grad, Shine } from '../components/Grad';
@@ -35,6 +36,7 @@ const ROWS: Opt[][] = [
   ],
   [
     { id: 'workout', Ic: Dumbbell, tint: '#5CC8FF' },
+    { id: 'sleep', Ic: Moon, tint: '#A5B4FC' },
     { id: 'calories', Ic: Flame, tint: '#FF8A4C' },
     { id: 'cook', Ic: ChefHat, tint: '#F472B6' },
   ],
@@ -58,9 +60,9 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       <Animated.View style={[styles.topRow, rise(10)]}>
-        <Mark />
+        <View style={styles.round}><Icon name="spark" size={22} color={colors.white} /></View>
         <Press onPress={onMenu} to={0.9} style={styles.round} accessibilityLabel={S.menu}>
-          <Icon name="menu" size={19} color={colors.fg} />
+          <Icon name="menu" size={22} color={colors.fg} />
         </Press>
       </Animated.View>
       <Animated.View style={[styles.head, rise(14)]}>
@@ -79,7 +81,7 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
 // One card per choice, stacked down the page, each with a live summary of that part of your day.
 // They rise in one after another.
 function OptionCard({ opt, i, onPress }: { opt: Opt; i: number; onPress: () => void }) {
-  const { habits, focus, food, gym, profile, recipes, desk, pro } = useStore();
+  const { habits, focus, food, gym, profile, recipes, desk, sleep } = useStore();
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(t, { toValue: 1, duration: 420, delay: 120 + i * 70, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
@@ -109,8 +111,11 @@ function OptionCard({ opt, i, onPress }: { opt: Opt; i: number; onPress: () => v
         const live = liveNow(gym);
         return { stat: String(weekCount(gym)), unit: C.weekUnit, line: live ? C.resume : burnOn(gym) ? C.burnt(fmtK(burnOn(gym))) : C.workoutLine };
       }
+      case 'sleep': {
+        const l = sleep[k] || sleep[addDays(k, -1)];
+        return { stat: l ? fmtHM(sleptMin(l.bed, l.wake)).replace(/ \d+m$/, '') : '—', unit: C.sleepUnit, line: l ? C.sleepLine(fmtHM(sleptMin(l.bed, l.wake))) : C.sleepNone };
+      }
       case 'calories': {
-        if (!pro) return { stat: '—', unit: 'kcal', line: C.caloriesPro };
         const b = balance(food, gym, profile, k), left = b.out - b.eaten;
         return { stat: fmtK(b.eaten), unit: 'kcal', line: left >= 0 ? C.kcalLeft(fmtK(left)) : C.kcalOver(fmtK(-left)) };
       }
@@ -222,7 +227,7 @@ const styles = StyleSheet.create({
   cardStat: { alignItems: 'flex-end', minWidth: 54 },
   wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  round: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   head: { gap: 6, marginTop: 6 },
   loading: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 14, backgroundColor: colors.bg, zIndex: 50 },
   track: { height: 6, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surf2, marginTop: 6 },

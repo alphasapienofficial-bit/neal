@@ -13,10 +13,10 @@ export const mealsOn = (food: FoodData, k: string): Meal[] => {
   return out;
 };
 export const FD = Object.fromEntries(FOODDB.map(([id, k, u, c]) => [id, { id, k, u, c }]));
-export const emptyFood = (): FoodData => ({ log: {}, mine: [], extra: [] });
+export const emptyFood = (): FoodData => ({ log: {}, mine: [], extra: [], quick: {} });
 export function readFood(o: any): FoodData {
   if (!o || typeof o !== 'object') return emptyFood();
-  return { log: o.log && typeof o.log === 'object' ? o.log : {}, mine: Array.isArray(o.mine) ? o.mine : [], extra: Array.isArray(o.extra) ? o.extra : [], diet: o.diet };
+  return { log: o.log && typeof o.log === 'object' ? o.log : {}, mine: Array.isArray(o.mine) ? o.mine : [], extra: Array.isArray(o.extra) ? o.extra : [], diet: o.diet, quick: o.quick && typeof o.quick === 'object' ? o.quick : {} };
 }
 
 export function entryInfo(food: FoodData, e: FoodEntry) {
@@ -35,8 +35,10 @@ export const mealKcal = (food: FoodData, k: string, m: Meal) => (food.log[k]?.[m
   const i = entryInfo(food, e);
   return a + (i ? i.k * e.q : 0);
 }, 0);
-export const eatenOn = (food: FoodData, k: string) => Object.keys(food.log[k] || {}).reduce((a, m) => a + mealKcal(food, k, m), 0);
-export const loggedOn = (food: FoodData, k: string) => Object.values(food.log[k] || {}).some((l) => (l || []).length);
+// Calories typed straight into a meal (the simple tracker) plus anything logged food by food.
+export const quickOn = (food: FoodData, k: string) => Object.values(food.quick?.[k] || {}).reduce((a, n) => a + (n || 0), 0);
+export const eatenOn = (food: FoodData, k: string) => quickOn(food, k) + Object.keys(food.log[k] || {}).reduce((a, m) => a + mealKcal(food, k, m), 0);
+export const loggedOn = (food: FoodData, k: string) => quickOn(food, k) > 0 || Object.values(food.log[k] || {}).some((l) => (l || []).length);
 
 // Mifflin-St Jeor, times how active the day is.
 const ACTS = { desk: 1.2, feet: 1.375, physical: 1.55 };

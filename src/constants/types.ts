@@ -62,7 +62,7 @@ export type GymData = {
 export type Meal = string;
 export type FoodEntry = { f?: string; m?: string; q: number }; // f: database food, m: your own food
 export type MyFood = { id: string; n: string; k: number };
-export type FoodData = { log: Record<string, Record<Meal, FoodEntry[]>>; mine: MyFood[]; extra: { id: string; n: string }[]; diet?: 'indian' | 'american' | 'english' };
+export type FoodData = { log: Record<string, Record<Meal, FoodEntry[]>>; mine: MyFood[]; extra: { id: string; n: string }[]; diet?: 'indian' | 'american' | 'english'; quick: Record<string, Record<string, number>> }; // quick: day -> meal -> kcal typed in
 export type Profile = { weightKg?: number; heightCm?: number; age?: number; sex?: 'male' | 'female'; activity?: 'desk' | 'feet' | 'physical'; own?: number };
 
 /* ---------- recipes ---------- */
@@ -92,6 +92,10 @@ export type CheckItem = { id: string; text: string; done: boolean; task?: string
 export type Desk = { view: 'study' | 'work'; what: string; why: string; list: CheckItem[]; studyFor?: string; workFor?: string; shape?: Shape };
 export type Shape = 'circle' | 'square' | 'triangle';
 
+/* ---------- sleep ---------- */
+// One night per morning: the date you woke up -> bed and wake times ('HH:MM').
+export type SleepLog = Record<string, { bed: string; wake: string }>;
+
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean };
-export type Tab = 'home' | 'habits' | 'todo' | 'focus' | 'workout' | 'food';
+export type Tab = 'home' | 'habits' | 'todo' | 'focus' | 'workout' | 'sleep' | 'food';

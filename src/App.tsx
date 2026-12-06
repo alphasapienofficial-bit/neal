@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Backdrop, BottomNav, NAV_H, TopBar } from './components/Chrome';
+import { Backdrop, BottomNav, Group, GROUPS, NAV_H, TopBar } from './components/Chrome';
 import { Dialog } from './components/Dialog';
 import { Icon } from './components/Icon';
 import { Press } from './components/Press';
@@ -21,7 +21,8 @@ import { content } from './constants/content';
 import { Habit, Tab } from './constants/types';
 import { isTask } from './helpers/habits';
 import { FocusScreen } from './screens/Focus';
-import { FoodScreen, FoodTab } from './screens/Food';
+import { FoodScreen } from './screens/Food';
+import { SleepScreen } from './screens/Sleep';
 import { HabitsScreen } from './screens/Habits';
 import { HomeScreen, StartAction } from './screens/Home';
 import { Menu } from './screens/Menu';
@@ -43,12 +44,20 @@ function Main() {
   const [workoutPlay, setWorkoutPlay] = useState(0);
   const [workoutPlan, setWorkoutPlan] = useState(0);
   const [addMenu, setAddMenu] = useState(false);
-  const [foodTab, setFoodTab] = useState<FoodTab>('tracker');
+  const [sleepLog, setSleepLog] = useState(0);
+  // The last page open in each section, so the nav returns you there.
+  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', productivity: 'habits', health: 'workout' });
   const done = useCallback(() => setSplash(false), []);
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
   const navSpace = NAV_H + insets.bottom + 12;
   const title = content.titles[tab];
+  const go = (t: Tab) => {
+    setTab(t);
+    const g = (Object.keys(GROUPS) as Group[]).find((k) => GROUPS[k].includes(t));
+    if (g) setLastIn((l) => ({ ...l, [g]: t }));
+  };
+  const onGroup = (g: Group) => setTab(lastIn[g]);
 
   // The add button on Habits, To-do and Food. Workout starts from its orb, Focus from its play button.
   const addItem = (task: boolean) => {
@@ -62,7 +71,8 @@ function Main() {
     if (tab === 'home') return { label: content.start.addTitle, icon: 'plus', run: () => setAddMenu(true) };
     if (tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
-    if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
+    if (tab === 'food') return { label: content.fab.addRecipe, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
+    if (tab === 'sleep') return { label: content.sleep.logLast, icon: 'plus', run: () => setSleepLog((n) => n + 1) };
     if (tab !== 'habits' && tab !== 'todo') return null;
     const task = tab === 'todo';
     return { label: task ? content.fab.addTask : content.fab.addHabit, icon: 'plus', run: () => addItem(task) };
@@ -70,13 +80,13 @@ function Main() {
 
   // Where each Home choice leads.
   const start = (a: StartAction) => {
-    if (a === 'habit') { setTab('habits'); setTimeout(() => setAdding('habit'), 250); }
-    else if (a === 'track') setTab('habits');
-    else if (a === 'todo') { setTab('todo'); setTimeout(() => setAdding('task'), 250); }
-    else if (a === 'workout') setTab('workout');
-    else if (a === 'calories') { setFoodTab('tracker'); setTab('food'); }
-    else if (a === 'cook') { setFoodTab('recipes'); setTab('food'); }
-    else { setDesk((d) => { d.view = a === 'work' ? 'work' : 'study'; }); setTab('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 250); }
+    if (a === 'habit') { go('habits'); setTimeout(() => setAdding('habit'), 250); }
+    else if (a === 'track') go('habits');
+    else if (a === 'sleep') go('sleep');
+    else if (a === 'todo') { go('todo'); setTimeout(() => setAdding('task'), 250); }
+    else if (a === 'workout') go('workout');
+    else if (a === 'calories' || a === 'cook') go('food');
+    else { setDesk((d) => { d.view = a === 'work' ? 'work' : 'study'; }); go('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 250); }
   };
 
   // With no nav on Home, the back button on any other tab returns there.
@@ -90,16 +100,17 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {tab !== 'home' ? <TopBar title={title} sub={(content.subs as Record<string, string>)[tab]} onMenu={() => setMenu(true)} /> : null}
+          {tab !== 'home' ? <TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} onMenu={() => setMenu(true)} /> : null}
           <View style={styles.body}>
             <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} top={insets.top + 12} bottom={bottom} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
-            <View style={page('food')}><FoodScreen add={foodAdd} tab={foodTab} setTab={setFoodTab} bottom={bottom} /></View>
+            <View style={page('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
+            <View style={page('food')}><FoodScreen add={foodAdd} bottom={bottom} /></View>
           </View>
-          <BottomNav tab={tab} onTab={setTab} add={fab} />
+          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {addMenu ? (
             <Dialog onClose={() => setAddMenu(false)} eyebrow={content.start.eyebrow} title={content.start.addTitle}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -107,10 +118,10 @@ function Main() {
                   <Press key={k} to={0.95} style={appStyles.addTile} onPress={() => {
                     setAddMenu(false);
                     setTimeout(() => {
-                      if (k === 'habit') { setTab('habits'); setTimeout(() => addItem(false), 200); }
-                      else if (k === 'todo') { setTab('todo'); setTimeout(() => addItem(true), 200); }
-                      else if (k === 'plan') { setTab('workout'); setTimeout(() => setWorkoutPlan((n) => n + 1), 200); }
-                      else { setFoodTab('recipes'); setTab('food'); setTimeout(() => setFoodAdd((n) => n + 1), 200); }
+                      if (k === 'habit') { go('habits'); setTimeout(() => addItem(false), 200); }
+                      else if (k === 'todo') { go('todo'); setTimeout(() => addItem(true), 200); }
+                      else if (k === 'plan') { go('workout'); setTimeout(() => setWorkoutPlan((n) => n + 1), 200); }
+                      else { go('food'); setTimeout(() => setFoodAdd((n) => n + 1), 200); }
                     }, 220);
                   }} accessibilityLabel={content.start.add[k]}>
                     <View style={appStyles.addIc}><Icon name={ic} size={20} color={colors.accentSoft} /></View>
