@@ -199,7 +199,7 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
         {opts.map((o, i) => {
           const tx = x.interpolate({ inputRange: [(i - 1) * I, i * I], outputRange: [-(I - PEEK), 0], extrapolateLeft: 'extend', extrapolateRight: 'clamp' });
           // Depth behind the front card: 0 in front, up to DEPTH behind.
-          const lvl = <T extends number | string>(out: [T, T]) => x.interpolate<T>({ inputRange: [(i - DEPTH) * I, i * I], outputRange: out, extrapolate: 'clamp' });
+          const lvl = (out: [number, number]) => x.interpolate({ inputRange: [(i - DEPTH) * I, i * I], outputRange: out, extrapolate: 'clamp' });
           const op = x.interpolate({ inputRange: [(i - DEPTH - 1) * I, (i - DEPTH) * I], outputRange: [0, 1], extrapolate: 'clamp' });
           return (
             <Animated.View key={o.id} style={[styles.slot, { width: W, height: H, zIndex: n - i, elevation: n - i, opacity: op, transform: [{ translateX: tx }, { translateY: lvl([DROP * DEPTH, 0]) }, { rotate: x.interpolate({ inputRange: [(i - 3) * I, (i - 2) * I, (i - 1) * I, i * I], outputRange: TILTS, extrapolate: 'clamp' }) }] }]}>
