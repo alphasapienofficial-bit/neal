@@ -67,5 +67,6 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 export const fmtK = (n: number) => Math.round(n).toLocaleString('en-IN');
 export function greeting(d: Date = new Date()) {
   const h = d.getHours();
-  return h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+  // 3am–noon morning, noon–5pm afternoon, 5–8pm evening, 8pm–3am night.
+  return h < 3 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 20 ? 'evening' : 'night';
 }
