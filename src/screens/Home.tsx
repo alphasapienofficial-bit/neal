@@ -174,7 +174,7 @@ function useCard(opt: Opt): CardData {
 // behind it, edges peeking out on the right; each card's place follows the scroll on the UI thread.
 function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
   const { width } = useWindowDimensions();
-  const PEEK = 12, DEPTH = 2;
+  const PEEK = 10, DEPTH = 3, DROP = 7, TILT = 1.4; // per level behind: px right, px down, degrees
   const W = Math.min(width, 560) - 40 - PEEK * DEPTH;
   const H = Math.round(Math.min(500, W * 1.38));
   const GAP = 14, I = W + GAP;
@@ -189,16 +189,21 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
         decelerationRate="fast"
         disableIntervalMomentum
         style={styles.deck}
-        contentContainerStyle={{ paddingLeft: 20, paddingRight: width - 20 - W, gap: GAP, paddingVertical: 6 }}
+        contentContainerStyle={{ paddingLeft: 20, paddingRight: width - 20 - W, gap: GAP, paddingTop: 6, paddingBottom: 6 + DROP * DEPTH }}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
       >
         {opts.map((o, i) => {
           const tx = x.interpolate({ inputRange: [(i - 1) * I, i * I], outputRange: [-(I - PEEK), 0], extrapolateLeft: 'extend', extrapolateRight: 'clamp' });
+          // Depth behind the front card: 0 in front, up to DEPTH behind.
+          const lvl = (out: [number, number]) => x.interpolate({ inputRange: [(i - DEPTH) * I, i * I], outputRange: out, extrapolate: 'clamp' });
           const op = x.interpolate({ inputRange: [(i - DEPTH - 1) * I, (i - DEPTH) * I], outputRange: [0, 1], extrapolate: 'clamp' });
           return (
-            <Animated.View key={o.id} renderToHardwareTextureAndroid style={{ width: W, height: H, zIndex: n - i, elevation: n - i, opacity: op, transform: [{ translateX: tx }] }}>
+            <Animated.View key={o.id} renderToHardwareTextureAndroid style={[styles.slot, { width: W, height: H, zIndex: n - i, elevation: n - i, opacity: op, transform: [{ translateX: tx }, { translateY: lvl([DROP * DEPTH, 0]) }, { rotate: lvl([`${TILT * DEPTH}deg`, '0deg']) as unknown as string }] }]}>
               <BigCard opt={o} w={W} onOpen={() => onOpen(o)} />
+              {/* rear cards sit a little darker; the front card gets its soft edge light */}
+              <Animated.View pointerEvents="none" style={[styles.shade, { opacity: lvl([0.42, 0]) }]} />
+              <Animated.View pointerEvents="none" style={[styles.lit, { borderColor: `${o.tint}CC`, opacity: x.interpolate({ inputRange: [(i - 1) * I, i * I, (i + 1) * I], outputRange: [0, 1, 0], extrapolate: 'clamp' }) }]} />
             </Animated.View>
           );
         })}
@@ -225,27 +230,39 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
   const ring = Math.round(Math.min(170, w * 0.48)), tile = Math.round(ring * 0.58);
   const showWeek = d.week.some((x) => x !== null);
   return (
-    <View style={[styles.big, { borderColor: `${opt.tint}55`, borderTopColor: `${opt.tint}AA` }]}>
+    <View style={[styles.big, { borderColor: `${opt.tint}5C`, borderTopColor: `${opt.tint}99` }]}>
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
-          <LinearGradient id={`base${opt.id}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={opt.deep} stopOpacity="0.5" />
-            <Stop offset="0.55" stopColor="#14121F" stopOpacity="0.96" />
-            <Stop offset="1" stopColor="#0E0C17" stopOpacity="0.97" />
+          {/* dark glass: the card's colour fading into deep navy */}
+          <LinearGradient id={`base${opt.id}`} x1="0.1" y1="0" x2="0.6" y2="1">
+            <Stop offset="0" stopColor={opt.deep} stopOpacity="0.62" />
+            <Stop offset="0.5" stopColor="#0F1626" stopOpacity="0.96" />
+            <Stop offset="1" stopColor="#0A0F1C" stopOpacity="0.98" />
+          </LinearGradient>
+          <RadialGradient id={`tl${opt.id}`} cx="8%" cy="4%" r="55%">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.14" />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          </RadialGradient>
+          <LinearGradient id={`bot${opt.id}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0.82" stopColor={opt.tint} stopOpacity="0" />
+            <Stop offset="1" stopColor={opt.tint} stopOpacity="0.12" />
           </LinearGradient>
           <LinearGradient id={`sheen${opt.id}`} x1="0" y1="0" x2="0.8" y2="0.7">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.16" />
-            <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity="0.04" />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.09" />
+            <Stop offset="0.3" stopColor="#FFFFFF" stopOpacity="0.025" />
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
           </LinearGradient>
           <RadialGradient id={`glow${opt.id}`} cx="50%" cy="30%" r="55%">
-            <Stop offset="0" stopColor={opt.tint} stopOpacity="0.22" />
+            <Stop offset="0" stopColor={opt.tint} stopOpacity="0.14" />
             <Stop offset="1" stopColor={opt.tint} stopOpacity="0" />
           </RadialGradient>
         </Defs>
         <Rect width="100" height="100" fill={`url(#base${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#glow${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#sheen${opt.id})`} />
+        <Rect width="100" height="100" fill={`url(#tl${opt.id})`} />
+        <Rect width="100" height="100" fill={`url(#bot${opt.id})`} />
+        <Rect x="10" y="0" width="80" height="0.35" fill="#FFFFFF" opacity={0.35} />
       </Svg>
       <View style={styles.cardTop}>
         <View style={styles.badge}>
@@ -301,6 +318,9 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   deck: { marginHorizontal: -20 },
+  slot: { borderRadius: 34, boxShadow: '0px 22px 40px -18px rgba(0,0,0,0.9), 0px 6px 14px -6px rgba(0,0,0,0.6)' },
+  shade: { ...StyleSheet.absoluteFillObject, borderRadius: 34, backgroundColor: '#05060C' },
+  lit: { ...StyleSheet.absoluteFillObject, borderRadius: 34, borderWidth: 1.2, boxShadow: 'inset 0px 0px 18px 0px rgba(140,255,190,0.10)' },
   big: { flex: 1, padding: 18, gap: 10, borderRadius: 34, overflow: 'hidden', borderWidth: 1.5, backgroundColor: 'rgba(14,12,23,0.96)', justifyContent: 'space-between' },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
