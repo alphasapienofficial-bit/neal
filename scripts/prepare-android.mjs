@@ -1,5 +1,5 @@
 // Applies Revybe's icon, splash, permissions, fonts, signing and version to the generated android/ project.
-import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const main = 'android/app/src/main', res = `${main}/res`;
 cpSync('resources/android/res', res, { recursive: true });
@@ -72,8 +72,23 @@ patch('android/gradle/wrapper/gradle-wrapper.properties', (x) => x.replace(/netw
 // Android backs up the app's data to the person's Google account and restores it on a new phone.
 patch(`${main}/AndroidManifest.xml`, (x) => x.replace('android:allowBackup="false"', 'android:allowBackup="true"'));
 
-// The two theme fonts (Google Sans for text, Unbounded for numbers and titles).
+// Theme fonts: Google Sans for text, Space Mono for titles and numbers, Unbounded kept as a fallback.
 cpSync('resources/fonts', `${main}/assets/fonts`, { recursive: true });
+// Space Mono (SIL Open Font License) is fetched from Google Fonts' repository at build time. If that fails,
+// the build still works: Unbounded stands in under the same names.
+for (const [file, src] of [['SpaceMono400.ttf', 'SpaceMono-Regular.ttf'], ['SpaceMono700.ttf', 'SpaceMono-Bold.ttf']]) {
+  const out = `${main}/assets/fonts/${file}`;
+  if (existsSync(out)) continue;
+  try {
+    const r = await fetch(`https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/${src}`);
+    if (!r.ok) throw new Error(String(r.status));
+    writeFileSync(out, Buffer.from(await r.arrayBuffer()));
+    console.log('font', file, 'fetched');
+  } catch (e) {
+    cpSync('resources/fonts/Unbounded500.ttf', out);
+    console.log('font', file, 'fallback', e.message);
+  }
+}
 
 // Signs release builds with the private upload key, which stays out of git.
 const keys = process.env.REVYBE_KEYS;

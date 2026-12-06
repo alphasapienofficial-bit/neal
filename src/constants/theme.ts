@@ -32,13 +32,14 @@ export const colors = {
 export const GRAD = ['#E4DCFF', '#A58BFF', '#6A4CF0'] as const;
 export const GRAD_BREAK = ['#C8FFEC', '#3CC79A'] as const;
 
-// Font files in android/app/src/main/assets/fonts, named by weight.
+// Font files in android/app/src/main/assets/fonts, named by weight. Space Mono is fetched at build time.
 export const font = {
   regular: 'GoogleSans400',
   medium: 'GoogleSans500',
   semibold: 'GoogleSans600',
   bold: 'GoogleSans700',
-  display: 'Unbounded500',
+  display: 'SpaceMono700', // titles and numbers
+  mono: 'SpaceMono400', // small technical labels
 } as const;
 
 export const shadow = {

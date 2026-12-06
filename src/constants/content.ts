@@ -3,11 +3,13 @@ export const content = {
   app: { name: 'Revybe', eyebrow: 'REVYBE' },
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
   nav: { home: 'Home', habits: 'Habits', todo: 'To-do', focus: 'Focus', workout: 'Workout', food: 'Food' },
+  subs: { habits: 'Small things, every day', todo: 'What needs doing', focus: 'Study and deep work', workout: 'Train and track progress', food: 'Meals, calories and recipes' },
   titles: { home: '', habits: 'Habits', todo: 'To-do', focus: 'Focus', workout: 'Workout', food: 'Food' },
   start: {
     eyebrow: 'REVYBE',
     ask: 'What do you want to do today?',
     menu: 'Menu',
+    card: { title: 'Today', habits: 'Habits done', focus: 'Focus', eaten: 'Eaten', burnt: 'Burnt', tasksLeft: 'To-dos left', streak: 'Best streak', workouts: 'Workouts this week', sessions: 'Focus sessions' },
     choose: 'Choose what to do',
     modalTitle: 'Pick one to start',
     next: 'Next',

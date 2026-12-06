@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   full: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
   wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
   cards: { gap: 10 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0D0C12', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)', borderTopColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 12px 26px -14px rgba(0,0,0,0.95)' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(18,16,28,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)', boxShadow: '0px 12px 26px -14px rgba(0,0,0,0.95)' },
   cardDone: { borderColor: 'rgba(34,197,94,0.28)', borderTopColor: 'rgba(34,197,94,0.42)' },
   rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 16, paddingLeft: 15 },
   num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(165,139,255,0.35)', backgroundColor: 'rgba(165,139,255,0.08)' },

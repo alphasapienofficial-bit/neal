@@ -79,7 +79,7 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {tab !== 'home' ? <TopBar title={title} onMenu={() => setMenu(true)} /> : null}
+          {tab !== 'home' ? <TopBar title={title} sub={(content.subs as Record<string, string>)[tab]} onMenu={() => setMenu(true)} /> : null}
           <View style={styles.body}>
             <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} top={insets.top + 12} bottom={insets.bottom + 24} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>

@@ -1,17 +1,23 @@
-// Home: a calm start screen, centred. A shimmering greeting, one question, and seven choice pills
-// (four on top, three below). Tapping a pill shows
+// Home, in the glass-and-mono style: the brand mark and menu on top, a big mono greeting, a frosted
+// "Today" card with the day's numbers, then seven choice pills (four, then three). Tapping a pill shows
 // a short loading screen with a quick progress bar, then opens that screen.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Sprout } from 'lucide-react-native';
+import Svg, { Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
+import { BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Sprout, Timer } from 'lucide-react-native';
+import { Mark } from '../components/Chrome';
+import { Icon } from '../components/Icon';
+import { Obsidian } from '../components/Obsidian';
 import { Grad, Shine } from '../components/Grad';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors, font } from '../constants/theme';
-import { greeting } from '../helpers/dates';
-import { isTask } from '../helpers/habits';
+import { fmtK, greeting, nice, today } from '../helpers/dates';
+import { focusedToday } from '../helpers/focus';
+import { eatenOn, loggedOn } from '../helpers/food';
+import { burnOn, weekCount } from '../helpers/gym';
+import { dayCount, isTask, status, streak } from '../helpers/habits';
 import { useStore } from '../store';
 
 const S = content.start;
@@ -50,25 +56,17 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-      <Animated.View style={[styles.head, rise(14)]}>
-        <Press onPress={onMenu} to={0.9} style={styles.menu} accessibilityLabel={S.menu}>
-          <Svg width={22} height={22} viewBox="0 0 24 24">
-            <Defs>
-              <LinearGradient id="dots" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor="#E4DCFF" />
-                <Stop offset="1" stopColor="#8E72FF" />
-              </LinearGradient>
-            </Defs>
-            <Circle cx={12} cy={5.5} r={3} fill="url(#dots)" />
-            <Circle cx={5.5} cy={17} r={3} fill="url(#dots)" />
-            <Circle cx={18.5} cy={17} r={3} fill="url(#dots)" />
-          </Svg>
+      <Animated.View style={[styles.topRow, rise(10)]}>
+        <Mark />
+        <Press onPress={onMenu} to={0.9} style={styles.round} accessibilityLabel={S.menu}>
+          <Icon name="menu" size={19} color={colors.fg} />
         </Press>
-        <Txt size={11.5} font="bold" spacing={0.28} color={colors.accentSoft} center>{S.eyebrow}</Txt>
-        <ShimmerTitle text={content.greet[greeting()]} size={34} />
-        <Txt size={16} lh={1.4} color={colors.muted} center>{S.ask}</Txt>
       </Animated.View>
-
+      <Animated.View style={[styles.head, rise(14)]}>
+        <ShimmerTitle text={content.greet[greeting()]} size={30} />
+        <Txt size={14} color={colors.muted}>{S.ask}</Txt>
+      </Animated.View>
+      <Animated.View style={rise(18)}><TodayCard /></Animated.View>
       <Animated.View style={[styles.rows, rise(22)]}>
         {ROWS.map((row, r) => (
           <View key={r} style={styles.row}>
@@ -78,6 +76,52 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
       </Animated.View>
       </ScrollView>
       {loading ? <Loading key={loading} what={loading} onDone={() => { onGo(loading); setTimeout(() => setLoading(null), 350); }} /> : null}
+    </View>
+  );
+}
+
+// The frosted card of today's numbers, like a stats panel: rows of label and value, then a row of icon counts.
+function TodayCard() {
+  const { habits, focus, food, gym, pro } = useStore();
+  const { d, n } = dayCount(habits);
+  const tasksLeft = habits.habits.filter(isTask).map((h) => status(habits, h)).filter((x) => x.due && !x.done).length;
+  const best = habits.habits.filter((h) => !isTask(h)).reduce((m, h) => Math.max(m, streak(h)), 0);
+  const fo = focusedToday(focus);
+  const rows: [string, string][] = [
+    [S.card.habits, n ? `${d}/${n}` : '0'],
+    [S.card.focus, `${fo.min} min`],
+    [S.card.eaten, pro && loggedOn(food, today()) ? `${fmtK(eatenOn(food, today()))} kcal` : '—'],
+    [S.card.burnt, `${fmtK(burnOn(gym))} kcal`],
+  ];
+  const counts: [typeof ListTodo, number, string][] = [
+    [ListTodo, tasksLeft, S.card.tasksLeft],
+    [Flame, best, S.card.streak],
+    [Dumbbell, weekCount(gym), S.card.workouts],
+    [Timer, fo.n, S.card.sessions],
+  ];
+  return (
+    <View style={styles.card}>
+      <Obsidian />
+      <View style={styles.cardHead}>
+        <Txt size={15} font="display">{S.card.title}</Txt>
+        <Txt size={11} font="mono" color={colors.muted}>{nice(today())}</Txt>
+      </View>
+      <View style={{ gap: 9 }}>
+        {rows.map(([k, v]) => (
+          <View key={k} style={styles.stat}>
+            <Txt size={13} color={colors.muted}>{k}</Txt>
+            <Txt size={14} font="display">{v}</Txt>
+          </View>
+        ))}
+      </View>
+      <View style={styles.counts}>
+        {counts.map(([Ic, v, label]) => (
+          <View key={label} style={styles.count} accessibilityLabel={`${label}: ${v}`}>
+            <Ic size={15} color={colors.fg} strokeWidth={1.9} />
+            <Txt size={13} font="mono">{String(v)}</Txt>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -122,8 +166,8 @@ function Loading({ what, onDone }: { what: StartAction; onDone: () => void }) {
 // The greeting, drawn as SVG text so a violet sheen can sweep across the letters every few seconds.
 function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
   const { width } = useWindowDimensions();
-  // Unbounded is wide; shrink long greetings so they stay on one line.
-  const size = Math.min(max, Math.floor((width - 48) / (text.length * 0.74)));
+  // Space Mono is about 0.62em a letter; shrink long greetings so they stay on one line.
+  const size = Math.min(max, Math.floor((width - 40) / (text.length * 0.64)));
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [p, setP] = useState(-0.3);
   useEffect(() => {
@@ -144,7 +188,7 @@ function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
   return (
     <View>
       {/* invisible copy sets the size; the SVG draws on top of it */}
-      <Txt size={size} lh={1.1} font="display" spacing={-0.035} center numberOfLines={1} style={{ opacity: 0 }} onLayout={(e: any) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>{text}</Txt>
+      <Txt size={size} lh={1.15} font="display" spacing={-0.03} numberOfLines={1} style={{ opacity: 0 }} onLayout={(e: any) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>{text}</Txt>
       {box.w ? (
         <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Defs>
@@ -158,7 +202,7 @@ function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
               <Stop offset="1" stopColor={colors.fg} />
             </LinearGradient>
           </Defs>
-          <SvgText x={box.w / 2} y={box.h * 0.79} textAnchor="middle" fontFamily={font.display} fontSize={size} letterSpacing={-0.035 * size} fill="url(#greet)">{text}</SvgText>
+          <SvgText x={0} y={box.h * 0.78} textAnchor="start" fontFamily={font.display} fontSize={size} letterSpacing={-0.03 * size} fill="url(#greet)">{text}</SvgText>
         </Svg>
       ) : null}
     </View>
@@ -166,12 +210,18 @@ function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, justifyContent: 'center', gap: 24, paddingTop: 8 },
-  head: { gap: 8, paddingHorizontal: 24, alignItems: 'center' },
-  menu: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 14, backgroundColor: colors.surf, borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)', borderTopColor: 'rgba(165,139,255,0.5)', boxShadow: '0px 12px 28px -14px rgba(106,76,240,0.9)' },
-  rows: { gap: 8, alignItems: 'center', paddingHorizontal: 12 },
-  row: { flexDirection: 'row', justifyContent: 'center', gap: 7 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 12, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  round: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  head: { gap: 6, marginTop: 6 },
+  card: { gap: 16, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: 'rgba(18,16,28,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
+  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  counts: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 4 },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rows: { gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 12, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   loading: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 14, backgroundColor: colors.bg, zIndex: 50 },
   track: { height: 6, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surf2, marginTop: 6 },
   fill: { height: '100%', borderRadius: 99, overflow: 'hidden' },

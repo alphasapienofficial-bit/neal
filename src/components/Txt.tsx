@@ -11,7 +11,7 @@ type Props = TextProps & {
   center?: boolean;
 };
 
-// All text in the app. Body text is Google Sans; titles and numbers use Unbounded (font="display").
+// All text in the app. Body text is Google Sans; titles and numbers use Space Mono (font="display").
 export function Txt({ size = 15, lh = 1.4, font = 'regular', color = colors.fg, spacing, center, style, ...rest }: Props) {
   const base: TextStyle = {
     fontFamily: fonts[font],
