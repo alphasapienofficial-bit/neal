@@ -26,13 +26,13 @@ type Opt = { id: Option; Ic: typeof Sprout; tint: string; deep: string };
 
 const OPTS: Opt[] = [
   { id: 'habit', Ic: Sprout, tint: '#7CF29A', deep: '#1F9D55' },
-  { id: 'todo', Ic: ListTodo, tint: '#FCD34D', deep: '#B7791F' },
-  { id: 'study', Ic: BookOpen, tint: '#C4B5FD', deep: '#6D4CE0' },
-  { id: 'work', Ic: Briefcase, tint: '#7DD3FC', deep: '#1E7FB8' },
   { id: 'workout', Ic: Dumbbell, tint: '#67E8F9', deep: '#0E8FA6' },
-  { id: 'sleep', Ic: Moon, tint: '#A5B4FC', deep: '#4F46E5' },
   { id: 'calories', Ic: Flame, tint: '#FDBA74', deep: '#D9480F' },
+  { id: 'sleep', Ic: Moon, tint: '#A5B4FC', deep: '#4F46E5' },
+  { id: 'work', Ic: Briefcase, tint: '#7DD3FC', deep: '#1E7FB8' },
+  { id: 'study', Ic: BookOpen, tint: '#C4B5FD', deep: '#6D4CE0' },
   { id: 'cook', Ic: ChefHat, tint: '#F9A8D4', deep: '#C2255C' },
+  { id: 'todo', Ic: ListTodo, tint: '#FCD34D', deep: '#B7791F' },
 ];
 
 export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => void; top: number; bottom: number }) {
@@ -172,8 +172,6 @@ function useCard(opt: Opt): CardData {
   }
 }
 
-// Edge colours by position in the stack, front to back.
-const EDGES = ['rgba(52,211,153,0.85)', 'rgba(217,170,90,0.6)', 'rgba(167,139,250,0.55)', 'rgba(126,58,242,0.5)', 'rgba(110,110,255,0.45)', 'rgba(192,82,220,0.4)', 'rgba(91,33,182,0.4)'];
 const TILT = [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1]; // degrees, front to back
 
 // Stacked cards on a native horizontal scroll: the front card fills the width and the next ones sit
@@ -215,9 +213,8 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
               {/* rear cards get darker the further back they sit */}
               <Animated.View pointerEvents="none" style={[styles.shade, { opacity: byDepth([0, 0.28, 0.36, 0.44, 0.5, 0.56, 0.62]) }]} />
               {/* the edge colour belongs to the position in the stack: one ring per depth, shown at that depth */}
-              {EDGES.map((c, dd) => (
-                <Animated.View key={dd} pointerEvents="none" style={[styles.edge, { borderColor: c, opacity: x.interpolate({ inputRange: [(i - dd - 1) * I, (i - dd) * I, (i - dd + 1) * I], outputRange: [0, 1, 0], extrapolate: 'clamp' }) }, dd === 0 && styles.edgeFront]} />
-              ))}
+              {/* each card's edge is its own colour, brightest at the front */}
+              <Animated.View pointerEvents="none" style={[styles.edge, { borderColor: o.tint, opacity: byDepth([0.85, 0.6, 0.5, 0.42, 0.36, 0.3, 0.26]) }]} />
             </Animated.View>
           );
         })}
@@ -226,26 +223,6 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
   );
 }
 
-
-// A small Mon–Sun bar chart with a caption above it; today's bar is brightest.
-function Bars({ vals, caption, tint, deep }: { vals: number[]; caption: string; tint: string; deep: string }) {
-  const max = Math.max(1, ...vals), wk = weekKeys(), k = today();
-  return (
-    <View style={{ gap: 8 }}>
-      <Txt size={13} font="semibold" color="rgba(255,255,255,0.78)">{caption}</Txt>
-      <View style={styles.bars}>
-        {vals.map((v, i) => (
-          <View key={i} style={styles.barCol}>
-            <View style={styles.barTrack}>
-              <View style={[styles.bar, { height: `${Math.max(v ? 8 : 0, Math.round((v / max) * 100))}%`, backgroundColor: wk[i] === k ? tint : `${deep}`, opacity: wk[i] === k ? 1 : 0.85 }]} />
-            </View>
-            <Txt size={11} font={wk[i] === k ? 'bold' : 'medium'} color={wk[i] === k ? colors.fg : colors.muted}>{WEEK[(i + 1) % 7].slice(0, 1)}</Txt>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
 
 const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: number; onOpen: () => void }) {
   const d = useCard(opt);
@@ -326,7 +303,23 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
             );
           })}
         </View>
-      ) : d.bars ? <Bars vals={d.bars.vals} caption={d.bars.caption} tint={opt.tint} deep={opt.deep} /> : null}
+      ) : (
+        <View style={styles.pills}>
+          {d.stats.map(([Ic, v, label]) => (
+            <View key={label} style={[styles.pill, { borderColor: `${opt.tint}40`, backgroundColor: `${opt.tint}14` }]}>
+              <Ic size={14} color={opt.tint} strokeWidth={2.4} />
+              <Txt size={13} font="bold" numberOfLines={1}>{v}</Txt>
+              <Txt size={12} color={colors.muted} numberOfLines={1}>{label}</Txt>
+            </View>
+          ))}
+          {d.bars ? (
+            <View style={[styles.pill, { borderColor: `${opt.tint}40`, backgroundColor: `${opt.tint}14` }]}>
+              <BarChart3 size={14} color={opt.tint} strokeWidth={2.4} />
+              <Txt size={12} color="rgba(255,255,255,0.8)" numberOfLines={1}>{d.bars.caption}</Txt>
+            </View>
+          ) : null}
+        </View>
+      )}
       <Press onPress={onOpen} to={0.96} style={styles.cta} accessibilityLabel={d.cta}>
         <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
           <Defs>
@@ -353,7 +346,6 @@ const styles = StyleSheet.create({
   slot: { borderRadius: 38, boxShadow: '0px 12px 24px -12px rgba(0,0,0,0.8)' },
   shade: { ...StyleSheet.absoluteFillObject, borderRadius: 38, backgroundColor: '#05060C' },
   edge: { ...StyleSheet.absoluteFillObject, borderRadius: 38, borderWidth: 1.5 },
-  edgeFront: { boxShadow: 'inset 0px 0px 16px 0px rgba(52,211,153,0.14)' },
   big: { flex: 1, padding: 18, gap: 10, borderRadius: 38, overflow: 'hidden', borderWidth: 0, backgroundColor: 'rgba(14,12,23,0.96)', justifyContent: 'space-between' },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
@@ -361,6 +353,8 @@ const styles = StyleSheet.create({
   ringWrap: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   tile: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 99, borderWidth: 1, maxWidth: '100%' },
   bars: { flexDirection: 'row', gap: 8, height: 64 },
   barCol: { flex: 1, alignItems: 'center', gap: 4 },
   barTrack: { flex: 1, width: '100%', justifyContent: 'flex-end', borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.05)', overflow: 'hidden' },

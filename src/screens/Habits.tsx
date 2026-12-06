@@ -103,7 +103,7 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
     <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
       <Obsidian />
       <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
-        <View style={[styles.num, done && styles.numDone]}><Txt size={11.5} lh={1.1} font="bold" center numberOfLines={1} color={done ? GREEN : colors.accentSoft}>{String(i + 1)}</Txt></View>
+        <View style={[styles.num, done && styles.numDone]}><Txt size={11.5} lh={1.1} font="bold" center numberOfLines={1} color={done ? GREEN : colors.fg}>{String(i + 1)}</Txt></View>
         <View style={{ flex: 1, gap: 3 }}>
           <Txt size={15.5} font="semibold" numberOfLines={1} color={done ? 'rgba(244,244,246,0.75)' : colors.fg}>{h.name}</Txt>
           <View style={styles.meta}>
@@ -195,10 +195,10 @@ const styles = StyleSheet.create({
   full: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
   wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
   cards: { gap: 10 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(18,16,28,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)', boxShadow: '0px 12px 26px -14px rgba(0,0,0,0.95)' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)', boxShadow: '0px 12px 26px -14px rgba(0,0,0,0.95)' },
   cardDone: { borderColor: 'rgba(34,197,94,0.28)', borderTopColor: 'rgba(34,197,94,0.42)' },
   rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 16, paddingLeft: 15 },
-  num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(165,139,255,0.35)', backgroundColor: 'rgba(165,139,255,0.08)' },
+  num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.05)' },
   numDone: { borderColor: 'rgba(34,197,94,0.45)', backgroundColor: 'rgba(34,197,94,0.1)' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tag: { paddingHorizontal: 7, height: 17, borderRadius: 99, backgroundColor: colors.accent, justifyContent: 'center' },

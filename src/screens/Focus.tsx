@@ -1,6 +1,6 @@
 // Focus: one big ring. Play opens a sheet to choose the length; once running, the bottom bar
 // turns into the timer's controls. A finished focus asks about a short or long break.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { askToNotify, cancelFocusEnd, canNotify, scheduleFocusEnd } from '../api/notifications';
@@ -93,6 +93,10 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const { width, height } = useWindowDimensions();
   const [, setNow] = useState(0);
   const [custom, setCustom] = useState<string | null>(null);
+
+  // Leaving Focus resets the timer.
+  const wasVisible = useRef(visible);
+  useEffect(() => { if (wasVisible.current && !visible) { stop(); setPicking(false); } wasVisible.current = visible; }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     check();

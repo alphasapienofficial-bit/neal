@@ -43,6 +43,17 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
     });
     toast(C.added(name));
   };
+  // Take one serving back off this meal.
+  const remove = (e: FoodEntry) => {
+    setFood((d) => {
+      const l = d.log[day]?.[meal];
+      if (!l) return;
+      const i = l.findIndex((x) => (e.f && x.f === e.f) || (e.m && x.m === e.m));
+      if (i < 0) return;
+      l[i].q -= 1;
+      if (l[i].q <= 0) l.splice(i, 1);
+    });
+  };
   const addCustom = () => {
     const n = (cName || q).trim().slice(0, 60), k = Math.round(Number(cKcal));
     if (!n || !(k > 0 && k < 5000)) { setErr(C.customErr); return; }
@@ -87,7 +98,14 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
                   <Txt size={15} font="semibold">{r.name}</Txt>
                   <Txt size={12} color={colors.muted}>{r.sub}</Txt>
                 </View>
-                {n ? <Txt size={13} font="bold" color={colors.accentSoft}>{`×${+n.toFixed(1)}`}</Txt> : null}
+                {n ? (
+                  <>
+                    <Press onPress={() => remove(r.e)} hitSlop={6} style={styles.minus} accessibilityLabel={`Remove one ${r.name}`}>
+                      <Txt size={18} font="bold" lh={1}>−</Txt>
+                    </Press>
+                    <Txt size={13} font="bold" color={colors.accentSoft}>{`×${+n.toFixed(1)}`}</Txt>
+                  </>
+                ) : null}
                 <View style={styles.plus}><Icon name="plus" size={16} color={colors.onAccent} width={2.6} /></View>
               </Press>
             );
@@ -201,6 +219,7 @@ export function MaintWizard({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  minus: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   diet: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
   dietLast: { borderColor: 'rgba(165,139,255,0.5)' },
   dietIc: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.1)' },

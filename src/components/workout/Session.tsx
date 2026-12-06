@@ -203,13 +203,14 @@ export function Session({ onEnd }: { onEnd: () => void }) {
                     <Press disabled={i >= items.length - 1} onPress={() => move(i, 1)} style={[styles.erBtn, i >= items.length - 1 && { opacity: 0.3 }]}><Icon name="down" size={16} /></Press>
                     <Press onPress={() => removeAt(name)} style={styles.erBtn}><Icon name="close" size={15} color={colors.danger} /></Press>
                   </View>
-                ) : isNext ? (
-                  <Press onPress={() => setCur(name)} to={0.94} style={styles.startBtn} accessibilityLabel={`${n ? W.cont : W.start} ${name}`}>
-                    <Grad radius={99} />
-                    <Icon name="play" size={11} color={colors.onAccent} />
-                    <Txt size={12.5} font="bold" color={colors.onAccent}>{n ? W.cont : W.start}</Txt>
+                ) : !d ? (
+                  // Every exercise not done yet has Start, or Continue once a set is logged.
+                  <Press onPress={() => setCur(name)} to={0.94} style={[styles.startBtn, !isNext && styles.startGhost]} accessibilityLabel={`${n ? W.cont : W.start} ${name}`}>
+                    {isNext ? <Grad radius={99} /> : null}
+                    <Icon name="play" size={11} color={isNext ? colors.onAccent : colors.fg} />
+                    <Txt size={12.5} font="bold" color={isNext ? colors.onAccent : colors.fg}>{n ? W.cont : W.start}</Txt>
                   </Press>
-                ) : d ? null : <Icon name="chev" size={15} color={colors.faint} />}
+                ) : null}
               </Press>
             );
           }) : (
@@ -325,12 +326,13 @@ const styles = StyleSheet.create({
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
   addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 36px -10px rgba(106,76,240,0.95)' },
   list: { gap: 10, paddingTop: 4 },
-  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: 'rgba(18,16,28,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
-  exNext: { borderColor: 'rgba(165,139,255,0.5)', borderTopColor: 'rgba(165,139,255,0.6)' },
+  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
+  exNext: { borderColor: 'rgba(255,255,255,0.22)', borderTopColor: 'rgba(255,255,255,0.3)' },
   exDone: { borderColor: 'rgba(34,197,94,0.3)', borderTopColor: 'rgba(34,197,94,0.4)' },
   numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.03)' },
   numNext: { borderColor: 'transparent', boxShadow: '0px 6px 14px -4px rgba(106,76,240,0.8)' },
   numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: '0px 6px 14px -5px rgba(34,197,94,0.7)' },
+  startGhost: { backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   startBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 99, overflow: 'hidden' },
   er: { flexDirection: 'row', gap: 6 },
   erBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },

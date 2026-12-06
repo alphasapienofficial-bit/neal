@@ -10,13 +10,13 @@ export function Obsidian() {
     <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
       <Defs>
         <LinearGradient id="glass" x1="0" y1="0" x2="0.9" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.11" />
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.07" />
           <Stop offset="0.55" stopColor="#FFFFFF" stopOpacity="0.035" />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0.02" />
         </LinearGradient>
         <LinearGradient id="glassTint" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0.4" stopColor="#7B5CFF" stopOpacity="0" />
-          <Stop offset="1" stopColor="#7B5CFF" stopOpacity="0.14" />
+          <Stop offset="0.4" stopColor="#000000" stopOpacity="0" />
+          <Stop offset="1" stopColor="#000000" stopOpacity="0.35" />
         </LinearGradient>
       </Defs>
       <Rect width="100" height="100" fill="url(#glass)" />
