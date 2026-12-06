@@ -106,7 +106,7 @@ function Main() {
 
   return (
     <View style={styles.root}>
-      <SystemBars style="light" />
+      <SystemBars style="light" hidden={{ statusBar: true, navigationBar: false }} />
       <Backdrop />
       {ready ? (
         <>

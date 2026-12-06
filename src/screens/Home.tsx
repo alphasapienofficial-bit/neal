@@ -56,7 +56,7 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
             {night ? <Moon size={22} color="#C4B5FD" fill="#C4B5FD" /> : <Sun size={22} color="#FCD34D" />}
             <Txt size={13.5} font="semibold" spacing={0.22} color="rgba(255,255,255,0.72)">{content.greet[g].toUpperCase()}</Txt>
           </View>
-          <Txt size={44} font="head" lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{`${content.greet[g]},`}</Txt>
+          <Txt size={44} font="head" lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.hey}</Txt>
           <Txt size={16} color="rgba(255,255,255,0.62)">{S.ask}</Txt>
         </Animated.View>
         <Animated.View style={rise(20)}>
@@ -161,10 +161,9 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
   const { width } = useWindowDimensions();
   const PEEK = 12, DEPTH = 2;
   const W = Math.min(width, 560) - 40 - PEEK * DEPTH;
-  const H = Math.round(Math.min(640, Math.max(560, W * 1.62)));
+  const H = Math.round(Math.min(500, W * 1.38));
   const GAP = 14, I = W + GAP;
   const x = useRef(new Animated.Value(0)).current;
-  const [idx, setIdx] = useState(0);
   const n = opts.length;
   return (
     <View style={{ gap: 18 }}>
@@ -178,7 +177,6 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
         contentContainerStyle={{ paddingLeft: 20, paddingRight: width - 20 - W, gap: GAP, paddingVertical: 6 }}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
-        onMomentumScrollEnd={(e) => setIdx(Math.min(n - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / I))))}
       >
         {opts.map((o, i) => {
           const tx = x.interpolate({ inputRange: [(i - 1) * I, i * I], outputRange: [-(I - PEEK), 0], extrapolateLeft: 'extend', extrapolateRight: 'clamp' });
@@ -190,9 +188,6 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
           );
         })}
       </Animated.ScrollView>
-      <View style={styles.dots}>
-        {opts.map((o, i) => <View key={o.id} style={[styles.dot, i === idx && { width: 44, backgroundColor: opts[idx].tint }]} />)}
-      </View>
     </View>
   );
 }
@@ -212,16 +207,16 @@ function Ring({ size, pct, tint }: { size: number; pct: number; tint: string }) 
 
 const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: number; onOpen: () => void }) {
   const d = useCard(opt);
-  const ring = Math.round(Math.min(220, w * 0.62)), tile = Math.round(ring * 0.58);
+  const ring = Math.round(Math.min(170, w * 0.48)), tile = Math.round(ring * 0.58);
   const showWeek = d.week.some((x) => x !== null);
   return (
-    <View style={[styles.big, { borderColor: 'rgba(170,130,255,0.55)', boxShadow: `0px 0px 28px -6px rgba(140,90,255,0.55)` }]}>
+    <View style={[styles.big, { borderColor: `${opt.tint}99`, boxShadow: `0px 0px 26px -6px ${opt.tint}99` }]}>
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           <LinearGradient id={`base${opt.id}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#2A1F48" />
-            <Stop offset="0.55" stopColor="#151124" />
-            <Stop offset="1" stopColor="#0F0C1A" />
+            <Stop offset="0" stopColor={opt.deep} stopOpacity="0.55" />
+            <Stop offset="0.6" stopColor="#12101C" />
+            <Stop offset="1" stopColor="#0D0B14" />
           </LinearGradient>
           <RadialGradient id={`glow${opt.id}`} cx="50%" cy="30%" r="55%">
             <Stop offset="0" stopColor={opt.tint} stopOpacity="0.22" />
@@ -247,7 +242,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
         </View>
       </Press>
       <View style={{ gap: 4 }}>
-        <Txt size={38} font="head" lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.options[opt.id]}</Txt>
+        <Txt size={34} font="head" lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.options[opt.id]}</Txt>
         <Txt size={15} color="rgba(255,255,255,0.72)" numberOfLines={1}>{d.line}</Txt>
       </View>
       {showWeek ? (
@@ -265,17 +260,6 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
           })}
         </View>
       ) : null}
-      <View style={styles.stats}>
-        {d.stats.map(([Ic, v, label]) => (
-          <View key={label} style={styles.stat}>
-            <View style={[styles.statIc, { backgroundColor: `${opt.tint}1F` }]}><Ic size={18} color={opt.tint} strokeWidth={2.2} /></View>
-            <View style={{ flexShrink: 1 }}>
-              <Txt size={15.5} font="bold" numberOfLines={1}>{v}</Txt>
-              <Txt size={12} color={colors.muted} numberOfLines={1}>{label}</Txt>
-            </View>
-          </View>
-        ))}
-      </View>
       <Press onPress={onOpen} to={0.96} style={[styles.cta, { boxShadow: `0px 10px 26px -10px ${opt.tint}` }]} accessibilityLabel={d.cta}>
         <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
           <Defs>
@@ -295,11 +279,11 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
 });
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, gap: 22, paddingHorizontal: 20 },
+  wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   deck: { marginHorizontal: -20 },
-  big: { flex: 1, padding: 18, gap: 14, borderRadius: 34, overflow: 'hidden', borderWidth: 1.5, backgroundColor: '#151124', justifyContent: 'space-between' },
+  big: { flex: 1, padding: 18, gap: 10, borderRadius: 34, overflow: 'hidden', borderWidth: 1.5, backgroundColor: '#0D0B14', justifyContent: 'space-between' },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   square: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
@@ -311,7 +295,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', gap: 10 },
   stat: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   statIc: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  cta: { height: 58, borderRadius: 99, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginHorizontal: 10 },
+  cta: { height: 54, borderRadius: 99, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginHorizontal: 10 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   dot: { width: 34, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' },
 });

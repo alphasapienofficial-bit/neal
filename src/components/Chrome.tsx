@@ -92,7 +92,7 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
           const on = id === g;
           return (
             <Press key={id} to={0.9} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.35 }, on && styles.tabOn]}>
-              <Ic size={26} color={on ? '#B8F7C8' : colors.fg} strokeWidth={2.2} />
+              <Ic size={26} color={on ? '#E4DCFF' : colors.fg} strokeWidth={2.2} />
             </Press>
           );
         })}
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
   navTabs: { flexDirection: 'row', gap: 10 },
   tab: { width: 62, height: 62, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  tabOn: { backgroundColor: 'rgba(34,197,94,0.22)', borderColor: 'rgba(124,242,154,0.75)', boxShadow: '0px 0px 22px 2px rgba(74,222,128,0.45)' },
+  tabOn: { backgroundColor: 'rgba(124,92,255,0.28)', borderColor: 'rgba(180,150,255,0.8)', boxShadow: '0px 0px 22px 2px rgba(140,100,255,0.5)' },
   plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 30px 4px rgba(150,100,255,0.6)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },
 });

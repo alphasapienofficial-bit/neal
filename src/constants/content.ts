@@ -23,6 +23,7 @@ export const content = {
     eyebrow: 'REVYBE',
     ask: 'What do you want to do today?',
     menu: 'Menu',
+    hey: 'Hey there!',
     open: 'Open',
     cards: {
       habitsTag: 'Build consistency, one day at a time.',
