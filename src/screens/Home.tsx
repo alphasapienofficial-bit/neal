@@ -172,12 +172,16 @@ function useCard(opt: Opt): CardData {
   }
 }
 
+// Edge colours by position in the stack, front to back.
+const EDGES = ['rgba(52,211,153,0.85)', 'rgba(217,170,90,0.6)', 'rgba(167,139,250,0.55)', 'rgba(126,58,242,0.5)', 'rgba(110,110,255,0.45)', 'rgba(192,82,220,0.4)', 'rgba(91,33,182,0.4)'];
+const TILT = [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1]; // degrees, front to back
+
 // Stacked cards on a native horizontal scroll: the front card fills the width and the next ones sit
 // behind it, edges peeking out on the right; each card's place follows the scroll on the UI thread.
 function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
   const { width } = useWindowDimensions();
-  const PEEK = 10, DEPTH = 3, DROP = 6; // per level behind: px right, px down
-  const TILTS = ['2.6deg', '1.6deg', '-1.4deg', '0deg']; // depth 3, 2, 1, front
+  // Seven layers: the front card and six behind it, each 6px right, 4.5px down and a little more tilted.
+  const PEEK = 6, DEPTH = 6, DROP = 4.5;
   const W = Math.min(width, 560) - 40 - PEEK * DEPTH;
   const H = Math.round(Math.min(500, W * 1.38));
   const GAP = 14, I = W + GAP;
@@ -192,21 +196,28 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
         decelerationRate="fast"
         disableIntervalMomentum
         style={[styles.deck, { marginVertical: -18 }]}
-        contentContainerStyle={{ paddingLeft: 20, paddingRight: width - 20 - W, gap: GAP, paddingTop: 24, paddingBottom: 40 + DROP * DEPTH }}
+        contentContainerStyle={{ paddingLeft: 20, paddingRight: width - 20 - W, gap: GAP, paddingTop: 24, paddingBottom: 34 + DROP * DEPTH }}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
       >
         {opts.map((o, i) => {
           const tx = x.interpolate({ inputRange: [(i - 1) * I, i * I], outputRange: [-(I - PEEK), 0], extrapolateLeft: 'extend', extrapolateRight: 'clamp' });
           // Depth behind the front card: 0 in front, up to DEPTH behind.
+          // Depth behind the front card: 0 in front, up to DEPTH behind. dIn maps depth 6..0 to the scroll.
+          const dIn = Array.from({ length: DEPTH + 1 }, (_, k) => (i - DEPTH + k) * I);
+          const byDepth = (vals: number[]) => x.interpolate({ inputRange: dIn, outputRange: [...vals].reverse(), extrapolate: 'clamp' });
           const lvl = (out: [number, number]) => x.interpolate({ inputRange: [(i - DEPTH) * I, i * I], outputRange: out, extrapolate: 'clamp' });
-          const op = x.interpolate({ inputRange: [(i - DEPTH - 1) * I, (i - DEPTH) * I], outputRange: [0, 1], extrapolate: 'clamp' });
+          const shown = x.interpolate({ inputRange: [(i - DEPTH - 1) * I, (i - DEPTH) * I], outputRange: [0, 1], extrapolate: 'clamp' });
+          const fade = byDepth([1, 0.97, 0.93, 0.89, 0.85, 0.8, 0.75]);
           return (
-            <Animated.View key={o.id} style={[styles.slot, { width: W, height: H, zIndex: n - i, elevation: n - i, opacity: op, transform: [{ translateX: tx }, { translateY: lvl([DROP * DEPTH, 0]) }, { rotate: x.interpolate({ inputRange: [(i - 3) * I, (i - 2) * I, (i - 1) * I, i * I], outputRange: TILTS, extrapolate: 'clamp' }) }] }]}>
+            <Animated.View key={o.id} style={[styles.slot, { width: W, height: H, zIndex: n - i, elevation: n - i, opacity: Animated.multiply(shown, fade), transform: [{ translateX: tx }, { translateY: lvl([DROP * DEPTH, 0]) }, { rotate: x.interpolate({ inputRange: dIn, outputRange: TILT.map((t) => `${t}deg`).reverse(), extrapolate: 'clamp' }) }] }]}>
               <BigCard opt={o} w={W} onOpen={() => onOpen(o)} />
-              {/* rear cards sit a little darker; the front card gets its soft edge light */}
-              <Animated.View pointerEvents="none" style={[styles.shade, { opacity: lvl([0.42, 0]) }]} />
-              <Animated.View pointerEvents="none" style={[styles.lit, { borderColor: `${o.tint}CC`, opacity: x.interpolate({ inputRange: [(i - 1) * I, i * I, (i + 1) * I], outputRange: [0, 1, 0], extrapolate: 'clamp' }) }]} />
+              {/* rear cards get darker the further back they sit */}
+              <Animated.View pointerEvents="none" style={[styles.shade, { opacity: byDepth([0, 0.28, 0.36, 0.44, 0.5, 0.56, 0.62]) }]} />
+              {/* the edge colour belongs to the position in the stack: one ring per depth, shown at that depth */}
+              {EDGES.map((c, dd) => (
+                <Animated.View key={dd} pointerEvents="none" style={[styles.edge, { borderColor: c, opacity: x.interpolate({ inputRange: [(i - dd - 1) * I, (i - dd) * I, (i - dd + 1) * I], outputRange: [0, 1, 0], extrapolate: 'clamp' }) }, dd === 0 && styles.edgeFront]} />
+              ))}
             </Animated.View>
           );
         })}
@@ -251,7 +262,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
   }, [float]);
   const showWeek = d.week.some((x) => x !== null);
   return (
-    <View style={[styles.big, { borderColor: `${opt.tint}5C` }]}>
+    <View style={styles.big}>
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           {/* dark glass: the card's colour fading into deep navy */}
@@ -339,10 +350,11 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   deck: { marginHorizontal: -20 },
-  slot: { borderRadius: 34, boxShadow: '0px 16px 30px -14px rgba(0,0,0,0.85)' },
-  shade: { ...StyleSheet.absoluteFillObject, borderRadius: 34, backgroundColor: '#05060C' },
-  lit: { ...StyleSheet.absoluteFillObject, borderRadius: 34, borderWidth: 1.2, boxShadow: 'inset 0px 0px 18px 0px rgba(140,255,190,0.10)' },
-  big: { flex: 1, padding: 18, gap: 10, borderRadius: 34, overflow: 'hidden', borderWidth: 1.5, backgroundColor: 'rgba(14,12,23,0.96)', justifyContent: 'space-between' },
+  slot: { borderRadius: 38, boxShadow: '0px 12px 24px -12px rgba(0,0,0,0.8)' },
+  shade: { ...StyleSheet.absoluteFillObject, borderRadius: 38, backgroundColor: '#05060C' },
+  edge: { ...StyleSheet.absoluteFillObject, borderRadius: 38, borderWidth: 1.5 },
+  edgeFront: { boxShadow: 'inset 0px 0px 16px 0px rgba(52,211,153,0.14)' },
+  big: { flex: 1, padding: 18, gap: 10, borderRadius: 38, overflow: 'hidden', borderWidth: 0, backgroundColor: 'rgba(14,12,23,0.96)', justifyContent: 'space-between' },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   square: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
