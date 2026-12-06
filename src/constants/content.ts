@@ -1,5 +1,19 @@
 // Every piece of static text in the app.
 export const content = {
+  quotes: [
+    { q: 'We are what we repeatedly do. Excellence, then, is not an act, but a habit.', by: 'Will Durant' },
+    { q: 'Small daily improvements are the key to staggering long-term results.', by: 'Robin Sharma' },
+    { q: 'You do not rise to the level of your goals. You fall to the level of your systems.', by: 'James Clear' },
+    { q: 'Take care of your body. It is the only place you have to live.', by: 'Jim Rohn' },
+    { q: 'The secret of getting ahead is getting started.', by: 'Mark Twain' },
+    { q: 'Discipline is choosing between what you want now and what you want most.', by: 'Abraham Lincoln' },
+    { q: 'Motivation gets you going, but habit keeps you going.', by: 'Jim Ryun' },
+    { q: 'It always seems impossible until it is done.', by: 'Nelson Mandela' },
+    { q: 'Focus on being productive instead of busy.', by: 'Tim Ferriss' },
+    { q: 'Sleep is the best meditation.', by: 'Dalai Lama' },
+    { q: 'Let food be thy medicine and medicine be thy food.', by: 'Hippocrates' },
+    { q: 'Well done is better than well said.', by: 'Benjamin Franklin' },
+  ],
   app: { name: 'Revybe', eyebrow: 'REVYBE' },
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
   nav: { settings: 'Settings', home: 'Home', productivity: 'Productivity', health: 'Health', habits: 'Habits', todo: 'To-do', focus: 'Focus', workout: 'Workout', sleep: 'Sleep', food: 'Food' } as Record<string, string>,

@@ -48,7 +48,6 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
   const hasHabits = habits.habits.some((h) => !isTask(h));
   const idOf = (o: Option): StartAction => (o === 'habit' && hasHabits ? 'track' : o);
   const intro = useRef(new Animated.Value(0)).current;
-  const [loading, setLoading] = useState<StartAction | null>(null);
 
   useEffect(() => {
     Animated.timing(intro, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
@@ -66,10 +65,9 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
         </View>
       </Animated.View>
       <Animated.View style={rise(20)}>
-        <Deck opts={ROWS.flat()} onOpen={(o) => setLoading(idOf(o.id))} />
+        <Deck opts={ROWS.flat()} onOpen={(o) => onGo(idOf(o.id))} />
       </Animated.View>
       </ScrollView>
-      {loading ? <Loading key={loading} what={loading} onDone={() => { onGo(loading); setTimeout(() => setLoading(null), 350); }} /> : null}
     </View>
   );
 }
@@ -129,7 +127,6 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
   const W = Math.min(width, 560) - 40 - PEEK * DEPTH;
   const H = Math.round(Math.min(580, W * 1.45));
   const GAP = 14, I = W + GAP;
-  const [idx, setIdx] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
   const n = opts.length;
   return (
@@ -144,7 +141,6 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
         contentContainerStyle={{ paddingLeft: 20, paddingRight: width - 20 - W, gap: GAP }}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
-        onMomentumScrollEnd={(e) => setIdx(Math.min(n - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / I))))}
       >
         {opts.map((o, i) => {
           // Cards still ahead are pulled back under the front card, PEEK px further right per level.
@@ -159,9 +155,6 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
           );
         })}
       </Animated.ScrollView>
-      <View style={styles.dots}>
-        {opts.map((o, i) => <View key={o.id} style={[styles.dot, i === idx && styles.dotOn]} />)}
-      </View>
     </View>
   );
 }
@@ -206,32 +199,6 @@ const BigCard = React.memo(function BigCard({ opt }: { opt: Opt }) {
   );
 });
 
-// A short in-between screen: "Loading your habits" with a quick, smooth progress bar.
-function Loading({ what, onDone }: { what: StartAction; onDone: () => void }) {
-  const fade = useRef(new Animated.Value(0)).current;
-  const bar = useRef(new Animated.Value(0)).current;
-  const { width } = useWindowDimensions();
-  const barW = Math.min(240, width - 96);
-  useEffect(() => {
-    Animated.sequence([
-      Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: true }),
-      Animated.timing(bar, { toValue: 1, duration: 750, easing: Easing.bezier(0.25, 0.8, 0.3, 1), useNativeDriver: true }),
-      Animated.delay(80),
-    ]).start(({ finished }) => { if (finished) onDone(); });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <Animated.View style={[styles.loading, { opacity: fade }]}>
-      <Txt size={11.5} font="bold" spacing={0.28} color={colors.accentSoft} center>{S.eyebrow}</Txt>
-      <Txt size={20} font="display" spacing={-0.02} center>{S.loading[what]}</Txt>
-      <View style={[styles.track, { width: barW }]}>
-        <Animated.View style={[styles.fill, { width: barW, transform: [{ translateX: bar.interpolate({ inputRange: [0, 1], outputRange: [-barW, 0] }) }] }]}>
-          <Grad radius={99} />
-          <Shine radius={99} alpha={0.5} />
-        </Animated.View>
-      </View>
-    </Animated.View>
-  );
-}
 
 // The greeting, drawn as SVG text so a violet sheen can sweep across the letters every few seconds.
 function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
@@ -287,9 +254,6 @@ const styles = StyleSheet.create({
   descRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6 },
   arrow: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   bigIconBg: { width: 150, height: 150, borderRadius: 46, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)' },
-  dotOn: { width: 18, backgroundColor: colors.white },
   stack: { gap: 10 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 15, paddingHorizontal: 15, borderRadius: 24, overflow: 'hidden', backgroundColor: 'rgba(18,16,28,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
   cardGlow: { position: 'absolute', width: 120, height: 120, borderRadius: 60, left: -50, top: -50, opacity: 0.12 },
@@ -298,7 +262,4 @@ const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
-  loading: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 14, backgroundColor: colors.bg, zIndex: 50 },
-  track: { height: 6, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surf2, marginTop: 6 },
-  fill: { height: '100%', borderRadius: 99, overflow: 'hidden' },
 });
