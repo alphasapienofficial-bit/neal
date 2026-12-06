@@ -67,8 +67,10 @@ jobs:
           exit 1
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true # the APK also goes to the apk-rn branch and the release
         with:
           name: revybe-rn-apk
+          retention-days: 3
           path: output/Revybe.apk
 
       - name: Publish a pre-release

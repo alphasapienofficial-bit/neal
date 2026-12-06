@@ -100,9 +100,6 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
   const [sel, setSel] = useState<string | null>(null);
   const [pday, setPday] = useState(0);
   const gate = () => { if (pro) return true; openPro(W.proWhy); return false; };
-  // Home's + → Workout plan opens the plan builder.
-  useEffect(() => { if (plan) setBuilder({ id: null }); }, [plan]);
-
   const act = stored(gym, gym.active);
   useBack(onClose);
   return (
@@ -221,6 +218,9 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
     if (!play || running) return;
     if (start) quick(); else open();
   }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Home's + → Workout plan opens the plan builder.
+  useEffect(() => { if (plan) setBuilder({ id: null }); }, [plan]);
 
   // Home's + → Workout plan opens the plan builder.
   useEffect(() => { if (plan) setBuilder({ id: null }); }, [plan]);
