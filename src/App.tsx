@@ -1,6 +1,6 @@
 // Revybe: Home (what to do today), Habits, To-do, Focus, Workout and Food.
-import React, { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -93,6 +93,12 @@ function Main() {
   useBack(() => setTab('home'), ready && tab !== 'home');
 
   const page = (t: Tab) => [styles.page, tab !== t && styles.hidden];
+  // Each screen fades and rises in a little when it opens.
+  const fade = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [tab, fade]);
 
   return (
     <View style={styles.root}>
@@ -100,17 +106,17 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {tab !== 'home' ? <TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} onMenu={() => setMenu(true)} /> : null}
-          <View style={styles.body}>
-            <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} top={insets.top + 12} bottom={bottom} /></View>
+          {tab !== 'home' ? <Animated.View style={{ opacity: fade }}><TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /></Animated.View> : null}
+          <Animated.View style={[styles.body, { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
+            <View style={page('home')}><HomeScreen onGo={start} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
             <View style={page('food')}><FoodScreen add={foodAdd} bottom={bottom} /></View>
-          </View>
-          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
+          </Animated.View>
+          <BottomNav tab={tab} onGroup={onGroup} onSettings={() => setMenu(true)} add={fab} />
           {addMenu ? (
             <Dialog onClose={() => setAddMenu(false)} eyebrow={content.start.eyebrow} title={content.start.addTitle}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

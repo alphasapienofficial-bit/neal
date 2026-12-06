@@ -2,7 +2,7 @@
 // do, each with a live summary. Tapping a card shows
 // a short loading screen with a quick progress bar, then opens that screen.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { ArrowRight, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout } from 'lucide-react-native';
 import { fmtHM, sleptMin } from './Sleep';
@@ -42,7 +42,7 @@ const ROWS: Opt[][] = [
   ],
 ];
 
-export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartAction) => void; onMenu: () => void; top: number; bottom: number }) {
+export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => void; top: number; bottom: number }) {
   const { habits } = useStore();
   // Once there are habits, Habits opens the list instead of the goal picker.
   const hasHabits = habits.habits.some((h) => !isTask(h));
@@ -61,12 +61,9 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
       <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       <Animated.View style={[styles.topRow, rise(10)]}>
         <View style={{ flex: 1, gap: 2 }}>
-          <ShimmerTitle text={content.greet[greeting()]} size={30} />
+          <ShimmerTitle text={content.greet[greeting()]} size={40} />
           <Txt size={14.5} color={colors.muted}>{S.ask}</Txt>
         </View>
-        <Press onPress={onMenu} to={0.9} style={styles.round} accessibilityLabel={S.menu}>
-          <Icon name="menu" size={22} color={colors.fg} />
-        </Press>
       </Animated.View>
       <Animated.View style={rise(20)}>
         <Deck opts={ROWS.flat()} onOpen={(o) => setLoading(idOf(o.id))} />
@@ -123,35 +120,45 @@ function useSummary(opt: Opt) {
   return sum;
 }
 
-// The big cards in a row: one fills the width and the next peeks in on the right. A plain sideways swipe
-// moves one card at a time (native scrolling, so it stays smooth); tap a card to open it.
+// The big cards stacked: the front one fills the width and the next ones sit behind it, their edges
+// peeking out on the right. It is a native horizontal scroll; each card's place in the stack follows the
+// scroll position on the UI thread, so swiping stays smooth. Every card keeps the same size.
 function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
   const { width } = useWindowDimensions();
-  const W = Math.min(width, 560) - 40 - 28;
+  const PEEK = 14, DEPTH = 2;
+  const W = Math.min(width, 560) - 40 - PEEK * DEPTH;
   const H = Math.round(Math.min(580, W * 1.45));
-  const GAP = 12;
+  const GAP = 14, I = W + GAP;
   const [idx, setIdx] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+  const n = opts.length;
   return (
     <View style={{ gap: 14 }}>
-      <FlatList
+      <Animated.ScrollView
         horizontal
-        data={opts}
-        keyExtractor={(o) => o.id}
         showsHorizontalScrollIndicator={false}
-        snapToInterval={W + GAP}
-        snapToAlignment="start"
+        snapToInterval={I}
         decelerationRate="fast"
         disableIntervalMomentum
         style={styles.deck}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: GAP }}
-        getItemLayout={(_, i) => ({ length: W + GAP, offset: (W + GAP) * i, index: i })}
-        onMomentumScrollEnd={(e) => setIdx(Math.round(e.nativeEvent.contentOffset.x / (W + GAP)))}
-        renderItem={({ item: o }) => (
-          <Press onPress={() => onOpen(o)} to={0.98} style={{ width: W, height: H }} accessibilityRole="button">
-            <BigCard opt={o} />
-          </Press>
-        )}
-      />
+        contentContainerStyle={{ paddingLeft: 20, paddingRight: width - 20 - W, gap: GAP }}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
+        onMomentumScrollEnd={(e) => setIdx(Math.min(n - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / I))))}
+      >
+        {opts.map((o, i) => {
+          // Cards still ahead are pulled back under the front card, PEEK px further right per level.
+          const tx = x.interpolate({ inputRange: [(i - 1) * I, i * I], outputRange: [-(I - PEEK), 0], extrapolateLeft: 'extend', extrapolateRight: 'clamp' });
+          const op = x.interpolate({ inputRange: [(i - DEPTH - 1) * I, (i - DEPTH) * I], outputRange: [0, 1], extrapolate: 'clamp' });
+          return (
+            <Animated.View key={o.id} renderToHardwareTextureAndroid style={{ width: W, height: H, zIndex: n - i, elevation: n - i, opacity: op, transform: [{ translateX: tx }] }}>
+              <Press onPress={() => onOpen(o)} to={0.98} style={{ flex: 1 }} accessibilityRole="button">
+                <BigCard opt={o} />
+              </Press>
+            </Animated.View>
+          );
+        })}
+      </Animated.ScrollView>
       <View style={styles.dots}>
         {opts.map((o, i) => <View key={o.id} style={[styles.dot, i === idx && styles.dotOn]} />)}
       </View>
@@ -190,7 +197,7 @@ const BigCard = React.memo(function BigCard({ opt }: { opt: Opt }) {
           <opt.Ic size={76} color={opt.tint} strokeWidth={1.5} />
         </View>
       </View>
-      <Txt size={36} font="head" lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.options[opt.id]}</Txt>
+      <Txt size={40} font="head" lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.options[opt.id]}</Txt>
       <View style={styles.descRow}>
         <Txt size={14.5} color={colors.muted} numberOfLines={2} style={{ flex: 1 }}>{sum.line}</Txt>
         <View style={styles.arrow}><ArrowRight size={22} color="#0B0816" strokeWidth={2.6} /></View>
@@ -230,7 +237,7 @@ function Loading({ what, onDone }: { what: StartAction; onDone: () => void }) {
 function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
   const { width } = useWindowDimensions();
   // Space Mono is about 0.62em a letter; shrink long greetings so they stay on one line.
-  const size = Math.min(max, Math.floor((width - 120) / (text.length * 0.66)));
+  const size = Math.min(max, Math.floor((width - 40) / (text.length * 0.5)));
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [p, setP] = useState(-0.3);
   useEffect(() => {
@@ -251,7 +258,7 @@ function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
   return (
     <View>
       {/* invisible copy sets the size; the SVG draws on top of it */}
-      <Txt size={size} lh={1.25} font="head" spacing={-0.01} numberOfLines={1} style={{ opacity: 0 }} onLayout={(e: any) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>{text}</Txt>
+      <Txt size={size} lh={1.25} font="head" spacing={0} numberOfLines={1} style={{ opacity: 0 }} onLayout={(e: any) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>{text}</Txt>
       {box.w ? (
         <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Defs>
@@ -265,7 +272,7 @@ function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
               <Stop offset="1" stopColor={colors.fg} />
             </LinearGradient>
           </Defs>
-          <SvgText x={0} y={box.h * 0.76} textAnchor="start" fontFamily={font.head} fontSize={size} letterSpacing={-0.01 * size} fill="url(#greet)">{text}</SvgText>
+          <SvgText x={0} y={box.h * 0.76} textAnchor="start" fontFamily={font.head} fontSize={size} letterSpacing={0} fill="url(#greet)">{text}</SvgText>
         </Svg>
       ) : null}
     </View>

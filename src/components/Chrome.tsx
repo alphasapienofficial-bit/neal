@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { House, Zap } from 'lucide-react-native';
+import { CircleCheckBig, House, Settings } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Glow, Grad, Shine } from './Grad';
 import { Icon } from './Icon';
@@ -26,19 +26,16 @@ export const groupOf = (t: Tab): Group => (GROUPS.productivity.includes(t) ? 'pr
 
 // Top of every page: two round buttons (the mark and the menu), a big title with a quiet line under it,
 // and, inside a section, pills to switch between its pages.
-export function TopBar({ title, sub, tab, onTab, onMenu }: { title: string; sub?: string; tab: Tab; onTab: (t: Tab) => void; onMenu: () => void }) {
+export function TopBar({ title, sub, tab, onTab }: { title: string; sub?: string; tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
   const pages = GROUPS[groupOf(tab)];
   return (
     <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
       <View style={styles.topRow}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt size={30} lh={1.2} font="head" spacing={-0.01} numberOfLines={1} adjustsFontSizeToFit>{title}</Txt>
+          <Txt size={36} lh={1.2} font="head" spacing={0} numberOfLines={1} adjustsFontSizeToFit>{title}</Txt>
           {sub ? <Txt size={14.5} color={colors.muted} numberOfLines={1}>{sub}</Txt> : null}
         </View>
-        <Press onPress={onMenu} to={0.9} style={styles.round} accessibilityLabel="Menu">
-          <Icon name="menu" size={22} color={colors.fg} />
-        </Press>
       </View>
       {pages.length > 1 ? (
         <View style={styles.segs}>
@@ -68,12 +65,12 @@ function HealthIcon({ size = 24, color, strokeWidth = 2 }: { size?: number; colo
 
 const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>; label: string }[] = [
   { id: 'home', Ic: House, label: content.nav.home },
-  { id: 'productivity', Ic: Zap, label: content.nav.productivity },
+  { id: 'productivity', Ic: CircleCheckBig, label: content.nav.productivity },
   { id: 'health', Ic: HealthIcon, label: content.nav.health },
 ];
 
 // Big round buttons on their own, the open section in white; the gradient action button sits apart on the right.
-export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void } | null }) {
+export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup: (g: Group) => void; onSettings: () => void; add?: { label: string; icon: string; run: () => void } | null }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   return (
@@ -97,6 +94,9 @@ export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group)
             </Press>
           );
         })}
+        <Press to={0.9} onPress={onSettings} accessibilityLabel={content.nav.settings} style={styles.tab}>
+          <Settings size={24} color={colors.fg} strokeWidth={1.9} />
+        </Press>
       </View>
       {add ? (
         <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={styles.plusBtn}>
@@ -147,8 +147,8 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
-  navTabs: { flexDirection: 'row', gap: 10 },
-  tab: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
+  navTabs: { flexDirection: 'row', gap: 8 },
+  tab: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
   tabOn: { backgroundColor: '#FFFFFF' },
   plusBtn: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 12px 30px -8px rgba(106,76,240,0.95)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },

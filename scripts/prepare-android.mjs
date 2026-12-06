@@ -76,7 +76,7 @@ patch(`${main}/AndroidManifest.xml`, (x) => x.replace('android:allowBackup="fals
 cpSync('resources/fonts', `${main}/assets/fonts`, { recursive: true });
 // Space Mono (SIL Open Font License) is fetched from Google Fonts' repository at build time. If that fails,
 // the build still works: Unbounded stands in under the same names.
-for (const [file, src] of [['SpaceMono400.ttf', 'spacemono/SpaceMono-Regular.ttf'], ['SpaceMono700.ttf', 'spacemono/SpaceMono-Bold.ttf'], ['ArchivoBlack400.ttf', 'archivoblack/ArchivoBlack-Regular.ttf']]) {
+for (const [file, src] of [['SpaceMono400.ttf', 'spacemono/SpaceMono-Regular.ttf'], ['SpaceMono700.ttf', 'spacemono/SpaceMono-Bold.ttf'], ['DMSerifDisplay400.ttf', 'dmserifdisplay/DMSerifDisplay-Regular.ttf']]) {
   const out = `${main}/assets/fonts/${file}`;
   if (existsSync(out)) continue;
   try {
@@ -85,7 +85,7 @@ for (const [file, src] of [['SpaceMono400.ttf', 'spacemono/SpaceMono-Regular.ttf
     writeFileSync(out, Buffer.from(await r.arrayBuffer()));
     console.log('font', file, 'fetched');
   } catch (e) {
-    cpSync(file.startsWith('Archivo') ? 'resources/fonts/GoogleSans700.ttf' : 'resources/fonts/Unbounded500.ttf', out);
+    cpSync(file.startsWith('DMSerif') ? 'resources/fonts/GoogleSans700.ttf' : 'resources/fonts/Unbounded500.ttf', out);
     console.log('font', file, 'fallback', e.message);
   }
 }
