@@ -100,6 +100,9 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
   const [sel, setSel] = useState<string | null>(null);
   const [pday, setPday] = useState(0);
   const gate = () => { if (pro) return true; openPro(W.proWhy); return false; };
+  // Home's + → Workout plan opens the plan builder.
+  useEffect(() => { if (plan) setBuilder({ id: null }); }, [plan]);
+
   const act = stored(gym, gym.active);
   useBack(onClose);
   return (
@@ -181,7 +184,7 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
   );
 }
 
-export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; burn: boolean; setBurn: (b: boolean) => void; bottom: number }) {
+export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play: number; plan?: number; burn: boolean; setBurn: (b: boolean) => void; bottom: number }) {
   const { gym, setGym } = useStore();
   const { width, height } = useWindowDimensions();
   const [start, setStart] = useState(false);
@@ -213,11 +216,14 @@ export function WorkoutScreen({ play, burn, setBurn, bottom }: { play: number; b
   // Past midnight, yesterday's unfinished workout moves to history.
   useEffect(() => { if (gym.live && gym.live.d !== today()) setGym((g) => archiveLive(g)); }, [gym.live, setGym]);
 
-  // The centre nav button: first opens the options, then starts a Quick workout.
+  // The nav's play button: first opens the options, then starts a Quick workout.
   useEffect(() => {
     if (!play || running) return;
     if (start) quick(); else open();
   }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Home's + → Workout plan opens the plan builder.
+  useEffect(() => { if (plan) setBuilder({ id: null }); }, [plan]);
 
   const act = stored(gym, gym.active);
   const burnt = burnOn(gym, today());

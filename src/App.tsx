@@ -5,6 +5,11 @@ import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, BottomNav, NAV_H, TopBar } from './components/Chrome';
+import { Dialog } from './components/Dialog';
+import { Icon } from './components/Icon';
+import { Press } from './components/Press';
+import { Txt } from './components/Txt';
+import { colors } from './constants/theme';
 import { FREE_ITEMS, HabitSheet } from './components/HabitSheet';
 import { Confetti, ConfirmDialog, Toast } from './components/Overlays';
 import { PortalHost } from './components/Portal';
@@ -35,6 +40,9 @@ function Main() {
   const [burn, setBurn] = useState(false);
   const [foodAdd, setFoodAdd] = useState(0);
   const [focusAsk, setFocusAsk] = useState(0);
+  const [workoutPlay, setWorkoutPlay] = useState(0);
+  const [workoutPlan, setWorkoutPlan] = useState(0);
+  const [addMenu, setAddMenu] = useState(false);
   const [foodTab, setFoodTab] = useState<FoodTab>('tracker');
   const done = useCallback(() => setSplash(false), []);
 
@@ -43,18 +51,21 @@ function Main() {
   const title = content.titles[tab];
 
   // The add button on Habits, To-do and Food. Workout starts from its orb, Focus from its play button.
+  const addItem = (task: boolean) => {
+    const count = habits.habits.filter((h) => isTask(h) === task).length;
+    if (!pro && count >= FREE_ITEMS) openPro(task ? content.pro.taskLimit : content.pro.habitLimit);
+    else setAdding(task ? 'task' : 'habit');
+  };
+  // The round button beside the nav: + where you can add something, play on Focus and Workout,
+  // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
-    if (tab === 'food') return { label: content.fab.addFood, run: () => setFoodAdd((n) => n + 1) };
+    if (tab === 'home') return { label: content.start.addTitle, icon: 'plus', run: () => setAddMenu(true) };
+    if (tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
+    if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
+    if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
     if (tab !== 'habits' && tab !== 'todo') return null;
     const task = tab === 'todo';
-    return {
-      label: task ? content.fab.addTask : content.fab.addHabit,
-      run: () => {
-        const count = habits.habits.filter((h) => isTask(h) === task).length;
-        if (!pro && count >= FREE_ITEMS) openPro(task ? content.pro.taskLimit : content.pro.habitLimit);
-        else setAdding(task ? 'task' : 'habit');
-      },
-    };
+    return { label: task ? content.fab.addTask : content.fab.addHabit, icon: 'plus', run: () => addItem(task) };
   })();
 
   // Where each Home choice leads.
@@ -81,14 +92,34 @@ function Main() {
         <>
           {tab !== 'home' ? <TopBar title={title} sub={(content.subs as Record<string, string>)[tab]} onMenu={() => setMenu(true)} /> : null}
           <View style={styles.body}>
-            <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} top={insets.top + 12} bottom={insets.bottom + 24} /></View>
+            <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} top={insets.top + 12} bottom={bottom} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
-            <View style={page('workout')}><WorkoutScreen play={0} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
+            <View style={page('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('food')}><FoodScreen add={foodAdd} tab={foodTab} setTab={setFoodTab} bottom={bottom} /></View>
           </View>
-          {tab !== 'home' ? <BottomNav tab={tab} onTab={setTab} add={fab} /> : null}
+          <BottomNav tab={tab} onTab={setTab} add={fab} />
+          {addMenu ? (
+            <Dialog onClose={() => setAddMenu(false)} eyebrow={content.start.eyebrow} title={content.start.addTitle}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {([['habit', 'flame'], ['todo', 'check'], ['plan', 'dumbbell'], ['recipe', 'bowl']] as const).map(([k, ic]) => (
+                  <Press key={k} to={0.95} style={appStyles.addTile} onPress={() => {
+                    setAddMenu(false);
+                    setTimeout(() => {
+                      if (k === 'habit') { setTab('habits'); setTimeout(() => addItem(false), 200); }
+                      else if (k === 'todo') { setTab('todo'); setTimeout(() => addItem(true), 200); }
+                      else if (k === 'plan') { setTab('workout'); setTimeout(() => setWorkoutPlan((n) => n + 1), 200); }
+                      else { setFoodTab('recipes'); setTab('food'); setTimeout(() => setFoodAdd((n) => n + 1), 200); }
+                    }, 220);
+                  }} accessibilityLabel={content.start.add[k]}>
+                    <View style={appStyles.addIc}><Icon name={ic} size={20} color={colors.accentSoft} /></View>
+                    <Txt size={14} font="bold">{content.start.add[k]}</Txt>
+                  </Press>
+                ))}
+              </View>
+            </Dialog>
+          ) : null}
           {menu ? <Menu onClose={() => setMenu(false)} onEditHabit={setMenuEdit} /> : null}
           {menuEdit ? <HabitSheet key={menuEdit.id} habit={menuEdit} task={isTask(menuEdit)} onClose={() => setMenuEdit(null)} /> : null}
         </>
@@ -112,6 +143,11 @@ export default function App() {
     </KeyboardProvider>
   );
 }
+
+const appStyles = StyleSheet.create({
+  addTile: { width: '47%', flexGrow: 1, gap: 10, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderTopColor: 'rgba(255,255,255,0.2)' },
+  addIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.14)' },
+});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },

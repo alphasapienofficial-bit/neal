@@ -1,10 +1,10 @@
-// Home, in the glass-and-mono style: the brand mark and menu on top, a big mono greeting, a frosted
-// "Today" card with the day's numbers, then seven choice pills (four, then three). Tapping a pill shows
+// Home: the brand mark and menu on top, a big greeting, then a stack of glass cards, one per thing you can
+// do, each with a live summary. Tapping a card shows
 // a short loading screen with a quick progress bar, then opens that screen.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
-import { BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Sprout, Timer } from 'lucide-react-native';
+import { BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Sprout } from 'lucide-react-native';
 import { Mark } from '../components/Chrome';
 import { Icon } from '../components/Icon';
 import { Obsidian } from '../components/Obsidian';
@@ -13,10 +13,11 @@ import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors, font } from '../constants/theme';
-import { fmtK, greeting, nice, today } from '../helpers/dates';
+import { fmtK, greeting, today } from '../helpers/dates';
 import { focusedToday } from '../helpers/focus';
-import { eatenOn, loggedOn } from '../helpers/food';
-import { burnOn, weekCount } from '../helpers/gym';
+import { balance } from '../helpers/food';
+import { burnOn, liveNow, weekCount } from '../helpers/gym';
+import { RECIPES } from '../constants/recipes';
 import { dayCount, isTask, status, streak } from '../helpers/habits';
 import { useStore } from '../store';
 
@@ -66,73 +67,77 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
         <ShimmerTitle text={content.greet[greeting()]} size={30} />
         <Txt size={14} color={colors.muted}>{S.ask}</Txt>
       </Animated.View>
-      <Animated.View style={rise(18)}><TodayCard /></Animated.View>
-      <Animated.View style={[styles.rows, rise(22)]}>
-        {ROWS.map((row, r) => (
-          <View key={r} style={styles.row}>
-            {row.map((o) => <Pill key={o.id} opt={o} onPress={() => setLoading(idOf(o.id))} />)}
-          </View>
-        ))}
-      </Animated.View>
+      <View style={styles.stack}>
+        {ROWS.flat().map((o, i) => <OptionCard key={o.id} opt={o} i={i} onPress={() => setLoading(idOf(o.id))} />)}
+      </View>
       </ScrollView>
       {loading ? <Loading key={loading} what={loading} onDone={() => { onGo(loading); setTimeout(() => setLoading(null), 350); }} /> : null}
     </View>
   );
 }
 
-// The frosted card of today's numbers, like a stats panel: rows of label and value, then a row of icon counts.
-function TodayCard() {
-  const { habits, focus, food, gym, pro } = useStore();
-  const { d, n } = dayCount(habits);
-  const tasksLeft = habits.habits.filter(isTask).map((h) => status(habits, h)).filter((x) => x.due && !x.done).length;
-  const best = habits.habits.filter((h) => !isTask(h)).reduce((m, h) => Math.max(m, streak(h)), 0);
-  const fo = focusedToday(focus);
-  const rows: [string, string][] = [
-    [S.card.habits, n ? `${d}/${n}` : '0'],
-    [S.card.focus, `${fo.min} min`],
-    [S.card.eaten, pro && loggedOn(food, today()) ? `${fmtK(eatenOn(food, today()))} kcal` : '—'],
-    [S.card.burnt, `${fmtK(burnOn(gym))} kcal`],
-  ];
-  const counts: [typeof ListTodo, number, string][] = [
-    [ListTodo, tasksLeft, S.card.tasksLeft],
-    [Flame, best, S.card.streak],
-    [Dumbbell, weekCount(gym), S.card.workouts],
-    [Timer, fo.n, S.card.sessions],
-  ];
+// One card per choice, stacked down the page, each with a live summary of that part of your day.
+// They rise in one after another.
+function OptionCard({ opt, i, onPress }: { opt: Opt; i: number; onPress: () => void }) {
+  const { habits, focus, food, gym, profile, recipes, desk, pro } = useStore();
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(t, { toValue: 1, duration: 420, delay: 120 + i * 70, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [t, i]);
+  const C = S.cards;
+  const k = today();
+  const sum = ((): { stat: string; unit: string; line: string } => {
+    switch (opt.id) {
+      case 'habit': {
+        const { d, n } = dayCount(habits);
+        const best = habits.habits.filter((h) => !isTask(h)).reduce((m, h) => Math.max(m, streak(h)), 0);
+        if (!habits.habits.some((h) => !isTask(h))) return { stat: '0', unit: C.habitsUnit, line: C.habitsNone };
+        return { stat: `${d}/${n}`, unit: C.doneUnit, line: best > 1 ? C.streak(best) : C.habitsLine };
+      }
+      case 'todo': {
+        const all = habits.habits.filter(isTask).map((h) => status(habits, h)).filter((x) => x.due || x.done);
+        const left = all.filter((x) => !x.done).length;
+        return { stat: String(left), unit: C.leftUnit, line: all.length ? C.todoLine(all.length - left, all.length) : C.todoNone };
+      }
+      case 'study':
+      case 'work': {
+        const fo = focusedToday(focus);
+        const why = ((opt.id === 'study' ? desk.studyFor : desk.workFor) || '').trim();
+        return { stat: String(fo.min), unit: C.minUnit, line: why ? (opt.id === 'study' ? C.studyFor(why) : C.workOn(why)) : C.focusLine(fo.n) };
+      }
+      case 'workout': {
+        const live = liveNow(gym);
+        return { stat: String(weekCount(gym)), unit: C.weekUnit, line: live ? C.resume : burnOn(gym) ? C.burnt(fmtK(burnOn(gym))) : C.workoutLine };
+      }
+      case 'calories': {
+        if (!pro) return { stat: '—', unit: 'kcal', line: C.caloriesPro };
+        const b = balance(food, gym, profile, k), left = b.out - b.eaten;
+        return { stat: fmtK(b.eaten), unit: 'kcal', line: left >= 0 ? C.kcalLeft(fmtK(left)) : C.kcalOver(fmtK(-left)) };
+      }
+      default: {
+        const n = RECIPES.filter((r) => !recipes.del.includes(r.id)).length + recipes.add.length;
+        return { stat: String(n), unit: C.recipesUnit, line: C.cookLine };
+      }
+    }
+  })();
   return (
-    <View style={styles.card}>
-      <Obsidian />
-      <View style={styles.cardHead}>
-        <Txt size={15} font="display">{S.card.title}</Txt>
-        <Txt size={11} font="mono" color={colors.muted}>{nice(today())}</Txt>
-      </View>
-      <View style={{ gap: 9 }}>
-        {rows.map(([k, v]) => (
-          <View key={k} style={styles.stat}>
-            <Txt size={13} color={colors.muted}>{k}</Txt>
-            <Txt size={14} font="display">{v}</Txt>
-          </View>
-        ))}
-      </View>
-      <View style={styles.counts}>
-        {counts.map(([Ic, v, label]) => (
-          <View key={label} style={styles.count} accessibilityLabel={`${label}: ${v}`}>
-            <Ic size={15} color={colors.fg} strokeWidth={1.9} />
-            <Txt size={13} font="mono">{String(v)}</Txt>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-// One choice.
-function Pill({ opt, onPress }: { opt: Opt; onPress: () => void }) {
-  return (
-    <Press onPress={onPress} buzz to={0.94} style={styles.pill} accessibilityLabel={S.options[opt.id]}>
-      <opt.Ic size={14} color={opt.tint} strokeWidth={2.4} />
-      <Txt size={13} font="semibold" numberOfLines={1}>{S.options[opt.id]}</Txt>
-    </Press>
+    <Animated.View style={{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
+      <Press onPress={onPress} buzz to={0.97} style={styles.card} accessibilityLabel={`${S.options[opt.id]}. ${sum.line}`}>
+        <Obsidian />
+        <View pointerEvents="none" style={[styles.cardGlow, { backgroundColor: opt.tint }]} />
+        <View style={[styles.cardIc, { backgroundColor: `${opt.tint}22`, borderColor: `${opt.tint}44` }]}>
+          <opt.Ic size={20} color={opt.tint} strokeWidth={2.2} />
+        </View>
+        <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+          <Txt size={16} font="bold" numberOfLines={1}>{S.options[opt.id]}</Txt>
+          <Txt size={12.5} color={colors.muted} numberOfLines={1}>{sum.line}</Txt>
+        </View>
+        <View style={styles.cardStat}>
+          <Txt size={20} font="display" spacing={-0.02}>{sum.stat}</Txt>
+          <Txt size={10.5} font="semibold" color={colors.faint}>{sum.unit}</Txt>
+        </View>
+      </Press>
+    </Animated.View>
   );
 }
 
@@ -210,18 +215,15 @@ function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
 }
 
 const styles = StyleSheet.create({
+  stack: { gap: 10 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 15, paddingHorizontal: 15, borderRadius: 24, overflow: 'hidden', backgroundColor: 'rgba(18,16,28,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
+  cardGlow: { position: 'absolute', width: 120, height: 120, borderRadius: 60, left: -50, top: -50, opacity: 0.12 },
+  cardIc: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  cardStat: { alignItems: 'flex-end', minWidth: 54 },
   wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   round: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   head: { gap: 6, marginTop: 6 },
-  card: { gap: 16, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: 'rgba(18,16,28,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  counts: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 4 },
-  count: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rows: { gap: 8 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 12, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   loading: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 14, backgroundColor: colors.bg, zIndex: 50 },
   track: { height: 6, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surf2, marginTop: 6 },
   fill: { height: '100%', borderRadius: 99, overflow: 'hidden' },
