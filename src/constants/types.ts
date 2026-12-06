@@ -62,7 +62,7 @@ export type GymData = {
 export type Meal = string;
 export type FoodEntry = { f?: string; m?: string; q: number }; // f: database food, m: your own food
 export type MyFood = { id: string; n: string; k: number };
-export type FoodData = { log: Record<string, Record<Meal, FoodEntry[]>>; mine: MyFood[]; extra: { id: string; n: string }[]; diet?: 'indian' | 'american' | 'english'; quick: Record<string, Record<string, number>> }; // quick: day -> meal -> kcal typed in
+export type FoodData = { log: Record<string, Record<Meal, FoodEntry[]>>; mine: MyFood[]; extra: { id: string; n: string }[]; diet?: 'indian' | 'english' | 'american' | 'continental' | 'european'; quick: Record<string, Record<string, number>> }; // quick: day -> meal -> kcal typed in
 export type Profile = { weightKg?: number; heightCm?: number; age?: number; sex?: 'male' | 'female'; activity?: 'desk' | 'feet' | 'physical'; own?: number };
 
 /* ---------- recipes ---------- */
