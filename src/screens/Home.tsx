@@ -1,8 +1,8 @@
 // Home: the brand mark and menu on top, a big greeting, then a stack of glass cards, one per thing you can
 // do, each with a live summary. Tapping a card shows
 // a short loading screen with a quick progress bar, then opens that screen.
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { ArrowRight, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout } from 'lucide-react-native';
 import { fmtHM, sleptMin } from './Sleep';
@@ -123,65 +123,35 @@ function useSummary(opt: Opt) {
   return sum;
 }
 
-// A deck of big cards, one per choice, the next ones peeking out on the right. Swipe either way to throw
-// the front card off and bring the next one forward; tap the card to open it.
+// The big cards in a row: one fills the width and the next peeks in on the right. A plain sideways swipe
+// moves one card at a time (native scrolling, so it stays smooth); tap a card to open it.
 function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
   const { width } = useWindowDimensions();
-  const W = Math.min(width, 520) - 40 - 26;
-  const H = Math.round(Math.min(560, W * 1.42));
-  const n = opts.length;
+  const W = Math.min(width, 560) - 40 - 28;
+  const H = Math.round(Math.min(580, W * 1.45));
+  const GAP = 12;
   const [idx, setIdx] = useState(0);
-  const pan = useRef(new Animated.Value(0)).current;
-  const busy = useRef(false);
-  const live = useRef({ idx: 0, onOpen, opts });
-  live.current = { idx, onOpen, opts };
-  // How far the front card has gone, either way: 0 at rest, 1 when it is off the card.
-  const p = pan.interpolate({ inputRange: [-W, 0, W], outputRange: [1, 0, 1], extrapolate: 'clamp' });
-
-  // Once the next card is in front, put the swipe back to rest before the frame is drawn.
-  useLayoutEffect(() => { pan.setValue(0); busy.current = false; }, [idx, pan]);
-
-  const responder = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => !busy.current,
-    onMoveShouldSetPanResponderCapture: (_, g) => !busy.current && Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
-    // Let the page scroll take over when the move is mostly up or down.
-    onPanResponderTerminationRequest: (_, g) => Math.abs(g.dx) < 6,
-    onPanResponderMove: (_, g) => pan.setValue(g.dx),
-    onPanResponderRelease: (_, g) => {
-      if (Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8) { // a tap
-        pan.setValue(0);
-        const { idx: i, onOpen: open, opts: o } = live.current;
-        open(o[i]);
-        return;
-      }
-      const out = g.dx < -W * 0.22 || g.vx < -0.5 ? -1 : g.dx > W * 0.22 || g.vx > 0.5 ? 1 : 0;
-      if (!out) { Animated.spring(pan, { toValue: 0, useNativeDriver: true, speed: 20, bounciness: 5 }).start(); return; }
-      busy.current = true;
-      Animated.timing(pan, { toValue: out * W * 1.25, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => {
-        setIdx((i) => (i + 1) % n);
-      });
-    },
-    onPanResponderTerminate: () => Animated.spring(pan, { toValue: 0, useNativeDriver: true }).start(),
-  })).current;
-
-  // Where a card sits at depth d: smaller, and pushed right so its edge peeks out.
-  const at = (d: number) => { const sc = 1 - 0.06 * d; return { sc, tx: d * 13 + ((1 - sc) * W) / 2 }; };
-  const shown = [2, 1, 0].map((d) => ({ d, o: opts[(idx + d) % n] }));
   return (
     <View style={{ gap: 14 }}>
-      <View style={{ height: H, width: W + 26 }} {...responder.panHandlers}>
-        {shown.map(({ d, o }) => {
-          const from = at(d), to = at(Math.max(0, d - 1));
-          const style = d === 0
-            ? { transform: [{ translateX: pan }, { rotate: pan.interpolate({ inputRange: [-W, 0, W], outputRange: ['-7deg', '0deg', '7deg'] }) }] }
-            : { transform: [{ translateX: p.interpolate({ inputRange: [0, 1], outputRange: [from.tx, to.tx] }) }, { scale: p.interpolate({ inputRange: [0, 1], outputRange: [from.sc, to.sc] }) }], opacity: p.interpolate({ inputRange: [0, 1], outputRange: d === 2 ? [0.5, 0.85] : [0.85, 1] }) };
-          return (
-            <Animated.View key={o.id} pointerEvents="none" renderToHardwareTextureAndroid style={[styles.slot, { width: W, height: H, zIndex: 3 - d }, style]}>
-              <BigCard opt={o} />
-            </Animated.View>
-          );
-        })}
-      </View>
+      <FlatList
+        horizontal
+        data={opts}
+        keyExtractor={(o) => o.id}
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={W + GAP}
+        snapToAlignment="start"
+        decelerationRate="fast"
+        disableIntervalMomentum
+        style={styles.deck}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: GAP }}
+        getItemLayout={(_, i) => ({ length: W + GAP, offset: (W + GAP) * i, index: i })}
+        onMomentumScrollEnd={(e) => setIdx(Math.round(e.nativeEvent.contentOffset.x / (W + GAP)))}
+        renderItem={({ item: o }) => (
+          <Press onPress={() => onOpen(o)} to={0.98} style={{ width: W, height: H }} accessibilityRole="button">
+            <BigCard opt={o} />
+          </Press>
+        )}
+      />
       <View style={styles.dots}>
         {opts.map((o, i) => <View key={o.id} style={[styles.dot, i === idx && styles.dotOn]} />)}
       </View>
@@ -303,8 +273,8 @@ function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
 }
 
 const styles = StyleSheet.create({
-  slot: { position: 'absolute', left: 0, top: 0 },
-  big: { flex: 1, padding: 20, borderRadius: 30, overflow: 'hidden', backgroundColor: '#0E0C16', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderTopColor: 'rgba(255,255,255,0.24)', boxShadow: '0px 24px 50px -20px rgba(0,0,0,0.95)' },
+  deck: { marginHorizontal: -20 },
+  big: { flex: 1, padding: 20, borderRadius: 30, overflow: 'hidden', backgroundColor: '#100E18', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderTopColor: 'rgba(255,255,255,0.24)' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', height: 34, paddingHorizontal: 13, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   bigIcon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   descRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6 },

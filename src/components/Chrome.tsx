@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { House, ListChecks } from 'lucide-react-native';
+import { House, Zap } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Glow, Grad, Shine } from './Grad';
 import { Icon } from './Icon';
@@ -68,7 +68,7 @@ function HealthIcon({ size = 24, color, strokeWidth = 2 }: { size?: number; colo
 
 const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>; label: string }[] = [
   { id: 'home', Ic: House, label: content.nav.home },
-  { id: 'productivity', Ic: ListChecks, label: content.nav.productivity },
+  { id: 'productivity', Ic: Zap, label: content.nav.productivity },
   { id: 'health', Ic: HealthIcon, label: content.nav.health },
 ];
 

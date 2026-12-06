@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
-import { CAT_NAMES, Diet, DIET_CATS, DIET_NAMES, DIET_SUB, DIETS, FOOD_NAMES, FOODDB, inDiet } from '../../constants/foods';
+import { Diet, DIET_CATS, DIET_NAMES, DIETS, FOOD_NAMES, FOODDB, inDiet } from '../../constants/foods';
 import { colors } from '../../constants/theme';
 import { FoodEntry, Meal, Profile } from '../../constants/types';
 import { fmtK, uid } from '../../helpers/dates';
@@ -18,14 +18,14 @@ import { Btn, Chip, Field } from '../ui';
 const C = content.cal;
 const norm = (s: string) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
 
-// Adding food: first pick a diet (Indian, American, English, or your own foods), then one section at a
-// time, so the full list is never loaded at once. Search looks inside the chosen diet only.
+// Log calories for a meal: search dishes, with diet badges (Indian, English, American, Continental,
+// European, and your own foods) to filter. Only the chosen diet's dishes are listed, a page at a time.
 type Pick = Diet | 'mine';
 export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; onClose: () => void }) {
   const { food, setFood, toast } = useStore();
-  const [diet, setDiet] = useState<Pick | null>(null);
+  const [diet, setDiet] = useState<Pick>((food.diet as Pick) || 'indian');
+  const [more, setMore] = useState(1);
   const [q, setQ] = useState('');
-  const [cat, setCat] = useState<string>('');
   const [cName, setCName] = useState('');
   const [cKcal, setCKcal] = useState('');
   const [err, setErr] = useState('');
@@ -57,80 +57,53 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
   };
 
   const choose = (d: Pick) => {
-    setDiet(d); setQ('');
-    if (d !== 'mine') {
-      setFood((f) => { f.diet = d; });
-      setCat(DIET_CATS[d].find((c) => FOODDB.some((x) => x[3] === c && inDiet(d, x[0]))) || '');
-    }
+    setDiet(d); setMore(1);
+    if (d !== 'mine') setFood((f) => { f.diet = d as Diet; });
   };
-  // Sections of the chosen diet that have food in them.
-  const cats = useMemo(() => (diet && diet !== 'mine' ? DIET_CATS[diet].filter((c) => FOODDB.some((x) => x[3] === c && inDiet(diet, x[0]))) : []), [diet]);
   const nq = norm(q.trim());
   const rows = useMemo(() => {
-    if (!diet) return [];
     if (diet === 'mine') return food.mine.filter((m) => !nq || norm(m.n).includes(nq)).map((m) => ({ key: 'm' + m.id, name: m.n, sub: `${unitTxt('srv', 1)} · ${fmtK(m.k)} kcal`, e: { m: m.id, q: 1 } as FoodEntry }));
     return FOODDB
-      .filter((f) => inDiet(diet, f[0]) && (nq ? norm(FOOD_NAMES[f[0]]).includes(nq) : f[3] === cat))
-      .slice(0, 60)
+      .filter((f) => inDiet(diet, f[0]) && (!nq || norm(FOOD_NAMES[f[0]]).includes(nq)))
+      .sort((x, y) => (DIET_CATS[diet].indexOf(x[3]) - DIET_CATS[diet].indexOf(y[3])))
       .map(([id, k, u]) => ({ key: 'f' + id, name: FOOD_NAMES[id], sub: `${unitTxt(u, 1)} · ${fmtK(k)} kcal`, e: { f: id, q: 1 } as FoodEntry }));
-  }, [diet, cat, nq, food.mine]);
+  }, [diet, nq, food.mine]);
+  const page = rows.slice(0, more * 30);
 
   const picks: Pick[] = [...DIETS, ...(food.mine.length ? ['mine' as const] : [])];
   return (
-    <Sheet tall onClose={onClose} eyebrow={C.addTo(mealName(food, meal))} title={diet ? (diet === 'mine' ? C.mine : DIET_NAMES[diet]) : C.pickDiet} footer={(close) => <Btn label={C.done} onPress={close} />}>
-      {!diet ? (
-        <View style={{ gap: 10 }}>
-          {picks.map((d) => (
-            <Press key={d} to={0.97} onPress={() => choose(d)} style={[styles.diet, food.diet === d && styles.dietLast]} accessibilityLabel={d === 'mine' ? C.mine : DIET_NAMES[d]}>
-              <View style={styles.dietIc}><Txt size={20}>{d === 'mine' ? '⭐' : { indian: '🍛', american: '🍔', english: '🫖' }[d]}</Txt></View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt size={16} font="bold">{d === 'mine' ? C.mine : DIET_NAMES[d]}</Txt>
-                <Txt size={12.5} color={colors.muted} numberOfLines={1}>{d === 'mine' ? C.mineSub(food.mine.length) : DIET_SUB[d]}</Txt>
-              </View>
-              <Icon name="chev" size={16} color={colors.muted} />
-            </Press>
-          ))}
+    <Sheet tall onClose={onClose} eyebrow={C.addTo(mealName(food, meal))} title={C.logTitle} footer={(close) => <Btn label={C.done} onPress={close} />}>
+      <Field placeholder={C.searchDishes} value={q} onChangeText={(v) => { setQ(v); setMore(1); }} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
+        {picks.map((d) => <Chip key={d} small label={d === 'mine' ? C.mine : DIET_NAMES[d]} on={diet === d} onPress={() => choose(d)} />)}
+      </ScrollView>
+      {!page.length ? <Txt size={14} color={colors.muted}>{C.none}</Txt> : (
+        <View style={styles.list}>
+          {page.map((r) => {
+            const n = countOf(r.e);
+            return (
+              <Press key={r.key} to={0.98} onPress={() => add(r.e, r.name)} style={styles.row} accessibilityLabel={`Add ${r.name}`}>
+                <View style={{ flex: 1 }}>
+                  <Txt size={15} font="semibold">{r.name}</Txt>
+                  <Txt size={12} color={colors.muted}>{r.sub}</Txt>
+                </View>
+                {n ? <Txt size={13} font="bold" color={colors.accentSoft}>{`×${+n.toFixed(1)}`}</Txt> : null}
+                <View style={styles.plus}><Icon name="plus" size={16} color={colors.onAccent} width={2.6} /></View>
+              </Press>
+            );
+          })}
         </View>
-      ) : (
-        <>
-          <Press onPress={() => { setDiet(null); setQ(''); }} style={styles.backChip} accessibilityLabel={C.changeDiet}>
-            <Icon name="back" size={14} color={colors.accentSoft} />
-            <Txt size={12.5} font="bold" color={colors.accentSoft}>{C.changeDiet}</Txt>
-          </Press>
-          <Field placeholder={C.searchIn(diet === 'mine' ? C.mine : DIET_NAMES[diet])} value={q} onChangeText={setQ} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
-          {cats.length && !nq ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
-              {cats.map((c) => <Chip key={c} small label={CAT_NAMES[c]} on={cat === c} onPress={() => setCat(c)} />)}
-            </ScrollView>
-          ) : null}
-          {!rows.length ? <Txt size={14} color={colors.muted}>{C.none}</Txt> : (
-            <View style={styles.list}>
-              {rows.map((r) => {
-                const n = countOf(r.e);
-                return (
-                  <Press key={r.key} to={0.98} onPress={() => add(r.e, r.name)} style={styles.row} accessibilityLabel={`Add ${r.name}`}>
-                    <View style={{ flex: 1 }}>
-                      <Txt size={15} font="semibold">{r.name}</Txt>
-                      <Txt size={12} color={colors.muted}>{r.sub}</Txt>
-                    </View>
-                    {n ? <Txt size={13} font="bold" color={colors.accentSoft}>{`×${+n.toFixed(1)}`}</Txt> : null}
-                    <View style={styles.plus}><Icon name="plus" size={16} color={colors.onAccent} width={2.6} /></View>
-                  </Press>
-                );
-              })}
-            </View>
-          )}
-          <View style={styles.custom}>
-            <Txt size={15} font="bold">{C.custom}</Txt>
-            <Field placeholder={C.customName} value={cName} onChangeText={(v) => { setCName(v); setErr(''); }} maxLength={60} />
-            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-              <View style={{ flex: 1 }}><Field placeholder={C.customKcal} value={cKcal} onChangeText={(v) => { setCKcal(v.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} /></View>
-              <Btn label={C.customSave} onPress={addCustom} small style={{ height: 52 }} />
-            </View>
-            {err ? <Txt size={13} color={colors.danger}>{err}</Txt> : null}
-          </View>
-        </>
       )}
+      {rows.length > page.length ? <Btn label={C.showMore(rows.length - page.length)} kind="ghost" onPress={() => setMore((m) => m + 1)} /> : null}
+      <View style={styles.custom}>
+        <Txt size={15} font="bold">{C.custom}</Txt>
+        <Field placeholder={C.customName} value={cName} onChangeText={(v) => { setCName(v); setErr(''); }} maxLength={60} />
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+          <View style={{ flex: 1 }}><Field placeholder={C.customKcal} value={cKcal} onChangeText={(v) => { setCKcal(v.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} /></View>
+          <Btn label={C.customSave} onPress={addCustom} small style={{ height: 52 }} />
+        </View>
+        {err ? <Txt size={13} color={colors.danger}>{err}</Txt> : null}
+      </View>
     </Sheet>
   );
 }
