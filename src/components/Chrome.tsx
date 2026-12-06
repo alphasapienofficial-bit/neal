@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { HeartPulse, House, ListChecks } from 'lucide-react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { House, ListChecks } from 'lucide-react-native';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Glow, Grad, Shine } from './Grad';
 import { Icon } from './Icon';
 import { Press } from './Press';
@@ -57,10 +57,20 @@ export function TopBar({ title, sub, tab, onTab, onMenu }: { title: string; sub?
   );
 }
 
-const NAV: { id: Group; Ic: typeof House; label: string }[] = [
+// Health: a dumbbell with a small medical plus above it.
+function HealthIcon({ size = 24, color, strokeWidth = 2 }: { size?: number; color: string; strokeWidth?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M6.5 11.5v7M3.5 13.5v3M17.5 11.5v7M20.5 13.5v3M6.5 15h11" />
+      <Path d="M12 2.8v5.4M9.3 5.5h5.4" />
+    </Svg>
+  );
+}
+
+const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>; label: string }[] = [
   { id: 'home', Ic: House, label: content.nav.home },
   { id: 'productivity', Ic: ListChecks, label: content.nav.productivity },
-  { id: 'health', Ic: HeartPulse, label: content.nav.health },
+  { id: 'health', Ic: HealthIcon, label: content.nav.health },
 ];
 
 // Big round buttons on their own, the open section in white; the gradient action button sits apart on the right.

@@ -2,8 +2,8 @@
 // do, each with a live summary. Tapping a card shows
 // a short loading screen with a quick progress bar, then opens that screen.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
+import { Animated, Easing, PanResponder, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout } from 'lucide-react-native';
 import { fmtHM, sleptMin } from './Sleep';
 import { addDays } from '../helpers/dates';
@@ -69,9 +69,9 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
         <ShimmerTitle text={content.greet[greeting()]} size={30} />
         <Txt size={14} color={colors.muted}>{S.ask}</Txt>
       </Animated.View>
-      <View style={styles.stack}>
-        {ROWS.flat().map((o, i) => <OptionCard key={o.id} opt={o} i={i} onPress={() => setLoading(idOf(o.id))} />)}
-      </View>
+      <Animated.View style={rise(20)}>
+        <Deck opts={ROWS.flat()} onOpen={(o) => setLoading(idOf(o.id))} />
+      </Animated.View>
       </ScrollView>
       {loading ? <Loading key={loading} what={loading} onDone={() => { onGo(loading); setTimeout(() => setLoading(null), 350); }} /> : null}
     </View>
@@ -80,12 +80,8 @@ export function HomeScreen({ onGo, onMenu, top, bottom }: { onGo: (a: StartActio
 
 // One card per choice, stacked down the page, each with a live summary of that part of your day.
 // They rise in one after another.
-function OptionCard({ opt, i, onPress }: { opt: Opt; i: number; onPress: () => void }) {
+function useSummary(opt: Opt) {
   const { habits, focus, food, gym, profile, recipes, desk, sleep } = useStore();
-  const t = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(t, { toValue: 1, duration: 420, delay: 120 + i * 70, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [t, i]);
   const C = S.cards;
   const k = today();
   const sum = ((): { stat: string; unit: string; line: string } => {
@@ -125,24 +121,113 @@ function OptionCard({ opt, i, onPress }: { opt: Opt; i: number; onPress: () => v
       }
     }
   })();
+  return sum;
+}
+
+// A deck of big cards, one per choice, the next ones peeking out on the right. Swipe left for the next,
+// right for the one before; tap Open (or the card) to go there.
+function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
+  const { width } = useWindowDimensions();
+  const W = Math.min(width, 520) - 40 - 34;
+  const H = Math.round(Math.min(440, W * 1.18));
+  const n = opts.length;
+  const [idx, setIdx] = useState(0);
+  const pan = useRef(new Animated.Value(0)).current;
+  const busy = useRef(false);
+  const p = pan.interpolate({ inputRange: [-W, 0], outputRange: [1, 0], extrapolate: 'clamp' });
+  const go = (dir: 1 | -1) => {
+    if (busy.current) return;
+    busy.current = true;
+    if (dir === 1) {
+      Animated.timing(pan, { toValue: -W * 1.15, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
+        setIdx((i) => (i + 1) % n); pan.setValue(0); busy.current = false;
+      });
+    } else {
+      setIdx((i) => (i - 1 + n) % n); pan.setValue(-W * 1.15);
+      Animated.timing(pan, { toValue: 0, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => { busy.current = false; });
+    }
+  };
+  const responder = useRef(PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_, g) => { if (!busy.current) pan.setValue(g.dx); },
+    onPanResponderRelease: (_, g) => {
+      if (g.dx < -W * 0.25 || g.vx < -0.6) goRef.current(1);
+      else if (g.dx > W * 0.25 || g.vx > 0.6) { pan.setValue(0); goRef.current(-1); }
+      else Animated.spring(pan, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 6 }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(pan, { toValue: 0, useNativeDriver: true }).start(),
+  })).current;
+  const goRef = useRef(go);
+  goRef.current = go;
+
+  // Where a card sits at depth d: smaller, and pushed right so its edge peeks out.
+  const at = (d: number) => { const sc = 1 - 0.07 * d; return { sc, tx: d * 17 + ((1 - sc) * W) / 2 }; };
+  const shown = [2, 1, 0].map((d) => ({ d, o: opts[(idx + d) % n] }));
   return (
-    <Animated.View style={{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
-      <Press onPress={onPress} buzz to={0.97} style={styles.card} accessibilityLabel={`${S.options[opt.id]}. ${sum.line}`}>
-        <Obsidian />
-        <View pointerEvents="none" style={[styles.cardGlow, { backgroundColor: opt.tint }]} />
-        <View style={[styles.cardIc, { backgroundColor: `${opt.tint}22`, borderColor: `${opt.tint}44` }]}>
-          <opt.Ic size={20} color={opt.tint} strokeWidth={2.2} />
+    <View style={{ gap: 14 }}>
+      <View style={{ height: H, width: W + 34 }} {...responder.panHandlers}>
+        {shown.map(({ d, o }) => {
+          const from = at(d), to = at(Math.max(0, d - 1));
+          const style = d === 0
+            ? { transform: [{ translateX: pan.interpolate({ inputRange: [-W * 1.15, 0, W], outputRange: [-W * 1.15, 0, W * 0.2] }) }, { rotate: pan.interpolate({ inputRange: [-W, 0, W], outputRange: ['-6deg', '0deg', '2deg'] }) }] }
+            : { transform: [{ translateX: p.interpolate({ inputRange: [0, 1], outputRange: [from.tx, to.tx] }) }, { scale: p.interpolate({ inputRange: [0, 1], outputRange: [from.sc, to.sc] }) }], opacity: d === 2 ? p.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0.85] }) : p.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) };
+          return (
+            <Animated.View key={o.id} style={[styles.slot, { width: W, height: H, zIndex: 3 - d }, style]}>
+              <BigCard opt={o} front={d === 0} onOpen={() => onOpen(o)} />
+            </Animated.View>
+          );
+        })}
+      </View>
+      <View style={styles.dots}>
+        {opts.map((o, i) => <View key={o.id} style={[styles.dot, i === idx && styles.dotOn]} />)}
+      </View>
+    </View>
+  );
+}
+
+// One big card: a coloured glow over glass, a badge with today's number, a large icon, the title,
+// a line about today, and an Open button.
+function BigCard({ opt, front, onOpen }: { opt: Opt; front: boolean; onOpen: () => void }) {
+  const sum = useSummary(opt);
+  return (
+    <Press onPress={onOpen} disabled={!front} to={0.98} style={styles.big} accessibilityLabel={`${S.options[opt.id]}. ${sum.line}`}>
+      <Obsidian />
+      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
+        <Defs>
+          <RadialGradient id={`bg${opt.id}`} cx="50%" cy="32%" r="65%">
+            <Stop offset="0" stopColor={opt.tint} stopOpacity="0.45" />
+            <Stop offset="0.6" stopColor={opt.tint} stopOpacity="0.08" />
+            <Stop offset="1" stopColor={opt.tint} stopOpacity="0" />
+          </RadialGradient>
+          <LinearGradient id={`fade${opt.id}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0.45" stopColor="#000" stopOpacity="0" />
+            <Stop offset="1" stopColor="#000" stopOpacity="0.75" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100" height="100" fill={`url(#bg${opt.id})`} />
+        <Rect width="100" height="100" fill={`url(#fade${opt.id})`} />
+      </Svg>
+      <View style={styles.badge}>
+        <opt.Ic size={14} color={opt.tint} strokeWidth={2.4} />
+        <Txt size={13} font="bold">{`${sum.stat} ${sum.unit}`}</Txt>
+      </View>
+      <View style={styles.bigIcon}>
+        <View style={[styles.bigIconBg, { backgroundColor: `${opt.tint}24`, borderColor: `${opt.tint}55` }]}>
+          <opt.Ic size={64} color={opt.tint} strokeWidth={1.6} />
         </View>
-        <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
-          <Txt size={16} font="bold" numberOfLines={1}>{S.options[opt.id]}</Txt>
-          <Txt size={12.5} color={colors.muted} numberOfLines={1}>{sum.line}</Txt>
-        </View>
-        <View style={styles.cardStat}>
-          <Txt size={20} font="display" spacing={-0.02}>{sum.stat}</Txt>
-          <Txt size={10.5} font="semibold" color={colors.faint}>{sum.unit}</Txt>
-        </View>
-      </Press>
-    </Animated.View>
+      </View>
+      <View style={{ gap: 6 }}>
+        <Txt size={34} font="display" spacing={-0.02} lh={1.1} numberOfLines={1}>{S.options[opt.id]}</Txt>
+        <Txt size={14} color={colors.muted} numberOfLines={2}>{sum.line}</Txt>
+      </View>
+      <View style={styles.openRow}>
+        <Press onPress={onOpen} disabled={!front} to={0.96} style={styles.open} accessibilityLabel={`${S.open} ${S.options[opt.id]}`}>
+          <Icon name="play" size={15} color={colors.fg} />
+          <Txt size={16} font="bold">{S.open}</Txt>
+        </Press>
+      </View>
+    </Press>
   );
 }
 
@@ -220,6 +305,16 @@ function ShimmerTitle({ text, size: max }: { text: string; size: number }) {
 }
 
 const styles = StyleSheet.create({
+  slot: { position: 'absolute', left: 0, top: 0 },
+  big: { flex: 1, justifyContent: 'space-between', padding: 18, borderRadius: 30, overflow: 'hidden', backgroundColor: '#0E0C16', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderTopColor: 'rgba(255,255,255,0.24)', boxShadow: '0px 24px 50px -20px rgba(0,0,0,0.95)' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', height: 34, paddingHorizontal: 13, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  bigIcon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  bigIconBg: { width: 130, height: 130, borderRadius: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  openRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  open: { flex: 1, height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)' },
+  dotOn: { width: 18, backgroundColor: colors.white },
   stack: { gap: 10 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 15, paddingHorizontal: 15, borderRadius: 24, overflow: 'hidden', backgroundColor: 'rgba(18,16,28,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
   cardGlow: { position: 'absolute', width: 120, height: 120, borderRadius: 60, left: -50, top: -50, opacity: 0.12 },

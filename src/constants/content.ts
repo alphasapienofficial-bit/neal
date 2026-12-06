@@ -9,6 +9,7 @@ export const content = {
     eyebrow: 'REVYBE',
     ask: 'What do you want to do today?',
     menu: 'Menu',
+    open: 'Open',
     cards: {
       habitsUnit: 'habits', doneUnit: 'done', leftUnit: 'left', minUnit: 'min today', weekUnit: 'this week', recipesUnit: 'recipes',
       habitsNone: 'Pick a goal to get started',
