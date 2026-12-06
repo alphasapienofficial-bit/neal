@@ -76,18 +76,28 @@ patch(`${main}/AndroidManifest.xml`, (x) => x.replace('android:allowBackup="fals
 cpSync('resources/fonts', `${main}/assets/fonts`, { recursive: true });
 // Space Mono (SIL Open Font License) is fetched from Google Fonts' repository at build time. If that fails,
 // the build still works: Unbounded stands in under the same names.
-for (const [file, src] of [['SpaceMono400.ttf', 'spacemono/SpaceMono-Regular.ttf'], ['SpaceMono700.ttf', 'spacemono/SpaceMono-Bold.ttf'], ['DMSerifDisplay400.ttf', 'dmserifdisplay/DMSerifDisplay-Regular.ttf']]) {
+// Each font lists sources to try in order; the first that downloads wins.
+for (const [file, srcs, fallback] of [
+  ['SpaceMono400.ttf', ['spacemono/SpaceMono-Regular.ttf'], 'Unbounded500.ttf'],
+  ['SpaceMono700.ttf', ['spacemono/SpaceMono-Bold.ttf'], 'Unbounded500.ttf'],
+  ['SerifHead.ttf', ['librebaskerville/LibreBaskerville-Bold.ttf', 'dmserifdisplay/DMSerifDisplay-Regular.ttf'], 'GoogleSans700.ttf'],
+]) {
   const out = `${main}/assets/fonts/${file}`;
   if (existsSync(out)) continue;
-  try {
-    const r = await fetch(`https://raw.githubusercontent.com/google/fonts/main/ofl/${src}`);
-    if (!r.ok) throw new Error(String(r.status));
-    writeFileSync(out, Buffer.from(await r.arrayBuffer()));
-    console.log('font', file, 'fetched');
-  } catch (e) {
-    cpSync(file.startsWith('DMSerif') ? 'resources/fonts/GoogleSans700.ttf' : 'resources/fonts/Unbounded500.ttf', out);
-    console.log('font', file, 'fallback', e.message);
+  let ok = false;
+  for (const src of srcs) {
+    try {
+      const r = await fetch(`https://raw.githubusercontent.com/google/fonts/main/ofl/${src}`);
+      if (!r.ok) throw new Error(String(r.status));
+      writeFileSync(out, Buffer.from(await r.arrayBuffer()));
+      console.log('font', file, 'fetched from', src);
+      ok = true;
+      break;
+    } catch (e) {
+      console.log('font', file, src, 'failed', e.message);
+    }
   }
+  if (!ok) { cpSync(`resources/fonts/${fallback}`, out); console.log('font', file, 'fallback'); }
 }
 
 // Signs release builds with the private upload key, which stays out of git.

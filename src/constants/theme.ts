@@ -40,7 +40,7 @@ export const font = {
   bold: 'GoogleSans700',
   display: 'GoogleSans700', // titles and numbers
   mono: 'SpaceMono400', // small technical labels
-  head: 'DMSerifDisplay400', // big page and card headers (fetched at build time)
+  head: 'SerifHead', // big page and card headers (fetched at build time)
 } as const;
 
 export const shadow = {

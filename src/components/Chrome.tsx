@@ -12,7 +12,7 @@ import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
-export const NAV_H = 92; // nav height plus its gap above the screen edge
+export const NAV_H = 96; // nav height plus its gap above the screen edge
 
 // The Revybe mark: a white spark, like an app glyph.
 export function Mark() {
@@ -73,6 +73,8 @@ const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; 
 export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup: (g: Group) => void; onSettings: () => void; add?: { label: string; icon: string; run: () => void } | null }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
+  const { width } = useWindowDimensions();
+  const sz = Math.min(62, Math.floor((width - 36 - 70 - 16 - 30) / 4));
   return (
     <View style={[styles.navWrap, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 10 10">
@@ -89,20 +91,20 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
         {NAV.map(({ id, Ic, label }) => {
           const on = id === g;
           return (
-            <Press key={id} to={0.9} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, on && styles.tabOn]}>
-              <Ic size={24} color={on ? '#0B0816' : colors.fg} strokeWidth={on ? 2.3 : 1.9} />
+            <Press key={id} to={0.9} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.35 }, on && styles.tabOn]}>
+              <Ic size={26} color={on ? '#B8F7C8' : colors.fg} strokeWidth={2.2} />
             </Press>
           );
         })}
-        <Press to={0.9} onPress={onSettings} accessibilityLabel={content.nav.settings} style={styles.tab}>
-          <Settings size={24} color={colors.fg} strokeWidth={1.9} />
+        <Press to={0.9} onPress={onSettings} accessibilityLabel={content.nav.settings} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.35 }]}>
+          <Settings size={26} color={colors.fg} strokeWidth={2.2} />
         </Press>
       </View>
       {add ? (
         <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={styles.plusBtn}>
-          <Grad radius={32} />
-          <Shine radius={32} alpha={0.5} />
-          <Icon name={add.icon} size={add.icon === 'play' ? 24 : 28} color={colors.onAccent} width={2.8} />
+          <Grad radius={35} />
+          <Shine radius={35} alpha={0.5} />
+          <Icon name={add.icon} size={add.icon === 'play' ? 26 : 32} color={colors.onAccent} width={2.8} />
         </Press>
       ) : null}
     </View>
@@ -147,9 +149,9 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
-  navTabs: { flexDirection: 'row', gap: 8 },
-  tab: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
-  tabOn: { backgroundColor: '#FFFFFF' },
-  plusBtn: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 12px 30px -8px rgba(106,76,240,0.95)' },
+  navTabs: { flexDirection: 'row', gap: 10 },
+  tab: { width: 62, height: 62, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  tabOn: { backgroundColor: 'rgba(34,197,94,0.22)', borderColor: 'rgba(124,242,154,0.75)', boxShadow: '0px 0px 22px 2px rgba(74,222,128,0.45)' },
+  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 30px 4px rgba(150,100,255,0.6)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },
 });
