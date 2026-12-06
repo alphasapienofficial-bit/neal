@@ -41,6 +41,7 @@ function Main() {
   const [menuEdit, setMenuEdit] = useState<Habit | null>(null);
   const [burn, setBurn] = useState(false);
   const [foodAdd, setFoodAdd] = useState(0);
+  const [recipeAdd, setRecipeAdd] = useState(0);
   const [focusAsk, setFocusAsk] = useState(0);
   const [workoutPlay, setWorkoutPlay] = useState(0);
   const [workoutPlan, setWorkoutPlan] = useState(0);
@@ -72,7 +73,8 @@ function Main() {
     if (tab === 'home') return { label: content.start.addTitle, icon: 'plus', run: () => setAddMenu(true) };
     if (tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
-    if (tab === 'food') return { label: content.fab.addRecipe, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
+    if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
+    if (tab === 'recipes') return { label: content.fab.addRecipe, icon: 'plus', run: () => setRecipeAdd((n) => n + 1) };
     if (tab === 'sleep') return { label: content.sleep.logLast, icon: 'plus', run: () => setSleepLog((n) => n + 1) };
     if (tab !== 'habits' && tab !== 'todo') return null;
     const task = tab === 'todo';
@@ -86,7 +88,8 @@ function Main() {
     else if (a === 'sleep') go('sleep');
     else if (a === 'todo') { go('todo'); setTimeout(() => setAdding('task'), 1050); }
     else if (a === 'workout') go('workout');
-    else if (a === 'calories' || a === 'cook') go('food');
+    else if (a === 'calories') go('food');
+    else if (a === 'cook') go('recipes');
     else { setDesk((d) => { d.view = a === 'work' ? 'work' : 'study'; }); go('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 1050); }
   };
 
@@ -118,7 +121,8 @@ function Main() {
             <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
-            <View style={page('food')}><FoodScreen add={foodAdd} bottom={bottom} /></View>
+            <View style={page('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
+            <View style={page('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
           <BottomNav tab={tab} onGroup={onGroup} onSettings={() => setMenu(true)} add={fab} />
           {addMenu ? (
@@ -131,7 +135,7 @@ function Main() {
                       if (k === 'habit') { go('habits'); setTimeout(() => addItem(false), 1050); }
                       else if (k === 'todo') { go('todo'); setTimeout(() => addItem(true), 1050); }
                       else if (k === 'plan') { go('workout'); setTimeout(() => setWorkoutPlan((n) => n + 1), 1050); }
-                      else { go('food'); setTimeout(() => setFoodAdd((n) => n + 1), 1050); }
+                      else { go('recipes'); setTimeout(() => setRecipeAdd((n) => n + 1), 1050); }
                     }, 220);
                   }} accessibilityLabel={content.start.add[k]}>
                     <View style={appStyles.addIc}><Icon name={ic} size={20} color={colors.accentSoft} /></View>

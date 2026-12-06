@@ -16,9 +16,9 @@ export const content = {
   ],
   app: { name: 'Revybe', eyebrow: 'REVYBE' },
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
-  nav: { settings: 'Settings', home: 'Home', productivity: 'Productivity', health: 'Health', habits: 'Habits', todo: 'To-do', focus: 'Focus', workout: 'Workout', sleep: 'Sleep', food: 'Food' } as Record<string, string>,
-  subs: { habits: 'Small things, every day', todo: 'What needs doing today', focus: 'Study and deep work', workout: 'Train and track progress', sleep: 'Rest and recover', food: 'Calories and recipes' } as Record<string, string>,
-  titles: { home: '', habits: 'Productivity', todo: 'Productivity', focus: 'Productivity', workout: 'Health', sleep: 'Health', food: 'Health' },
+  nav: { settings: 'Settings', home: 'Home', productivity: 'Productivity', health: 'Health', habits: 'Habits', todo: 'To-do', focus: 'Focus', workout: 'Workout', sleep: 'Sleep', food: 'Track Calories', recipes: 'Recipes' } as Record<string, string>,
+  subs: { habits: 'Small things, every day', todo: 'What needs doing today', focus: 'Study and deep work', workout: 'Train and track progress', sleep: 'Rest and recover', food: 'Log what you eat today', recipes: 'Simple meals to cook' } as Record<string, string>,
+  titles: { home: '', habits: 'Productivity', todo: 'Productivity', focus: 'Productivity', workout: 'Health', sleep: 'Health', food: 'Health', recipes: 'Health' },
   start: {
     eyebrow: 'REVYBE',
     ask: 'What do you want to do today?',

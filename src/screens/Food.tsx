@@ -2,7 +2,7 @@
 // any you add) each with a Log calories button, and recipes in a row underneath.
 import { Coffee, Cookie, Moon, Sun } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { AddFoodSheet, MaintSheet, MaintWizard } from '../components/food/CalorieSheets';
 import { Dialog } from '../components/Dialog';
@@ -19,7 +19,7 @@ import { RECIPES } from '../constants/recipes';
 import { colors, font } from '../constants/theme';
 import { Meal, Recipe } from '../constants/types';
 import { fmtK, today, uid } from '../helpers/dates';
-import { balance, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
+import { balance, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
 import { useStore } from '../store';
 
 const R = content.food, Q = content.quickFood, C = content.cal;
@@ -112,7 +112,10 @@ function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; on
   );
 }
 
-export function FoodScreen({ add, bottom }: { add: number; bottom: number }) {
+// mode 'calories': the tracker and meals. mode 'recipes': all recipes in a grid.
+export function FoodScreen({ mode, add, bottom }: { mode: 'calories' | 'recipes'; add: number; bottom: number }) {
+  const { width } = useWindowDimensions();
+  const rw = Math.floor((Math.min(width, 560) - 40 - 12) / 2);
   const { food, setFood, gym, profile, recipes, pro, openPro } = useStore();
   const [open, setOpen] = useState<Recipe | null>(null);
   const [edit, setEdit] = useState<Recipe | null>(null);
@@ -132,11 +135,13 @@ export function FoodScreen({ add, bottom }: { add: number; bottom: number }) {
   const b = balance(food, gym, profile, today());
   const left = b.out - b.eaten, pct = b.out ? Math.min(1, b.eaten / b.out) : 0;
   const addRecipe = () => (pro ? setAdding(true) : openPro(R.proWhy));
-  useEffect(() => { if (add) addRecipe(); }, [add]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The nav's +: a recipe on Recipes, food for the meal of this time of day on Calories.
+  useEffect(() => { if (!add) return; if (mode === 'recipes') addRecipe(); else setLogging(mealNow()); }, [add]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
       <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+        {mode === 'calories' ? <>
         <View style={styles.card}>
           <Obsidian />
           <View style={styles.head}>
@@ -168,6 +173,7 @@ export function FoodScreen({ add, bottom }: { add: number; bottom: number }) {
             <Txt size={14} font="bold" color={colors.accentSoft}>{C.newMeal}</Txt>
           </Press>
         </View>
+        </> : <>
 
         <View style={styles.head}>
           <Label>{R.recipes}</Label>
@@ -176,23 +182,18 @@ export function FoodScreen({ add, bottom }: { add: number; bottom: number }) {
             <Txt size={12.5} font="bold" color={colors.accentSoft}>{R.addRecipe}</Txt>
           </Press>
         </View>
-        <FlatList
-          horizontal
-          data={all}
-          keyExtractor={(r) => r.id}
-          showsHorizontalScrollIndicator={false}
-          style={styles.row}
-          contentContainerStyle={styles.rowIn}
-          renderItem={({ item: r }) => (
-            <Press to={0.96} onPress={() => setOpen(r)} style={styles.rc} accessibilityLabel={r.name}>
+        <View style={styles.grid}>
+          {all.map((r) => (
+            <Press key={r.id} to={0.96} onPress={() => setOpen(r)} style={[styles.rc, { width: rw }]} accessibilityLabel={r.name}>
               <Obsidian />
               <VegMark veg={r.type === 'veg'} />
               <View style={{ flex: 1 }} />
               <Txt size={15} font="bold" lh={1.25} numberOfLines={3}>{r.name}</Txt>
               <Txt size={11.5} color={colors.muted} numberOfLines={1}>{r.mine ? R.yours : r.meta || ''}</Txt>
             </Press>
-          )}
-        />
+          ))}
+        </View>
+        </>}
       </KeyboardAwareScrollView>
       {open ? <RecipeSheet key={open.id} r={open} onClose={() => setOpen(null)} onEdit={open.mine ? () => { const r = open; setOpen(null); setTimeout(() => setEdit(r), 260); } : undefined} /> : null}
       {edit ? <RecipeForm key={edit.id} r={edit} onClose={() => setEdit(null)} /> : null}
@@ -238,5 +239,6 @@ const styles = StyleSheet.create({
   addChip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: 11, borderRadius: 99, backgroundColor: 'rgba(165,139,255,0.1)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.25)' },
   row: { marginHorizontal: -20 },
   rowIn: { gap: 10, paddingHorizontal: 20 },
-  rc: { width: 150, height: 170, padding: 14, gap: 6, borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(18,16,28,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  rc: { height: 170, padding: 14, gap: 6, borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(18,16,28,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
 });

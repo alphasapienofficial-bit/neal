@@ -98,4 +98,4 @@ export type SleepLog = Record<string, { bed: string; wake: string }>;
 
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean };
-export type Tab = 'home' | 'habits' | 'todo' | 'focus' | 'workout' | 'sleep' | 'food';
+export type Tab = 'home' | 'habits' | 'todo' | 'focus' | 'workout' | 'sleep' | 'food' | 'recipes';

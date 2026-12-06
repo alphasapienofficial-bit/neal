@@ -231,9 +231,6 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
           <opt.Ic size={17} color={opt.tint} strokeWidth={2.4} />
           <Txt size={15} font="bold">{d.badge}</Txt>
         </View>
-        <Press onPress={onOpen} to={0.92} style={styles.square} accessibilityLabel={S.options[opt.id]}>
-          <BarChart3 size={20} color={colors.fg} strokeWidth={2.4} />
-        </Press>
       </View>
       <Press onPress={onOpen} to={0.97} style={[styles.ringWrap, { width: ring, height: ring }]} accessibilityLabel={S.options[opt.id]}>
         <Ring size={ring} pct={d.pct} tint={opt.tint} />

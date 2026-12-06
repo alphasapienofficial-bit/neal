@@ -1,6 +1,6 @@
 // The top bar, the bottom navigation with its centre action button, and the screen background.
 import React from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
@@ -21,7 +21,7 @@ export function Mark() {
 
 // Sections in the nav and the pages inside each.
 export type Group = 'home' | 'productivity' | 'health';
-export const GROUPS: Record<Group, Tab[]> = { home: ['home'], productivity: ['habits', 'todo', 'focus'], health: ['workout', 'sleep', 'food'] };
+export const GROUPS: Record<Group, Tab[]> = { home: ['home'], productivity: ['habits', 'todo', 'focus'], health: ['workout', 'sleep', 'food', 'recipes'] };
 export const groupOf = (t: Tab): Group => (GROUPS.productivity.includes(t) ? 'productivity' : GROUPS.health.includes(t) ? 'health' : 'home');
 
 // Top of every page: two round buttons (the mark and the menu), a big title with a quiet line under it,
@@ -38,7 +38,7 @@ export function TopBar({ title, sub, tab, onTab }: { title: string; sub?: string
         </View>
       </View>
       {pages.length > 1 ? (
-        <View style={styles.segs}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.segScroll} contentContainerStyle={styles.segs}>
           {pages.map((p) => {
             const on = p === tab;
             return (
@@ -47,7 +47,7 @@ export function TopBar({ title, sub, tab, onTab }: { title: string; sub?: string
               </Press>
             );
           })}
-        </View>
+        </ScrollView>
       ) : null}
     </View>
   );
@@ -143,7 +143,8 @@ export function Backdrop() {
 
 const styles = StyleSheet.create({
   top: { gap: 16, paddingHorizontal: 20, paddingBottom: 14 },
-  segs: { flexDirection: 'row', gap: 8 },
+  segScroll: { marginHorizontal: -20, flexGrow: 0 },
+  segs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
   seg: { height: 36, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   segOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
