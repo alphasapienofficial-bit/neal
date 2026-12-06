@@ -1,7 +1,7 @@
 // Home: a calm evening scene. A small eyebrow and a big serif greeting with a moon (or sun) over hills,
 // then a stack of big glass cards, one per thing you can do. Each card has its own colour, a progress
 // ring around a glowing icon, this week's days, two stats and a big button. Swipe for the next card.
-import { BarChart3, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Trophy, ArrowRight } from 'lucide-react-native';
+import { ArrowRight, BarChart3, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -45,18 +45,17 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
     Animated.timing(intro, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [intro]);
   const rise = (from: number) => ({ opacity: intro, transform: [{ translateY: intro.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] });
-  const night = g === 'evening' || g === 'night';
 
   return (
     <View style={{ flex: 1 }}>
-      <Scene night={night} top={top} />
+      <Scene time={g} top={top} />
       <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.head, rise(10)]}>
           <View style={styles.eyebrow}>
-            {night ? <Moon size={22} color="#C4B5FD" fill="#C4B5FD" /> : <Sun size={22} color="#FCD34D" />}
+            {g === 'morning' ? <Sunrise size={22} color="#FDBA74" /> : g === 'afternoon' ? <Sun size={22} color="#FCD34D" /> : g === 'evening' ? <Sunset size={22} color="#F9A8D4" /> : <Moon size={22} color="#C4B5FD" fill="#C4B5FD" />}
             <Txt size={13.5} font="semibold" spacing={0.22} color="rgba(255,255,255,0.72)">{content.greet[g].toUpperCase()}</Txt>
           </View>
-          <Txt size={44} font="head" lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.hey}</Txt>
+          <Txt size={40} font="head" spacing={-0.02} lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.hey}</Txt>
           <Txt size={16} color="rgba(255,255,255,0.62)">{S.ask}</Txt>
         </Animated.View>
         <Animated.View style={rise(20)}>
@@ -67,39 +66,55 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
   );
 }
 
-// The picture behind the greeting: a glowing moon (or sun) over layered hills and a few pines.
-function Scene({ night, top }: { night: boolean; top: number }) {
+// The picture behind the greeting, by time of day: a rising sun in the morning, a high sun with clouds in
+// the afternoon, a low moon in a dusky sky in the evening, and a moon with stars at night, over hills.
+type Time = 'morning' | 'afternoon' | 'evening' | 'night';
+const SKY: Record<Time, { sky: string; orbA: string; orbB: string; halo: string; hill: string; front: string; cy: number }> = {
+  morning: { sky: '#F59E0B', orbA: '#FFF7E0', orbB: '#FDBA74', halo: '#FFD9A0', hill: '#6B3FA0', front: '#2A1648', cy: 92 },
+  afternoon: { sky: '#60A5FA', orbA: '#FFFDF2', orbB: '#FCD34D', halo: '#FFF1B8', hill: '#4C3A9E', front: '#1E1745', cy: 48 },
+  evening: { sky: '#DB2777', orbA: '#FFF1F5', orbB: '#E9D5FF', halo: '#F9A8D4', hill: '#4A2386', front: '#170B30', cy: 80 },
+  night: { sky: '#7B4DFF', orbA: '#FFFFFF', orbB: '#B9A8F2', halo: '#E9E3FF', hill: '#3B2386', front: '#0F0A22', cy: 58 },
+};
+function Scene({ time, top }: { time: Time; top: number }) {
   const { width } = useWindowDimensions();
-  const w = width, h = top + 230;
-  const orb = night ? '#E9E3FF' : '#FFE6A3';
+  const w = width, h = top + 230, c = SKY[time], ox = w * 0.84, oy = top + c.cy;
+  const day = time === 'morning' || time === 'afternoon';
+  const stars = [[0.55, 18], [0.62, 70], [0.7, 30], [0.76, 110], [0.93, 20], [0.97, 84], [0.6, 128]];
   return (
     <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
       <Defs>
-        <RadialGradient id="sky" cx="80%" cy="35%" r="70%">
-          <Stop offset="0" stopColor="#7B4DFF" stopOpacity="0.55" />
-          <Stop offset="1" stopColor="#7B4DFF" stopOpacity="0" />
+        <RadialGradient id="sky" cx="82%" cy="30%" r="70%">
+          <Stop offset="0" stopColor={c.sky} stopOpacity={day ? 0.4 : 0.5} />
+          <Stop offset="1" stopColor={c.sky} stopOpacity="0" />
         </RadialGradient>
         <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={orb} stopOpacity="0.55" />
-          <Stop offset="1" stopColor={orb} stopOpacity="0" />
+          <Stop offset="0" stopColor={c.halo} stopOpacity="0.6" />
+          <Stop offset="1" stopColor={c.halo} stopOpacity="0" />
         </RadialGradient>
         <RadialGradient id="orb" cx="40%" cy="38%" r="65%">
-          <Stop offset="0" stopColor="#FFFFFF" />
-          <Stop offset="1" stopColor={night ? '#B9A8F2' : '#F6B73C'} />
+          <Stop offset="0" stopColor={c.orbA} />
+          <Stop offset="1" stopColor={c.orbB} />
         </RadialGradient>
         <LinearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#3B2386" stopOpacity="0.85" />
-          <Stop offset="1" stopColor="#120A2A" stopOpacity="0" />
+          <Stop offset="0" stopColor={c.hill} stopOpacity="0.9" />
+          <Stop offset="1" stopColor={c.front} stopOpacity="0" />
         </LinearGradient>
       </Defs>
       <Rect width={w} height={h} fill="url(#sky)" />
-      <Circle cx={w * 0.84} cy={top + 62} r={78} fill="url(#halo)" />
-      <Circle cx={w * 0.84} cy={top + 62} r={38} fill="url(#orb)" />
-      {night ? <><Circle cx={w * 0.84 - 10} cy={top + 52} r={6} fill="#A898E6" opacity={0.45} /><Circle cx={w * 0.84 + 12} cy={top + 72} r={8} fill="#A898E6" opacity={0.35} /><Circle cx={w * 0.84 + 6} cy={top + 46} r={3.5} fill="#A898E6" opacity={0.4} /></> : null}
-      <Path d={`M ${w * 0.45} ${top + 190} L ${w * 0.66} ${top + 120} L ${w * 0.78} ${top + 150} L ${w * 0.92} ${top + 100} L ${w} ${top + 130} L ${w} ${h} L ${w * 0.45} ${h} Z`} fill="url(#hill)" />
+      {!day ? stars.map(([x, y], i) => <Circle key={i} cx={w * x} cy={top + y} r={i % 3 ? 1.2 : 1.8} fill="#FFFFFF" opacity={time === 'night' ? 0.8 : 0.45} />) : null}
+      <Circle cx={ox} cy={oy} r={day ? 90 : 78} fill="url(#halo)" />
+      {day ? Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        return <Path key={i} d={`M ${ox + Math.cos(a) * 46} ${oy + Math.sin(a) * 46} L ${ox + Math.cos(a) * 58} ${oy + Math.sin(a) * 58}`} stroke={c.orbB} strokeWidth={3} strokeLinecap="round" opacity={0.7} />;
+      }) : null}
+      <Circle cx={ox} cy={oy} r={36} fill="url(#orb)" />
+      {!day ? <><Circle cx={ox - 10} cy={oy - 10} r={6} fill={c.orbB} opacity={0.5} /><Circle cx={ox + 12} cy={oy + 10} r={8} fill={c.orbB} opacity={0.4} /><Circle cx={ox + 6} cy={oy - 16} r={3.5} fill={c.orbB} opacity={0.45} /></> : null}
+      {time === 'afternoon' ? <Path d={`M ${w * 0.6} ${top + 96} q 10 -18 28 -10 q 10 -16 28 -4 q 18 -2 18 14 z`} fill="#FFFFFF" opacity={0.75} /> : null}
+      {time === 'morning' ? <Path d={`M ${w * 0.56} ${top + 60} q 8 -14 22 -8 q 8 -12 22 -3 q 14 -1 14 11 z`} fill="#FFF3E0" opacity={0.6} /> : null}
+      <Path d={`M ${w * 0.45} ${top + 190} L ${w * 0.66} ${top + 122} L ${w * 0.78} ${top + 150} L ${w * 0.92} ${top + 104} L ${w} ${top + 130} L ${w} ${h} L ${w * 0.45} ${h} Z`} fill="url(#hill)" />
       {[0.86, 0.9, 0.95, 0.99].map((x, i) => {
-        const bx = w * x, by = top + 150 + i * 6, hh = 46 + (i % 2) * 18;
-        return <Path key={x} d={`M ${bx} ${by - hh} L ${bx - 9} ${by} L ${bx + 9} ${by} Z`} fill="#0F0A22" opacity={0.85} />;
+        const bx = w * x, by = top + 152 + i * 6, hh = 46 + (i % 2) * 18;
+        return <Path key={x} d={`M ${bx} ${by - hh} L ${bx - 9} ${by} L ${bx + 9} ${by} Z`} fill={c.front} opacity={0.9} />;
       })}
     </Svg>
   );
@@ -210,13 +225,18 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
   const ring = Math.round(Math.min(170, w * 0.48)), tile = Math.round(ring * 0.58);
   const showWeek = d.week.some((x) => x !== null);
   return (
-    <View style={[styles.big, { borderColor: `${opt.tint}99`, boxShadow: `0px 0px 26px -6px ${opt.tint}99` }]}>
+    <View style={[styles.big, { borderColor: `${opt.tint}55`, borderTopColor: `${opt.tint}AA` }]}>
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           <LinearGradient id={`base${opt.id}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={opt.deep} stopOpacity="0.55" />
-            <Stop offset="0.6" stopColor="#12101C" />
-            <Stop offset="1" stopColor="#0D0B14" />
+            <Stop offset="0" stopColor={opt.deep} stopOpacity="0.5" />
+            <Stop offset="0.55" stopColor="#14121F" stopOpacity="0.96" />
+            <Stop offset="1" stopColor="#0E0C17" stopOpacity="0.97" />
+          </LinearGradient>
+          <LinearGradient id={`sheen${opt.id}`} x1="0" y1="0" x2="0.8" y2="0.7">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.16" />
+            <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity="0.04" />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
           </LinearGradient>
           <RadialGradient id={`glow${opt.id}`} cx="50%" cy="30%" r="55%">
             <Stop offset="0" stopColor={opt.tint} stopOpacity="0.22" />
@@ -225,6 +245,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
         </Defs>
         <Rect width="100" height="100" fill={`url(#base${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#glow${opt.id})`} />
+        <Rect width="100" height="100" fill={`url(#sheen${opt.id})`} />
       </Svg>
       <View style={styles.cardTop}>
         <View style={styles.badge}>
@@ -234,7 +255,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
       </View>
       <Press onPress={onOpen} to={0.97} style={[styles.ringWrap, { width: ring, height: ring }]} accessibilityLabel={S.options[opt.id]}>
         <Ring size={ring} pct={d.pct} tint={opt.tint} />
-        <View style={[styles.tile, { width: tile, height: tile, borderRadius: tile * 0.3, backgroundColor: `${opt.deep}CC`, borderColor: `${opt.tint}AA`, boxShadow: `0px 0px 34px 4px ${opt.tint}55` }]}>
+        <View style={[styles.tile, { width: tile, height: tile, borderRadius: tile * 0.3, backgroundColor: `${opt.deep}CC`, borderColor: `${opt.tint}AA`, boxShadow: `0px 0px 24px 0px ${opt.tint}44` }]}>
           <opt.Ic size={tile * 0.48} color={opt.tint} strokeWidth={2} />
         </View>
       </Press>
@@ -257,7 +278,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
           })}
         </View>
       ) : null}
-      <Press onPress={onOpen} to={0.96} style={[styles.cta, { boxShadow: `0px 10px 26px -10px ${opt.tint}` }]} accessibilityLabel={d.cta}>
+      <Press onPress={onOpen} to={0.96} style={styles.cta} accessibilityLabel={d.cta}>
         <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
           <Defs>
             <LinearGradient id={`cta${opt.id}`} x1="0" y1="0" x2="1" y2="0">
@@ -280,7 +301,7 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   deck: { marginHorizontal: -20 },
-  big: { flex: 1, padding: 18, gap: 10, borderRadius: 34, overflow: 'hidden', borderWidth: 1.5, backgroundColor: '#0D0B14', justifyContent: 'space-between' },
+  big: { flex: 1, padding: 18, gap: 10, borderRadius: 34, overflow: 'hidden', borderWidth: 1.5, backgroundColor: 'rgba(14,12,23,0.96)', justifyContent: 'space-between' },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   square: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
