@@ -32,14 +32,13 @@ export function TopBar({ title, sub, tab, onTab, onMenu }: { title: string; sub?
   return (
     <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
       <View style={styles.topRow}>
-        <View style={styles.round}><Icon name="spark" size={22} color={colors.white} /></View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt size={30} lh={1.2} font="head" spacing={-0.01} numberOfLines={1} adjustsFontSizeToFit>{title}</Txt>
+          {sub ? <Txt size={14.5} color={colors.muted} numberOfLines={1}>{sub}</Txt> : null}
+        </View>
         <Press onPress={onMenu} to={0.9} style={styles.round} accessibilityLabel="Menu">
           <Icon name="menu" size={22} color={colors.fg} />
         </Press>
-      </View>
-      <View style={{ gap: 4 }}>
-        <Txt size={32} lh={1.15} font="display" spacing={-0.02} numberOfLines={1}>{title}</Txt>
-        {sub ? <Txt size={15} color={colors.muted} numberOfLines={1}>{sub}</Txt> : null}
       </View>
       {pages.length > 1 ? (
         <View style={styles.segs}>
@@ -145,7 +144,7 @@ const styles = StyleSheet.create({
   segs: { flexDirection: 'row', gap: 8 },
   seg: { height: 36, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   segOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
   navTabs: { flexDirection: 'row', gap: 10 },
