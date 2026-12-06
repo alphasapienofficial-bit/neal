@@ -30,6 +30,7 @@ export type FocusData = {
   end: number; // when it ends while running, else 0
   ask: boolean; // a finished focus is waiting for the break question
   day: { d: string; n: number; min: number };
+  hist?: Record<string, { n: number; min: number }>; // finished focus sessions per day
 };
 
 /* ---------- workouts ---------- */

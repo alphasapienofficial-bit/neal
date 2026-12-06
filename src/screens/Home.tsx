@@ -13,7 +13,7 @@ import { RECIPES } from '../constants/recipes';
 import { colors } from '../constants/theme';
 import { addDays, fmtK, greeting, today, weekKeys, WEEK } from '../helpers/dates';
 import { focusedToday } from '../helpers/focus';
-import { balance, loggedOn } from '../helpers/food';
+import { balance, eatenOn } from '../helpers/food';
 import { burnOn, liveNow, weekCount } from '../helpers/gym';
 import { countsFor, dayCount, fin, isTask, status, streak } from '../helpers/habits';
 import { useStore } from '../store';
@@ -120,12 +120,15 @@ function Scene({ time, top }: { time: Time; top: number }) {
   );
 }
 
-type CardData = { badge: string; pct: number; line: string; week: (boolean | null)[]; stats: [typeof Flame, string, string][]; cta: string };
+// week: Mon–Sun ticks (habits, workout). bars: a small weekly chart with a caption (to-dos, calories, sleep, focus).
+type CardData = { badge: string; pct: number; line: string; week: (boolean | null)[]; bars?: { vals: number[]; caption: string }; stats: [typeof Flame, string, string][]; cta: string };
 
 function useCard(opt: Opt): CardData {
   const { habits, focus, food, gym, profile, recipes, desk, sleep } = useStore();
   const C = S.cards, k = today(), wk = weekKeys();
   const future = (d: string) => d > k;
+  const none = wk.map(() => null);
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
   switch (opt.id) {
     case 'habit': {
       const { d, n } = dayCount(habits);
@@ -138,15 +141,14 @@ function useCard(opt: Opt): CardData {
     case 'todo': {
       const all = habits.habits.filter(isTask).map((h) => status(habits, h)).filter((x) => x.due || x.done);
       const left = all.filter((x) => !x.done).length, done = all.length - left;
-      const did = (day: string) => habits.habits.some((h) => isTask(h) && fin(h, day));
       const up = habits.habits.filter((h) => isTask(h) && h.next > k).length;
-      return { badge: C.leftBadge(left), pct: all.length ? done / all.length : 0, line: C.todoTag, week: wk.map((x) => (future(x) ? null : did(x))), stats: [[ListTodo, String(done), C.doneToday], [BarChart3, String(up), C.upcoming]], cta: C.cta.todo };
+      return { badge: C.leftBadge(left), pct: all.length ? done / all.length : 0, line: C.todoTag, week: none, bars: (() => { const v = wk.map((x) => habits.habits.filter((h) => isTask(h) && fin(h, x)).length); return { vals: v, caption: C.tasksWeek(sum(v)) }; })(), stats: [[ListTodo, String(done), C.doneToday], [BarChart3, String(up), C.upcoming]], cta: C.cta.todo };
     }
     case 'study':
     case 'work': {
       const fo = focusedToday(focus);
       const why = ((opt.id === 'study' ? desk.studyFor : desk.workFor) || '').trim();
-      return { badge: `${fo.min} min today`, pct: Math.min(1, fo.min / 120), line: why ? (opt.id === 'study' ? C.studyFor(why) : C.workOn(why)) : opt.id === 'study' ? C.studyTag : C.workTag, week: wk.map((x) => (future(x) ? null : x === k ? fo.min > 0 : null)), stats: [[Flame, String(fo.n), C.sessions], [BarChart3, `${fo.min}m`, C.focused]], cta: C.cta[opt.id] };
+      return { badge: `${fo.min} min today`, pct: Math.min(1, fo.min / 120), line: why ? (opt.id === 'study' ? C.studyFor(why) : C.workOn(why)) : opt.id === 'study' ? C.studyTag : C.workTag, week: none, bars: (() => { const v = wk.map((x) => (x === k ? fo.n : focus.hist?.[x]?.n || 0)); return { vals: v, caption: C.sessionsWeek(sum(v)) }; })(), stats: [[Flame, String(fo.n), C.sessions], [BarChart3, `${fo.min}m`, C.focused]], cta: C.cta[opt.id] };
     }
     case 'workout': {
       const wc = weekCount(gym);
@@ -157,11 +159,11 @@ function useCard(opt: Opt): CardData {
       const lm = l ? sleptMin(l.bed, l.wake) : 0;
       const mins = wk.map((x) => (sleep[x] ? sleptMin(sleep[x].bed, sleep[x].wake) : 0)).filter(Boolean);
       const avg = mins.length ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length) : 0;
-      return { badge: l ? fmtHM(lm) : C.noSleep, pct: Math.min(1, lm / 480), line: C.sleepTag, week: wk.map((x) => (future(x) ? null : sleep[x] ? sleptMin(sleep[x].bed, sleep[x].wake) >= 420 : false)), stats: [[Moon, avg ? fmtHM(avg) : '—', C.avg], [Trophy, mins.length ? fmtHM(Math.max(...mins)) : '—', C.bestNight]], cta: C.cta.sleep };
+      return { badge: l ? fmtHM(lm) : C.noSleep, pct: Math.min(1, lm / 480), line: C.sleepTag, week: none, bars: { vals: wk.map((x) => (sleep[x] ? sleptMin(sleep[x].bed, sleep[x].wake) : 0)), caption: avg ? C.sleepAvg(fmtHM(avg)) : C.sleepNoWeek }, stats: [[Moon, avg ? fmtHM(avg) : '—', C.avg], [Trophy, mins.length ? fmtHM(Math.max(...mins)) : '—', C.bestNight]], cta: C.cta.sleep };
     }
     case 'calories': {
       const b = balance(food, gym, profile, k), left = b.out - b.eaten;
-      return { badge: `${fmtK(b.eaten)} kcal`, pct: b.out ? Math.min(1, b.eaten / b.out) : 0, line: C.caloriesTag, week: wk.map((x) => (future(x) ? null : loggedOn(food, x))), stats: [[Flame, fmtK(b.out), C.target], [BarChart3, fmtK(Math.abs(left)), left >= 0 ? C.left : C.over]], cta: C.cta.calories };
+      return { badge: `${fmtK(b.eaten)} kcal`, pct: b.out ? Math.min(1, b.eaten / b.out) : 0, line: C.caloriesTag, week: none, bars: (() => { const v = wk.map((x) => (x > k ? 0 : eatenOn(food, x))); const days = v.filter(Boolean); return { vals: v, caption: days.length ? C.kcalWeek(fmtK(Math.round(sum(days) / days.length))) : C.kcalNoWeek }; })(), stats: [[Flame, fmtK(b.out), C.target], [BarChart3, fmtK(Math.abs(left)), left >= 0 ? C.left : C.over]], cta: C.cta.calories };
     }
     default: {
       const all = [...recipes.add, ...RECIPES.filter((r) => !recipes.del.includes(r.id))];
@@ -174,7 +176,8 @@ function useCard(opt: Opt): CardData {
 // behind it, edges peeking out on the right; each card's place follows the scroll on the UI thread.
 function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
   const { width } = useWindowDimensions();
-  const PEEK = 10, DEPTH = 3, DROP = 7, TILT = 1.4; // per level behind: px right, px down, degrees
+  const PEEK = 10, DEPTH = 3, DROP = 6; // per level behind: px right, px down
+  const TILTS = ['2.6deg', '1.6deg', '-1.4deg', '0deg']; // depth 3, 2, 1, front
   const W = Math.min(width, 560) - 40 - PEEK * DEPTH;
   const H = Math.round(Math.min(500, W * 1.38));
   const GAP = 14, I = W + GAP;
@@ -188,8 +191,8 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
         snapToInterval={I}
         decelerationRate="fast"
         disableIntervalMomentum
-        style={styles.deck}
-        contentContainerStyle={{ paddingLeft: 20, paddingRight: width - 20 - W, gap: GAP, paddingTop: 6, paddingBottom: 6 + DROP * DEPTH }}
+        style={[styles.deck, { marginVertical: -18 }]}
+        contentContainerStyle={{ paddingLeft: 20, paddingRight: width - 20 - W, gap: GAP, paddingTop: 24, paddingBottom: 40 + DROP * DEPTH }}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
       >
@@ -199,7 +202,7 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
           const lvl = <T extends number | string>(out: [T, T]) => x.interpolate<T>({ inputRange: [(i - DEPTH) * I, i * I], outputRange: out, extrapolate: 'clamp' });
           const op = x.interpolate({ inputRange: [(i - DEPTH - 1) * I, (i - DEPTH) * I], outputRange: [0, 1], extrapolate: 'clamp' });
           return (
-            <Animated.View key={o.id} renderToHardwareTextureAndroid style={[styles.slot, { width: W, height: H, zIndex: n - i, elevation: n - i, opacity: op, transform: [{ translateX: tx }, { translateY: lvl([DROP * DEPTH, 0]) }, { rotate: lvl<string>([`${TILT * DEPTH}deg`, '0deg']) }] }]}>
+            <Animated.View key={o.id} style={[styles.slot, { width: W, height: H, zIndex: n - i, elevation: n - i, opacity: op, transform: [{ translateX: tx }, { translateY: lvl([DROP * DEPTH, 0]) }, { rotate: x.interpolate({ inputRange: [(i - 3) * I, (i - 2) * I, (i - 1) * I, i * I], outputRange: TILTS, extrapolate: 'clamp' }) }] }]}>
               <BigCard opt={o} w={W} onOpen={() => onOpen(o)} />
               {/* rear cards sit a little darker; the front card gets its soft edge light */}
               <Animated.View pointerEvents="none" style={[styles.shade, { opacity: lvl([0.42, 0]) }]} />
@@ -212,25 +215,43 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
   );
 }
 
-// The progress ring around the icon, with a bright dot where it ends.
-function Ring({ size, pct, tint }: { size: number; pct: number; tint: string }) {
-  const r = size / 2 - 6, c = size / 2, len = 2 * Math.PI * r, p = Math.max(0.001, Math.min(1, pct));
-  const a = -Math.PI / 2 + p * 2 * Math.PI;
+
+// A small Mon–Sun bar chart with a caption above it; today's bar is brightest.
+function Bars({ vals, caption, tint, deep }: { vals: number[]; caption: string; tint: string; deep: string }) {
+  const max = Math.max(1, ...vals), wk = weekKeys(), k = today();
   return (
-    <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-      <Circle cx={c} cy={c} r={r} stroke="rgba(255,255,255,0.07)" strokeWidth={6} fill="none" />
-      <Circle cx={c} cy={c} r={r} stroke={tint} strokeWidth={6} fill="none" strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} transform={`rotate(-90 ${c} ${c})`} />
-      {pct > 0.02 && pct < 1 ? <Circle cx={c + r * Math.cos(a)} cy={c + r * Math.sin(a)} r={7} fill="#FFFFFF" /> : null}
-    </Svg>
+    <View style={{ gap: 8 }}>
+      <Txt size={13} font="semibold" color="rgba(255,255,255,0.78)">{caption}</Txt>
+      <View style={styles.bars}>
+        {vals.map((v, i) => (
+          <View key={i} style={styles.barCol}>
+            <View style={styles.barTrack}>
+              <View style={[styles.bar, { height: `${Math.max(v ? 8 : 0, Math.round((v / max) * 100))}%`, backgroundColor: wk[i] === k ? tint : `${deep}`, opacity: wk[i] === k ? 1 : 0.85 }]} />
+            </View>
+            <Txt size={11} font={wk[i] === k ? 'bold' : 'medium'} color={wk[i] === k ? colors.fg : colors.muted}>{WEEK[(i + 1) % 7].slice(0, 1)}</Txt>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
 const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: number; onOpen: () => void }) {
   const d = useCard(opt);
-  const ring = Math.round(Math.min(170, w * 0.48)), tile = Math.round(ring * 0.58);
+  const ring = Math.round(Math.min(170, w * 0.48)), tile = Math.round(ring * 0.66);
+  // The icon floats gently up and down.
+  const float = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(float, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(float, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [float]);
   const showWeek = d.week.some((x) => x !== null);
   return (
-    <View style={[styles.big, { borderColor: `${opt.tint}5C`, borderTopColor: `${opt.tint}99` }]}>
+    <View style={[styles.big, { borderColor: `${opt.tint}5C` }]}>
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           {/* dark glass: the card's colour fading into deep navy */}
@@ -262,7 +283,8 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
         <Rect width="100" height="100" fill={`url(#sheen${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#tl${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#bot${opt.id})`} />
-        <Rect x="10" y="0" width="80" height="0.35" fill="#FFFFFF" opacity={0.35} />
+        <Path d="M0 88 C 20 80, 38 84, 55 88 S 85 94, 100 84 L 100 100 L 0 100 Z" fill={opt.tint} opacity={0.08} />
+        <Path d="M0 93 C 25 86, 50 96, 72 91 S 92 88, 100 92 L 100 100 L 0 100 Z" fill={opt.deep} opacity={0.22} />
       </Svg>
       <View style={styles.cardTop}>
         <View style={styles.badge}>
@@ -270,11 +292,10 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
           <Txt size={15} font="bold">{d.badge}</Txt>
         </View>
       </View>
-      <Press onPress={onOpen} to={0.97} style={[styles.ringWrap, { width: ring, height: ring }]} accessibilityLabel={S.options[opt.id]}>
-        <Ring size={ring} pct={d.pct} tint={opt.tint} />
-        <View style={[styles.tile, { width: tile, height: tile, borderRadius: tile * 0.3, backgroundColor: `${opt.deep}CC`, borderColor: `${opt.tint}AA`, boxShadow: `0px 0px 24px 0px ${opt.tint}44` }]}>
+      <Press onPress={onOpen} to={0.97} style={[styles.ringWrap, { width: ring, height: ring * 0.86 }]} accessibilityLabel={S.options[opt.id]}>
+        <Animated.View style={[styles.tile, { transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [5, -7] }) }, { rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }, { width: tile, height: tile, borderRadius: tile * 0.3, backgroundColor: `${opt.deep}CC`, borderColor: `${opt.tint}AA`, boxShadow: `0px 0px 24px 0px ${opt.tint}44` }]}>
           <opt.Ic size={tile * 0.48} color={opt.tint} strokeWidth={2} />
-        </View>
+        </Animated.View>
       </Press>
       <View style={{ gap: 4 }}>
         <Txt size={34} font="head" lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.options[opt.id]}</Txt>
@@ -294,7 +315,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
             );
           })}
         </View>
-      ) : null}
+      ) : d.bars ? <Bars vals={d.bars.vals} caption={d.bars.caption} tint={opt.tint} deep={opt.deep} /> : null}
       <Press onPress={onOpen} to={0.96} style={styles.cta} accessibilityLabel={d.cta}>
         <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
           <Defs>
@@ -318,7 +339,7 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   deck: { marginHorizontal: -20 },
-  slot: { borderRadius: 34, boxShadow: '0px 22px 40px -18px rgba(0,0,0,0.9), 0px 6px 14px -6px rgba(0,0,0,0.6)' },
+  slot: { borderRadius: 34, boxShadow: '0px 16px 30px -14px rgba(0,0,0,0.85)' },
   shade: { ...StyleSheet.absoluteFillObject, borderRadius: 34, backgroundColor: '#05060C' },
   lit: { ...StyleSheet.absoluteFillObject, borderRadius: 34, borderWidth: 1.2, boxShadow: 'inset 0px 0px 18px 0px rgba(140,255,190,0.10)' },
   big: { flex: 1, padding: 18, gap: 10, borderRadius: 34, overflow: 'hidden', borderWidth: 1.5, backgroundColor: 'rgba(14,12,23,0.96)', justifyContent: 'space-between' },
@@ -328,6 +349,10 @@ const styles = StyleSheet.create({
   ringWrap: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   tile: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
+  bars: { flexDirection: 'row', gap: 8, height: 64 },
+  barCol: { flex: 1, alignItems: 'center', gap: 4 },
+  barTrack: { flex: 1, width: '100%', justifyContent: 'flex-end', borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.05)', overflow: 'hidden' },
+  bar: { width: '100%', borderRadius: 6 },
   day: { alignItems: 'center', gap: 6 },
   dayDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(255,255,255,0.03)' },
   stats: { flexDirection: 'row', gap: 10 },

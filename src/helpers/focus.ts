@@ -16,6 +16,8 @@ export function readFocus(o: any, pro: boolean): FocusData {
     f.end = Number(o.end) || 0;
     f.ask = !!o.ask;
     if (o.day && o.day.d === today()) f.day = o.day;
+    if (o.hist && typeof o.hist === 'object') f.hist = o.hist;
+    if (o.day && o.day.d && o.day.n) f.hist = { ...(f.hist || {}), [o.day.d]: { n: o.day.n, min: o.day.min } };
   }
   if (!pro && f.focus !== FREE_MIN) {
     f.focus = FREE_MIN;
@@ -37,6 +39,10 @@ export function finish(f: FocusData) {
     if (f.day.d !== today()) f.day = freshDay();
     f.day.n++;
     f.day.min += f.focus;
+    const h = (f.hist = f.hist || {});
+    h[f.day.d] = { n: f.day.n, min: f.day.min };
+    const keys = Object.keys(h).sort();
+    keys.slice(0, Math.max(0, keys.length - 120)).forEach((k) => delete h[k]);
     f.ask = true;
   }
   setMode(f, 'focus');
