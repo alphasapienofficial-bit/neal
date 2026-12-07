@@ -154,6 +154,6 @@ const styles = StyleSheet.create({
   navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: '0px 4px 14px -6px rgba(255,255,255,0.35)' },
   navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: th('rgba(255,255,255,0.1)') },
   tab: { alignItems: 'center', justifyContent: 'center' },
-  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 26px 2px rgba(168,85,247,0.5)' },
+  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 22px 0px rgba(255,255,255,0.22)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: th('0px 14px 32px -10px rgba(106,76,240,0.95)') },
 });

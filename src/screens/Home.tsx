@@ -28,17 +28,17 @@ type Option = Exclude<StartAction, 'track'>;
 type Opt = { id: Option; Ic: typeof Sprout; tint: string; hi: string; deep: string };
 
 const OPTS: Opt[] = [
-  { id: 'habit', Ic: Sprout, tint: '#FFFFFF', hi: '#9333EA', deep: '#3B0764' }, // electric violet
+  { id: 'habit', Ic: Sprout, tint: '#C084FC', hi: '#C084FC', deep: '#3B0764' }, // violet
   { id: 'workout', Ic: Dumbbell, tint: '#FDE68A', hi: '#FB923C', deep: '#C2410C' }, // orange
   { id: 'calories', Ic: Flame, tint: '#FEF08A', hi: '#FBBF24', deep: '#B45309' }, // golden amber
   { id: 'sleep', Ic: Moon, tint: '#A5F3FC', hi: '#22D3EE', deep: '#0E7490' }, // cyan
   { id: 'work', Ic: Briefcase, tint: '#FBCFE8', hi: '#F472B6', deep: '#BE185D' }, // rose (focus)
   { id: 'study', Ic: BookOpen, tint: '#99F6E4', hi: '#2DD4BF', deep: '#0F766E' }, // teal
   { id: 'cook', Ic: ChefHat, tint: '#FECACA', hi: '#F87171', deep: '#B91C1C' }, // coral red
-  { id: 'todo', Ic: ListTodo, tint: '#BFDBFE', hi: '#3B82F6', deep: '#1D4ED8' }, // electric blue
+  { id: 'todo', Ic: ListTodo, tint: '#BFDBFE', hi: '#60A5FA', deep: '#1D4ED8' }, // electric blue
 ];
 const SILVER = '#C0C0C0';
-const VIOLET = '#A855F7';
+const WHITE = '#F5F5F5';
 
 export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => void; top: number; bottom: number }) {
   const { habits } = useStore();
@@ -267,12 +267,12 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
         <Defs>
           {/* deep purple glass, the same on every card: plum at the top into midnight purple */}
           <LinearGradient id={`base${opt.id}`} x1="0.1" y1="0" x2="0.55" y2="1">
-            <Stop offset="0" stopColor="#161616" stopOpacity="1" />
-            <Stop offset="0.45" stopColor="#0A0A0A" stopOpacity="1" />
+            <Stop offset="0" stopColor="#0A0A0A" stopOpacity="1" />
+            <Stop offset="0.4" stopColor="#030303" stopOpacity="1" />
             <Stop offset="1" stopColor="#000000" stopOpacity="1" />
           </LinearGradient>
           <RadialGradient id={`tl${opt.id}`} cx="8%" cy="4%" r="55%">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.14" />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.06" />
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
           </RadialGradient>
           <LinearGradient id={`bot${opt.id}`} x1="0" y1="0" x2="0" y2="1">
@@ -280,7 +280,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0.03" />
           </LinearGradient>
           <LinearGradient id={`sheen${opt.id}`} x1="0" y1="0" x2="0.8" y2="0.7">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.09" />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.035" />
             <Stop offset="0.3" stopColor="#FFFFFF" stopOpacity="0.025" />
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
           </LinearGradient>
@@ -299,28 +299,29 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
       </Svg>
       <View style={styles.cardTop}>
         <View style={styles.badge}>
-          <opt.Ic size={17} color={opt.id === 'habit' ? '#C084FC' : opt.tint} strokeWidth={2.4} />
+          <opt.Ic size={17} color={opt.hi} strokeWidth={2.4} />
           <Txt size={15} font="bold">{d.badge}</Txt>
         </View>
       </View>
       <Press onPress={onOpen} to={0.97} style={[styles.ringWrap, { width: ring, height: ring * 0.86 }]} accessibilityLabel={S.options[opt.id]}>
-        <Animated.View style={[{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [5, -7] }) }, { rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }, { width: tile, height: tile, borderRadius: tile * 0.3, boxShadow: `0px 0px 28px 2px ${opt.hi}55` }]}>
-          <View style={[styles.tile, { borderRadius: tile * 0.3, borderColor: `${opt.tint}99` }]}>
+        <Animated.View style={[{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [5, -7] }) }, { rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }, { width: tile, height: tile, borderRadius: tile * 0.3, boxShadow: `0px 0px 26px 0px ${opt.hi}26` }]}>
+          <View style={[styles.tile, { borderRadius: tile * 0.3, borderColor: 'rgba(192,192,192,0.22)' }]}>
             <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
               <Defs>
                 <LinearGradient id={`tile${opt.id}`} x1="0.15" y1="0" x2="0.85" y2="1">
-                  <Stop offset="0" stopColor={opt.hi} stopOpacity="0.95" />
-                  <Stop offset="1" stopColor={opt.deep} stopOpacity="0.95" />
+                  <Stop offset="0" stopColor="#1A1A1A" stopOpacity="1" />
+                  <Stop offset="0.5" stopColor="#0A0A0A" stopOpacity="1" />
+                  <Stop offset="1" stopColor="#000000" stopOpacity="1" />
                 </LinearGradient>
                 <LinearGradient id={`tileHi${opt.id}`} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.22" />
+                  <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.08" />
                   <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0" />
                 </LinearGradient>
               </Defs>
               <Rect width="100" height="100" fill={`url(#tile${opt.id})`} />
               <Rect width="100" height="100" fill={`url(#tileHi${opt.id})`} />
             </Svg>
-            <opt.Ic size={tile * 0.48} color={opt.tint} strokeWidth={2.1} />
+            <opt.Ic size={tile * 0.48} color={opt.hi} strokeWidth={2.1} />
           </View>
         </Animated.View>
       </Press>
@@ -334,8 +335,8 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
             const isToday = weekKeys()[i] === today();
             return (
               <View key={i} style={styles.day}>
-                <View style={[styles.dayDot, v && { backgroundColor: '#6D28D9', borderColor: VIOLET, boxShadow: '0px 0px 10px 0px rgba(168,85,247,0.45)' }, isToday && !v && { borderColor: VIOLET, borderWidth: 2, boxShadow: '0px 0px 10px 0px rgba(168,85,247,0.4)' }]}>
-                  {v ? <Icon name="check" size={14} color="#FFFFFF" width={3} /> : null}
+                <View style={[styles.dayDot, v && { backgroundColor: WHITE, borderColor: WHITE, boxShadow: '0px 0px 10px 0px rgba(255,255,255,0.25)' }, isToday && !v && { borderColor: WHITE, borderWidth: 2 }]}>
+                  {v ? <Icon name="check" size={14} color="#0A0A0A" width={3} /> : null}
                 </View>
                 <Txt size={12.5} font={isToday ? 'bold' : 'medium'} color={isToday ? colors.fg : colors.muted}>{WEEK[(i + 1) % 7]}</Txt>
               </View>
@@ -348,7 +349,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
             const one = d.bars ? { Ic: BarChart3, text: d.bars.caption } : { Ic: d.stats[0][0], text: `${d.stats[0][1]} ${d.stats[0][2]}` };
             return (
               <View style={[styles.pill, { borderColor: 'rgba(192,192,192,0.18)', backgroundColor: 'rgba(255,255,255,0.05)' }]}>
-                <one.Ic size={14} color={opt.tint} strokeWidth={2.4} />
+                <one.Ic size={14} color={opt.hi} strokeWidth={2.4} />
                 <Txt size={12.5} font="semibold" color="rgba(255,255,255,0.85)" numberOfLines={1}>{one.text}</Txt>
               </View>
             );
@@ -393,7 +394,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', gap: 10 },
   stat: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   statIc: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  cta: { height: 54, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 0px 22px 0px rgba(168,85,247,0.4)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginHorizontal: 10 },
+  cta: { height: 54, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 0px 20px 0px rgba(255,255,255,0.18)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginHorizontal: 10 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   dot: { width: 34, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' },
 });

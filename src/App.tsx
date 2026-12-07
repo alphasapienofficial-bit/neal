@@ -161,7 +161,7 @@ function Main() {
                       else { go('recipes'); setTimeout(() => setRecipeAdd((n) => n + 1), 1050); }
                     }, 220);
                   }} accessibilityLabel={content.start.add[k]}>
-                    <View style={appStyles.addIc}><Icon name={ic} size={20} color={colors.accentSoft} /></View>
+                    <View style={appStyles.addIc}><Icon name={ic} size={20} color={({ habit: '#C084FC', todo: '#60A5FA', plan: '#FB923C' } as Record<string, string>)[k] || '#F87171'} /></View>
                     <Txt size={14} font="bold">{content.start.add[k]}</Txt>
                   </Press>
                 ))}
@@ -197,7 +197,7 @@ const appStyles = StyleSheet.create({
   inner: { paddingHorizontal: 20, paddingBottom: 12 },
   sub: { flex: 1 },
   addTile: { width: '47%', flexGrow: 1, gap: 10, padding: 16, borderRadius: 20, backgroundColor: th('rgba(255,255,255,0.05)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)') },
-  addIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(165,139,255,0.14)') },
+  addIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505', borderWidth: 1, borderColor: 'rgba(192,192,192,0.16)' },
 });
 
 const styles = StyleSheet.create({

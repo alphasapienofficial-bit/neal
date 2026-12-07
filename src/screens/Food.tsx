@@ -41,7 +41,7 @@ function MealRow({ meal, onLog, onOpen }: { meal: Meal; onLog: () => void; onOpe
   const names = items.map((e) => entryInfo(food, e)?.name).filter(Boolean) as string[];
   return (
     <Press onPress={onOpen} to={0.98} style={styles.meal} accessibilityLabel={mealName(food, meal)}>
-      <View style={[styles.mealIc, { backgroundColor: `${tint}22` }]}><Ic size={18} color={tint} strokeWidth={2.2} /></View>
+      <View style={[styles.mealIc, { backgroundColor: '#050505', borderWidth: 1, borderColor: 'rgba(192,192,192,0.16)' }]}><Ic size={18} color={tint} strokeWidth={2.2} /></View>
       <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
         <Txt size={15.5} font="bold" numberOfLines={1}>{mealName(food, meal)}</Txt>
         <Txt size={12} color={colors.muted} numberOfLines={1}>{names.length ? names.join(', ') : `${fmtK(kc)} kcal`}</Txt>
