@@ -13,8 +13,7 @@ import { Label, Txt } from '../components/Txt';
 import { useBack } from '../components/useBack';
 import { content } from '../constants/content';
 import { LINKS } from '../constants/links';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { colors, font, th, THEME_IDS, THEME_KEY, ThemeId, themeId } from '../constants/theme';
+import { colors, font, th } from '../constants/theme';
 import { Habit } from '../constants/types';
 import { longDay } from '../helpers/dates';
 import { isTask, repText } from '../helpers/habits';
@@ -85,13 +84,6 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
     const n = Number(v);
     if (n >= 35 && n <= 200) setProfile((p) => { p.weightKg = n; });
   };
-  const pickTheme = (t: ThemeId) => {
-    if (t === themeId) return;
-    confirm({ title: M.themeTitle(M.themes[t]), text: M.themeText, ok: M.themeOk, onOk: async () => {
-      await AsyncStorage.setItem(THEME_KEY, t).catch(() => {});
-      try { require('react-native-restart').default.restart(); } catch { toast(M.themeReopen); }
-    } });
-  };
   const exportData = async () => {
     try { await Share.share({ title: 'Revybe data', message: await exportAll() }); } catch (e) {}
   };
@@ -133,22 +125,6 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                 <Item icon="flame" label={M.editHabits} onPress={() => setEditing(true)} />
               </View>
 
-              <Label>{M.theme}</Label>
-              <View style={styles.themes}>
-                {THEME_IDS.map((t) => {
-                  const on = t === themeId, sw = SWATCH[t];
-                  return (
-                    <Press key={t} to={0.95} onPress={() => pickTheme(t)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={M.themes[t]} style={[styles.theme, { backgroundColor: sw.bg, borderColor: on ? sw.accent : 'rgba(255,255,255,0.1)' }]}>
-                      <View style={styles.swatchRow}>
-                        <View style={[styles.swatch, { backgroundColor: sw.card }]} />
-                        <View style={[styles.swatchDot, { backgroundColor: sw.accent }]}>{on ? <Icon name="check" size={11} color="#0B0816" width={3.4} /> : null}</View>
-                      </View>
-                      <Txt size={12.5} font={on ? 'bold' : 'medium'} color={on ? '#FFFFFF' : 'rgba(255,255,255,0.7)'} numberOfLines={1}>{M.themes[t]}</Txt>
-                    </Press>
-                  );
-                })}
-              </View>
-
               <Label>{M.reminders}</Label>
               <View style={styles.group}>
                 <Item icon="bell" label={M.notifications} onPress={openNotificationSettings} />
@@ -176,19 +152,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
   );
 }
 
-// What each theme looks like, shown on its tile (fixed, so every tile shows its own look).
-const SWATCH: Record<ThemeId, { bg: string; card: string; accent: string }> = {
-  purple: { bg: '#140B2E', card: '#3B1E78', accent: '#A58BFF' },
-  obsidian: { bg: '#000000', card: '#000000', accent: '#F2F2F4' },
-  midnight: { bg: '#071226', card: '#16305C', accent: '#7FB0FF' },
-};
-
 const styles = StyleSheet.create({
-  themes: { flexDirection: 'row', gap: 10 },
-  theme: { flex: 1, gap: 12, padding: 12, borderRadius: 20, borderWidth: 1.5 },
-  swatchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  swatch: { width: 34, height: 24, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
-  swatchDot: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   wrap: { backgroundColor: th('#050507'), zIndex: 45, elevation: 45 },
   inner: { paddingHorizontal: 18, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
