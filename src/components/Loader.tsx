@@ -39,7 +39,7 @@ export function Loader({ onDone, ms = 850 }: { onDone: () => void; ms?: number }
       </Animated.View>
       <View style={styles.quote}>
         <Txt size={20} font="head" lh={1.35} center>{`“${quote.q}”`}</Txt>
-        <Txt size={12.5} font="semibold" spacing={0.1} color={colors.accentSoft} center>{quote.by.toUpperCase()}</Txt>
+        <Txt size={12.5} font="semibold" spacing={0.1} color="#A855F7" center>{quote.by.toUpperCase()}</Txt>
       </View>
     </Animated.View>
   );

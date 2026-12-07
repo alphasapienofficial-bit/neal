@@ -61,7 +61,9 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
             {g === 'morning' ? <Sunrise size={22} color={SILVER} /> : g === 'afternoon' ? <Sun size={22} color={SILVER} /> : g === 'evening' ? <Sunset size={22} color={SILVER} /> : <Moon size={22} color={SILVER} fill={SILVER} />}
             <Txt size={13.5} font="semibold" spacing={0.26} color="#8E8E93">{content.greet[g].toUpperCase()}</Txt>
           </View>
-          <Txt size={40} font="head" spacing={-0.02} lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.hey}</Txt>
+          <Txt size={40} font="head" spacing={-0.02} lh={1.2} numberOfLines={1} adjustsFontSizeToFit>
+            {S.hey.split(' ')[0]} <Txt size={40} font="head" spacing={-0.02} lh={1.2} color="#A855F7">{S.hey.split(' ').slice(1).join(' ')}</Txt>
+          </Txt>
           <Txt size={16} color="#8E8E93">{S.ask}</Txt>
         </Animated.View>
         <Animated.View style={rise(20)}>

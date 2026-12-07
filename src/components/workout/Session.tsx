@@ -20,7 +20,7 @@ import { Btn } from '../ui';
 import { useBack } from '../useBack';
 import { Dialog } from '../Dialog';
 import { Obsidian } from '../Obsidian';
-import { ExerciseSheet, Rest, RestBar } from './ExerciseSheet';
+import { ExerciseSheet, Rest } from './ExerciseSheet';
 import { LibrarySheet } from './LibrarySheet';
 
 const W = content.session;
@@ -204,10 +204,10 @@ export function Session({ onEnd }: { onEnd: () => void }) {
                   </View>
                 ) : !d ? (
                   // Every exercise not done yet has Start, or Continue once a set is logged.
-                  <Press onPress={() => setCur(name)} to={0.94} style={[styles.startBtn, !isNext && styles.startGhost]} accessibilityLabel={`${n ? W.cont : W.start} ${name}`}>
-                    {isNext ? <Grad radius={99} /> : null}
-                    <Icon name="play" size={11} color={isNext ? colors.onAccent : colors.fg} />
-                    <Txt size={12.5} font="bold" color={isNext ? colors.onAccent : colors.fg}>{n ? W.cont : W.start}</Txt>
+                  <Press onPress={() => setCur(name)} to={0.94} style={styles.startBtn} accessibilityLabel={`${n ? W.cont : W.start} ${name}`}>
+                    <Grad radius={99} stops={['#FFFFFF', '#E9E9EB']} />
+                    <Icon name="play" size={11} color="#000000" />
+                    <Txt size={12.5} font="bold" color="#000000">{n ? W.cont : W.start}</Txt>
                   </Press>
                 ) : null}
               </Press>
@@ -235,7 +235,6 @@ export function Session({ onEnd }: { onEnd: () => void }) {
           ) : null}
         </View>
         <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
-          {rest && !cur && rest.end > Date.now() ? <RestBar rest={rest} onSkip={() => setRest(null)} onPlus={() => setRest((r) => (r ? { end: r.end + 30000, total: r.total + 30 } : r))} /> : null}
           {anySets && !edit ? (
             // The workout clock, centred: pause/resume on the left, End on the right.
             <View style={[styles.clock, paused && styles.clockPaused]}>
@@ -331,7 +330,6 @@ const styles = StyleSheet.create({
   numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: VIOLET_SOLID }, // purple circle, dark purple number
   numNext: { boxShadow: th('0px 6px 14px -4px rgba(140,100,255,0.8)') },
   numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: th('0px 6px 14px -5px rgba(34,197,94,0.7)') },
-  startGhost: { backgroundColor: th('rgba(255,255,255,0.08)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.14)') },
   startBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 99, overflow: 'hidden' },
   er: { flexDirection: 'row', gap: 6 },
   erBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
