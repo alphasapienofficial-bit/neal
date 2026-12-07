@@ -1,22 +1,22 @@
-// Black with a violet night: dark glass surfaces, violet for primary actions with white text.
+// Obsidian black and graphite, silver for structure, white for primary actions with black text.
 // Every colour in the app comes from here (or goes through th() below).
 export const colors = {
   bg: '#000000',
-  surf: '#0D0A15',
-  surf2: '#14101F',
-  surf3: '#1B1629',
-  line: 'rgba(196,181,253,0.12)',
-  lineHi: 'rgba(196,181,253,0.22)',
-  fg: '#F5F5F5',
+  surf: '#0B0B0C',
+  surf2: '#121214',
+  surf3: '#1A1A1D',
+  line: 'rgba(255,255,255,0.08)',
+  lineHi: 'rgba(255,255,255,0.14)',
+  fg: '#F5F5F7',
   white: '#FFFFFF',
-  muted: '#9E96B5',
-  faint: '#6A6380',
-  accent: '#A78BFA',
-  accentSoft: '#C4B5FD',
-  accentDeep: '#6D3BF0',
-  onAccent: '#FFFFFF',
+  muted: '#8E8E93',
+  faint: '#5C5C61',
+  accent: '#F5F5F5',
+  accentSoft: '#FFFFFF',
+  accentDeep: '#BDBDBD',
+  onAccent: '#0A0A0A',
   veil: 'rgba(0,0,0,0.72)',
-  sheet: '#0B0812',
+  sheet: '#0A0A0A',
   glass: 'rgba(255,255,255,0.06)',
   glassHi: 'rgba(255,255,255,0.12)',
   glassLine: 'rgba(255,255,255,0.16)',
@@ -30,7 +30,7 @@ export const colors = {
 };
 
 // The violet gradient on buttons, the timer ring and the selected tabs.
-export const GRAD: readonly string[] = ['#A57BFF', '#8B5CF6', '#6D3BF0'];
+export const GRAD: readonly string[] = ['#FFFFFF', '#F2F2F3', '#D9D9DC'];
 export const GRAD_BREAK: readonly string[] = ['#C8FFEC', '#3CC79A'];
 
 // Font files in android/app/src/main/assets/fonts, named by weight. Space Mono is fetched at build time.
@@ -45,13 +45,12 @@ export const font = {
 } as const;
 
 export const shadow = {
-  glow: '0px 10px 26px -10px rgba(139,92,246,0.75)',
+  glow: '0px 8px 22px -10px rgba(255,255,255,0.22)',
   card: '0px 12px 32px -12px rgba(0,0,0,0.8)',
 };
 
 // Hook for recolouring literal colours used around the app. Greys stay neutral graphite for now.
 const hex2 = (n: number) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, '0');
-const KEEP_VIOLET = true; // violet accents are the theme again
 function tint(r: number, g: number, b: number): [number, number, number] {
   // Old violet accents become the white/black scheme: light violets turn white, dark ones turn black.
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, d = mx - mn;
@@ -59,7 +58,7 @@ function tint(r: number, g: number, b: number): [number, number, number] {
   const sat = l > 0.5 ? d / (510 - mx - mn) : d / (mx + mn);
   let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
   h *= 60;
-  if (sat < 0.12 || h < 232 || h > 305 || KEEP_VIOLET) return [r, g, b];
+  if (sat < 0.12 || h < 232 || h > 305) return [r, g, b];
   const v = (l < 0.4 ? l * 0.12 : Math.min(1, 0.8 + (l - 0.4) * 0.45)) * 255;
   return [v, v, v];
 }

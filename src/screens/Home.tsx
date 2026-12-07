@@ -1,7 +1,7 @@
 // Home: a calm evening scene. A small eyebrow and a big serif greeting with a moon (or sun) over hills,
 // then a stack of big glass cards, one per thing you can do. Each card has its own colour, a progress
 // ring around a glowing icon, this week's days, two stats and a big button. Swipe for the next card.
-import { ArrowRight, BarChart3, Ellipsis, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
+import { ArrowRight, BarChart3, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -28,7 +28,7 @@ type Option = Exclude<StartAction, 'track'>;
 type Opt = { id: Option; Ic: typeof Sprout; tint: string; hi: string; deep: string };
 
 const OPTS: Opt[] = [
-  { id: 'habit', Ic: Sprout, tint: '#6EE7B7', hi: '#34D399', deep: '#047857' }, // emerald
+  { id: 'habit', Ic: Sprout, tint: '#C084FC', hi: '#C084FC', deep: '#3B0764' }, // violet
   { id: 'workout', Ic: Dumbbell, tint: '#FDE68A', hi: '#FB923C', deep: '#C2410C' }, // orange
   { id: 'calories', Ic: Flame, tint: '#FEF08A', hi: '#FBBF24', deep: '#B45309' }, // golden amber
   { id: 'sleep', Ic: Moon, tint: '#A5F3FC', hi: '#22D3EE', deep: '#0E7490' }, // cyan
@@ -37,8 +37,8 @@ const OPTS: Opt[] = [
   { id: 'cook', Ic: ChefHat, tint: '#FECACA', hi: '#F87171', deep: '#B91C1C' }, // coral red
   { id: 'todo', Ic: ListTodo, tint: '#BFDBFE', hi: '#60A5FA', deep: '#1D4ED8' }, // electric blue
 ];
-const LAV = '#C4B5FD';
-const EDGE = '#8B5CF6';
+const SILVER = '#C0C0C0';
+const WHITE = '#F5F5F5';
 
 export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => void; top: number; bottom: number }) {
   const { habits } = useStore();
@@ -58,13 +58,11 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
       <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.head, rise(10)]}>
           <View style={styles.eyebrow}>
-            {g === 'morning' ? <Sunrise size={22} color={LAV} /> : g === 'afternoon' ? <Sun size={22} color={LAV} /> : g === 'evening' ? <Sunset size={22} color={LAV} /> : <Moon size={22} color={LAV} fill={LAV} />}
-            <Txt size={13.5} font="semibold" spacing={0.26} color="rgba(226,220,255,0.82)">{content.greet[g].toUpperCase()}</Txt>
+            {g === 'morning' ? <Sunrise size={22} color={SILVER} /> : g === 'afternoon' ? <Sun size={22} color={SILVER} /> : g === 'evening' ? <Sunset size={22} color={SILVER} /> : <Moon size={22} color={SILVER} fill={SILVER} />}
+            <Txt size={13.5} font="semibold" spacing={0.26} color="#8E8E93">{content.greet[g].toUpperCase()}</Txt>
           </View>
-          <Txt size={40} font="head" spacing={-0.02} lh={1.2} numberOfLines={1} adjustsFontSizeToFit>
-            {S.hey.split(' ')[0]} <Txt size={40} font="head" spacing={-0.02} lh={1.2} color="#C084FC">{S.hey.split(' ').slice(1).join(' ')}</Txt>
-          </Txt>
-          <Txt size={16} color="#A69CC6">{S.ask}</Txt>
+          <Txt size={40} font="head" spacing={-0.02} lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.hey}</Txt>
+          <Txt size={16} color="#8E8E93">{S.ask}</Txt>
         </Animated.View>
         <Animated.View style={rise(20)}>
           <Deck opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} />
@@ -81,8 +79,8 @@ function Atmos() {
     <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
       <Defs>
         <LinearGradient id="atBase" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#130B26" />
-          <Stop offset="0.4" stopColor="#05030A" />
+          <Stop offset="0" stopColor="#000000" />
+          <Stop offset="0.45" stopColor="#000000" />
           <Stop offset="1" stopColor="#000000" />
         </LinearGradient>
       </Defs>
@@ -95,10 +93,10 @@ function Atmos() {
 // the afternoon, a low moon in a dusky sky in the evening, and a moon with stars at night, over hills.
 type Time = 'morning' | 'afternoon' | 'evening' | 'night';
 const SKY: Record<Time, { sky: string; orbA: string; orbB: string; halo: string; hill: string; front: string; cy: number }> = {
-  morning: { sky: '#8B5CF6', orbA: '#FFF7EC', orbB: '#E9D5FF', halo: '#C4B5FD', hill: '#1C1236', front: '#07050D', cy: 92 },
-  afternoon: { sky: '#8B5CF6', orbA: '#FFFFFF', orbB: '#E9E3FF', halo: '#C4B5FD', hill: '#1C1236', front: '#07050D', cy: 48 },
-  evening: { sky: '#7C3AED', orbA: '#F3EEFF', orbB: '#B9A3F5', halo: '#A78BFA', hill: '#1A1030', front: '#06040C', cy: 80 },
-  night: { sky: '#7C3AED', orbA: '#F5F2FF', orbB: '#B4A0F0', halo: '#A78BFA', hill: '#170E2C', front: '#05030A', cy: 58 },
+  morning: { sky: '#8A8A8A', orbA: '#FFFFFF', orbB: '#CFCFCF', halo: '#E5E5E5', hill: '#2E2E2E', front: '#0A0A0A', cy: 92 },
+  afternoon: { sky: '#8A8A8A', orbA: '#FFFFFF', orbB: '#D6D6D6', halo: '#EDEDED', hill: '#2A2A2A', front: '#0A0A0A', cy: 48 },
+  evening: { sky: '#6E6E6E', orbA: '#F5F5F5', orbB: '#BDBDBD', halo: '#DADADA', hill: '#262626', front: '#080808', cy: 80 },
+  night: { sky: '#5A5A5A', orbA: '#FFFFFF', orbB: '#BFBFBF', halo: '#E8E8E8', hill: '#232323', front: '#060606', cy: 58 },
 };
 function Scene({ time, top }: { time: Time; top: number }) {
   const { width } = useWindowDimensions();
@@ -109,7 +107,7 @@ function Scene({ time, top }: { time: Time; top: number }) {
     <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
       <Defs>
         <RadialGradient id="sky" cx="82%" cy="30%" r="70%">
-          <Stop offset="0" stopColor={c.sky} stopOpacity={0.3} />
+          <Stop offset="0" stopColor={c.sky} stopOpacity={0.22} />
           <Stop offset="1" stopColor={c.sky} stopOpacity="0" />
         </RadialGradient>
         <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
@@ -239,7 +237,7 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
               <Animated.View pointerEvents="none" style={[styles.shade, { opacity: byDepth([0, 0.28, 0.36, 0.44, 0.5, 0.56, 0.62]) }]} />
               {/* the edge colour belongs to the position in the stack: one ring per depth, shown at that depth */}
               {/* each card's edge is its own colour, brightest at the front */}
-              <Animated.View pointerEvents="none" style={[styles.edge, { borderColor: EDGE, opacity: byDepth([0.9, 0.62, 0.52, 0.44, 0.38, 0.32, 0.26]) }]} />
+              <Animated.View pointerEvents="none" style={[styles.edge, { borderColor: '#FFFFFF', opacity: byDepth([0.2, 0.15, 0.13, 0.11, 0.1, 0.09, 0.08]) }]} />
             </Animated.View>
           );
         })}
@@ -269,9 +267,9 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
         <Defs>
           {/* deep purple glass, the same on every card: plum at the top into midnight purple */}
           <LinearGradient id={`base${opt.id}`} x1="0.1" y1="0" x2="0.55" y2="1">
-            <Stop offset="0" stopColor="#151024" stopOpacity="1" />
-            <Stop offset="0.5" stopColor="#0C0915" stopOpacity="1" />
-            <Stop offset="1" stopColor="#08060E" stopOpacity="1" />
+            <Stop offset="0" stopColor="#0A0A0A" stopOpacity="1" />
+            <Stop offset="0.4" stopColor="#030303" stopOpacity="1" />
+            <Stop offset="1" stopColor="#000000" stopOpacity="1" />
           </LinearGradient>
           <RadialGradient id={`tl${opt.id}`} cx="8%" cy="4%" r="55%">
             <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.06" />
@@ -290,37 +288,30 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
             <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.04" />
             <Stop offset="1" stopColor="#A78BFA" stopOpacity="0" />
           </RadialGradient>
-          <LinearGradient id={`wave${opt.id}`} x1="0.5" y1="0.3" x2="0.5" y2="0.72">
-            <Stop offset="0" stopColor="#7C3AED" stopOpacity="0.55" />
-            <Stop offset="0.55" stopColor="#5B21B6" stopOpacity="0.22" />
-            <Stop offset="1" stopColor="#2E1065" stopOpacity="0" />
-          </LinearGradient>
         </Defs>
         <Rect width="100" height="100" fill={`url(#base${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#glow${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#sheen${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#tl${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#bot${opt.id})`} />
-        <Path d="M0 50 C 10 38, 22 38, 34 46 S 52 60, 64 56 S 88 40, 100 30 L 100 100 L 0 100 Z" fill={`url(#wave${opt.id})`} />
+        <Path d="M0 88 C 20 80, 38 84, 55 88 S 85 94, 100 84 L 100 100 L 0 100 Z" fill="#FFFFFF" opacity={0.025} />
+        <Path d="M0 93 C 25 86, 50 96, 72 91 S 92 88, 100 92 L 100 100 L 0 100 Z" fill="#000000" opacity={0.35} />
       </Svg>
       <View style={styles.cardTop}>
         <View style={styles.badge}>
           <opt.Ic size={17} color={opt.hi} strokeWidth={2.4} />
           <Txt size={15} font="bold">{d.badge}</Txt>
         </View>
-        <Press onPress={onOpen} to={0.9} style={styles.more} accessibilityLabel={S.options[opt.id]}>
-          <Ellipsis size={20} color="#FFFFFF" strokeWidth={2.6} />
-        </Press>
       </View>
       <Press onPress={onOpen} to={0.97} style={[styles.ringWrap, { width: ring, height: ring * 0.86 }]} accessibilityLabel={S.options[opt.id]}>
-        <Animated.View style={[{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [5, -7] }) }, { rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }, { width: tile, height: tile, borderRadius: tile * 0.3, boxShadow: `0px 0px 24px 0px ${opt.hi}66` }]}>
-          <View style={[styles.tile, { borderRadius: tile * 0.3, borderColor: opt.hi, borderWidth: 1.6 }]}>
+        <Animated.View style={[{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [5, -7] }) }, { rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }, { width: tile, height: tile, borderRadius: tile * 0.3, boxShadow: `0px 0px 26px 0px ${opt.hi}26` }]}>
+          <View style={[styles.tile, { borderRadius: tile * 0.3, borderColor: 'rgba(255,255,255,0.14)' }]}>
             <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
               <Defs>
                 <LinearGradient id={`tile${opt.id}`} x1="0.15" y1="0" x2="0.85" y2="1">
-                  <Stop offset="0" stopColor="#2A2536" stopOpacity="1" />
-                  <Stop offset="0.5" stopColor="#14111C" stopOpacity="1" />
-                  <Stop offset="1" stopColor="#07060B" stopOpacity="1" />
+                  <Stop offset="0" stopColor="#1A1A1A" stopOpacity="1" />
+                  <Stop offset="0.5" stopColor="#0A0A0A" stopOpacity="1" />
+                  <Stop offset="1" stopColor="#000000" stopOpacity="1" />
                 </LinearGradient>
                 <LinearGradient id={`tileHi${opt.id}`} x1="0" y1="0" x2="0" y2="1">
                   <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.08" />
@@ -344,10 +335,10 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
             const isToday = weekKeys()[i] === today();
             return (
               <View key={i} style={styles.day}>
-                <View style={[styles.dayDot, v && { backgroundColor: LAV, borderColor: '#DDD3FF', boxShadow: '0px 0px 12px 0px rgba(167,139,250,0.55)' }, isToday && !v && { borderColor: LAV, borderWidth: 2 }]}>
-                  {v ? <Icon name="check" size={14} color="#2A1263" width={3} /> : null}
+                <View style={[styles.dayDot, v && { backgroundColor: WHITE, borderColor: WHITE, boxShadow: '0px 0px 10px 0px rgba(255,255,255,0.25)' }, isToday && !v && { borderColor: WHITE, borderWidth: 2 }]}>
+                  {v ? <Icon name="check" size={14} color="#0A0A0A" width={3} /> : null}
                 </View>
-                <Txt size={12.5} font={isToday || v ? 'bold' : 'medium'} color={isToday || v ? colors.fg : colors.muted}>{WEEK[(i + 1) % 7]}</Txt>
+                <Txt size={12.5} font={isToday ? 'bold' : 'medium'} color={isToday ? colors.fg : colors.muted}>{WEEK[(i + 1) % 7]}</Txt>
               </View>
             );
           })}
@@ -357,7 +348,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
           {(() => {
             const one = d.bars ? { Ic: BarChart3, text: d.bars.caption } : { Ic: d.stats[0][0], text: `${d.stats[0][1]} ${d.stats[0][2]}` };
             return (
-              <View style={[styles.pill, { borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(255,255,255,0.05)' }]}>
+              <View style={[styles.pill, { borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)' }]}>
                 <one.Ic size={14} color={opt.hi} strokeWidth={2.4} />
                 <Txt size={12.5} font="semibold" color="rgba(255,255,255,0.85)" numberOfLines={1}>{one.text}</Txt>
               </View>
@@ -382,13 +373,12 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   deck: { marginHorizontal: -20 },
-  slot: { borderRadius: 38, boxShadow: '0px 14px 30px -14px rgba(76,29,149,0.6)' },
+  slot: { borderRadius: 38, boxShadow: '0px 12px 24px -14px rgba(0,0,0,0.9)' },
   shade: { ...StyleSheet.absoluteFillObject, borderRadius: 38, backgroundColor: '#000000' },
   edge: { ...StyleSheet.absoluteFillObject, borderRadius: 38, borderWidth: 1.5 },
   big: { flex: 1, padding: 18, gap: 10, borderRadius: 38, overflow: 'hidden', borderWidth: 0, backgroundColor: '#000000', justifyContent: 'space-between' },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  more: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   square: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   ringWrap: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   tile: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1.2, overflow: 'hidden' },
@@ -404,7 +394,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', gap: 10 },
   stat: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   statIc: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  cta: { height: 54, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 0px 26px 0px rgba(139,92,246,0.5)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginHorizontal: 10 },
+  cta: { height: 54, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 10px 24px -12px rgba(255,255,255,0.3)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginHorizontal: 10 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   dot: { width: 34, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' },
 });
