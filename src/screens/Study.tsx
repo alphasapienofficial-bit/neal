@@ -21,7 +21,7 @@ const has = (s: CardSide) => !!((s.t || '').trim() || s.img);
 
 // Photos are kept small (about 700px, compressed) so many cards fit on the phone.
 async function pick(camera: boolean): Promise<string | null> {
-  const opts = { mediaType: 'photo' as const, includeBase64: true, maxWidth: 700, maxHeight: 700, quality: 0.55 as const, selectionLimit: 1 };
+  const opts = { mediaType: 'photo' as const, includeBase64: true, maxWidth: 700, maxHeight: 700, quality: 0.6 as const, selectionLimit: 1 };
   let r: ImagePickerResponse;
   try { r = camera ? await launchCamera({ ...opts, saveToPhotos: false }) : await launchImageLibrary(opts); } catch { return null; }
   const a = r.assets?.[0];
