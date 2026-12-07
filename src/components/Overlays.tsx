@@ -6,6 +6,7 @@ import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { useStore } from '../store';
 import { Btn } from './ui';
+import { Icon } from './Icon';
 import { Txt } from './Txt';
 import { useBack } from './useBack';
 
@@ -26,8 +27,9 @@ export function Toast() {
   }, [toastMsg, y]);
   if (!text) return null;
   return (
-    <Animated.View pointerEvents="none" style={[styles.toast, { top: insets.top + 10, opacity: y, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-20, 0] }) }] }]}>
-      <Txt size={14} font="semibold" color={colors.fg} center>{text}</Txt>
+    <Animated.View pointerEvents="none" style={[styles.toast, { bottom: insets.bottom + 108, opacity: y, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }, { scale: y.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
+      <View style={styles.toastDot}><Icon name="check" size={12} color={colors.onAccent} width={3.2} /></View>
+      <Txt size={13.5} font="semibold" color={colors.fg} style={{ flexShrink: 1 }}>{text}</Txt>
     </Animated.View>
   );
 }
@@ -101,7 +103,8 @@ export function Confetti() {
 }
 
 const styles = StyleSheet.create({
-  toast: { position: 'absolute', alignSelf: 'center', maxWidth: '86%', paddingHorizontal: 18, paddingVertical: 11, borderRadius: 99, backgroundColor: '#16151D', borderWidth: 1, borderColor: colors.lineHi, zIndex: 95, elevation: 95, boxShadow: '0px 12px 30px rgba(0,0,0,0.6)' },
+  toast: { position: 'absolute', alignSelf: 'center', maxWidth: '88%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 18, paddingVertical: 8, borderRadius: 99, backgroundColor: 'rgba(22,19,34,0.96)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.35)', zIndex: 95, elevation: 95, boxShadow: '0px 14px 34px -8px rgba(0,0,0,0.8)' },
+  toastDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
   dialogWrap: { zIndex: 80, elevation: 80, alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { width: '100%', maxWidth: 400, gap: 12, padding: 22, borderRadius: 28, backgroundColor: '#0E0D14', borderWidth: 1, borderColor: 'rgba(165,139,255,0.25)', boxShadow: '0px 30px 80px rgba(0,0,0,0.9)' },
   dialogBtns: { flexDirection: 'row', gap: 10, marginTop: 8 },

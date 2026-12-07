@@ -101,7 +101,7 @@ const stored = (g: { plans: Plan[] }, id: string) => g.plans.find((p) => p.id ==
 const styles = StyleSheet.create({
   day: { gap: 10, padding: 14, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   dh: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dayName: { flex: 1, color: colors.fg, fontFamily: 'GoogleSans600', fontSize: 16, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.surf2 },
+  dayName: { flex: 1, color: colors.fg, fontFamily: 'GoogleSans600', fontSize: 14.5, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.surf2 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
   x: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
 });

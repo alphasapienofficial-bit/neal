@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
   tg: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: 11, borderRadius: 99 },
   tgOn: { backgroundColor: colors.accent },
-  area: { minHeight: 130, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: colors.fg, fontFamily: font.medium, fontSize: 15, textAlignVertical: 'top' },
+  area: { minHeight: 130, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: colors.fg, fontFamily: font.medium, fontSize: 14, textAlignVertical: 'top' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   box: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B9A4FF' },
   boxOn: { backgroundColor: '#22C55E' },

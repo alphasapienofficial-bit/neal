@@ -383,7 +383,37 @@ export const FOOD_NAMES: Record<string, string> = {
  "appleStrudel": "Apple strudel",
  "churros": "Churros",
  "espresso": "Espresso",
- "redWine": "Red wine"
+ "redWine": "Red wine",
+ "vegFriedRice": "Veg fried rice",
+ "chickenFriedRice": "Chicken fried rice",
+ "eggFriedRice": "Egg fried rice",
+ "vegHakkaNoodles": "Veg hakka noodles",
+ "chickenNoodles": "Chicken noodles",
+ "chowMein": "Chow mein",
+ "lomein": "Lo mein",
+ "kungPaoChicken": "Kung pao chicken",
+ "sweetSourChicken": "Sweet and sour chicken",
+ "orangeChicken": "Orange chicken",
+ "chilliChicken": "Chilli chicken",
+ "chilliPaneer": "Chilli paneer",
+ "vegManchurian": "Veg manchurian",
+ "gobiManchurian": "Gobi manchurian",
+ "mapoTofu": "Mapo tofu",
+ "beefBroccoli": "Beef and broccoli",
+ "pekingDuck": "Peking duck",
+ "dimSum": "Dim sum",
+ "springRoll": "Spring roll",
+ "wonton": "Wonton",
+ "hotSourSoup": "Hot and sour soup",
+ "manchowSoup": "Manchow soup",
+ "sweetCornSoup": "Sweet corn soup",
+ "wontonSoup": "Wonton soup",
+ "steamedRice": "Steamed rice",
+ "baoBun": "Bao bun",
+ "sesameBalls": "Sesame balls",
+ "mangoPudding": "Mango pudding",
+ "jasmineTea": "Jasmine tea",
+ "bubbleTea": "Bubble tea"
 };
 
 // Where the old "western" foods sit now.
@@ -396,14 +426,14 @@ const WEST_CAT: Record<string, string> = {
   caesarSalad: 'mains', clubSandwich: 'mains', grilledCheese: 'mains', chickenWrap: 'mains', hotDog: 'mains', pastaAlfredo: 'mains', pastaRed: 'mains', fishChips: 'mains',
   cappuccino: 'drink', latte: 'drink', hotChocolate: 'drink',
 };
-const MORE: FoodRow[] = [["cheeseburger",450,"pc","mains"],["macCheese",420,"bowl","mains"],["bbqRibs",650,"plate","mains"],["buffaloWings",430,"plate","mains"],["chickenTenders",400,"plate","mains"],["burrito",600,"pc","mains"],["tacos",170,"pc","mains"],["steak",600,"plate","mains"],["friedChicken",320,"pc","mains"],["turkeySandwich",400,"pc","mains"],["cobbSalad",500,"bowl","mains"],["pbj",380,"pc","snack"],["nachos",550,"plate","snack"],["potatoChips",160,"handful","snack"],["popcorn",130,"bowl","snack"],["proteinBar",210,"pc","snack"],["cornbread",200,"pc","sides"],["clamChowder",300,"bowl","sides"],["coleslaw",150,"bowl","sides"],["cerealMilk",250,"bowl","breakfast"],["oatmealBerries",220,"bowl","breakfast"],["donut",250,"pc","sweet"],["brownie",230,"pc","sweet"],["applePie",410,"slice","sweet"],["cookie",150,"pc","sweet"],["bananaBread",330,"slice","sweet"],["milkshake",500,"glass","drink"],["icedCoffee",120,"glass","drink"],["beansOnToast",330,"plate","breakfast"],["porridge",220,"bowl","breakfast"],["crumpet",100,"pc","breakfast"],["kipper",230,"pc","breakfast"],["blackPudding",120,"slice","breakfast"],["marmiteToast",110,"slice","breakfast"],["jacketPotato",360,"pc","mains"],["shepherdsPie",450,"plate","mains"],["cottagePie",450,"plate","mains"],["sundayRoast",800,"plate","mains"],["roastChicken",330,"plate","mains"],["bangersMash",650,"plate","mains"],["ploughmans",700,"plate","mains"],["cornishPasty",520,"pc","mains"],["prawnSandwich",380,"pc","mains"],["yorkshirePudding",90,"pc","sides"],["mushyPeas",120,"bowl","sides"],["chipShopChips",500,"plate","sides"],["sausageRoll",330,"pc","snack"],["cheeseOnToast",280,"slice","snack"],["digestive",70,"pc","snack"],["scone",260,"pc","sweet"],["stickyToffee",450,"bowl","sweet"],["appleCrumble",340,"bowl","sweet"],["trifle",300,"bowl","sweet"],["shortbread",100,"pc","sweet"],["teaMilk",30,"cup","drink"],["teaMilkSugar",60,"cup","drink"],["grilledFishVeg",380,"plate","mains"],["roastChickenVeg",450,"plate","mains"],["bakedChicken",350,"plate","mains"],["chickenSteak",420,"plate","mains"],["pastaPesto",520,"plate","mains"],["pastaAglio",450,"plate","mains"],["bakedPasta",560,"plate","mains"],["vegAuGratin",400,"bowl","mains"],["chickenStroganoff",520,"plate","mains"],["grilledPaneerSteak",420,"plate","mains"],["chickenSalad",320,"bowl","mains"],["quinoaSalad",300,"bowl","mains"],["sauteedVeg",150,"bowl","sides"],["garlicBread",190,"slice","sides"],["creamOfChicken",220,"bowl","sides"],["minestrone",160,"bowl","sides"],["clubSandwichGrilled",480,"pc","snack"],["bruschetta",180,"pc","snack"],["hummusPita",320,"plate","snack"],["caramelCustard",250,"bowl","sweet"],["chocMousse",300,"bowl","sweet"],["coldCoffee",220,"glass","drink"],["pizzaMargherita",800,"pc","mains"],["lasagne",600,"plate","mains"],["risotto",480,"plate","mains"],["gnocchi",450,"plate","mains"],["carbonara",650,"plate","mains"],["paella",550,"plate","mains"],["schnitzel",600,"plate","mains"],["bratwurst",300,"pc","mains"],["goulash",420,"bowl","mains"],["moussaka",550,"plate","mains"],["souvlaki",450,"pc","mains"],["ratatouille",200,"bowl","mains"],["quicheLorraine",450,"slice","mains"],["croqueMonsieur",450,"pc","mains"],["pierogi",350,"plate","mains"],["greekSalad",250,"bowl","sides"],["capreseSalad",280,"plate","sides"],["gazpacho",120,"bowl","sides"],["pretzel",380,"pc","snack"],["baguette",250,"slice","bread"],["focaccia",250,"slice","bread"],["crepe",220,"pc","breakfast"],["belgianWaffle",380,"pc","breakfast"],["painAuChocolat",300,"pc","breakfast"],["tiramisu",450,"bowl","sweet"],["pannaCotta",350,"bowl","sweet"],["gelato",250,"bowl","sweet"],["appleStrudel",320,"slice","sweet"],["churros",350,"plate","sweet"],["espresso",5,"cup","drink"],["redWine",125,"glass","drink"]];
+const MORE: FoodRow[] = [["cheeseburger",450,"pc","mains"],["macCheese",420,"bowl","mains"],["bbqRibs",650,"plate","mains"],["buffaloWings",430,"plate","mains"],["chickenTenders",400,"plate","mains"],["burrito",600,"pc","mains"],["tacos",170,"pc","mains"],["steak",600,"plate","mains"],["friedChicken",320,"pc","mains"],["turkeySandwich",400,"pc","mains"],["cobbSalad",500,"bowl","mains"],["pbj",380,"pc","snack"],["nachos",550,"plate","snack"],["potatoChips",160,"handful","snack"],["popcorn",130,"bowl","snack"],["proteinBar",210,"pc","snack"],["cornbread",200,"pc","sides"],["clamChowder",300,"bowl","sides"],["coleslaw",150,"bowl","sides"],["cerealMilk",250,"bowl","breakfast"],["oatmealBerries",220,"bowl","breakfast"],["donut",250,"pc","sweet"],["brownie",230,"pc","sweet"],["applePie",410,"slice","sweet"],["cookie",150,"pc","sweet"],["bananaBread",330,"slice","sweet"],["milkshake",500,"glass","drink"],["icedCoffee",120,"glass","drink"],["beansOnToast",330,"plate","breakfast"],["porridge",220,"bowl","breakfast"],["crumpet",100,"pc","breakfast"],["kipper",230,"pc","breakfast"],["blackPudding",120,"slice","breakfast"],["marmiteToast",110,"slice","breakfast"],["jacketPotato",360,"pc","mains"],["shepherdsPie",450,"plate","mains"],["cottagePie",450,"plate","mains"],["sundayRoast",800,"plate","mains"],["roastChicken",330,"plate","mains"],["bangersMash",650,"plate","mains"],["ploughmans",700,"plate","mains"],["cornishPasty",520,"pc","mains"],["prawnSandwich",380,"pc","mains"],["yorkshirePudding",90,"pc","sides"],["mushyPeas",120,"bowl","sides"],["chipShopChips",500,"plate","sides"],["sausageRoll",330,"pc","snack"],["cheeseOnToast",280,"slice","snack"],["digestive",70,"pc","snack"],["scone",260,"pc","sweet"],["stickyToffee",450,"bowl","sweet"],["appleCrumble",340,"bowl","sweet"],["trifle",300,"bowl","sweet"],["shortbread",100,"pc","sweet"],["teaMilk",30,"cup","drink"],["teaMilkSugar",60,"cup","drink"],["grilledFishVeg",380,"plate","mains"],["roastChickenVeg",450,"plate","mains"],["bakedChicken",350,"plate","mains"],["chickenSteak",420,"plate","mains"],["pastaPesto",520,"plate","mains"],["pastaAglio",450,"plate","mains"],["bakedPasta",560,"plate","mains"],["vegAuGratin",400,"bowl","mains"],["chickenStroganoff",520,"plate","mains"],["grilledPaneerSteak",420,"plate","mains"],["chickenSalad",320,"bowl","mains"],["quinoaSalad",300,"bowl","mains"],["sauteedVeg",150,"bowl","sides"],["garlicBread",190,"slice","sides"],["creamOfChicken",220,"bowl","sides"],["minestrone",160,"bowl","sides"],["clubSandwichGrilled",480,"pc","snack"],["bruschetta",180,"pc","snack"],["hummusPita",320,"plate","snack"],["caramelCustard",250,"bowl","sweet"],["chocMousse",300,"bowl","sweet"],["coldCoffee",220,"glass","drink"],["pizzaMargherita",800,"pc","mains"],["lasagne",600,"plate","mains"],["risotto",480,"plate","mains"],["gnocchi",450,"plate","mains"],["carbonara",650,"plate","mains"],["paella",550,"plate","mains"],["schnitzel",600,"plate","mains"],["bratwurst",300,"pc","mains"],["goulash",420,"bowl","mains"],["moussaka",550,"plate","mains"],["souvlaki",450,"pc","mains"],["ratatouille",200,"bowl","mains"],["quicheLorraine",450,"slice","mains"],["croqueMonsieur",450,"pc","mains"],["pierogi",350,"plate","mains"],["greekSalad",250,"bowl","sides"],["capreseSalad",280,"plate","sides"],["gazpacho",120,"bowl","sides"],["pretzel",380,"pc","snack"],["baguette",250,"slice","bread"],["focaccia",250,"slice","bread"],["crepe",220,"pc","breakfast"],["belgianWaffle",380,"pc","breakfast"],["painAuChocolat",300,"pc","breakfast"],["tiramisu",450,"bowl","sweet"],["pannaCotta",350,"bowl","sweet"],["gelato",250,"bowl","sweet"],["appleStrudel",320,"slice","sweet"],["churros",350,"plate","sweet"],["espresso",5,"cup","drink"],["redWine",125,"glass","drink"],["vegFriedRice",350,"plate","rice"],["chickenFriedRice",450,"plate","rice"],["eggFriedRice",420,"plate","rice"],["vegHakkaNoodles",400,"plate","mains"],["chickenNoodles",480,"plate","mains"],["chowMein",450,"plate","mains"],["lomein",470,"plate","mains"],["kungPaoChicken",430,"plate","mains"],["sweetSourChicken",480,"plate","mains"],["orangeChicken",500,"plate","mains"],["chilliChicken",380,"plate","mains"],["chilliPaneer",400,"plate","mains"],["vegManchurian",320,"bowl","mains"],["gobiManchurian",330,"plate","mains"],["mapoTofu",300,"bowl","mains"],["beefBroccoli",420,"plate","mains"],["pekingDuck",520,"plate","mains"],["dimSum",45,"pc","snack"],["springRoll",110,"pc","snack"],["wonton",40,"pc","snack"],["hotSourSoup",120,"bowl","sides"],["manchowSoup",140,"bowl","sides"],["sweetCornSoup",130,"bowl","sides"],["wontonSoup",180,"bowl","sides"],["steamedRice",200,"bowl","rice"],["baoBun",180,"pc","snack"],["sesameBalls",120,"pc","sweet"],["mangoPudding",200,"bowl","sweet"],["jasmineTea",2,"cup","drink"],["bubbleTea",300,"glass","drink"]];
 export const FOODDB: FoodRow[] = [...BASE.map(([id, k, u, c]) => [id, k, u, c === 'western' ? WEST_CAT[id] || 'mains' : c] as FoodRow), ...MORE];
 
 /* ---------- diets ---------- */
-export type Diet = 'indian' | 'english' | 'american' | 'continental' | 'european';
-export const DIETS: Diet[] = ['indian', 'english', 'american', 'continental', 'european'];
-export const DIET_NAMES: Record<Diet, string> = { indian: 'Indian', english: 'English', american: 'American', continental: 'Continental', european: 'European' };
-export const DIET_SUB: Record<Diet, string> = { indian: 'Roti, rice, dal, sabzi, tiffin, chai', american: 'Pancakes, burgers, bowls, steak', english: 'Full English, roasts, pies, tea', continental: 'Grills, pastas, soups, salads', european: 'Italian, French, Spanish, German, Greek' };
+export type Diet = 'indian' | 'chinese' | 'english' | 'american' | 'continental' | 'european';
+export const DIETS: Diet[] = ['indian', 'chinese', 'english', 'american', 'continental', 'european'];
+export const DIET_NAMES: Record<Diet, string> = { indian: 'Indian', chinese: 'Chinese', english: 'English', american: 'American', continental: 'Continental', european: 'European' };
+export const DIET_SUB: Record<Diet, string> = { chinese: 'Noodles, fried rice, momos, soups', indian: 'Roti, rice, dal, sabzi, tiffin, chai', american: 'Pancakes, burgers, bowls, steak', english: 'Full English, roasts, pies, tea', continental: 'Grills, pastas, soups, salads', european: 'Italian, French, Spanish, German, Greek' };
 // Everyday basics shown in every diet.
 const SHARED = new Set(['banana', 'apple', 'orange', 'grapes', 'watermelon', 'pineapple', 'almonds', 'walnuts', 'peanuts', 'boiledEgg', 'omelette', 'eggWhite',
   'milk', 'butter', 'cheese', 'peanutButter', 'honey', 'sugar', 'blackCoffee', 'greenTea', 'juice', 'softDrink', 'beer', 'breadWhite', 'breadBrown',
@@ -416,15 +446,17 @@ const ENGLISH = new Set(['beansOnToast', 'porridge', 'crumpet', 'kipper', 'black
   'sandwich', 'biscuit', 'oats']);
 const CONTINENTAL = new Set(['grilledFishVeg', 'roastChickenVeg', 'bakedChicken', 'chickenSteak', 'pastaPesto', 'pastaAglio', 'bakedPasta', 'vegAuGratin', 'chickenStroganoff', 'grilledPaneerSteak', 'chickenSalad', 'quinoaSalad', 'sauteedVeg', 'garlicBread', 'creamOfChicken', 'minestrone', 'clubSandwichGrilled', 'bruschetta', 'hummusPita', 'caramelCustard', 'chocMousse', 'coldCoffee', 'pastaRed', 'pastaAlfredo', 'caesarSalad', 'tomatoSoup', 'mushroomSoup', 'mashedPotato', 'clubSandwich', 'grilledCheese', 'chickenWrap', 'frenchToast', 'scrambledEggs', 'poachedEgg', 'croissant', 'cappuccino', 'latte', 'sandwich', 'fries', 'pizza']);
 const EUROPEAN = new Set(['pizzaMargherita', 'lasagne', 'risotto', 'gnocchi', 'carbonara', 'paella', 'schnitzel', 'bratwurst', 'goulash', 'moussaka', 'souvlaki', 'ratatouille', 'quicheLorraine', 'croqueMonsieur', 'pierogi', 'greekSalad', 'capreseSalad', 'gazpacho', 'pretzel', 'baguette', 'focaccia', 'crepe', 'belgianWaffle', 'painAuChocolat', 'tiramisu', 'pannaCotta', 'gelato', 'appleStrudel', 'churros', 'espresso', 'redWine', 'croissant', 'pastaRed', 'pastaAlfredo', 'tomatoSoup', 'mushroomSoup', 'cappuccino', 'latte', 'hotChocolate', 'pancake', 'butterToast', 'jam']);
+const CHINESE = new Set(['vegFriedRice', 'chickenFriedRice', 'eggFriedRice', 'vegHakkaNoodles', 'chickenNoodles', 'chowMein', 'lomein', 'kungPaoChicken', 'sweetSourChicken', 'orangeChicken', 'chilliChicken', 'chilliPaneer', 'vegManchurian', 'gobiManchurian', 'mapoTofu', 'beefBroccoli', 'pekingDuck', 'dimSum', 'vegMomos', 'chickenMomos', 'springRoll', 'wonton', 'hotSourSoup', 'manchowSoup', 'sweetCornSoup', 'wontonSoup', 'steamedRice', 'baoBun', 'sesameBalls', 'mangoPudding', 'jasmineTea', 'bubbleTea']);
 const INDIAN_CATS = new Set(['bread', 'rice', 'dal', 'veg', 'nonveg', 'tiffin', 'snack', 'sweet', 'drink', 'fruit', 'dairy']);
-const ALL_IDS_BY_DIET: Record<Diet, Set<string>> = { indian: new Set(), american: new Set(), english: new Set(), continental: new Set(), european: new Set() };
+const ALL_IDS_BY_DIET: Record<Diet, Set<string>> = { chinese: new Set(), indian: new Set(), american: new Set(), english: new Set(), continental: new Set(), european: new Set() };
 FOODDB.forEach(([id, , , c]) => {
   if (SHARED.has(id)) DIETS.forEach((d) => ALL_IDS_BY_DIET[d].add(id));
   if (AMERICAN.has(id)) ALL_IDS_BY_DIET.american.add(id);
   if (ENGLISH.has(id)) ALL_IDS_BY_DIET.english.add(id);
+  if (CHINESE.has(id)) ALL_IDS_BY_DIET.chinese.add(id);
   if (CONTINENTAL.has(id)) ALL_IDS_BY_DIET.continental.add(id);
   if (EUROPEAN.has(id)) ALL_IDS_BY_DIET.european.add(id);
-  if (INDIAN_CATS.has(c) && !MORE.some((m) => m[0] === id) && !CONTINENTAL.has(id) && !EUROPEAN.has(id)) ALL_IDS_BY_DIET.indian.add(id);
+  if (INDIAN_CATS.has(c) && !MORE.some((m) => m[0] === id) && !CONTINENTAL.has(id) && !EUROPEAN.has(id) && !CHINESE.has(id)) ALL_IDS_BY_DIET.indian.add(id);
 });
 export const inDiet = (d: Diet, id: string) => ALL_IDS_BY_DIET[d].has(id);
 // Section order per diet.
@@ -432,6 +464,7 @@ export const DIET_CATS: Record<Diet, string[]> = {
   indian: ['tiffin', 'bread', 'rice', 'dal', 'veg', 'nonveg', 'snack', 'sweet', 'drink', 'fruit', 'dairy'],
   american: ['breakfast', 'mains', 'sides', 'snack', 'sweet', 'drink', 'bread', 'fruit', 'dairy', 'veg', 'nonveg'],
   english: ['breakfast', 'mains', 'sides', 'snack', 'sweet', 'drink', 'bread', 'fruit', 'dairy', 'veg', 'nonveg'],
+  chinese: ['mains', 'rice', 'snack', 'sides', 'sweet', 'drink', 'fruit', 'dairy', 'veg', 'nonveg', 'breakfast', 'bread'],
   continental: ['breakfast', 'mains', 'sides', 'snack', 'sweet', 'drink', 'bread', 'fruit', 'dairy', 'veg', 'nonveg'],
   european: ['breakfast', 'mains', 'sides', 'snack', 'sweet', 'drink', 'bread', 'fruit', 'dairy', 'veg', 'nonveg'],
 };
