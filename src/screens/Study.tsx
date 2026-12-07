@@ -10,7 +10,7 @@ import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Empty, Field } from '../components/ui';
 import { content } from '../constants/content';
-import { colors } from '../constants/theme';
+import { colors, th } from '../constants/theme';
 import { CardSide, FlashCard } from '../constants/types';
 import { uid } from '../helpers/dates';
 import { useStore } from '../store';
@@ -25,7 +25,7 @@ async function pick(camera: boolean): Promise<string | null> {
   let r: ImagePickerResponse;
   try { r = camera ? await launchCamera({ ...opts, saveToPhotos: false }) : await launchImageLibrary(opts); } catch { return null; }
   const a = r.assets?.[0];
-  return a?.base64 ? `data:${a.type || 'image/jpeg'};base64,${a.base64}` : null;
+  return a?.base64 ? `data:${a.type || 'image/jpeg'};base64,${a.base64}th(` : null;
 }
 
 // One side of a card, as shown in practice and in the list.
@@ -60,9 +60,9 @@ function Flip({ card, onFlip }: { card: FlashCard; onFlip?: () => void }) {
       </Animated.View>
       <Animated.View style={[styles.side, styles.sideBack, { transform: [{ perspective: 1200 }, { rotateY: rear }] }]}>
         <Obsidian />
-        <Label color="#2A1263">{F.answer}</Label>
+        <Label color={th('#2A1263')}>{F.answer}</Label>
         <Face side={card.back} big />
-        <Txt size={12} color="rgba(42,18,99,0.6)" center>{F.tapFlip}</Txt>
+        <Txt size={12} color={th('rgba(42,18,99,0.6)')} center>{F.tapFlip}</Txt>
       </Animated.View>
     </Press>
   );
@@ -136,7 +136,7 @@ export function StudyScreen({ add, bottom }: { add: number; bottom: number }) {
             <Flip card={cur} />
             <View style={styles.ctrls}>
               <Press onPress={() => go(-1)} style={styles.ctrl} accessibilityLabel={F.prev}><ArrowLeft size={20} color={colors.fg} /></Press>
-              <Txt size={14} font="bold" color={colors.muted}>{`${Math.min(i, n - 1) + 1} / ${n}`}</Txt>
+              <Txt size={14} font="bold" color={colors.muted}>{`)${Math.min(i, n - 1) + 1} / ${n}`}</Txt>
               <Press onPress={() => go(1)} style={styles.ctrl} accessibilityLabel={F.next}><ArrowRight size={20} color={colors.fg} /></Press>
               <View style={{ flex: 1 }} />
               <Press onPress={order ? () => { setOrder(null); setI(0); } : shuffle} style={styles.ctrl} accessibilityLabel={order ? F.inOrder : F.shuffle}>
@@ -168,16 +168,16 @@ export function StudyScreen({ add, bottom }: { add: number; bottom: number }) {
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   flipWrap: { height: 360 },
-  side: { ...StyleSheet.absoluteFillObject, padding: 18, gap: 10, borderRadius: 28, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backfaceVisibility: 'hidden' },
-  sideBack: { backgroundColor: '#CDBFFF', borderColor: '#CDBFFF' },
+  side: { ...StyleSheet.absoluteFillObject, padding: 18, gap: 10, borderRadius: 28, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)'), backfaceVisibility: 'hidden' },
+  sideBack: { backgroundColor: th('#CDBFFF'), borderColor: th('#CDBFFF') },
   face: { flex: 1, justifyContent: 'center', gap: 6 },
   img: { width: '100%', borderRadius: 14 },
   ctrls: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  ctrl: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
-  rule: { width: 1, alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.1)' },
+  ctrl: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(255,255,255,0.07)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)') },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
+  rule: { width: 1, alignSelf: 'stretch', backgroundColor: th('rgba(255,255,255,0.1)') },
   preview: { height: 160, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.surf2 },
-  rmImg: { position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)' },
+  rmImg: { position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(0,0,0,0.6)') },
   photoRow: { flexDirection: 'row', gap: 10 },
-  photoBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 44, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(165,139,255,0.45)' },
+  photoBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 44, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: th('rgba(165,139,255,0.45)') },
 });

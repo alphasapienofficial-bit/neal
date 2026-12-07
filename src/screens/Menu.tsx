@@ -13,7 +13,8 @@ import { Label, Txt } from '../components/Txt';
 import { useBack } from '../components/useBack';
 import { content } from '../constants/content';
 import { LINKS } from '../constants/links';
-import { colors, font } from '../constants/theme';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { colors, font, th, THEME_IDS, THEME_KEY, ThemeId, themeId } from '../constants/theme';
 import { Habit } from '../constants/types';
 import { longDay } from '../helpers/dates';
 import { isTask, repText } from '../helpers/habits';
@@ -84,6 +85,13 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
     const n = Number(v);
     if (n >= 35 && n <= 200) setProfile((p) => { p.weightKg = n; });
   };
+  const pickTheme = (t: ThemeId) => {
+    if (t === themeId) return;
+    confirm({ title: M.themeTitle(M.themes[t]), text: M.themeText, ok: M.themeOk, onOk: async () => {
+      await AsyncStorage.setItem(THEME_KEY, t).catch(() => {});
+      try { require('react-native-restart').default.restart(); } catch { toast(M.themeReopen); }
+    } });
+  };
   const exportData = async () => {
     try { await Share.share({ title: 'Revybe data', message: await exportAll() }); } catch (e) {}
   };
@@ -91,7 +99,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
   return (
     <Portal>
       <Animated.View style={[StyleSheet.absoluteFill, styles.wrap, { transform: [{ translateX: x }] }]}>
-        <View style={[StyleSheet.absoluteFill, { height: 360 }]}><Glow spots={[{ x: 80, y: 0, r: 70, color: '#5B3FE0', a: 0.3 }]} /></View>
+        <View style={[StyleSheet.absoluteFill, { height: 360 }]}><Glow spots={[{ x: 80, y: 0, r: 70, color: th('#5B3FE0'), a: 0.3 }]} /></View>
         <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.inner, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30 }]}>
           {editing ? <EditHabits onBack={() => setEditing(false)} onEdit={onEditHabit} /> : (
             <>
@@ -109,7 +117,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                 <View style={styles.proIc}><Icon name={pro ? 'check' : 'star'} size={20} color={colors.accentSoft} width={3} /></View>
                 <View style={{ flex: 1 }}>
                   <Txt size={17} font="display" color={colors.onAccent}>{pro ? content.pro.on : M.proCard}</Txt>
-                  <Txt size={12.5} color="rgba(11,8,22,0.7)">{pro ? content.pro.manage : M.proCardSub}</Txt>
+                  <Txt size={12.5} color={th('rgba(11,8,22,0.7)')}>{pro ? content.pro.manage : M.proCardSub}</Txt>
                 </View>
                 <Icon name="arrow" size={20} color={colors.onAccent} width={2.4} />
               </Press>
@@ -123,6 +131,22 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                   </View>
                 } />
                 <Item icon="flame" label={M.editHabits} onPress={() => setEditing(true)} />
+              </View>
+
+              <Label>{M.theme}</Label>
+              <View style={styles.themes}>
+                {THEME_IDS.map((t) => {
+                  const on = t === themeId, sw = SWATCH[t];
+                  return (
+                    <Press key={t} to={0.95} onPress={() => pickTheme(t)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={M.themes[t]} style={[styles.theme, { backgroundColor: sw.bg, borderColor: on ? sw.accent : 'rgba(255,255,255,0.1)' }]}>
+                      <View style={styles.swatchRow}>
+                        <View style={[styles.swatch, { backgroundColor: sw.card }]} />
+                        <View style={[styles.swatchDot, { backgroundColor: sw.accent }]}>{on ? <Icon name="check" size={11} color="#0B0816" width={3.4} /> : null}</View>
+                      </View>
+                      <Txt size={12.5} font={on ? 'bold' : 'medium'} color={on ? '#FFFFFF' : 'rgba(255,255,255,0.7)'} numberOfLines={1}>{M.themes[t]}</Txt>
+                    </Press>
+                  );
+                })}
               </View>
 
               <Label>{M.reminders}</Label>
@@ -152,16 +176,28 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
   );
 }
 
+// What each theme looks like, shown on its tile (fixed, so every tile shows its own look).
+const SWATCH: Record<ThemeId, { bg: string; card: string; accent: string }> = {
+  purple: { bg: '#140B2E', card: '#3B1E78', accent: '#A58BFF' },
+  obsidian: { bg: '#0A0A0C', card: '#1C1C21', accent: '#D4D4DA' },
+  midnight: { bg: '#071226', card: '#16305C', accent: '#7FB0FF' },
+};
+
 const styles = StyleSheet.create({
-  wrap: { backgroundColor: '#050507', zIndex: 45, elevation: 45 },
+  themes: { flexDirection: 'row', gap: 10 },
+  theme: { flex: 1, gap: 12, padding: 12, borderRadius: 20, borderWidth: 1.5 },
+  swatchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  swatch: { width: 34, height: 24, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  swatchDot: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  wrap: { backgroundColor: th('#050507'), zIndex: 45, elevation: 45 },
   inner: { paddingHorizontal: 18, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
   closeBtn: { height: 40, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  proCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 8, boxShadow: '0px 16px 36px -14px rgba(106,76,240,0.95)' },
+  proCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 8, boxShadow: th('0px 16px 36px -14px rgba(106,76,240,0.95)') },
   proIc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.onAccent },
   group: { borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: 6 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.line },
-  itemIc: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.1)' },
+  itemIc: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(165,139,255,0.1)') },
   kgBox: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 38, borderRadius: 12, backgroundColor: colors.surf2 },
   kgIn: { minWidth: 46, color: colors.fg, fontFamily: font.display, fontSize: 14, textAlign: 'right', paddingVertical: 0 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 38, paddingHorizontal: 12, borderRadius: 99, backgroundColor: colors.surf },

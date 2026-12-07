@@ -13,7 +13,7 @@ import { Btn, Field } from '../components/ui';
 import { Dialog } from '../components/Dialog';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { content } from '../constants/content';
-import { colors, GRAD, GRAD_BREAK } from '../constants/theme';
+import { colors, GRAD, GRAD_BREAK, th } from '../constants/theme';
 import { FocusData, FocusMode, Shape } from '../constants/types';
 import { finish, fmt, focusedToday, FREE_MIN, leftOf, minsOf, PRESETS, setMode } from '../helpers/focus';
 import { useStore } from '../store';
@@ -130,7 +130,7 @@ export function FocusScreen({ visible, mode, bottom, ask = 0 }: { visible: boole
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         <View style={{ width: size, height: size }}>
           <View style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.25 }] }]}>
-            <Glow spots={[{ x: 50, y: 50, r: 46, color: isBreak ? '#3CC79A' : '#7A5CFF', a: idle ? 0.18 : 0.32 }]} />
+            <Glow spots={[{ x: 50, y: 50, r: 46, color: isBreak ? th('#3CC79A') : th('#7A5CFF'), a: idle ? 0.18 : 0.32 }]} />
           </View>
           <Svg width={size} height={size} viewBox="0 0 240 240">
             <Defs>
@@ -138,7 +138,7 @@ export function FocusScreen({ visible, mode, bottom, ask = 0 }: { visible: boole
                 {(isBreak ? GRAD_BREAK : GRAD).map((c, i, arr) => <Stop key={i} offset={i / (arr.length - 1)} stopColor={c} />)}
               </LinearGradient>
             </Defs>
-            <Path d={sh.d} stroke="#15141C" strokeWidth={10} strokeLinejoin="round" fill="#07060D" />
+            <Path d={sh.d} stroke={th('#15141C')} strokeWidth={10} strokeLinejoin="round" fill={th('#07060D')} />
             {!idle ? <Path d={sh.d} stroke="url(#fg)" strokeWidth={10} strokeLinejoin="round" fill="none" strokeLinecap="round" strokeDasharray={`${(left / total) * sh.len} ${sh.len}`} /> : null}
           </Svg>
           <View style={[styles.center, { paddingTop: size * sh.dy * 2, paddingHorizontal: size * 0.16 }]}>
@@ -200,7 +200,7 @@ export function FocusScreen({ visible, mode, bottom, ask = 0 }: { visible: boole
                     <Press key={String(n)} onPress={() => choose(n)} style={styles.pre} accessibilityLabel={n === 'c' ? F.custom : `${n} minutes${locked ? ', Pro' : ''}`}>
                       {n === FREE_MIN ? <Grad radius={20} /> : null}
                       <Txt size={n === 'c' ? 16 : 26} font="display" color={n === FREE_MIN ? colors.onAccent : locked ? colors.faint : colors.fg}>{n === 'c' ? F.custom : String(n)}</Txt>
-                      {n !== 'c' ? <Txt size={11.5} font="semibold" color={n === FREE_MIN ? 'rgba(11,8,22,0.65)' : colors.faint}>{F.min}</Txt> : null}
+                      {n !== 'c' ? <Txt size={11.5} font="semibold" color={n === FREE_MIN ? th('rgba(11,8,22,0.65)') : colors.faint}>{F.min}</Txt> : null}
                       {locked ? <View style={styles.lock}><Grad radius={10} /><Icon name="lock" size={11} color={colors.onAccent} width={2.8} /></View> : null}
                     </Press>
                   );
@@ -252,11 +252,11 @@ const styles = StyleSheet.create({
   lock: { position: 'absolute', top: 8, right: 8, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   customRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   doneHead: { alignItems: 'center', gap: 8, paddingTop: 6 },
-  doneIc: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginBottom: 4, boxShadow: '0px 10px 28px -8px rgba(106,76,240,0.8)' },
+  doneIc: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginBottom: 4, boxShadow: th('0px 10px 28px -8px rgba(106,76,240,0.8)') },
   brk: { flexDirection: 'row', gap: 10 },
-  brkBtn: { flex: 1, gap: 2, paddingVertical: 16, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(60,199,154,0.35)', backgroundColor: 'rgba(60,199,154,0.1)' },
-  play: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 60, paddingLeft: 26, paddingRight: 32, borderRadius: 99, boxShadow: '0px 14px 34px -10px rgba(106,76,240,0.9)' },
+  brkBtn: { flex: 1, gap: 2, paddingVertical: 16, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: th('rgba(60,199,154,0.35)'), backgroundColor: th('rgba(60,199,154,0.1)') },
+  play: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 60, paddingLeft: 26, paddingRight: 32, borderRadius: 99, boxShadow: th('0px 14px 34px -10px rgba(106,76,240,0.9)') },
   ctl: { flexDirection: 'row', alignItems: 'center', gap: 22 },
   small: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
-  big: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 14px 34px -10px rgba(106,76,240,0.9)' },
+  big: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: th('0px 14px 34px -10px rgba(106,76,240,0.9)') },
 });

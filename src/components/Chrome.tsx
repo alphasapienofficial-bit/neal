@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
-import { colors } from '../constants/theme';
+import { colors, th } from '../constants/theme';
 import { Tab } from '../constants/types';
 import { CircleCheckBig, House, Settings } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
@@ -43,7 +43,7 @@ export function TopBar({ title, sub, tab, onTab }: { title: string; sub?: string
             const on = p === tab;
             return (
               <Press key={p} to={0.94} onPress={() => onTab(p)} style={[styles.seg, on && styles.segOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                <Txt size={13.5} font={on ? 'bold' : 'semibold'} color={on ? '#0B0816' : colors.muted}>{content.nav[p]}</Txt>
+                <Txt size={13.5} font={on ? 'bold' : 'semibold'} color={on ? th('#0B0816') : colors.muted}>{content.nav[p]}</Txt>
               </Press>
             );
           })}
@@ -140,13 +140,13 @@ export function Backdrop() {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
       <View style={{ position: 'absolute', top: -width * 0.6, left: -width * 0.35, width: width * 1.5, height: width * 1.3 }}>
-        <Glow spots={[{ x: 50, y: 50, r: 50, color: '#5B3FE0', a: 0.26 }]} />
+        <Glow spots={[{ x: 50, y: 50, r: 50, color: th('#5B3FE0'), a: 0.26 }]} />
       </View>
       <View style={{ position: 'absolute', top: height * 0.45, right: -width * 0.7, width: width * 1.4, height: width * 1.4 }}>
-        <Glow spots={[{ x: 50, y: 50, r: 50, color: '#B13FE0', a: 0.16 }]} />
+        <Glow spots={[{ x: 50, y: 50, r: 50, color: th('#B13FE0'), a: 0.16 }]} />
       </View>
       <View style={{ position: 'absolute', bottom: -width * 0.75, left: -width * 0.3, width: width * 1.6, height: width * 1.2 }}>
-        <Glow spots={[{ x: 50, y: 50, r: 50, color: '#6A4CF0', a: 0.24 }]} />
+        <Glow spots={[{ x: 50, y: 50, r: 50, color: th('#6A4CF0'), a: 0.24 }]} />
       </View>
     </View>
   );
@@ -156,15 +156,15 @@ const styles = StyleSheet.create({
   top: { gap: 16, paddingHorizontal: 20, paddingBottom: 14 },
   segScroll: { marginHorizontal: -20, flexGrow: 0 },
   segs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
-  seg: { height: 36, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  segOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+  seg: { height: 36, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: th('rgba(255,255,255,0.07)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.08)') },
+  segOn: { backgroundColor: th('#FFFFFF'), borderColor: th('#FFFFFF') },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(255,255,255,0.08)') },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
-  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: 'rgba(30,16,62,0.82)', borderWidth: 1, borderColor: 'rgba(196,181,253,0.2)', boxShadow: '0px 14px 34px -10px rgba(10,2,40,0.9)' },
-  navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: '0px 6px 18px -6px rgba(140,100,255,0.9)' },
-  navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: 'rgba(255,255,255,0.1)' },
+  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: th('rgba(30,16,62,0.82)'), borderWidth: 1, borderColor: th('rgba(196,181,253,0.2)'), boxShadow: th('0px 14px 34px -10px rgba(10,2,40,0.9)') },
+  navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: th('0px 6px 18px -6px rgba(140,100,255,0.9)') },
+  navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: th('rgba(255,255,255,0.1)') },
   tab: { alignItems: 'center', justifyContent: 'center' },
-  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 30px 4px rgba(150,100,255,0.6)' },
-  fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },
+  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: th('0px 0px 30px 4px rgba(150,100,255,0.6)') },
+  fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: th('0px 14px 32px -10px rgba(106,76,240,0.95)') },
 });

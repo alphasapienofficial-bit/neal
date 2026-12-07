@@ -10,7 +10,7 @@ import { Loader } from './components/Loader';
 import { Icon } from './components/Icon';
 import { Press } from './components/Press';
 import { Txt } from './components/Txt';
-import { colors } from './constants/theme';
+import { colors, th } from './constants/theme';
 import { FREE_ITEMS, HabitSheet } from './components/HabitSheet';
 import { Confetti, ConfirmDialog, Toast } from './components/Overlays';
 import { PortalHost } from './components/Portal';
@@ -196,8 +196,8 @@ export default function App() {
 const appStyles = StyleSheet.create({
   inner: { paddingHorizontal: 20, paddingBottom: 12 },
   sub: { flex: 1 },
-  addTile: { width: '47%', flexGrow: 1, gap: 10, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  addIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.14)' },
+  addTile: { width: '47%', flexGrow: 1, gap: 10, padding: 16, borderRadius: 20, backgroundColor: th('rgba(255,255,255,0.05)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)') },
+  addIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(165,139,255,0.14)') },
 });
 
 const styles = StyleSheet.create({

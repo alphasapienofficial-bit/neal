@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
 import { kindOf, partOf, REST_S } from '../../constants/exercises';
-import { colors } from '../../constants/theme';
+import { colors, th } from '../../constants/theme';
 import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
 import { better, fmtSet, liveCount, liveElapsed, liveNow, pauseLive, sessionKcal, stored } from '../../helpers/gym';
@@ -24,7 +24,7 @@ import { ExerciseSheet, Rest, RestBar } from './ExerciseSheet';
 import { LibrarySheet } from './LibrarySheet';
 
 const W = content.session;
-const GREEN = '#22C55E';
+const GREEN = th('#22C55E');
 type Ses = Pick<Live, 'quick' | 'pid' | 'day'>;
 
 const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(g, s.pid || null)?.days[s.day || 0]?.items || []);
@@ -179,7 +179,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
           <Txt size={28} lh={1.12} font="display" spacing={-0.03} color={ON} numberOfLines={2}>{label}</Txt>
           <View style={styles.heroProg}>
             <View style={styles.prog}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: '100%', borderRadius: 99, backgroundColor: ON }} /></View>
-            <Txt size={12} font="bold" color={ON}>{items.length ? `${done}/${items.length}` : '0'}</Txt>
+            <Txt size={12} font="bold" color={ON}>{items.length ? `${done}/${items.length}th(` : '0'}</Txt>
           </View>
         </GradCard>
         <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 200 + insets.bottom }]} showsVerticalScrollIndicator={false}>
@@ -190,11 +190,11 @@ export function Session({ onEnd }: { onEnd: () => void }) {
                 <Obsidian />
                 <View style={[styles.numC, isNext && styles.numNext, d && styles.numDone]}>
                   {d ? <Icon name="check" size={15} color={colors.white} width={3.2} />
-                    : <Txt size={13} font="display" color="#2A1263">{i + 1}</Txt>}
+                    : <Txt size={13} font="display" color={th('#2A1263')}>{i + 1}</Txt>}
                 </View>
                 <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
                   <Txt size={15} font="semibold" numberOfLines={1} color={d ? colors.muted : colors.fg}>{name}</Txt>
-                  <Txt size={12} color={d ? GREEN : colors.muted} numberOfLines={1}>{d ? `${partOf(name)} · ${W.doneWord}` : partOf(name)}</Txt>
+                  <Txt size={12} color={d ? GREEN : colors.muted} numberOfLines={1}>{d ? `)${partOf(name)} · ${W.doneWord}` : partOf(name)}</Txt>
                 </View>
                 {edit ? (
                   <View style={styles.er}>
@@ -313,25 +313,25 @@ const styles = StyleSheet.create({
   closeC: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   hero: { gap: 8, paddingVertical: 14 },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },
-  clock: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 12, height: 58, paddingHorizontal: 7, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 14px 30px -14px rgba(0,0,0,0.9)' },
+  clock: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 12, height: 58, paddingHorizontal: 7, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: th('0px 14px 30px -14px rgba(0,0,0,0.9)') },
   clockTxt: { minWidth: 74, textAlign: 'center' },
   endBtn: { height: 44, paddingHorizontal: 20, borderRadius: 99, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  clockPaused: { borderColor: 'rgba(165,139,255,0.5)' },
+  clockPaused: { borderColor: th('rgba(165,139,255,0.5)') },
   clockBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf3 },
   heroProg: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: 'rgba(11,8,22,0.18)', overflow: 'hidden' },
+  prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: th('rgba(11,8,22,0.18)'), overflow: 'hidden' },
   fabs: { position: 'absolute', right: 18, alignItems: 'center', gap: 12, zIndex: 5 },
-  editFab: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)' },
+  editFab: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: th('0px 10px 24px rgba(0,0,0,0.6)') },
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
-  addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 36px -10px rgba(106,76,240,0.95)' },
+  addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: th('0px 16px 36px -10px rgba(106,76,240,0.95)') },
   list: { gap: 10, paddingTop: 4 },
-  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
-  exNext: { borderColor: 'rgba(255,255,255,0.22)' },
-  exDone: { borderColor: 'rgba(34,197,94,0.3)' },
-  numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: '#B9A4FF' }, // purple circle, dark purple number
-  numNext: { boxShadow: '0px 6px 14px -4px rgba(140,100,255,0.8)' },
-  numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: '0px 6px 14px -5px rgba(34,197,94,0.7)' },
-  startGhost: { backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
+  exNext: { borderColor: th('rgba(255,255,255,0.22)') },
+  exDone: { borderColor: th('rgba(34,197,94,0.3)') },
+  numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: th('#B9A4FF') }, // purple circle, dark purple number
+  numNext: { boxShadow: th('0px 6px 14px -4px rgba(140,100,255,0.8)') },
+  numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: th('0px 6px 14px -5px rgba(34,197,94,0.7)') },
+  startGhost: { backgroundColor: th('rgba(255,255,255,0.08)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.14)') },
   startBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 99, overflow: 'hidden' },
   er: { flexDirection: 'row', gap: 6 },
   erBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
@@ -339,6 +339,6 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 10 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { width: '30%', flexGrow: 1, padding: 12, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, gap: 2 },
-  prs: { padding: 14, borderRadius: 16, gap: 4, backgroundColor: 'rgba(165,139,255,0.08)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)' },
+  prs: { padding: 14, borderRadius: 16, gap: 4, backgroundColor: th('rgba(165,139,255,0.08)'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.3)') },
   sumRow: { gap: 2, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
 });

@@ -16,7 +16,7 @@ import { Label, Txt } from '../components/Txt';
 import { Btn, Chip, Field, VegMark } from '../components/ui';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
-import { colors, font } from '../constants/theme';
+import { colors, font, th } from '../constants/theme';
 import { Meal, Recipe } from '../constants/types';
 import { fmtK, today, uid } from '../helpers/dates';
 import { balance, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
@@ -24,11 +24,11 @@ import { useStore } from '../store';
 
 const R = content.food, Q = content.quickFood, C = content.cal;
 const ICONS: Record<string, { Ic: typeof Coffee; tint: string }> = {
-  breakfast: { Ic: Coffee, tint: '#FBBF24' },
-  lunch: { Ic: Sun, tint: '#FF8A4C' },
-  dinner: { Ic: Moon, tint: '#C4A8FF' },
+  breakfast: { Ic: Coffee, tint: th('#FBBF24') },
+  lunch: { Ic: Sun, tint: th('#FF8A4C') },
+  dinner: { Ic: Moon, tint: th('#C4A8FF') },
 };
-const OTHER = { Ic: Cookie, tint: '#7DD3FC' };
+const OTHER = { Ic: Cookie, tint: th('#7DD3FC') };
 
 // One meal: name, calories so far and what's in it, with a Log calories button. Tap the row to see
 // and change what you logged.
@@ -156,7 +156,7 @@ export function FoodScreen({ mode, add, bottom }: { mode: 'calories' | 'recipes'
             <Txt size={14} color={colors.muted} style={{ marginBottom: 6 }}>kcal</Txt>
           </View>
           <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round(pct * 100)}%` }]}><Grad radius={99} /></View></View>
-          <Txt size={13} font="semibold" color={left >= 0 ? '#4ADE80' : '#FBBF24'}>{left >= 0 ? Q.left(fmtK(left)) : Q.over(fmtK(-left))}</Txt>
+          <Txt size={13} font="semibold" color={left >= 0 ? th('#4ADE80') : th('#FBBF24')}>{left >= 0 ? Q.left(fmtK(left)) : Q.over(fmtK(-left))}</Txt>
         </View>
 
         <View style={styles.card}>
@@ -217,11 +217,11 @@ export function FoodScreen({ mode, add, bottom }: { mode: 'calories' | 'recipes'
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
-  card: { gap: 10, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  card: { gap: 10, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  target: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
+  target: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 99, backgroundColor: th('rgba(255,255,255,0.06)') },
   big: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
-  bar: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
+  bar: { height: 8, borderRadius: 99, backgroundColor: th('rgba(255,255,255,0.08)'), overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 99, overflow: 'hidden' },
   meal: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   mealIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -232,13 +232,13 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
   step: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 12, backgroundColor: colors.surf2 },
   stepBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  rmMeal: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 34, paddingHorizontal: 12, borderRadius: 99, backgroundColor: 'rgba(255,90,90,0.08)' },
-  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 46, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  rmMeal: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 34, paddingHorizontal: 12, borderRadius: 99, backgroundColor: th('rgba(255,90,90,0.08)') },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 46, paddingHorizontal: 12, borderRadius: 14, backgroundColor: th('rgba(255,255,255,0.06)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)') },
   input: { minWidth: 56, textAlign: 'right', color: colors.fg, fontFamily: font.display, fontSize: 16, padding: 0 },
-  rule: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.1)', marginVertical: 4 },
-  addChip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: 11, borderRadius: 99, backgroundColor: 'rgba(165,139,255,0.1)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.25)' },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: th('rgba(255,255,255,0.1)'), marginVertical: 4 },
+  addChip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: 11, borderRadius: 99, backgroundColor: th('rgba(165,139,255,0.1)'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.25)') },
   row: { marginHorizontal: -20 },
   rowIn: { gap: 10, paddingHorizontal: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  rc: { height: 170, padding: 14, gap: 6, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  rc: { height: 170, padding: 14, gap: 6, borderRadius: 22, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
 });

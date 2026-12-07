@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { content } from '../constants/content';
-import { colors } from '../constants/theme';
+import { colors, th } from '../constants/theme';
 import { today } from '../helpers/dates';
 import { useStore } from '../store';
 import { Dialog } from './Dialog';
@@ -51,6 +51,6 @@ export function MoodCheck({ onDone }: { onDone: () => void }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 6 },
   face: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 12, borderRadius: 20, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
-  faceOn: { borderColor: 'transparent', boxShadow: '0px 10px 24px -10px rgba(106,76,240,0.9)' },
+  faceOn: { borderColor: 'transparent', boxShadow: th('0px 10px 24px -10px rgba(106,76,240,0.9)') },
   btns: { flexDirection: 'row', gap: 10 },
 });

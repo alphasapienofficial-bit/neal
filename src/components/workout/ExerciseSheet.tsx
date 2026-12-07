@@ -4,7 +4,7 @@ import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { content } from '../../constants/content';
 import { kindOf, partOf } from '../../constants/exercises';
-import { colors } from '../../constants/theme';
+import { colors, th } from '../../constants/theme';
 import { SetEntry } from '../../constants/types';
 import { fmtClock, today } from '../../helpers/dates';
 import { fmtSet } from '../../helpers/gym';
@@ -134,13 +134,13 @@ export function ExerciseSheet({ name, pos, rest, sets, done, onSaveSet, onDone, 
 }
 
 const styles = StyleSheet.create({
-  rest: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 20, backgroundColor: 'rgba(165,139,255,0.1)', borderWidth: 1, borderColor: 'rgba(165,139,255,0.3)' },
+  rest: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 20, backgroundColor: th('rgba(165,139,255,0.1)'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.3)') },
   dial: { width: 52, height: 52 },
   setNow: { gap: 2 },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, gap: 2 },
   yt: { flexDirection: 'row', alignItems: 'center', gap: 9, alignSelf: 'flex-start', height: 36, paddingLeft: 6, paddingRight: 13, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
-  ytIc: { width: 26, height: 20, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FF0033' },
-  best: { borderColor: 'rgba(165,139,255,0.45)', backgroundColor: 'rgba(165,139,255,0.08)' },
+  ytIc: { width: 26, height: 20, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: th('#FF0033') },
+  best: { borderColor: th('rgba(165,139,255,0.45)'), backgroundColor: th('rgba(165,139,255,0.08)') },
   acts: { flexDirection: 'row', gap: 10 },
   restBox: { alignItems: 'center', gap: 12, paddingVertical: 6 },
   restDial: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },

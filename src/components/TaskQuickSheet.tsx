@@ -4,7 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
-import { colors } from '../constants/theme';
+import { colors, th } from '../constants/theme';
 import { addDays, clock, key, nice, pad, parse, today, uid } from '../helpers/dates';
 import { isTask } from '../helpers/habits';
 import { useStore } from '../store';
@@ -112,8 +112,8 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 10 },
   col: { flex: 1, gap: 8 },
   box: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 50, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
-  boxOn: { borderColor: 'rgba(165,139,255,0.45)' },
+  boxOn: { borderColor: th('rgba(165,139,255,0.45)') },
   quick: { flexDirection: 'row', gap: 8, marginTop: -4 },
   chip: { height: 30, paddingHorizontal: 12, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
-  chipOn: { borderColor: 'rgba(165,139,255,0.5)', backgroundColor: 'rgba(165,139,255,0.12)' },
+  chipOn: { borderColor: th('rgba(165,139,255,0.5)'), backgroundColor: th('rgba(165,139,255,0.12)') },
 });

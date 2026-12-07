@@ -12,14 +12,14 @@ import { Obsidian } from '../components/Obsidian';
 import { Empty } from '../components/ui';
 import { Grad } from '../components/Grad';
 import { content } from '../constants/content';
-import { colors } from '../constants/theme';
+import { colors, th } from '../constants/theme';
 import { Habit } from '../constants/types';
 import { MON, WEEK, nice, parse, today, weekKeys } from '../helpers/dates';
 import { cnt, countsFor, isTask, repText, status, Status, streak, toggle } from '../helpers/habits';
 import { useStore } from '../store';
 
 const H = content.habits;
-const GREEN = '#22C55E';
+const GREEN = th('#22C55E');
 
 
 function Ring({ d, n }: { d: number; n: number }) {
@@ -34,7 +34,7 @@ function Ring({ d, n }: { d: number; n: number }) {
   return (
     <Svg width={26} height={26} viewBox="0 0 36 36">
       <Circle cx={18} cy={18} r={15} stroke={colors.surf3} strokeWidth={4} fill="none" />
-      {pct ? <Circle cx={18} cy={18} r={15} stroke={colors.accent} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${(pct / 100) * 94.2} 94.2`} transform="rotate(-90 18 18)" /> : null}
+      {pct ? <Circle cx={18} cy={18} r={15} stroke={colors.accent} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${(pct / 100) * 94.2} 94.2th(`} transform="rotate(-90 18 18)" /> : null}
     </Svg>
   );
 }
@@ -49,9 +49,9 @@ function Week() {
         return (
           <Press key={k} disabled={future} onPress={() => toast(H.dayToast(nice(k), c.d, c.n))} style={[styles.day, now && !full && styles.dayNow, full && styles.dayFull, future && { opacity: 0.45 }]}>
             {full ? <Grad radius={20} /> : null}
-            <Txt size={11} font="semibold" color={full ? 'rgba(11,8,22,0.65)' : now ? colors.accentSoft : colors.muted}>{WEEK[d.getDay()]}</Txt>
+            <Txt size={11} font="semibold" color={full ? th('rgba(11,8,22,0.65)') : now ? colors.accentSoft : colors.muted}>{WEEK[d.getDay()]}</Txt>
             <Txt size={16} font="display" color={full ? colors.onAccent : colors.fg}>{String(d.getDate())}</Txt>
-            <Txt size={10} color={full ? 'rgba(11,8,22,0.6)' : colors.faint}>{MON[d.getMonth()]}</Txt>
+            <Txt size={10} color={full ? th('rgba(11,8,22,0.6)') : colors.faint}>{MON[d.getMonth()]}</Txt>
             <View style={{ marginTop: 4 }}><Ring {...c} /></View>
           </Press>
         );
@@ -102,10 +102,10 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
   return (
     <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
       <Obsidian />
-      <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
-        <View style={styles.num}><Txt size={12} lh={1.1} font="bold" center numberOfLines={1} color="#2A1263">{String(i + 1)}</Txt></View>
+      <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`)Edit ${h.name}th(`}>
+        <View style={styles.num}><Txt size={12} lh={1.1} font="bold" center numberOfLines={1} color={th('#2A1263')}>{String(i + 1)}</Txt></View>
         <View style={{ flex: 1, gap: 3 }}>
-          <Txt size={15.5} font="semibold" numberOfLines={1} color={done ? 'rgba(244,244,246,0.75)' : colors.fg}>{h.name}</Txt>
+          <Txt size={15.5} font="semibold" numberOfLines={1} color={done ? th('rgba(244,244,246,0.75)') : colors.fg}>{h.name}</Txt>
           <View style={styles.meta}>
             {s.tag && !done ? <View style={styles.tag}><Txt size={10.5} font="bold" color={colors.onAccent}>{s.tag}</Txt></View> : null}
             <Txt size={12} color={done ? GREEN : colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{line}</Txt>
@@ -113,7 +113,7 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
         </View>
       </Press>
       {s.due || done ? (
-        <Tick done={done} onPress={tick} label={`Done: ${h.name}`}>
+        <Tick done={done} onPress={tick} label={`)Done: ${h.name}`}>
           {counting ? <Txt size={11} font="bold">{`${cnt(h, today())}/${h.goal}`}</Txt> : <Icon name="check" size={17} color={done ? colors.white : colors.faint} width={3.2} />}
         </Tick>
       ) : null}
@@ -190,20 +190,20 @@ export { FREE_ITEMS };
 const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
-  dayFull: { borderWidth: 0, borderColor: 'transparent', boxShadow: '0px 10px 24px -12px rgba(106,76,240,0.9)' },
+  dayFull: { borderWidth: 0, borderColor: 'transparent', boxShadow: th('0px 10px 24px -12px rgba(106,76,240,0.9)') },
   dayNow: { borderWidth: 1.5, borderColor: colors.accent},
   full: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
   wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
   cards: { gap: 10 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', boxShadow: '0px 12px 26px -14px rgba(0,0,0,0.95)' },
-  cardDone: { borderColor: 'rgba(34,197,94,0.28)' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)'), boxShadow: th('0px 12px 26px -14px rgba(0,0,0,0.95)') },
+  cardDone: { borderColor: th('rgba(34,197,94,0.28)') },
   rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 16, paddingLeft: 15 },
-  num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B9A4FF' }, // purple circle, dark purple number
-  numDone: { borderColor: 'rgba(34,197,94,0.45)', backgroundColor: 'rgba(34,197,94,0.1)' },
+  num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: th('#B9A4FF') }, // purple circle, dark purple number
+  numDone: { borderColor: th('rgba(34,197,94,0.45)'), backgroundColor: th('rgba(34,197,94,0.1)') },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tag: { paddingHorizontal: 7, height: 17, borderRadius: 99, backgroundColor: colors.accent, justifyContent: 'center' },
   tickHit: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
-  tick: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(255,255,255,0.03)' },
+  tick: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: th('rgba(255,255,255,0.14)'), backgroundColor: th('rgba(255,255,255,0.03)') },
   ring: { position: 'absolute', width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: GREEN },
-  tickOn: { backgroundColor: GREEN, borderColor: '#4ADE80', boxShadow: '0px 0px 18px 2px rgba(34,197,94,0.55)' },
+  tickOn: { backgroundColor: GREEN, borderColor: th('#4ADE80'), boxShadow: th('0px 0px 18px 2px rgba(34,197,94,0.55)') },
 });

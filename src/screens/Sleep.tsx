@@ -10,7 +10,7 @@ import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { Btn } from '../components/ui';
 import { content } from '../constants/content';
-import { colors } from '../constants/theme';
+import { colors, th } from '../constants/theme';
 import { addDays, clock, pad, parse, today, WEEK } from '../helpers/dates';
 import { useStore } from '../store';
 
@@ -46,7 +46,7 @@ export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
     const [h, m] = edit[which].split(':').map(Number);
     const v = new Date(); v.setHours(h, m, 0, 0);
     DateTimePickerAndroid.open({ value: v, mode: 'time', is24Hour: false, onChange: (e, d) => {
-      if (e.type === 'set' && d) setEdit((x) => (x ? { ...x, [which]: `${pad(d.getHours())}:${pad(d.getMinutes())}` } : x));
+      if (e.type === 'set' && d) setEdit((x) => (x ? { ...x, [which]: `${pad(d.getHours())}:${pad(d.getMinutes())}th(` } : x));
     } });
   };
   const save = () => {
@@ -64,11 +64,11 @@ export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
           <Txt size={40} font="display" spacing={-0.03}>{last ? fmtHM(lastMin) : '—'}</Txt>
           {last ? (
             <View style={styles.times}>
-              <View style={styles.time}><Moon size={15} color="#C4A8FF" /><Txt size={13} color={colors.muted}>{clock(last.bed)}</Txt></View>
-              <View style={styles.time}><Sunrise size={15} color="#FBBF24" /><Txt size={13} color={colors.muted}>{clock(last.wake)}</Txt></View>
+              <View style={styles.time}><Moon size={15} color={th('#C4A8FF')} /><Txt size={13} color={colors.muted}>{clock(last.bed)}</Txt></View>
+              <View style={styles.time}><Sunrise size={15} color={th('#FBBF24')} /><Txt size={13} color={colors.muted}>{clock(last.wake)}</Txt></View>
             </View>
           ) : <Txt size={13} color={colors.muted}>{Z.none}</Txt>}
-          <View style={styles.goal}><View style={[styles.goalFill, { width: `${Math.min(100, Math.round((lastMin / GOAL) * 100))}%` }]}><Grad radius={99} /></View></View>
+          <View style={styles.goal}><View style={[styles.goalFill, { width: `)${Math.min(100, Math.round((lastMin / GOAL) * 100))}%` }]}><Grad radius={99} /></View></View>
           <Txt size={12} color={colors.faint}>{Z.goal}</Txt>
         </Press>
 
@@ -94,12 +94,12 @@ export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
         <Dialog onClose={() => setEdit(null)} eyebrow={Z.title} title={edit.d === t ? Z.logLast : Z.logFor(edit.d)}>
           <View style={styles.pair}>
             <Press onPress={() => pick('bed')} style={styles.box}>
-              <Moon size={18} color="#C4A8FF" />
+              <Moon size={18} color={th('#C4A8FF')} />
               <Txt size={12} color={colors.muted}>{Z.bed}</Txt>
               <Txt size={20} font="display">{clock(edit.bed)}</Txt>
             </Press>
             <Press onPress={() => pick('wake')} style={styles.box}>
-              <Sunrise size={18} color="#FBBF24" />
+              <Sunrise size={18} color={th('#FBBF24')} />
               <Txt size={12} color={colors.muted}>{Z.wake}</Txt>
               <Txt size={20} font="display">{clock(edit.wake)}</Txt>
             </Press>
@@ -114,16 +114,16 @@ export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
-  card: { gap: 10, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  card: { gap: 10, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
   times: { flexDirection: 'row', gap: 18 },
   time: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  goal: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginTop: 4 },
+  goal: { height: 8, borderRadius: 99, backgroundColor: th('rgba(255,255,255,0.08)'), overflow: 'hidden', marginTop: 4 },
   goalFill: { height: '100%', borderRadius: 99, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   bars: { flexDirection: 'row', gap: 8, height: 150 },
   barCol: { flex: 1, alignItems: 'center', gap: 6 },
-  barTrack: { flex: 1, width: '100%', justifyContent: 'flex-end', borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)', overflow: 'hidden' },
+  barTrack: { flex: 1, width: '100%', justifyContent: 'flex-end', borderRadius: 10, backgroundColor: th('rgba(255,255,255,0.05)'), overflow: 'hidden' },
   bar: { width: '100%', borderRadius: 10, overflow: 'hidden' },
   pair: { flexDirection: 'row', gap: 10 },
-  box: { flex: 1, gap: 4, padding: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  box: { flex: 1, gap: 4, padding: 14, borderRadius: 18, backgroundColor: th('rgba(255,255,255,0.05)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)') },
 });

@@ -4,7 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
-import { colors } from '../constants/theme';
+import { colors, th } from '../constants/theme';
 import { Habit } from '../constants/types';
 import { addDays, clock, key, nice, parse, pad, today, uid } from '../helpers/dates';
 import { isTask } from '../helpers/habits';
@@ -150,5 +150,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   timeBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 54, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, alignSelf: 'flex-start', minWidth: 170 },
-  timeOn: { borderColor: 'rgba(165,139,255,0.45)' },
+  timeOn: { borderColor: th('rgba(165,139,255,0.45)') },
 });
