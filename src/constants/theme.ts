@@ -1,21 +1,22 @@
-// Dark purple and black. Every colour in the app comes from here (or goes through th() below).
+// Obsidian black and graphite, silver for structure, electric violet for primary actions.
+// Every colour in the app comes from here (or goes through th() below).
 export const colors = {
   bg: '#000000',
-  surf: '#0F0A1C',
-  surf2: '#161029',
-  surf3: '#1E1636',
-  line: 'rgba(190,170,255,0.10)',
-  lineHi: 'rgba(190,170,255,0.18)',
-  fg: '#ECECF1',
+  surf: '#0A0A0A',
+  surf2: '#111111',
+  surf3: '#181818',
+  line: 'rgba(192,192,192,0.12)',
+  lineHi: 'rgba(192,192,192,0.22)',
+  fg: '#F5F5F5',
   white: '#FFFFFF',
-  muted: '#8B8B98',
-  faint: '#5E5E6B',
-  accent: '#A58BFF',
-  accentSoft: '#CDBFFF',
-  accentDeep: '#6A4CF0',
-  onAccent: '#0B0816',
+  muted: '#A0A0A0',
+  faint: '#6B6B6B',
+  accent: '#A855F7',
+  accentSoft: '#D8B4FE',
+  accentDeep: '#6D28D9',
+  onAccent: '#FFFFFF',
   veil: 'rgba(0,0,0,0.72)',
-  sheet: '#0C0816',
+  sheet: '#0A0A0A',
   glass: 'rgba(255,255,255,0.06)',
   glassHi: 'rgba(255,255,255,0.12)',
   glassLine: 'rgba(255,255,255,0.16)',
@@ -29,7 +30,7 @@ export const colors = {
 };
 
 // The violet gradient on buttons, the timer ring and the selected tabs.
-export const GRAD: readonly string[] = ['#E4DCFF', '#A58BFF', '#6A4CF0'];
+export const GRAD: readonly string[] = ['#A855F7', '#9333EA', '#6D28D9'];
 export const GRAD_BREAK: readonly string[] = ['#C8FFEC', '#3CC79A'];
 
 // Font files in android/app/src/main/assets/fonts, named by weight. Space Mono is fetched at build time.
@@ -44,16 +45,15 @@ export const font = {
 } as const;
 
 export const shadow = {
-  glow: '0px 10px 26px -10px rgba(106,76,240,0.85)',
+  glow: '0px 10px 26px -10px rgba(168,85,247,0.75)',
   card: '0px 12px 32px -12px rgba(0,0,0,0.8)',
 };
 
-// Polishes literal colours used around the app: flat near-black greys (card and sheet fills) take a
-// deep purple tint, so every surface reads as dark purple glass on black. Everything else is unchanged.
+// Hook for recolouring literal colours used around the app. Greys stay neutral graphite for now.
 const hex2 = (n: number) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, '0');
 function tint(r: number, g: number, b: number): [number, number, number] {
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510;
-  if (mx - mn > 14 || l < 0.015 || l > 0.14) return [r, g, b];
+  if (mx - mn >= 0 || l < 0.015 || l > 0.14) return [r, g, b]; // greys stay neutral
   // hue 266, saturation 0.42, same lightness
   const a = 0.42 * Math.min(l, 1 - l);
   const f = (n: number) => { const k = (n + 266 / 30) % 12; return (l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)))) * 255; };

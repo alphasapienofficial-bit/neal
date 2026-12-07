@@ -7,7 +7,7 @@ import { colors, th } from '../constants/theme';
 import { Tab } from '../constants/types';
 import { CircleCheckBig, House, Settings } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { Glow, Grad, Shine } from './Grad';
+import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
@@ -94,17 +94,17 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
       </Svg>
       {/* the section buttons sit in one bar; a soft highlight slides to the open one */}
       <View style={styles.navBar}>
-        {/* dark purple into black */}
-        <Grad radius={26} stops={['#2A1258', '#120726', '#000000']} x1={0} y1={0} x2={0.35} y2={1} />
+        {/* black glass with a faint graphite top */}
+        <Grad radius={26} stops={['#141414', '#050505', '#000000']} x1={0} y1={0} x2={0.35} y2={1} />
         <Animated.View pointerEvents="none" style={[styles.navPill, { width: sz, height: sz, borderRadius: sz * 0.36, transform: [{ translateX: slide }] }]}>
-          <Grad radius={sz * 0.36} />
+          <Grad radius={sz * 0.36} stops={['#FFFFFF', '#D4D4D4', '#A8A8A8']} />
           <Shine radius={sz * 0.36} alpha={0.45} />
         </Animated.View>
         {NAV.map(({ id, Ic, label }) => {
           const on = id === g;
           return (
             <Press key={id} to={0.9} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.36 }]}>
-              <Ic size={24} color={on ? colors.onAccent : colors.fg} strokeWidth={on ? 2.4 : 2} />
+              <Ic size={24} color={on ? '#0A0A0A' : colors.fg} strokeWidth={on ? 2.4 : 2} />
             </Press>
           );
         })}
@@ -136,22 +136,9 @@ export function Fab({ label, onPress }: { label: string; onPress: () => void }) 
   );
 }
 
-// The screen background: black with soft violet and magenta light, so the glass cards have something to show.
+// The screen background: pure obsidian black.
 export function Backdrop() {
-  const { width, height } = useWindowDimensions();
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
-      <View style={{ position: 'absolute', top: -width * 0.6, left: -width * 0.35, width: width * 1.5, height: width * 1.3 }}>
-        <Glow spots={[{ x: 50, y: 50, r: 50, color: th('#5B3FE0'), a: 0.26 }]} />
-      </View>
-      <View style={{ position: 'absolute', top: height * 0.45, right: -width * 0.7, width: width * 1.4, height: width * 1.4 }}>
-        <Glow spots={[{ x: 50, y: 50, r: 50, color: th('#B13FE0'), a: 0.16 }]} />
-      </View>
-      <View style={{ position: 'absolute', bottom: -width * 0.75, left: -width * 0.3, width: width * 1.6, height: width * 1.2 }}>
-        <Glow spots={[{ x: 50, y: 50, r: 50, color: th('#6A4CF0'), a: 0.24 }]} />
-      </View>
-    </View>
-  );
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} />;
 }
 
 const styles = StyleSheet.create({
@@ -163,10 +150,10 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(255,255,255,0.08)') },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
-  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: '#000000', borderWidth: 1, borderColor: th('rgba(196,181,253,0.2)'), boxShadow: th('0px 14px 34px -10px rgba(10,2,40,0.9)') },
-  navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: th('0px 6px 18px -6px rgba(140,100,255,0.9)') },
+  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(192,192,192,0.22)', boxShadow: th('0px 14px 34px -10px rgba(10,2,40,0.9)') },
+  navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: '0px 4px 14px -6px rgba(255,255,255,0.35)' },
   navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: th('rgba(255,255,255,0.1)') },
   tab: { alignItems: 'center', justifyContent: 'center' },
-  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: th('0px 0px 30px 4px rgba(150,100,255,0.6)') },
+  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 26px 2px rgba(168,85,247,0.5)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: th('0px 14px 32px -10px rgba(106,76,240,0.95)') },
 });
