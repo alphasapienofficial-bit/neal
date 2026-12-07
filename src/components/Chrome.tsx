@@ -94,6 +94,8 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
       </Svg>
       {/* the section buttons sit in one bar; a soft highlight slides to the open one */}
       <View style={styles.navBar}>
+        {/* dark purple into black */}
+        <Grad radius={26} stops={['#2A1258', '#120726', '#000000']} x1={0} y1={0} x2={0.35} y2={1} />
         <Animated.View pointerEvents="none" style={[styles.navPill, { width: sz, height: sz, borderRadius: sz * 0.36, transform: [{ translateX: slide }] }]}>
           <Grad radius={sz * 0.36} />
           <Shine radius={sz * 0.36} alpha={0.45} />
@@ -161,7 +163,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(255,255,255,0.08)') },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
-  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: th('rgba(30,16,62,0.82)'), borderWidth: 1, borderColor: th('rgba(196,181,253,0.2)'), boxShadow: th('0px 14px 34px -10px rgba(10,2,40,0.9)') },
+  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: '#000000', borderWidth: 1, borderColor: th('rgba(196,181,253,0.2)'), boxShadow: th('0px 14px 34px -10px rgba(10,2,40,0.9)') },
   navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: th('0px 6px 18px -6px rgba(140,100,255,0.9)') },
   navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: th('rgba(255,255,255,0.1)') },
   tab: { alignItems: 'center', justifyContent: 'center' },

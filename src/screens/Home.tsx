@@ -7,6 +7,7 @@ import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } f
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
+import { Grad, Shine } from '../components/Grad';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
@@ -77,9 +78,9 @@ function Atmos() {
     <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
       <Defs>
         <LinearGradient id="atBase" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={th('#140B2E')} />
-          <Stop offset="0.55" stopColor={th('#0A0618')} />
-          <Stop offset="1" stopColor={th('#05030D')} />
+          <Stop offset="0" stopColor="#1C0B3E" />
+          <Stop offset="0.45" stopColor="#07030F" />
+          <Stop offset="1" stopColor="#000000" />
         </LinearGradient>
         <RadialGradient id="atA" cx="10%" cy="18%" r="60%">
           <Stop offset="0" stopColor={th('#4338CA')} stopOpacity="0.32" />
@@ -274,10 +275,10 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           {/* deep purple glass, the same on every card: plum at the top into midnight purple */}
-          <LinearGradient id={`base${opt.id}`} x1="0.1" y1="0" x2="0.6" y2="1">
-            <Stop offset="0" stopColor={th('#3B1E78')} stopOpacity="0.97" />
-            <Stop offset="0.5" stopColor={th('#1D1046')} stopOpacity="0.98" />
-            <Stop offset="1" stopColor={th('#0F0A28')} stopOpacity="0.99" />
+          <LinearGradient id={`base${opt.id}`} x1="0.1" y1="0" x2="0.55" y2="1">
+            <Stop offset="0" stopColor={th('#2E1468')} stopOpacity="1" />
+            <Stop offset="0.45" stopColor={th('#14082E')} stopOpacity="1" />
+            <Stop offset="1" stopColor={th('#000000')} stopOpacity="1" />
           </LinearGradient>
           <RadialGradient id={`tl${opt.id}`} cx="8%" cy="4%" r="55%">
             <Stop offset="0" stopColor={th('#FFFFFF')} stopOpacity="0.14" />
@@ -364,18 +365,12 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
         </View>
       )}
       <Press onPress={onOpen} to={0.96} style={styles.cta} accessibilityLabel={d.cta}>
-        <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
-          <Defs>
-            <LinearGradient id={`cta${opt.id}`} x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0" stopColor={th('#A78BFA')} />
-              <Stop offset="1" stopColor={th('#6D28D9')} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100" height="100" fill={`url(#cta${opt.id})`} />
-        </Svg>
-        <opt.Ic size={19} color={th('#FFFFFF')} strokeWidth={2.4} />
-        <Txt size={16.5} font="bold" color={th('#FFFFFF')}>{d.cta}</Txt>
-        <ArrowRight size={20} color={th('#FFFFFF')} strokeWidth={2.4} />
+        {/* the same violet gradient and shine as the add button in the nav */}
+        <Grad radius={99} />
+        <Shine radius={99} alpha={0.5} />
+        <opt.Ic size={19} color={colors.onAccent} strokeWidth={2.4} />
+        <Txt size={16.5} font="bold" color={colors.onAccent}>{d.cta}</Txt>
+        <ArrowRight size={20} color={colors.onAccent} strokeWidth={2.4} />
       </Press>
     </View>
   );
@@ -389,7 +384,7 @@ const styles = StyleSheet.create({
   slot: { borderRadius: 38, boxShadow: th('0px 14px 28px -12px rgba(8,2,30,0.9)') },
   shade: { ...StyleSheet.absoluteFillObject, borderRadius: 38, backgroundColor: th('#07041A') },
   edge: { ...StyleSheet.absoluteFillObject, borderRadius: 38, borderWidth: 1.5 },
-  big: { flex: 1, padding: 18, gap: 10, borderRadius: 38, overflow: 'hidden', borderWidth: 0, backgroundColor: th('#140B30'), justifyContent: 'space-between' },
+  big: { flex: 1, padding: 18, gap: 10, borderRadius: 38, overflow: 'hidden', borderWidth: 0, backgroundColor: '#000000', justifyContent: 'space-between' },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: th('rgba(10,4,30,0.45)'), borderWidth: 1, borderColor: th('rgba(196,181,253,0.22)') },
   square: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(255,255,255,0.07)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.12)') },
@@ -407,7 +402,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', gap: 10 },
   stat: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 18, backgroundColor: th('rgba(255,255,255,0.05)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)') },
   statIc: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  cta: { height: 54, borderRadius: 99, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginHorizontal: 10 },
+  cta: { height: 54, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 0px 24px 2px rgba(150,100,255,0.45)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginHorizontal: 10 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   dot: { width: 34, height: 6, borderRadius: 3, backgroundColor: th('rgba(255,255,255,0.18)') },
 });
