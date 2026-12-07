@@ -102,6 +102,10 @@ export type SleepLog = Record<string, { bed: string; wake: string }>;
 export type CardSide = { t?: string; img?: string };
 export type FlashCard = { id: string; front: CardSide; back: CardSide; at: number };
 
+/* ---------- quick notes ---------- */
+export type NoteItem = { id: string; text: string; done: boolean };
+export type Note = { id: string; kind: 'text' | 'list'; text: string; items: NoteItem[]; at: number };
+
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean };
 export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'food' | 'recipes';

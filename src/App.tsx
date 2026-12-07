@@ -25,6 +25,8 @@ import { FocusScreen } from './screens/Focus';
 import { FoodScreen } from './screens/Food';
 import { SleepScreen } from './screens/Sleep';
 import { StudyScreen } from './screens/Study';
+import { NotesScreen } from './screens/Notes';
+import { Seg } from './components/ui';
 import { HabitsScreen } from './screens/Habits';
 import { HomeScreen, StartAction } from './screens/Home';
 import { Menu } from './screens/Menu';
@@ -32,7 +34,7 @@ import { WorkoutScreen } from './screens/Workout';
 import { StoreProvider, useStore } from './store';
 
 function Main() {
-  const { ready, habits, pro, openPro, mood, setDesk } = useStore();
+  const { ready, habits, pro, openPro, mood } = useStore();
   const [moodDone, setMoodDone] = useState(false);
   const insets = useSafeAreaInsets();
   const [splash, setSplash] = useState(true);
@@ -49,6 +51,10 @@ function Main() {
   const [addMenu, setAddMenu] = useState(false);
   const [sleepLog, setSleepLog] = useState(0);
   const [cardAdd, setCardAdd] = useState(0);
+  const [studyView, setStudyView] = useState<'pomo' | 'cards'>('pomo');
+  const [workView, setWorkView] = useState<'timer' | 'notes'>('timer');
+  const desk_ = tab === 'study' || tab === 'focus';
+  const timerOn = (tab === 'study' && studyView === 'pomo') || (tab === 'focus' && workView === 'timer');
   // The last page open in each section, so the nav returns you there.
   const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', productivity: 'habits', health: 'workout' });
   const done = useCallback(() => setSplash(false), []);
@@ -73,8 +79,9 @@ function Main() {
   // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
     if (tab === 'home') return { label: content.start.addTitle, icon: 'plus', run: () => setAddMenu(true) };
-    if (tab === 'study') return { label: content.flash.add, icon: 'plus', run: () => setCardAdd((n) => n + 1) };
-    if (tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
+    if (tab === 'study' && studyView === 'cards') return { label: content.flash.add, icon: 'plus', run: () => setCardAdd((n) => n + 1) };
+    if (tab === 'focus' && workView === 'notes') return null;
+    if (tab === 'study' || tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
     if (tab === 'recipes') return { label: content.fab.addRecipe, icon: 'plus', run: () => setRecipeAdd((n) => n + 1) };
@@ -93,8 +100,8 @@ function Main() {
     else if (a === 'workout') go('workout');
     else if (a === 'calories') go('food');
     else if (a === 'cook') go('recipes');
-    else if (a === 'study') go('study');
-    else { setDesk((d) => { d.view = 'work'; }); go('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 1050); }
+    else if (a === 'study') { setStudyView('pomo'); go('study'); }
+    else { setWorkView('timer'); go('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 1050); }
   };
 
   // With no nav on Home, the back button on any other tab returns there.
@@ -122,8 +129,19 @@ function Main() {
             <View style={page('home')}><HomeScreen onGo={start} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
-            <View style={page('study')}><StudyScreen add={cardAdd} bottom={bottom} /></View>
-            <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
+            {/* Study (Pomodoro | Flashcards) and Work (Focus time | Notes) share one timer */}
+            <View style={[styles.page, !desk_ && styles.hidden]}>
+              <View style={appStyles.inner}>
+                {tab === 'study' ? (
+                  <Seg<'pomo' | 'cards'> value={studyView} onChange={setStudyView} items={[{ id: 'pomo', label: content.desk2.pomodoro }, { id: 'cards', label: content.desk2.flashcards }]} />
+                ) : (
+                  <Seg<'timer' | 'notes'> value={workView} onChange={setWorkView} items={[{ id: 'timer', label: content.desk2.focusTime }, { id: 'notes', label: content.desk2.notes }]} />
+                )}
+              </View>
+              <View style={[appStyles.sub, !timerOn && styles.hidden]}><FocusScreen visible={timerOn} mode={tab === 'study' ? 'study' : 'work'} bottom={navSpace} ask={focusAsk} /></View>
+              <View style={[appStyles.sub, !(tab === 'study' && studyView === 'cards') && styles.hidden]}><StudyScreen add={cardAdd} bottom={bottom} /></View>
+              <View style={[appStyles.sub, !(tab === 'focus' && workView === 'notes') && styles.hidden]}><NotesScreen bottom={bottom} /></View>
+            </View>
             <View style={page('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
             <View style={page('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
@@ -176,6 +194,8 @@ export default function App() {
 }
 
 const appStyles = StyleSheet.create({
+  inner: { paddingHorizontal: 20, paddingBottom: 12 },
+  sub: { flex: 1 },
   addTile: { width: '47%', flexGrow: 1, gap: 10, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   addIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.14)' },
 });

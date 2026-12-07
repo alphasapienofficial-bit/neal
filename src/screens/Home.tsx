@@ -13,7 +13,7 @@ import { RECIPES } from '../constants/recipes';
 import { colors } from '../constants/theme';
 import { addDays, fmtK, greeting, today, weekKeys, WEEK } from '../helpers/dates';
 import { focusedToday } from '../helpers/focus';
-import { balance, eatenOn } from '../helpers/food';
+import { balance } from '../helpers/food';
 import { burnOn, liveNow, weekCount } from '../helpers/gym';
 import { countsFor, dayCount, fin, isTask, status, streak } from '../helpers/habits';
 import { useStore } from '../store';
@@ -163,7 +163,7 @@ function useCard(opt: Opt): CardData {
     }
     case 'calories': {
       const b = balance(food, gym, profile, k), left = b.out - b.eaten;
-      return { badge: `${fmtK(b.eaten)} kcal`, pct: b.out ? Math.min(1, b.eaten / b.out) : 0, line: C.caloriesTag, week: none, bars: (() => { const v = wk.map((x) => (x > k ? 0 : eatenOn(food, x))); const days = v.filter(Boolean); return { vals: v, caption: days.length ? C.kcalWeek(fmtK(Math.round(sum(days) / days.length))) : C.kcalNoWeek }; })(), stats: [[Flame, fmtK(b.out), C.target], [BarChart3, fmtK(Math.abs(left)), left >= 0 ? C.left : C.over]], cta: C.cta.calories };
+      return { badge: `${fmtK(b.eaten)} kcal`, pct: b.out ? Math.min(1, b.eaten / b.out) : 0, line: C.caloriesTag, week: none, stats: [[Flame, fmtK(Math.abs(left)), left >= 0 ? C.left : C.over], [BarChart3, fmtK(b.out), C.target]], cta: C.cta.calories };
     }
     default: {
       const all = [...recipes.add, ...RECIPES.filter((r) => !recipes.del.includes(r.id))];
@@ -305,19 +305,15 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
         </View>
       ) : (
         <View style={styles.pills}>
-          {d.stats.map(([Ic, v, label]) => (
-            <View key={label} style={[styles.pill, { borderColor: `${opt.tint}40`, backgroundColor: `${opt.tint}14` }]}>
-              <Ic size={14} color={opt.tint} strokeWidth={2.4} />
-              <Txt size={13} font="bold" numberOfLines={1}>{v}</Txt>
-              <Txt size={12} color={colors.muted} numberOfLines={1}>{label}</Txt>
-            </View>
-          ))}
-          {d.bars ? (
-            <View style={[styles.pill, { borderColor: `${opt.tint}40`, backgroundColor: `${opt.tint}14` }]}>
-              <BarChart3 size={14} color={opt.tint} strokeWidth={2.4} />
-              <Txt size={12} color="rgba(255,255,255,0.8)" numberOfLines={1}>{d.bars.caption}</Txt>
-            </View>
-          ) : null}
+          {(() => {
+            const one = d.bars ? { Ic: BarChart3, text: d.bars.caption } : { Ic: d.stats[0][0], text: `${d.stats[0][1]} ${d.stats[0][2]}` };
+            return (
+              <View style={[styles.pill, { borderColor: `${opt.tint}40`, backgroundColor: `${opt.tint}14` }]}>
+                <one.Ic size={14} color={opt.tint} strokeWidth={2.4} />
+                <Txt size={12.5} font="semibold" color="rgba(255,255,255,0.85)" numberOfLines={1}>{one.text}</Txt>
+              </View>
+            );
+          })()}
         </View>
       )}
       <Press onPress={onOpen} to={0.96} style={styles.cta} accessibilityLabel={d.cta}>

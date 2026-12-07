@@ -9,8 +9,7 @@ import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
-import { Btn, Field, Seg } from '../components/ui';
-import { Checklist } from '../components/Checklist';
+import { Btn, Field } from '../components/ui';
 import { Dialog } from '../components/Dialog';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { content } from '../constants/content';
@@ -85,8 +84,10 @@ const SHAPES: Record<Shape, { d: string; len: number; dy: number; k: number }> =
   triangle: { d: 'M120 16 L226 206 L14 206 Z', len: 2 * Math.hypot(106, 190) + 212, dy: 0.1, k: 0.72 },
 };
 
-export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
+// mode: 'study' (Pomodoro on the Study page) or 'work' (Focus time on the Work page); one timer is shared.
+export function FocusScreen({ visible, mode, bottom, ask = 0 }: { visible: boolean; mode: 'study' | 'work'; bottom: number; ask?: number }) {
   const { focus, pro, openPro, desk, setDesk } = useStore();
+  useEffect(() => { if (visible && desk.view !== mode) setDesk((d) => { d.view = mode; }); }, [visible, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const study = desk.view === 'study';
   const purpose = ((study ? desk.studyFor : desk.workFor) || '').trim();
   const { begin, startBreak, skipBreak, check, toggle, stop, addMinute } = useFocusActions();
@@ -177,17 +178,11 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
           </View>
         )}
         <Txt size={13} color={colors.muted} center>{F.stat(today.n, today.min)}</Txt>
-        <Checklist />
       </KeyboardAwareScrollView>
 
       {visible && picking ? (
         <Dialog onClose={() => { setPicking(false); setCustom(null); }} eyebrow={F.focus} title={F.setUp}>
             <>
-              <Seg<'study' | 'work'>
-                value={desk.view}
-                onChange={(v) => setDesk((d) => { d.view = v; })}
-                items={[{ id: 'study', label: F.study }, { id: 'work', label: F.work }]}
-              />
               <Field
                 key={desk.view}
                 label={study ? F.studyQ : F.workQ}
