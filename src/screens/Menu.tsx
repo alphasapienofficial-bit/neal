@@ -179,7 +179,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
 // What each theme looks like, shown on its tile (fixed, so every tile shows its own look).
 const SWATCH: Record<ThemeId, { bg: string; card: string; accent: string }> = {
   purple: { bg: '#140B2E', card: '#3B1E78', accent: '#A58BFF' },
-  obsidian: { bg: '#0A0A0C', card: '#1C1C21', accent: '#D4D4DA' },
+  obsidian: { bg: '#000000', card: '#141415', accent: '#E8E8EA' },
   midnight: { bg: '#071226', card: '#16305C', accent: '#7FB0FF' },
 };
 

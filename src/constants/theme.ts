@@ -57,7 +57,7 @@ export const shadow = {
 // Surfaces per theme; accents follow from th() below.
 const SURF: Record<ThemeId, Partial<typeof colors>> = {
   purple: { bg: '#05030B', surf: '#100B1C', surf2: '#171127', surf3: '#1F1733', sheet: '#0D0918' },
-  obsidian: { bg: '#000000', surf: '#0E0E11', surf2: '#15151A', surf3: '#1C1C23', sheet: '#0B0B0E' },
+  obsidian: { bg: '#000000', surf: '#0A0A0B', surf2: '#111112', surf3: '#18181A', sheet: '#080809' },
   midnight: { bg: '#020611', surf: '#0A1322', surf2: '#101B2F', surf3: '#17243B', sheet: '#08101D' },
 };
 
@@ -83,7 +83,9 @@ function shift(r: number, g: number, b: number): [number, number, number] {
   const violet = sat > 0.12 && h >= 232 && h <= 305;
   if (themeId === 'obsidian') {
     if (!violet) return [r, g, b];
-    return hsl2rgb(h, sat * 0.05, l) as [number, number, number];
+    // dark violets sink to near-black; bright ones become silver and white for the shine
+    const nl = l < 0.35 ? l * 0.42 : Math.min(0.99, 0.55 + (l - 0.35) * 0.78);
+    return hsl2rgb(h, 0.03, nl) as [number, number, number];
   }
   // midnight
   if (violet) return hsl2rgb(219 + (h - 262) * 0.25, Math.min(1, sat * 0.95), l) as [number, number, number];
