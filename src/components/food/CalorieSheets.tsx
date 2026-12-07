@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
 import { Diet, DIET_CATS, DIET_NAMES, DIETS, FOOD_NAMES, FOODDB, inDiet } from '../../constants/foods';
-import { colors, th } from '../../constants/theme';
+import { colors, th, VIOLET_SOLID } from '../../constants/theme';
 import { FoodEntry, Meal, Profile } from '../../constants/types';
 import { fmtK, uid } from '../../helpers/dates';
 import { bodyBurn, maintFor, mealName, unitTxt } from '../../helpers/food';
@@ -114,7 +114,7 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
                     <Txt size={13} font="bold" color={colors.accentSoft}>{`×${+n.toFixed(1)}`}</Txt>
                   </>
                 ) : null}
-                <View style={styles.plus}><Icon name="plus" size={16} color={colors.onAccent} width={2.6} /></View>
+                <View style={styles.plus}><Icon name="plus" size={16} color="#FFFFFF" width={2.6} /></View>
               </Press>
             );
           })}
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   backChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 32, paddingHorizontal: 12, borderRadius: 99, backgroundColor: th('rgba(165,139,255,0.1)'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.3)') },
   list: { borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.line },
-  plus: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  plus: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID, boxShadow: '0px 0px 12px 0px rgba(124,58,237,0.45)' },
   custom: { gap: 10, padding: 14, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: th('rgba(165,139,255,0.3)') },
   now: { alignItems: 'center', gap: 2, paddingVertical: 10 },
   bar: { height: 5, borderRadius: 99, backgroundColor: colors.surf3, overflow: 'hidden' },

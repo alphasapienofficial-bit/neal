@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
 import { kindOf, partOf, REST_S } from '../../constants/exercises';
-import { colors, th } from '../../constants/theme';
+import { colors, th, VIOLET, VIOLET_SOLID } from '../../constants/theme';
 import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
 import { better, fmtSet, liveCount, liveElapsed, liveNow, pauseLive, sessionKcal, stored } from '../../helpers/gym';
@@ -190,7 +190,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
                 <Obsidian />
                 <View style={[styles.numC, isNext && styles.numNext, d && styles.numDone]}>
                   {d ? <Icon name="check" size={15} color={colors.white} width={3.2} />
-                    : <Txt size={13} font="display" color={th('#2A1263')}>{i + 1}</Txt>}
+                    : <Txt size={13} font="display" color="#FFFFFF">{i + 1}</Txt>}
                 </View>
                 <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
                   <Txt size={15} font="semibold" numberOfLines={1} color={d ? colors.muted : colors.fg}>{name}</Txt>
@@ -228,9 +228,9 @@ export function Session({ onEnd }: { onEnd: () => void }) {
           ) : null}
           {!edit ? (
             <Press onPress={() => setLib(true)} buzz to={0.92} style={styles.addFab} accessibilityLabel={W.add}>
-              <Grad radius={24} />
-              <Shine radius={24} alpha={0.5} />
-              <Icon name="plus" size={30} color={colors.onAccent} width={2.8} />
+              <Grad radius={24} stops={VIOLET} />
+              <Shine radius={24} alpha={0.4} />
+              <Icon name="plus" size={30} color="#FFFFFF" width={2.8} />
             </Press>
           ) : null}
         </View>
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
   exNext: { borderColor: th('rgba(255,255,255,0.22)') },
   exDone: { borderColor: th('rgba(34,197,94,0.3)') },
-  numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: th('#B9A4FF') }, // purple circle, dark purple number
+  numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: VIOLET_SOLID }, // purple circle, dark purple number
   numNext: { boxShadow: th('0px 6px 14px -4px rgba(140,100,255,0.8)') },
   numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: th('0px 6px 14px -5px rgba(34,197,94,0.7)') },
   startGhost: { backgroundColor: th('rgba(255,255,255,0.08)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.14)') },

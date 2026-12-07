@@ -9,7 +9,7 @@ import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { Btn } from '../components/ui';
 import { content } from '../constants/content';
-import { colors, font, th } from '../constants/theme';
+import { colors, font, th, VIOLET_SOLID } from '../constants/theme';
 import { Note, NoteItem } from '../constants/types';
 import { key, shortDate, today, uid } from '../helpers/dates';
 import { useStore } from '../store';
@@ -83,7 +83,7 @@ export function NotesScreen({ bottom }: { bottom: number }) {
             {items.map((it, i) => (
               <View key={it.id} style={styles.item}>
                 <Press onPress={() => setDraft((d) => ({ ...d, items: d.items.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x)) }))} style={[styles.box, it.done && styles.boxOn]} accessibilityRole="checkbox" accessibilityState={{ checked: it.done }}>
-                  {it.done ? <Check size={13} color="#fff" strokeWidth={3.2} /> : <Txt size={11} font="bold" color={th('#2A1263')}>{String(i + 1)}</Txt>}
+                  {it.done ? <Check size={13} color="#fff" strokeWidth={3.2} /> : <Txt size={11} font="bold" color="#FFFFFF">{String(i + 1)}</Txt>}
                 </Press>
                 <Txt size={14.5} font="semibold" style={{ flex: 1 }} color={it.done ? colors.muted : colors.fg}>{it.text}</Txt>
                 <Press onPress={() => setDraft((d) => ({ ...d, items: d.items.filter((x) => x.id !== it.id) }))} hitSlop={8}><X size={15} color={colors.faint} /></Press>
@@ -91,7 +91,7 @@ export function NotesScreen({ bottom }: { bottom: number }) {
             ))}
             <View style={styles.addRow}>
               <TextInput value={item} onChangeText={setItem} placeholder={N.itemPh} placeholderTextColor={colors.faint} selectionColor={colors.accent} returnKeyType="done" blurOnSubmit={false} onSubmitEditing={addItem} maxLength={120} allowFontScaling={false} style={styles.input} />
-              <Press onPress={addItem} disabled={!item.trim()} style={[styles.send, !item.trim() && { opacity: 0.4 }]} accessibilityLabel={N.addItem}><Plus size={18} color={colors.onAccent} strokeWidth={2.8} /></Press>
+              <Press onPress={addItem} disabled={!item.trim()} style={[styles.send, !item.trim() && { opacity: 0.4 }]} accessibilityLabel={N.addItem}><Plus size={18} color="#FFFFFF" strokeWidth={2.8} /></Press>
             </View>
           </View>
         )}
@@ -148,11 +148,11 @@ const styles = StyleSheet.create({
   tgOn: { backgroundColor: colors.accent },
   area: { minHeight: 130, padding: 14, borderRadius: 16, backgroundColor: th('rgba(255,255,255,0.05)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)'), color: colors.fg, fontFamily: font.medium, fontSize: 14, textAlignVertical: 'top' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  box: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: th('#B9A4FF') },
+  box: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID },
   boxOn: { backgroundColor: th('#22C55E') },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: { flex: 1, height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: th('rgba(255,255,255,0.05)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)'), color: colors.fg, fontFamily: font.medium, fontSize: 14.5 },
-  send: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  send: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID },
   actions: { flexDirection: 'row', gap: 10 },
   row: { marginHorizontal: -20 },
   rowIn: { gap: 10, paddingHorizontal: 20 },
@@ -160,5 +160,5 @@ const styles = StyleSheet.create({
   noteOn: { borderColor: colors.accent },
   noteTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   mini: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  miniBox: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: th('#B9A4FF') },
+  miniBox: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: VIOLET_SOLID },
 });

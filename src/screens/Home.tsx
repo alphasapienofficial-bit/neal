@@ -28,7 +28,7 @@ type Option = Exclude<StartAction, 'track'>;
 type Opt = { id: Option; Ic: typeof Sprout; tint: string; hi: string; deep: string };
 
 const OPTS: Opt[] = [
-  { id: 'habit', Ic: Sprout, tint: '#C084FC', hi: '#C084FC', deep: '#3B0764' }, // violet
+  { id: 'habit', Ic: Sprout, tint: '#4ADE80', hi: '#4ADE80', deep: '#15803D' }, // green
   { id: 'workout', Ic: Dumbbell, tint: '#FDE68A', hi: '#FB923C', deep: '#C2410C' }, // orange
   { id: 'calories', Ic: Flame, tint: '#FEF08A', hi: '#FBBF24', deep: '#B45309' }, // golden amber
   { id: 'sleep', Ic: Moon, tint: '#A5F3FC', hi: '#22D3EE', deep: '#0E7490' }, // cyan

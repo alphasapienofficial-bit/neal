@@ -12,7 +12,7 @@ import { Obsidian } from '../components/Obsidian';
 import { Empty } from '../components/ui';
 import { Grad } from '../components/Grad';
 import { content } from '../constants/content';
-import { colors, th } from '../constants/theme';
+import { colors, th, VIOLET_SOLID } from '../constants/theme';
 import { Habit } from '../constants/types';
 import { MON, WEEK, nice, parse, today, weekKeys } from '../helpers/dates';
 import { cnt, countsFor, isTask, repText, status, Status, streak, toggle } from '../helpers/habits';
@@ -103,7 +103,7 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
     <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
       <Obsidian />
       <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
-        <View style={styles.num}><Txt size={12} lh={1.1} font="bold" center numberOfLines={1} color={th('#2A1263')}>{String(i + 1)}</Txt></View>
+        <View style={styles.num}><Txt size={12} lh={1.1} font="bold" center numberOfLines={1} color="#FFFFFF">{String(i + 1)}</Txt></View>
         <View style={{ flex: 1, gap: 3 }}>
           <Txt size={15.5} font="semibold" numberOfLines={1} color={done ? th('rgba(244,244,246,0.75)') : colors.fg}>{h.name}</Txt>
           <View style={styles.meta}>
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)'), boxShadow: th('0px 12px 26px -14px rgba(0,0,0,0.95)') },
   cardDone: { borderColor: th('rgba(34,197,94,0.28)') },
   rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 16, paddingLeft: 15 },
-  num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: th('#B9A4FF') }, // purple circle, dark purple number
+  num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID, boxShadow: '0px 0px 10px 0px rgba(124,58,237,0.45)' }, // violet circle, white number
   numDone: { borderColor: th('rgba(34,197,94,0.45)'), backgroundColor: th('rgba(34,197,94,0.1)') },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tag: { paddingHorizontal: 7, height: 17, borderRadius: 99, backgroundColor: colors.accent, justifyContent: 'center' },

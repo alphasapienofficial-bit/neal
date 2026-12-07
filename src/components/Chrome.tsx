@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
-import { colors, th } from '../constants/theme';
+import { colors, th, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
 import { CircleCheckBig, House, Settings } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
@@ -115,9 +115,9 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
       </View>
       {add ? (
         <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={styles.plusBtn}>
-          <Grad radius={35} />
-          <Shine radius={35} alpha={0.5} />
-          <Icon name={add.icon} size={add.icon === 'play' ? 26 : 32} color={colors.onAccent} width={2.8} />
+          <Grad radius={35} stops={VIOLET} />
+          <Shine radius={35} alpha={0.4} />
+          <Icon name={add.icon} size={add.icon === 'play' ? 26 : 32} color="#FFFFFF" width={2.8} />
         </Press>
       ) : null}
     </View>
@@ -129,9 +129,9 @@ export function Fab({ label, onPress }: { label: string; onPress: () => void }) 
   const insets = useSafeAreaInsets();
   return (
     <Press onPress={onPress} buzz to={0.9} accessibilityLabel={label} style={[styles.fab, { bottom: insets.bottom + NAV_H + 4 }]}>
-      <Grad radius={24} />
-      <Shine radius={24} alpha={0.5} />
-      <Icon name="plus" size={30} color={colors.onAccent} width={2.8} />
+      <Grad radius={24} stops={VIOLET} />
+      <Shine radius={24} alpha={0.4} />
+      <Icon name="plus" size={30} color="#FFFFFF" width={2.8} />
     </Press>
   );
 }
@@ -154,6 +154,6 @@ const styles = StyleSheet.create({
   navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: '0px 4px 14px -6px rgba(255,255,255,0.35)' },
   navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: th('rgba(255,255,255,0.1)') },
   tab: { alignItems: 'center', justifyContent: 'center' },
-  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 8px 26px -8px rgba(255,255,255,0.28)' },
+  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 28px 2px rgba(124,58,237,0.55)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: th('0px 14px 32px -10px rgba(106,76,240,0.95)') },
 });

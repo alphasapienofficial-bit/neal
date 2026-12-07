@@ -16,7 +16,7 @@ import { Label, Txt } from '../components/Txt';
 import { Btn, Chip, Field, VegMark } from '../components/ui';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
-import { colors, font, th } from '../constants/theme';
+import { colors, font, th, VIOLET_SOLID } from '../constants/theme';
 import { Meal, Recipe } from '../constants/types';
 import { fmtK, today, uid } from '../helpers/dates';
 import { balance, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
@@ -48,8 +48,8 @@ function MealRow({ meal, onLog, onOpen }: { meal: Meal; onLog: () => void; onOpe
       </View>
       {kc ? <Txt size={15} font="display">{fmtK(kc)}</Txt> : null}
       <Press onPress={onLog} to={0.94} style={styles.logBtn} accessibilityLabel={`${C.logBtn}: ${mealName(food, meal)}`}>
-        <Icon name="plus" size={13} color={colors.onAccent} width={2.8} />
-        <Txt size={12.5} font="bold" color={colors.onAccent}>{C.logBtn}</Txt>
+        <Icon name="plus" size={13} color="#FFFFFF" width={2.8} />
+        <Txt size={12.5} font="bold" color="#FFFFFF">{C.logBtn}</Txt>
       </Press>
     </Press>
   );
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   barFill: { height: '100%', borderRadius: 99, overflow: 'hidden' },
   meal: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   mealIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  logBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingHorizontal: 12, borderRadius: 99, backgroundColor: colors.accent },
+  logBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingHorizontal: 12, borderRadius: 99, backgroundColor: VIOLET_SOLID, boxShadow: '0px 0px 14px 0px rgba(124,58,237,0.4)' },
   addMeal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40 },
   ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   list: { borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },

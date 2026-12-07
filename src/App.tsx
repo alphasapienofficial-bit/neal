@@ -161,7 +161,7 @@ function Main() {
                       else { go('recipes'); setTimeout(() => setRecipeAdd((n) => n + 1), 1050); }
                     }, 220);
                   }} accessibilityLabel={content.start.add[k]}>
-                    <View style={appStyles.addIc}><Icon name={ic} size={20} color={({ habit: '#C084FC', todo: '#60A5FA', plan: '#FB923C' } as Record<string, string>)[k] || '#F87171'} /></View>
+                    <View style={appStyles.addIc}><Icon name={ic} size={20} color={({ habit: '#4ADE80', todo: '#60A5FA', plan: '#FB923C' } as Record<string, string>)[k] || '#F87171'} /></View>
                     <Txt size={14} font="bold">{content.start.add[k]}</Txt>
                   </Press>
                 ))}

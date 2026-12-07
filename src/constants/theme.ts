@@ -31,6 +31,9 @@ export const colors = {
 
 // The violet gradient on buttons, the timer ring and the selected tabs.
 export const GRAD: readonly string[] = ['#FFFFFF', '#F2F2F3', '#D9D9DC'];
+// Dark electric violet: the accent for add buttons and numbers (kept as is, not run through th()).
+export const VIOLET: readonly string[] = ['#A855F7', '#7C3AED', '#5B21B6'];
+export const VIOLET_SOLID = '#7C3AED';
 export const GRAD_BREAK: readonly string[] = ['#C8FFEC', '#3CC79A'];
 
 // Font files in android/app/src/main/assets/fonts, named by weight. Space Mono is fetched at build time.
