@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
-  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: 'rgba(20,18,30,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', boxShadow: '0px 14px 34px -10px rgba(0,0,0,0.85)' },
+  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: 'rgba(30,16,62,0.82)', borderWidth: 1, borderColor: 'rgba(196,181,253,0.2)', boxShadow: '0px 14px 34px -10px rgba(10,2,40,0.9)' },
   navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: '0px 6px 18px -6px rgba(140,100,255,0.9)' },
   navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: 'rgba(255,255,255,0.1)' },
   tab: { alignItems: 'center', justifyContent: 'center' },
