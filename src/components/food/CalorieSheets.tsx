@@ -20,10 +20,10 @@ const norm = (s: string) => String(s || '').toLowerCase().normalize('NFKD').repl
 
 // Log calories for a meal: search dishes, with diet badges (Indian, English, American, Continental,
 // European, and your own foods) to filter. Only the chosen diet's dishes are listed, a page at a time.
-type Pick = Diet | 'mine';
+type Pick = Diet | 'mine' | 'all';
 export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; onClose: () => void }) {
   const { food, setFood, toast } = useStore();
-  const [diet, setDiet] = useState<Pick>((food.diet as Pick) || 'indian');
+  const [diet, setDiet] = useState<Pick>((food.diet as Pick) || 'all');
   const [more, setMore] = useState(1);
   const [q, setQ] = useState('');
   const [cName, setCName] = useState('');
@@ -69,11 +69,19 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
 
   const choose = (d: Pick) => {
     setDiet(d); setMore(1);
-    if (d !== 'mine') setFood((f) => { f.diet = d as Diet; });
+    if (d !== 'mine' && d !== 'all') setFood((f) => { f.diet = d as Diet; });
   };
   const nq = norm(q.trim());
   const rows = useMemo(() => {
-    if (diet === 'mine') return food.mine.filter((m) => !nq || norm(m.n).includes(nq)).map((m) => ({ key: 'm' + m.id, name: m.n, sub: `${unitTxt('srv', 1)} · ${fmtK(m.k)} kcal`, e: { m: m.id, q: 1 } as FoodEntry }));
+    const mine = food.mine.filter((m) => !nq || norm(m.n).includes(nq)).map((m) => ({ key: 'm' + m.id, name: m.n, sub: `${unitTxt('srv', 1)} · ${fmtK(m.k)} kcal`, e: { m: m.id, q: 1 } as FoodEntry }));
+    if (diet === 'mine') return mine;
+    if (diet === 'all') {
+      // Every cuisine at once; names that start with the search come first.
+      const all = FOODDB.filter((f) => !nq || norm(FOOD_NAMES[f[0]]).includes(nq))
+        .map(([id, k, u]) => ({ key: 'f' + id, name: FOOD_NAMES[id], sub: `${unitTxt(u, 1)} · ${fmtK(k)} kcal`, e: { f: id, q: 1 } as FoodEntry }));
+      const list = [...mine, ...all];
+      return nq ? list.sort((a, b) => Number(!norm(a.name).startsWith(nq)) - Number(!norm(b.name).startsWith(nq))) : list;
+    }
     return FOODDB
       .filter((f) => inDiet(diet, f[0]) && (!nq || norm(FOOD_NAMES[f[0]]).includes(nq)))
       .sort((x, y) => (DIET_CATS[diet].indexOf(x[3]) - DIET_CATS[diet].indexOf(y[3])))
@@ -81,12 +89,12 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
   }, [diet, nq, food.mine]);
   const page = rows.slice(0, more * 30);
 
-  const picks: Pick[] = [...DIETS, ...(food.mine.length ? ['mine' as const] : [])];
+  const picks: Pick[] = ['all', ...DIETS, ...(food.mine.length ? ['mine' as const] : [])];
   return (
     <Sheet tall onClose={onClose} eyebrow={C.addTo(mealName(food, meal))} title={C.logTitle} footer={(close) => <Btn label={C.done} onPress={close} />}>
-      <Field placeholder={C.searchDishes} value={q} onChangeText={(v) => { setQ(v); setMore(1); }} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
+      <Field placeholder={C.searchDishes} value={q} onChangeText={(v) => { setQ(v); setMore(1); if (v.trim() && !q.trim()) setDiet('all'); }} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
-        {picks.map((d) => <Chip key={d} small label={d === 'mine' ? C.mine : DIET_NAMES[d]} on={diet === d} onPress={() => choose(d)} />)}
+        {picks.map((d) => <Chip key={d} small label={d === 'mine' ? C.mine : d === 'all' ? 'All' : DIET_NAMES[d]} on={diet === d} onPress={() => choose(d)} />)}
       </ScrollView>
       {!page.length ? <Txt size={14} color={colors.muted}>{C.none}</Txt> : (
         <View style={styles.list}>
