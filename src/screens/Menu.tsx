@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   closeBtn: { height: 40, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   proCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 8, boxShadow: '0px 16px 36px -14px rgba(106,76,240,0.95)' },
   proIc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.onAccent },
-  group: { borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi, overflow: 'hidden', marginBottom: 6 },
+  group: { borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: 6 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.line },
   itemIc: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.1)' },
   kgBox: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 38, borderRadius: 12, backgroundColor: colors.surf2 },

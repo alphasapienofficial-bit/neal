@@ -217,7 +217,7 @@ export function FoodScreen({ mode, add, bottom }: { mode: 'calories' | 'recipes'
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
-  card: { gap: 10, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
+  card: { gap: 10, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   target: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
   big: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
@@ -240,5 +240,5 @@ const styles = StyleSheet.create({
   row: { marginHorizontal: -20 },
   rowIn: { gap: 10, paddingHorizontal: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  rc: { height: 170, padding: 14, gap: 6, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
+  rc: { height: 170, padding: 14, gap: 6, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
 });

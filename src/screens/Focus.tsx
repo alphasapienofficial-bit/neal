@@ -10,6 +10,7 @@ import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Field, Seg } from '../components/ui';
+import { Checklist } from '../components/Checklist';
 import { Dialog } from '../components/Dialog';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { content } from '../constants/content';
@@ -176,6 +177,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
           </View>
         )}
         <Txt size={13} color={colors.muted} center>{F.stat(today.n, today.min)}</Txt>
+        <Checklist />
       </KeyboardAwareScrollView>
 
       {visible && picking ? (
@@ -260,6 +262,6 @@ const styles = StyleSheet.create({
   brkBtn: { flex: 1, gap: 2, paddingVertical: 16, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(60,199,154,0.35)', backgroundColor: 'rgba(60,199,154,0.1)' },
   play: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 60, paddingLeft: 26, paddingRight: 32, borderRadius: 99, boxShadow: '0px 14px 34px -10px rgba(106,76,240,0.9)' },
   ctl: { flexDirection: 'row', alignItems: 'center', gap: 22 },
-  small: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  small: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
   big: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 14px 34px -10px rgba(106,76,240,0.9)' },
 });

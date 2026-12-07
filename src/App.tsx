@@ -24,6 +24,7 @@ import { isTask } from './helpers/habits';
 import { FocusScreen } from './screens/Focus';
 import { FoodScreen } from './screens/Food';
 import { SleepScreen } from './screens/Sleep';
+import { StudyScreen } from './screens/Study';
 import { HabitsScreen } from './screens/Habits';
 import { HomeScreen, StartAction } from './screens/Home';
 import { Menu } from './screens/Menu';
@@ -47,6 +48,7 @@ function Main() {
   const [workoutPlan, setWorkoutPlan] = useState(0);
   const [addMenu, setAddMenu] = useState(false);
   const [sleepLog, setSleepLog] = useState(0);
+  const [cardAdd, setCardAdd] = useState(0);
   // The last page open in each section, so the nav returns you there.
   const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', productivity: 'habits', health: 'workout' });
   const done = useCallback(() => setSplash(false), []);
@@ -71,6 +73,7 @@ function Main() {
   // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
     if (tab === 'home') return { label: content.start.addTitle, icon: 'plus', run: () => setAddMenu(true) };
+    if (tab === 'study') return { label: content.flash.add, icon: 'plus', run: () => setCardAdd((n) => n + 1) };
     if (tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
@@ -90,7 +93,8 @@ function Main() {
     else if (a === 'workout') go('workout');
     else if (a === 'calories') go('food');
     else if (a === 'cook') go('recipes');
-    else { setDesk((d) => { d.view = a === 'work' ? 'work' : 'study'; }); go('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 1050); }
+    else if (a === 'study') go('study');
+    else { setDesk((d) => { d.view = 'work'; }); go('focus'); setTimeout(() => setFocusAsk((n) => n + 1), 1050); }
   };
 
   // With no nav on Home, the back button on any other tab returns there.
@@ -118,6 +122,7 @@ function Main() {
             <View style={page('home')}><HomeScreen onGo={start} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
+            <View style={page('study')}><StudyScreen add={cardAdd} bottom={bottom} /></View>
             <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
@@ -171,7 +176,7 @@ export default function App() {
 }
 
 const appStyles = StyleSheet.create({
-  addTile: { width: '47%', flexGrow: 1, gap: 10, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderTopColor: 'rgba(255,255,255,0.2)' },
+  addTile: { width: '47%', flexGrow: 1, gap: 10, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   addIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(165,139,255,0.14)' },
 });
 

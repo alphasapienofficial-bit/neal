@@ -156,7 +156,7 @@ export function GoalSheet({ onClose, onManual }: { onClose: () => void; onManual
 const styles = StyleSheet.create({
   row: { marginHorizontal: -20 },
   rowIn: { gap: 10, paddingHorizontal: 20, paddingBottom: 6 },
-  card: { width: 150, height: 220, padding: 14, gap: 6, borderRadius: 24, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.lineHi },
+  card: { width: 150, height: 220, padding: 14, gap: 6, borderRadius: 24, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
   cardIc: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 20px -8px rgba(106,76,240,0.9)' },
   count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
   manual: { borderStyle: 'dashed', borderColor: 'rgba(165,139,255,0.45)', backgroundColor: 'transparent' },

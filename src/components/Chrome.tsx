@@ -1,6 +1,6 @@
 // The top bar, the bottom navigation with its centre action button, and the screen background.
-import React from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
@@ -21,7 +21,7 @@ export function Mark() {
 
 // Sections in the nav and the pages inside each.
 export type Group = 'home' | 'productivity' | 'health';
-export const GROUPS: Record<Group, Tab[]> = { home: ['home'], productivity: ['habits', 'todo', 'focus'], health: ['workout', 'sleep', 'food', 'recipes'] };
+export const GROUPS: Record<Group, Tab[]> = { home: ['home'], productivity: ['habits', 'todo', 'study', 'focus'], health: ['workout', 'sleep', 'food', 'recipes'] };
 export const groupOf = (t: Tab): Group => (GROUPS.productivity.includes(t) ? 'productivity' : GROUPS.health.includes(t) ? 'health' : 'home');
 
 // Top of every page: two round buttons (the mark and the menu), a big title with a quiet line under it,
@@ -74,7 +74,12 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   const { width } = useWindowDimensions();
-  const sz = Math.min(62, Math.floor((width - 36 - 70 - 16 - 30) / 4));
+  const sz = Math.min(54, Math.floor((width - 36 - 70 - 16 - 12 - 3 * 4 - 13) / 4));
+  const gi = NAV.findIndex((n) => n.id === g);
+  const slide = useRef(new Animated.Value(gi * (sz + 4))).current;
+  useEffect(() => {
+    Animated.spring(slide, { toValue: gi * (sz + 4), useNativeDriver: true, speed: 16, bounciness: 7 }).start();
+  }, [gi, sz, slide]);
   return (
     <View style={[styles.navWrap, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 10 10">
@@ -87,17 +92,23 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
         </Defs>
         <Rect width="10" height="10" fill="url(#navFade)" />
       </Svg>
-      <View style={styles.navTabs}>
+      {/* the section buttons sit in one bar; a soft highlight slides to the open one */}
+      <View style={styles.navBar}>
+        <Animated.View pointerEvents="none" style={[styles.navPill, { width: sz, height: sz, borderRadius: sz * 0.36, transform: [{ translateX: slide }] }]}>
+          <Grad radius={sz * 0.36} />
+          <Shine radius={sz * 0.36} alpha={0.45} />
+        </Animated.View>
         {NAV.map(({ id, Ic, label }) => {
           const on = id === g;
           return (
-            <Press key={id} to={0.9} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.35 }, on && styles.tabOn]}>
-              <Ic size={26} color={on ? '#E4DCFF' : colors.fg} strokeWidth={2.2} />
+            <Press key={id} to={0.9} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.36 }]}>
+              <Ic size={24} color={on ? colors.onAccent : colors.fg} strokeWidth={on ? 2.4 : 2} />
             </Press>
           );
         })}
-        <Press to={0.9} onPress={onSettings} accessibilityLabel={content.nav.settings} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.35 }]}>
-          <Settings size={26} color={colors.fg} strokeWidth={2.2} />
+        <View style={styles.navSep} />
+        <Press to={0.9} onPress={onSettings} accessibilityLabel={content.nav.settings} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.36 }]}>
+          <Settings size={24} color={colors.muted} strokeWidth={2} />
         </Press>
       </View>
       {add ? (
@@ -150,9 +161,10 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
-  navTabs: { flexDirection: 'row', gap: 10 },
-  tab: { width: 62, height: 62, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  tabOn: { backgroundColor: 'rgba(124,92,255,0.28)', borderColor: 'rgba(180,150,255,0.8)', boxShadow: '0px 0px 22px 2px rgba(140,100,255,0.5)' },
+  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: 'rgba(20,18,30,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', boxShadow: '0px 14px 34px -10px rgba(0,0,0,0.85)' },
+  navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: '0px 6px 18px -6px rgba(140,100,255,0.9)' },
+  navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: 'rgba(255,255,255,0.1)' },
+  tab: { alignItems: 'center', justifyContent: 'center' },
   plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 30px 4px rgba(150,100,255,0.6)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(106,76,240,0.95)' },
 });

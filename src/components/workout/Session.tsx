@@ -190,8 +190,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
                 <Obsidian />
                 <View style={[styles.numC, isNext && styles.numNext, d && styles.numDone]}>
                   {d ? <Icon name="check" size={15} color={colors.white} width={3.2} />
-                    : isNext ? <><Grad radius={16} /><Txt size={13} font="display" color={colors.onAccent}>{i + 1}</Txt></>
-                    : <Txt size={13} font="display" color={colors.fg}>{i + 1}</Txt>}
+                    : <Txt size={13} font="display" color="#2A1263">{i + 1}</Txt>}
                 </View>
                 <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
                   <Txt size={15} font="semibold" numberOfLines={1} color={d ? colors.muted : colors.fg}>{name}</Txt>
@@ -326,11 +325,11 @@ const styles = StyleSheet.create({
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
   addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 36px -10px rgba(106,76,240,0.95)' },
   list: { gap: 10, paddingTop: 4 },
-  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)' },
-  exNext: { borderColor: 'rgba(255,255,255,0.22)', borderTopColor: 'rgba(255,255,255,0.3)' },
-  exDone: { borderColor: 'rgba(34,197,94,0.3)', borderTopColor: 'rgba(34,197,94,0.4)' },
-  numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.03)' },
-  numNext: { borderColor: 'transparent', boxShadow: '0px 6px 14px -4px rgba(106,76,240,0.8)' },
+  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  exNext: { borderColor: 'rgba(255,255,255,0.22)' },
+  exDone: { borderColor: 'rgba(34,197,94,0.3)' },
+  numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: '#B9A4FF' }, // purple circle, dark purple number
+  numNext: { boxShadow: '0px 6px 14px -4px rgba(140,100,255,0.8)' },
   numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: '0px 6px 14px -5px rgba(34,197,94,0.7)' },
   startGhost: { backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   startBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 99, overflow: 'hidden' },
