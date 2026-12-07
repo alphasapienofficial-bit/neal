@@ -95,16 +95,17 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
       {/* the section buttons sit in one bar; a soft highlight slides to the open one */}
       <View style={styles.navBar}>
         {/* black glass with a faint graphite top */}
-        <Grad radius={26} stops={['#141414', '#050505', '#000000']} x1={0} y1={0} x2={0.35} y2={1} />
+        <Grad radius={26} stops={['#15111F', '#0B0912', '#07060B']} x1={0} y1={0} x2={0.35} y2={1} />
         <Animated.View pointerEvents="none" style={[styles.navPill, { width: sz, height: sz, borderRadius: sz * 0.36, transform: [{ translateX: slide }] }]}>
-          <Grad radius={sz * 0.36} stops={['#FFFFFF', '#D4D4D4', '#A8A8A8']} />
+          <Grad radius={sz * 0.36} stops={['#5B3BB8', '#45289A', '#36207D']} />
           <Shine radius={sz * 0.36} alpha={0.45} />
         </Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.navLine, { left: 6 + (sz - 28) / 2, transform: [{ translateX: slide }] }]} />
         {NAV.map(({ id, Ic, label }) => {
           const on = id === g;
           return (
             <Press key={id} to={0.9} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.36 }]}>
-              <Ic size={24} color={on ? '#0A0A0A' : colors.fg} strokeWidth={on ? 2.4 : 2} />
+              <Ic size={24} color={on ? '#FFFFFF' : 'rgba(255,255,255,0.78)'} strokeWidth={on ? 2.4 : 2} />
             </Press>
           );
         })}
@@ -150,10 +151,11 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(255,255,255,0.08)') },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
-  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(192,192,192,0.22)', boxShadow: th('0px 14px 34px -10px rgba(10,2,40,0.9)') },
-  navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: '0px 4px 14px -6px rgba(255,255,255,0.35)' },
+  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: th('0px 14px 34px -10px rgba(10,2,40,0.9)') },
+  navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: '0px 6px 16px -6px rgba(124,58,237,0.7)' },
   navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: th('rgba(255,255,255,0.1)') },
   tab: { alignItems: 'center', justifyContent: 'center' },
-  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 22px 0px rgba(255,255,255,0.22)' },
+  navLine: { position: 'absolute', bottom: 1, width: 28, height: 3, borderRadius: 2, backgroundColor: '#8B5CF6', boxShadow: '0px 0px 8px 0px rgba(139,92,246,0.9)' },
+  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 30px 4px rgba(139,92,246,0.55)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: th('0px 14px 32px -10px rgba(106,76,240,0.95)') },
 });
