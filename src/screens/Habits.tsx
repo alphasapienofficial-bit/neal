@@ -34,7 +34,7 @@ function Ring({ d, n }: { d: number; n: number }) {
   return (
     <Svg width={26} height={26} viewBox="0 0 36 36">
       <Circle cx={18} cy={18} r={15} stroke={colors.surf3} strokeWidth={4} fill="none" />
-      {pct ? <Circle cx={18} cy={18} r={15} stroke={colors.accent} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${(pct / 100) * 94.2} 94.2th(`} transform="rotate(-90 18 18)" /> : null}
+      {pct ? <Circle cx={18} cy={18} r={15} stroke={colors.accent} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${(pct / 100) * 94.2} 94.2`} transform="rotate(-90 18 18)" /> : null}
     </Svg>
   );
 }
@@ -102,7 +102,7 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
   return (
     <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
       <Obsidian />
-      <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`)Edit ${h.name}th(`}>
+      <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
         <View style={styles.num}><Txt size={12} lh={1.1} font="bold" center numberOfLines={1} color={th('#2A1263')}>{String(i + 1)}</Txt></View>
         <View style={{ flex: 1, gap: 3 }}>
           <Txt size={15.5} font="semibold" numberOfLines={1} color={done ? th('rgba(244,244,246,0.75)') : colors.fg}>{h.name}</Txt>
@@ -113,7 +113,7 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
         </View>
       </Press>
       {s.due || done ? (
-        <Tick done={done} onPress={tick} label={`)Done: ${h.name}`}>
+        <Tick done={done} onPress={tick} label={`Done: ${h.name}`}>
           {counting ? <Txt size={11} font="bold">{`${cnt(h, today())}/${h.goal}`}</Txt> : <Icon name="check" size={17} color={done ? colors.white : colors.faint} width={3.2} />}
         </Tick>
       ) : null}

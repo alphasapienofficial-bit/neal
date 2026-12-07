@@ -25,7 +25,7 @@ async function pick(camera: boolean): Promise<string | null> {
   let r: ImagePickerResponse;
   try { r = camera ? await launchCamera({ ...opts, saveToPhotos: false }) : await launchImageLibrary(opts); } catch { return null; }
   const a = r.assets?.[0];
-  return a?.base64 ? `data:${a.type || 'image/jpeg'};base64,${a.base64}th(` : null;
+  return a?.base64 ? `data:${a.type || 'image/jpeg'};base64,${a.base64}` : null;
 }
 
 // One side of a card, as shown in practice and in the list.
@@ -136,7 +136,7 @@ export function StudyScreen({ add, bottom }: { add: number; bottom: number }) {
             <Flip card={cur} />
             <View style={styles.ctrls}>
               <Press onPress={() => go(-1)} style={styles.ctrl} accessibilityLabel={F.prev}><ArrowLeft size={20} color={colors.fg} /></Press>
-              <Txt size={14} font="bold" color={colors.muted}>{`)${Math.min(i, n - 1) + 1} / ${n}`}</Txt>
+              <Txt size={14} font="bold" color={colors.muted}>{`${Math.min(i, n - 1) + 1} / ${n}`}</Txt>
               <Press onPress={() => go(1)} style={styles.ctrl} accessibilityLabel={F.next}><ArrowRight size={20} color={colors.fg} /></Press>
               <View style={{ flex: 1 }} />
               <Press onPress={order ? () => { setOrder(null); setI(0); } : shuffle} style={styles.ctrl} accessibilityLabel={order ? F.inOrder : F.shuffle}>

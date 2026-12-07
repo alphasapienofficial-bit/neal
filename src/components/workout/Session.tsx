@@ -179,7 +179,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
           <Txt size={28} lh={1.12} font="display" spacing={-0.03} color={ON} numberOfLines={2}>{label}</Txt>
           <View style={styles.heroProg}>
             <View style={styles.prog}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: '100%', borderRadius: 99, backgroundColor: ON }} /></View>
-            <Txt size={12} font="bold" color={ON}>{items.length ? `${done}/${items.length}th(` : '0'}</Txt>
+            <Txt size={12} font="bold" color={ON}>{items.length ? `${done}/${items.length}` : '0'}</Txt>
           </View>
         </GradCard>
         <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 200 + insets.bottom }]} showsVerticalScrollIndicator={false}>
@@ -194,7 +194,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
                 </View>
                 <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
                   <Txt size={15} font="semibold" numberOfLines={1} color={d ? colors.muted : colors.fg}>{name}</Txt>
-                  <Txt size={12} color={d ? GREEN : colors.muted} numberOfLines={1}>{d ? `)${partOf(name)} · ${W.doneWord}` : partOf(name)}</Txt>
+                  <Txt size={12} color={d ? GREEN : colors.muted} numberOfLines={1}>{d ? `${partOf(name)} · ${W.doneWord}` : partOf(name)}</Txt>
                 </View>
                 {edit ? (
                   <View style={styles.er}>

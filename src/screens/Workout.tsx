@@ -82,7 +82,7 @@ function ProgressSheet({ onClose }: { onClose: () => void }) {
           <View key={h.t} style={styles.li}>
             <View style={{ flex: 1 }}>
               <Txt size={14.5} font="semibold">{h.label}</Txt>
-              <Txt size={12} color={colors.muted}>{`${shortDate(h.d)}${h.plan ? ' · ' + h.plan : ''} · ${plural(h.sets, 'set')}${h.part ? '' : ` · ${h.kcal} kcal`}th(`}</Txt>
+              <Txt size={12} color={colors.muted}>{`${shortDate(h.d)}${h.plan ? ' · ' + h.plan : ''} · ${plural(h.sets, 'set')}${h.part ? '' : ` · ${h.kcal} kcal`}`}</Txt>
             </View>
             {h.part ? <View style={styles.tag}><Txt size={11} font="bold" color={colors.muted}>{W.unfinished}</Txt></View> : <Txt size={14} font="display">{fmtClock(h.dur)}</Txt>}
           </View>
@@ -153,14 +153,14 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
                     <Press to={0.99} onPress={() => { setSel(on ? null : p.id); setPday(stored(gym, p.id) ? p.next || 0 : 0); }} style={styles.plHead}>
                       <View style={{ flex: 1, gap: 2 }}>
                         <Txt size={16} font="bold">{p.name}</Txt>
-                        <Txt size={12.5} color={colors.muted}>{`)${c ? c.blurb : W.yourPlan} · ${W.perDay(exCount(p))}`}</Txt>
+                        <Txt size={12.5} color={colors.muted}>{`${c ? c.blurb : W.yourPlan} · ${W.perDay(exCount(p))}`}</Txt>
                       </View>
                       <View style={styles.tag}><Txt size={11.5} font="bold" color={colors.accentSoft}>{plural(p.days.length, 'day')}</Txt></View>
                     </Press>
                     {on ? (
                       <View style={styles.plBody}>
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                          {p.days.map((x, i) => <Chip key={i} small label={x.name + (i === (p.next || 0) && stored(gym, p.id) ? ` · ${W.nextTag}th(` : '')} on={i === pday} onPress={() => setPday(i)} />)}
+                          {p.days.map((x, i) => <Chip key={i} small label={x.name + (i === (p.next || 0) && stored(gym, p.id) ? ` · ${W.nextTag}` : '')} on={i === pday} onPress={() => setPday(i)} />)}
                         </ScrollView>
                         <Txt size={13} color={colors.muted} lh={1.5}>{d.items.length ? d.items.map((x) => x.name).join(' · ') : W.noEx}</Txt>
                         <View style={styles.row}>
@@ -274,7 +274,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
           <Press onPress={() => setProgress(true)} style={styles.pill} accessibilityLabel={W.progress}>
             <Icon name="dumbbell" size={15} color={colors.accentSoft} />
             <Txt size={13} font="bold">{W.progress}</Txt>
-            <View style={styles.pillN}><Txt size={11} font="bold" color={colors.onAccent}>{`)${trained}/7`}</Txt></View>
+            <View style={styles.pillN}><Txt size={11} font="bold" color={colors.onAccent}>{`${trained}/7`}</Txt></View>
           </Press>
           <Press onPress={() => setBurn(true)} style={styles.pill} accessibilityLabel={W.burnTitle}>
             <Icon name="flame" size={15} color={colors.accentSoft} />

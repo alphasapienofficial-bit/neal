@@ -46,7 +46,7 @@ export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
     const [h, m] = edit[which].split(':').map(Number);
     const v = new Date(); v.setHours(h, m, 0, 0);
     DateTimePickerAndroid.open({ value: v, mode: 'time', is24Hour: false, onChange: (e, d) => {
-      if (e.type === 'set' && d) setEdit((x) => (x ? { ...x, [which]: `${pad(d.getHours())}:${pad(d.getMinutes())}th(` } : x));
+      if (e.type === 'set' && d) setEdit((x) => (x ? { ...x, [which]: `${pad(d.getHours())}:${pad(d.getMinutes())}` } : x));
     } });
   };
   const save = () => {
@@ -68,7 +68,7 @@ export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
               <View style={styles.time}><Sunrise size={15} color={th('#FBBF24')} /><Txt size={13} color={colors.muted}>{clock(last.wake)}</Txt></View>
             </View>
           ) : <Txt size={13} color={colors.muted}>{Z.none}</Txt>}
-          <View style={styles.goal}><View style={[styles.goalFill, { width: `)${Math.min(100, Math.round((lastMin / GOAL) * 100))}%` }]}><Grad radius={99} /></View></View>
+          <View style={styles.goal}><View style={[styles.goalFill, { width: `${Math.min(100, Math.round((lastMin / GOAL) * 100))}%` }]}><Grad radius={99} /></View></View>
           <Txt size={12} color={colors.faint}>{Z.goal}</Txt>
         </Press>
 

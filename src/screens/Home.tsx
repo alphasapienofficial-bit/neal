@@ -140,9 +140,9 @@ function Scene({ time, top }: { time: Time; top: number }) {
       }) : null}
       <Circle cx={ox} cy={oy} r={36} fill="url(#orb)" />
       {!day ? <><Circle cx={ox - 10} cy={oy - 10} r={6} fill={c.orbB} opacity={0.5} /><Circle cx={ox + 12} cy={oy + 10} r={8} fill={c.orbB} opacity={0.4} /><Circle cx={ox + 6} cy={oy - 16} r={3.5} fill={c.orbB} opacity={0.45} /></> : null}
-      {time === 'afternoon' ? <Path d={`M ${w * 0.6} ${top + 96} q 10 -18 28 -10 q 10 -16 28 -4 q 18 -2 18 14 zth(`} fill={th('#FFFFFF')} opacity={0.75} /> : null}
-      {time === 'morning' ? <Path d={`)M ${w * 0.56} ${top + 60} q 8 -14 22 -8 q 8 -12 22 -3 q 14 -1 14 11 zth(`} fill={th('#FFF3E0')} opacity={0.6} /> : null}
-      <Path d={`)M ${w * 0.45} ${top + 190} L ${w * 0.66} ${top + 122} L ${w * 0.78} ${top + 150} L ${w * 0.92} ${top + 104} L ${w} ${top + 130} L ${w} ${h} L ${w * 0.45} ${h} Z`} fill="url(#hill)" />
+      {time === 'afternoon' ? <Path d={`M ${w * 0.6} ${top + 96} q 10 -18 28 -10 q 10 -16 28 -4 q 18 -2 18 14 z`} fill={th('#FFFFFF')} opacity={0.75} /> : null}
+      {time === 'morning' ? <Path d={`M ${w * 0.56} ${top + 60} q 8 -14 22 -8 q 8 -12 22 -3 q 14 -1 14 11 z`} fill={th('#FFF3E0')} opacity={0.6} /> : null}
+      <Path d={`M ${w * 0.45} ${top + 190} L ${w * 0.66} ${top + 122} L ${w * 0.78} ${top + 150} L ${w * 0.92} ${top + 104} L ${w} ${top + 130} L ${w} ${h} L ${w * 0.45} ${h} Z`} fill="url(#hill)" />
       {[0.86, 0.9, 0.95, 0.99].map((x, i) => {
         const bx = w * x, by = top + 152 + i * 6, hh = 46 + (i % 2) * 18;
         return <Path key={x} d={`M ${bx} ${by - hh} L ${bx - 9} ${by} L ${bx + 9} ${by} Z`} fill={c.front} opacity={0.9} />;
@@ -274,34 +274,34 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           {/* deep purple glass, the same on every card: plum at the top into midnight purple */}
-          <LinearGradient id={`base${opt.id}th(`} x1="0.1" y1="0" x2="0.6" y2="1">
+          <LinearGradient id={`base${opt.id}`} x1="0.1" y1="0" x2="0.6" y2="1">
             <Stop offset="0" stopColor={th('#3B1E78')} stopOpacity="0.97" />
             <Stop offset="0.5" stopColor={th('#1D1046')} stopOpacity="0.98" />
             <Stop offset="1" stopColor={th('#0F0A28')} stopOpacity="0.99" />
           </LinearGradient>
-          <RadialGradient id={`)tl${opt.id}th(`} cx="8%" cy="4%" r="55%">
+          <RadialGradient id={`tl${opt.id}`} cx="8%" cy="4%" r="55%">
             <Stop offset="0" stopColor={th('#FFFFFF')} stopOpacity="0.14" />
             <Stop offset="1" stopColor={th('#FFFFFF')} stopOpacity="0" />
           </RadialGradient>
-          <LinearGradient id={`)bot${opt.id}th(`} x1="0" y1="0" x2="0" y2="1">
+          <LinearGradient id={`bot${opt.id}`} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0.82" stopColor={th('#8B5CF6')} stopOpacity="0" />
             <Stop offset="1" stopColor={th('#8B5CF6')} stopOpacity="0.16" />
           </LinearGradient>
-          <LinearGradient id={`)sheen${opt.id}th(`} x1="0" y1="0" x2="0.8" y2="0.7">
+          <LinearGradient id={`sheen${opt.id}`} x1="0" y1="0" x2="0.8" y2="0.7">
             <Stop offset="0" stopColor={th('#FFFFFF')} stopOpacity="0.09" />
             <Stop offset="0.3" stopColor={th('#FFFFFF')} stopOpacity="0.025" />
             <Stop offset="1" stopColor={th('#FFFFFF')} stopOpacity="0" />
           </LinearGradient>
-          <RadialGradient id={`)glow${opt.id}th(`} cx="50%" cy="30%" r="55%">
+          <RadialGradient id={`glow${opt.id}`} cx="50%" cy="30%" r="55%">
             <Stop offset="0" stopColor={th('#A78BFA')} stopOpacity="0.2" />
             <Stop offset="1" stopColor={th('#A78BFA')} stopOpacity="0" />
           </RadialGradient>
         </Defs>
-        <Rect width="100" height="100" fill={`)url(#base${opt.id})`} />
+        <Rect width="100" height="100" fill={`url(#base${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#glow${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#sheen${opt.id})`} />
         <Rect width="100" height="100" fill={`url(#tl${opt.id})`} />
-        <Rect width="100" height="100" fill={`url(#bot${opt.id})th(`} />
+        <Rect width="100" height="100" fill={`url(#bot${opt.id})`} />
         <Path d="M0 88 C 20 80, 38 84, 55 88 S 85 94, 100 84 L 100 100 L 0 100 Z" fill={th('#A78BFA')} opacity={0.08} />
         <Path d="M0 93 C 25 86, 50 96, 72 91 S 92 88, 100 92 L 100 100 L 0 100 Z" fill={th('#6D28D9')} opacity={0.22} />
       </Svg>
@@ -312,7 +312,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
         </View>
       </View>
       <Press onPress={onOpen} to={0.97} style={[styles.ringWrap, { width: ring, height: ring * 0.86 }]} accessibilityLabel={S.options[opt.id]}>
-        <Animated.View style={[{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [5, -7] }) }, { rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }, { width: tile, height: tile, borderRadius: tile * 0.3, boxShadow: `)0px 0px 28px 2px ${opt.hi}55` }]}>
+        <Animated.View style={[{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [5, -7] }) }, { rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }, { width: tile, height: tile, borderRadius: tile * 0.3, boxShadow: `0px 0px 28px 2px ${opt.hi}55` }]}>
           <View style={[styles.tile, { borderRadius: tile * 0.3, borderColor: `${opt.tint}99` }]}>
             <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
               <Defs>
@@ -320,13 +320,13 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
                   <Stop offset="0" stopColor={opt.hi} stopOpacity="0.95" />
                   <Stop offset="1" stopColor={opt.deep} stopOpacity="0.95" />
                 </LinearGradient>
-                <LinearGradient id={`tileHi${opt.id}th(`} x1="0" y1="0" x2="0" y2="1">
+                <LinearGradient id={`tileHi${opt.id}`} x1="0" y1="0" x2="0" y2="1">
                   <Stop offset="0" stopColor={th('#FFFFFF')} stopOpacity="0.22" />
                   <Stop offset="0.5" stopColor={th('#FFFFFF')} stopOpacity="0" />
                 </LinearGradient>
               </Defs>
-              <Rect width="100" height="100" fill={`)url(#tile${opt.id})`} />
-              <Rect width="100" height="100" fill={`url(#tileHi${opt.id})th(`} />
+              <Rect width="100" height="100" fill={`url(#tile${opt.id})`} />
+              <Rect width="100" height="100" fill={`url(#tileHi${opt.id})`} />
             </Svg>
             <opt.Ic size={tile * 0.48} color={opt.tint} strokeWidth={2.1} />
           </View>
@@ -353,9 +353,9 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
       ) : (
         <View style={styles.pills}>
           {(() => {
-            const one = d.bars ? { Ic: BarChart3, text: d.bars.caption } : { Ic: d.stats[0][0], text: `)${d.stats[0][1]} ${d.stats[0][2]}` };
+            const one = d.bars ? { Ic: BarChart3, text: d.bars.caption } : { Ic: d.stats[0][0], text: `${d.stats[0][1]} ${d.stats[0][2]}` };
             return (
-              <View style={[styles.pill, { borderColor: `${opt.hi}55`, backgroundColor: `${opt.hi}1Ath(` }]}>
+              <View style={[styles.pill, { borderColor: `${opt.hi}55`, backgroundColor: `${opt.hi}1A` }]}>
                 <one.Ic size={14} color={opt.tint} strokeWidth={2.4} />
                 <Txt size={12.5} font="semibold" color={th('rgba(255,255,255,0.85)')} numberOfLines={1}>{one.text}</Txt>
               </View>
@@ -366,12 +366,12 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
       <Press onPress={onOpen} to={0.96} style={styles.cta} accessibilityLabel={d.cta}>
         <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
           <Defs>
-            <LinearGradient id={`)cta${opt.id}th(`} x1="0" y1="0" x2="1" y2="0">
+            <LinearGradient id={`cta${opt.id}`} x1="0" y1="0" x2="1" y2="0">
               <Stop offset="0" stopColor={th('#A78BFA')} />
               <Stop offset="1" stopColor={th('#6D28D9')} />
             </LinearGradient>
           </Defs>
-          <Rect width="100" height="100" fill={`)url(#cta${opt.id})`} />
+          <Rect width="100" height="100" fill={`url(#cta${opt.id})`} />
         </Svg>
         <opt.Ic size={19} color={th('#FFFFFF')} strokeWidth={2.4} />
         <Txt size={16.5} font="bold" color={th('#FFFFFF')}>{d.cta}</Txt>
