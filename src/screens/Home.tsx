@@ -1,7 +1,7 @@
 // Home: a calm evening scene. A small eyebrow and a big serif greeting with a moon (or sun) over hills,
 // then a stack of big glass cards, one per thing you can do. Each card has its own colour, a progress
 // ring around a glowing icon, this week's days, two stats and a big button. Swipe for the next card.
-import { ArrowRight, BarChart3, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
+import { ArrowRight, ArrowUpRight, BarChart3, Layers, LayoutGrid, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -49,7 +49,9 @@ const GREET: Record<'morning' | 'afternoon' | 'evening' | 'night', { ic: string;
 const WHITE = '#F5F5F5';
 
 export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => void; top: number; bottom: number }) {
-  const { habits } = useStore();
+  const { habits, prefs, setPrefs } = useStore();
+  const view = prefs.homeView || 'stack';
+  const setView = (v: 'stack' | 'grid') => { if (v !== view) setPrefs((p) => { p.homeView = v; }); };
   const hasHabits = habits.habits.some((h) => !isTask(h));
   const idOf = (o: Option): StartAction => (o === 'habit' && hasHabits ? 'track' : o);
   const intro = useRef(new Animated.Value(0)).current;
@@ -75,8 +77,20 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
           </View>
           <Txt size={16} color="#8E8E93">{S.ask}</Txt>
         </Animated.View>
+        <Animated.View style={[styles.viewRow, rise(16)]}>
+          <View style={styles.toggle}>
+            {([['stack', Layers, S.viewStack], ['grid', LayoutGrid, S.viewGrid]] as const).map(([v, Ic, label]) => {
+              const on = view === v;
+              return (
+                <Press key={v} to={0.9} onPress={() => setView(v)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.toggleBtn, on && styles.toggleOn]}>
+                  <Ic size={17} color={on ? '#000000' : colors.muted} strokeWidth={2.2} />
+                </Press>
+              );
+            })}
+          </View>
+        </Animated.View>
         <Animated.View style={rise(20)}>
-          <Deck opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} />
+          {view === 'grid' ? <Grid opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} /> : <Deck opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} />}
         </Animated.View>
       </ScrollView>
     </View>
@@ -258,6 +272,83 @@ function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
 }
 
 
+// The other home layout: the first card wide, the rest in two columns (a lone last card goes wide too). Each comes in with a short rise.
+function Grid({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
+  return (
+    <View style={styles.grid}>
+      {opts.map((o, i) => <GridCard key={o.id} opt={o} i={i} wide={i === 0 || (i === opts.length - 1 && (opts.length - 1) % 2 === 1)} onOpen={() => onOpen(o)} />)}
+    </View>
+  );
+}
+
+const GridCard = React.memo(function GridCard({ opt, i, wide, onOpen }: { opt: Opt; i: number; wide: boolean; onOpen: () => void }) {
+  const d = useCard(opt);
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(t, { toValue: 1, duration: 420, delay: 60 * i, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [t, i]);
+  const anim = { opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] };
+  const pct = Math.max(0.04, Math.min(1, d.pct || 0));
+  const tile = (
+    <View style={[styles.gTile, { boxShadow: `0px 0px 18px 0px ${opt.hi}33` }]}>
+      <opt.Ic size={22} color={opt.hi} strokeWidth={2.1} />
+    </View>
+  );
+  const bar = (
+    <View style={styles.gTrack}><View style={[styles.gFill, { width: `${pct * 100}%`, backgroundColor: opt.hi }]} /></View>
+  );
+  return (
+    <Animated.View style={[wide ? styles.gWideWrap : styles.gHalfWrap, anim]}>
+      <Press onPress={onOpen} to={0.97} style={[styles.gCard, wide && styles.gWide]} accessibilityLabel={`${S.options[opt.id]}, ${d.badge}`}>
+        <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
+          <Defs>
+            <LinearGradient id={`g${opt.id}`} x1="0" y1="0" x2="0.6" y2="1">
+              <Stop offset="0" stopColor="#141416" />
+              <Stop offset="0.55" stopColor="#08080A" />
+              <Stop offset="1" stopColor="#000000" />
+            </LinearGradient>
+            <RadialGradient id={`gh${opt.id}`} cx="100%" cy="0%" r="80%">
+              <Stop offset="0" stopColor={opt.hi} stopOpacity="0.14" />
+              <Stop offset="1" stopColor={opt.hi} stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Rect width="100" height="100" fill={`url(#g${opt.id})`} />
+          <Rect width="100" height="100" fill={`url(#gh${opt.id})`} />
+        </Svg>
+        {wide ? (
+          <>
+            <View style={styles.gRow}>
+              {tile}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt size={20} font="head" numberOfLines={1}>{S.options[opt.id]}</Txt>
+                <Txt size={13} color={colors.muted} numberOfLines={1}>{d.line}</Txt>
+              </View>
+              <View style={styles.gGo}><ArrowUpRight size={18} color="#000000" strokeWidth={2.4} /></View>
+            </View>
+            <View style={styles.gRow}>
+              <Txt size={13} font="bold" style={{ flexShrink: 0 }}>{d.badge}</Txt>
+              <View style={{ flex: 1 }}>{bar}</View>
+            </View>
+          </>
+        ) : (
+          <>
+            <View style={styles.gTop}>
+              {tile}
+              <ArrowUpRight size={18} color={colors.muted} strokeWidth={2.2} />
+            </View>
+            <View style={{ gap: 3 }}>
+              <Txt size={17} font="head" numberOfLines={1}>{S.options[opt.id]}</Txt>
+              <Txt size={12.5} color={colors.muted} numberOfLines={2}>{d.line}</Txt>
+            </View>
+            <View style={{ gap: 7 }}>
+              <Txt size={12.5} font="bold" numberOfLines={1}>{d.badge}</Txt>
+              {bar}
+            </View>
+          </>
+        )}
+      </Press>
+    </Animated.View>
+  );
+});
+
 const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: number; onOpen: () => void }) {
   const d = useCard(opt);
   const ring = Math.round(Math.min(170, w * 0.48)), tile = Math.round(ring * 0.66);
@@ -380,6 +471,21 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
 });
 
 const styles = StyleSheet.create({
+  viewRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -8 },
+  toggle: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  toggleBtn: { width: 38, height: 32, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
+  toggleOn: { backgroundColor: '#F5F5F7', boxShadow: '0px 4px 12px -4px rgba(255,255,255,0.35)' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  gWideWrap: { width: '100%' },
+  gHalfWrap: { width: '48.2%' },
+  gCard: { minHeight: 172, padding: 14, gap: 12, justifyContent: 'space-between', borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#000000' },
+  gWide: { minHeight: 0, gap: 16, padding: 16 },
+  gRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  gTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  gTile: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0A0A0B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  gGo: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F7' },
+  gTrack: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
+  gFill: { height: 5, borderRadius: 3 },
   heyRow: { flexDirection: 'row', alignItems: 'center' },
   wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
   head: { gap: 6 },

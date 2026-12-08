@@ -107,5 +107,5 @@ export type NoteItem = { id: string; text: string; done: boolean };
 export type Note = { id: string; kind: 'text' | 'list'; text: string; items: NoteItem[]; at: number };
 
 /* ---------- app ---------- */
-export type Prefs = { pro: boolean; asked: boolean; sound: boolean };
+export type Prefs = { pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid' };
 export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'food' | 'recipes';

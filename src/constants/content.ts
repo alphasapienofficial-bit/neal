@@ -22,6 +22,8 @@ export const content = {
   start: {
     eyebrow: 'REVYBE',
     ask: 'What do you want to do today?',
+    viewStack: 'Stacked cards',
+    viewGrid: 'Card grid',
     menu: 'Menu',
     hey: 'Hey there!',
     open: 'Open',
