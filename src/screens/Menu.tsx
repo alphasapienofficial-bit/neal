@@ -32,58 +32,19 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
   );
 }
 
-function EditHabits({ onBack, onEdit }: { onBack: () => void; onEdit: (h: Habit) => void }) {
-  const { habits, setHabits, confirm, toast } = useStore();
-  const list = habits.habits.filter((h) => !isTask(h));
-  const move = (id: string, by: number) => setHabits((d) => {
-    const hs = d.habits.filter((h) => !isTask(h)), ts = d.habits.filter(isTask);
-    const i = hs.findIndex((h) => h.id === id), j = i + by;
-    if (j < 0 || j >= hs.length) return;
-    [hs[i], hs[j]] = [hs[j], hs[i]];
-    d.habits = [...hs, ...ts];
-  });
-  return (
-    <View style={{ gap: 14 }}>
-      <Press onPress={onBack} style={styles.back}><Icon name="back" size={16} /><Txt size={14} font="semibold">{M.back}</Txt></Press>
-      <Txt size={24} font="display">{M.editTitle}</Txt>
-      <View style={styles.group}>
-        {list.length ? list.map((h, i) => (
-          <View key={h.id} style={styles.edRow}>
-            <Press onPress={() => onEdit(h)} style={{ flex: 1 }}>
-              <Txt size={15} font="semibold">{h.name}</Txt>
-              <Txt size={12} color={colors.muted}>{repText(h.rep)}</Txt>
-            </Press>
-            <Press disabled={!i} onPress={() => move(h.id, -1)} style={[styles.sq, !i && { opacity: 0.3 }]}><Icon name="up" size={15} /></Press>
-            <Press disabled={i >= list.length - 1} onPress={() => move(h.id, 1)} style={[styles.sq, i >= list.length - 1 && { opacity: 0.3 }]}><Icon name="down" size={15} /></Press>
-            <Press onPress={() => confirm({ title: content.sheet.removeTitle(h.name), text: content.sheet.removeText, ok: content.common.remove, danger: true, onOk: () => { setHabits((d) => { d.habits = d.habits.filter((x) => x.id !== h.id); }); toast(content.sheet.removed(h.name)); } })} style={styles.sq}>
-              <Icon name="trash" size={15} color={colors.danger} />
-            </Press>
-          </View>
-        )) : <Txt size={14} color={colors.muted} style={{ padding: 16 }}>{M.editEmpty}</Txt>}
-      </View>
-    </View>
-  );
-}
 
 export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabit: (h: Habit) => void }) {
-  const { pro, openPro, restore, profile, setProfile, confirm, wipe, toast } = useStore();
+  const { pro, openPro, restore, confirm, wipe, toast } = useStore();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const x = useRef(new Animated.Value(width)).current;
-  const [editing, setEditing] = useState(false);
-  const [kg, setKg] = useState(profile.weightKg ? String(profile.weightKg) : '');
 
   useEffect(() => {
     Animated.timing(x, { toValue: 0, duration: 300, easing: Easing.bezier(0.2, 0.9, 0.3, 1), useNativeDriver: true }).start();
   }, [x]);
   const close = () => Animated.timing(x, { toValue: width, duration: 220, easing: Easing.in(Easing.ease), useNativeDriver: true }).start(onClose);
-  useBack(() => (editing ? setEditing(false) : close()));
+  useBack(() => close());
 
-  const saveKg = (v: string) => {
-    setKg(v);
-    const n = Number(v);
-    if (n >= 35 && n <= 200) setProfile((p) => { p.weightKg = n; });
-  };
   const exportData = async () => {
     try { await Share.share({ title: 'Revybe data', message: await exportAll() }); } catch (e) {}
   };
@@ -93,7 +54,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
       <Animated.View style={[StyleSheet.absoluteFill, styles.wrap, { transform: [{ translateX: x }] }]}>
         <View style={[StyleSheet.absoluteFill, { height: 360 }]}><Glow spots={[{ x: 80, y: 0, r: 70, color: th('#5B3FE0'), a: 0.3 }]} /></View>
         <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.inner, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30 }]}>
-          {editing ? <EditHabits onBack={() => setEditing(false)} onEdit={onEditHabit} /> : (
+          {(
             <>
               <View style={styles.head}>
                 <View style={{ flex: 1 }}>
@@ -113,17 +74,6 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                 </View>
                 <Icon name="arrow" size={20} color={colors.onAccent} width={2.4} />
               </Press>
-
-              <Label>{M.general}</Label>
-              <View style={styles.group}>
-                <Item icon="dumbbell" label={M.bodyWeight} right={
-                  <View style={styles.kgBox}>
-                    <TextInput value={kg} onChangeText={(v) => saveKg(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" maxLength={5} placeholder="70" placeholderTextColor={colors.faint} selectionColor={colors.accent} style={styles.kgIn} allowFontScaling={false} accessibilityLabel="Body weight in kilograms" />
-                    <Txt size={13} color={colors.muted}>{M.kg}</Txt>
-                  </View>
-                } />
-                <Item icon="flame" label={M.editHabits} onPress={() => setEditing(true)} />
-              </View>
 
               <Label>{M.reminders}</Label>
               <View style={styles.group}>

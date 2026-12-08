@@ -1,6 +1,7 @@
 // Habits and To-do screens: this week's rings, today's list and what's coming up.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
 import { TaskQuickSheet } from '../components/TaskQuickSheet';
@@ -9,7 +10,7 @@ import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { Obsidian } from '../components/Obsidian';
-import { Empty } from '../components/ui';
+import { Btn, Empty } from '../components/ui';
 import { Grad } from '../components/Grad';
 import { content } from '../constants/content';
 import { colors, th, VIOLET_SOLID } from '../constants/theme';
@@ -158,6 +159,45 @@ function List({ task, onEdit }: { task: boolean; onEdit: (h: Habit) => void }) {
   );
 }
 
+// Edit mode for habits: move them up or down, remove one, or remove them all.
+function EditList({ onEdit }: { onEdit: (h: Habit) => void }) {
+  const { habits, setHabits, confirm, toast } = useStore();
+  const list = habits.habits.filter((h) => !isTask(h));
+  const move = (id: string, by: number) => setHabits((d) => {
+    const hs = d.habits.filter((h) => !isTask(h)), ts = d.habits.filter(isTask);
+    const i = hs.findIndex((h) => h.id === id), j = i + by;
+    if (j < 0 || j >= hs.length) return;
+    [hs[i], hs[j]] = [hs[j], hs[i]];
+    d.habits = [...hs, ...ts];
+  });
+  if (!list.length) return <Empty title={H.emptyHabits} sub={H.emptyHabitsSub} icon="flame" />;
+  return (
+    <View style={{ gap: 14 }}>
+      <Label>{H.edit}</Label>
+      <View style={styles.cards}>
+        {list.map((h, i) => (
+          <View key={h.id} style={styles.card}>
+            <Obsidian />
+            <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
+              <View style={styles.num}><Txt size={12} lh={1.1} font="bold" center numberOfLines={1} color="#FFFFFF">{String(i + 1)}</Txt></View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Txt size={15.5} font="semibold" numberOfLines={1}>{h.name}</Txt>
+                <Txt size={12} color={colors.muted} numberOfLines={1}>{repText(h.rep)}</Txt>
+              </View>
+            </Press>
+            <Press disabled={!i} onPress={() => move(h.id, -1)} style={[styles.sq, !i && { opacity: 0.3 }]} accessibilityLabel={`Move ${h.name} up`}><Icon name="up" size={15} /></Press>
+            <Press disabled={i >= list.length - 1} onPress={() => move(h.id, 1)} style={[styles.sq, i >= list.length - 1 && { opacity: 0.3 }]} accessibilityLabel={`Move ${h.name} down`}><Icon name="down" size={15} /></Press>
+            <Press onPress={() => confirm({ title: content.sheet.removeTitle(h.name), text: content.sheet.removeText, ok: content.common.remove, danger: true, onOk: () => { setHabits((d) => { d.habits = d.habits.filter((x) => x.id !== h.id); }); toast(content.sheet.removed(h.name)); } })} style={styles.sq} accessibilityLabel={`${content.common.remove} ${h.name}`}>
+              <Icon name="trash" size={15} color={colors.danger} />
+            </Press>
+          </View>
+        ))}
+      </View>
+      <Btn label={H.removeAll} kind="ghost" icon="trash" onPress={() => confirm({ title: H.removeAllTitle, text: H.removeAllText, ok: content.common.remove, danger: true, onOk: () => { setHabits((d) => { d.habits = d.habits.filter(isTask); }); toast(H.removedAll); } })} />
+    </View>
+  );
+}
+
 // Habits (task=false): this week's rings and today's habits. To-do (task=true): today's and upcoming tasks.
 export function HabitsScreen({ task, adding, setAdding, bottom }: {
   task: boolean;
@@ -165,10 +205,14 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
 }) {
   const [editing, setEditing] = useState<Habit | null>(null);
   const [manual, setManual] = useState(false);
+  const [order, setOrder] = useState(false);
+  const insets = useSafeAreaInsets();
+  const { habits } = useStore();
+  const anyHabits = habits.habits.some((h) => !isTask(h));
   return (
     <>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        {task ? <List task onEdit={setEditing} /> : (
+        {task ? <List task onEdit={setEditing} /> : order ? <EditList onEdit={setEditing} /> : (
           <>
             <View style={{ gap: 10 }}>
               <Label>{H.thisWeek}</Label>
@@ -178,6 +222,12 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
           </>
         )}
       </ScrollView>
+      {/* edit sits just above the big add button, like in a workout */}
+      {!task && (anyHabits || order) ? (
+        <Press onPress={() => setOrder(!order)} style={[styles.editFab, { bottom: insets.bottom + 96 }, order && styles.editOn]} accessibilityLabel={order ? H.doneEditing : H.edit}>
+          <Icon name={order ? 'check' : 'edit'} size={19} color={order ? colors.onAccent : colors.fg} width={2.4} />
+        </Press>
+      ) : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={isTask(editing)} onClose={() => setEditing(null)} /> : null}
       {!task && adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}
       {manual ? <HabitSheet habit={null} task={false} onClose={() => setManual(false)} /> : null}
@@ -188,6 +238,9 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
 export { FREE_ITEMS };
 
 const styles = StyleSheet.create({
+  editFab: { position: 'absolute', right: 29, width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)', zIndex: 15 },
+  editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
+  sq: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
   dayFull: { borderWidth: 0, borderColor: 'transparent', boxShadow: th('0px 10px 24px -12px rgba(106,76,240,0.9)') },

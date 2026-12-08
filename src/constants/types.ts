@@ -100,7 +100,7 @@ export type SleepLog = Record<string, { bed: string; wake: string }>;
 /* ---------- flash cards ---------- */
 // A side holds text, a photo (a small data: image), or both.
 export type CardSide = { t?: string; img?: string };
-export type FlashCard = { id: string; front: CardSide; back: CardSide; at: number };
+export type FlashCard = { id: string; front: CardSide; back: CardSide; at: number; subject?: string; chapter?: string };
 
 /* ---------- quick notes ---------- */
 export type NoteItem = { id: string; text: string; done: boolean };

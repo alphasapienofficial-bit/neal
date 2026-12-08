@@ -1,5 +1,6 @@
 // Study: flash cards. Each side can hold text, a photo (from the gallery or camera), or both. Practise by
-// tapping the big card to flip it, and move through the deck with the arrows. Cards are listed below.
+// tapping the big card to flip it, and move through the deck with the arrows. Cards can be grouped by subject
+// and chapter; the chips at the top pick which group to practise, and the list below is grouped the same way.
 import { ArrowLeft, ArrowRight, Camera, ImagePlus, RotateCcw, Shuffle, Trash2, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, ScrollView, StyleSheet, View } from 'react-native';
@@ -8,7 +9,7 @@ import { Obsidian } from '../components/Obsidian';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
-import { Btn, Empty, Field } from '../components/ui';
+import { Btn, Chip, Empty, Field } from '../components/ui';
 import { content } from '../constants/content';
 import { colors, th } from '../constants/theme';
 import { CardSide, FlashCard } from '../constants/types';
@@ -29,11 +30,11 @@ async function pick(camera: boolean): Promise<string | null> {
 }
 
 // One side of a card, as shown in practice and in the list.
-function Face({ side, big }: { side: CardSide; big?: boolean }) {
+function Face({ side, big, color }: { side: CardSide; big?: boolean; color?: string }) {
   return (
     <View style={[styles.face, big && { gap: 12 }]}>
       {side.img ? <Image source={{ uri: side.img }} style={[styles.img, big ? { flex: 1 } : { height: 64 }]} resizeMode="contain" /> : null}
-      {side.t ? <Txt size={big ? (side.img ? 17 : 24) : 13.5} font={big ? 'bold' : 'semibold'} center={big} lh={1.35} numberOfLines={big ? 8 : 2}>{side.t}</Txt> : null}
+      {side.t ? <Txt size={big ? (side.img ? 17 : 24) : 13.5} font={big ? 'bold' : 'semibold'} center={big} lh={1.35} numberOfLines={big ? 8 : 2} color={color}>{side.t}</Txt> : null}
     </View>
   );
 }
@@ -59,10 +60,9 @@ function Flip({ card, onFlip }: { card: FlashCard; onFlip?: () => void }) {
         <Txt size={12} color={colors.faint} center>{F.tapFlip}</Txt>
       </Animated.View>
       <Animated.View style={[styles.side, styles.sideBack, { transform: [{ perspective: 1200 }, { rotateY: rear }] }]}>
-        <Obsidian />
-        <Label color={th('#2A1263')}>{F.answer}</Label>
-        <Face side={card.back} big />
-        <Txt size={12} color={th('rgba(42,18,99,0.6)')} center>{F.tapFlip}</Txt>
+        <Label color="rgba(0,0,0,0.55)">{F.answer}</Label>
+        <Face side={card.back} big color="#000000" />
+        <Txt size={12} color="rgba(0,0,0,0.45)" center>{F.tapFlip}</Txt>
       </Animated.View>
     </Press>
   );
@@ -73,12 +73,17 @@ function CardSheet({ card, onClose }: { card: FlashCard | null; onClose: () => v
   const { setCards, toast, cards } = useStore();
   const [front, setFront] = useState<CardSide>(card?.front || {});
   const [back, setBack] = useState<CardSide>(card?.back || {});
+  const [subject, setSubject] = useState(card?.subject || '');
+  const [chapter, setChapter] = useState(card?.chapter || '');
+  const subjects = [...new Set(cards.map((c) => (c.subject || '').trim()).filter(Boolean))];
+  const chapters = [...new Set(cards.filter((c) => (c.subject || '').trim() === subject.trim()).map((c) => (c.chapter || '').trim()).filter(Boolean))];
   const save = (close: () => void) => {
     if (!has(front) || !has(back)) { toast(F.needBoth); return; }
     if (!card && cards.length >= MAX) { toast(F.full(MAX)); return; }
     setCards((c) => {
-      if (card) { const x = c.find((y) => y.id === card.id); if (x) { x.front = front; x.back = back; } }
-      else c.unshift({ id: uid(), front, back, at: Date.now() });
+      const sub = subject.trim() || undefined, ch = chapter.trim() || undefined;
+      if (card) { const x = c.find((y) => y.id === card.id); if (x) { x.front = front; x.back = back; x.subject = sub; x.chapter = ch; } }
+      else c.unshift({ id: uid(), front, back, at: Date.now(), subject: sub, chapter: ch });
     });
     toast(card ? F.saved : F.added);
     close();
@@ -106,6 +111,16 @@ function CardSheet({ card, onClose }: { card: FlashCard | null; onClose: () => v
   );
   return (
     <Sheet tall onClose={onClose} eyebrow={F.title} title={card ? F.edit : F.new} footer={(close) => <Btn label={card ? F.save : F.add} onPress={() => save(close)} />}>
+      <View style={{ gap: 10 }}>
+        <Label>{F.subject}</Label>
+        <Field value={subject} onChangeText={setSubject} placeholder={F.subjectPh} maxLength={40} />
+        {subjects.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>{subjects.map((x) => <Chip key={x} small label={x} on={x === subject.trim()} onPress={() => { setSubject(x); if (x !== subject.trim()) setChapter(''); }} />)}</ScrollView> : null}
+      </View>
+      <View style={{ gap: 10 }}>
+        <Label>{F.chapter}</Label>
+        <Field value={chapter} onChangeText={setChapter} placeholder={F.chapterPh} maxLength={50} />
+        {chapters.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>{chapters.map((x) => <Chip key={x} small label={x} on={x === chapter.trim()} onPress={() => setChapter(x)} />)}</ScrollView> : null}
+      </View>
       {SideEdit({ label: F.question, side: front, set: setFront })}
       {SideEdit({ label: F.answer, side: back, set: setBack })}
     </Sheet>
@@ -117,11 +132,30 @@ export function StudyScreen({ add, bottom }: { add: number; bottom: number }) {
   const [i, setI] = useState(0);
   const [order, setOrder] = useState<string[] | null>(null);
   const [editing, setEditing] = useState<FlashCard | null | undefined>(undefined);
+  const [subj, setSubj] = useState<string | null>(null);
+  const [chap, setChap] = useState<string | null>(null);
   useEffect(() => { if (add) setEditing(null); }, [add]);
-  const deck = order ? order.map((id) => cards.find((c) => c.id === id)).filter(Boolean) as FlashCard[] : cards;
+  const subOf = (c: FlashCard) => (c.subject || '').trim() || F.general;
+  const chOf = (c: FlashCard) => (c.chapter || '').trim() || F.other;
+  const subjects = [...new Set(cards.map(subOf))];
+  const chapters = subj ? [...new Set(cards.filter((c) => subOf(c) === subj).map(chOf))] : [];
+  const pool = cards.filter((c) => (!subj || subOf(c) === subj) && (!chap || chOf(c) === chap));
+  const pickSub = (x: string | null) => { setSubj(x); setChap(null); setOrder(null); setI(0); };
+  const pickCh = (x: string | null) => { setChap(x); setOrder(null); setI(0); };
+  // a group that no longer has cards falls back to all
+  useEffect(() => { if (subj && !subjects.includes(subj)) pickSub(null); else if (chap && !chapters.includes(chap)) pickCh(null); });
+  // the list, grouped by subject then chapter
+  const groups: { key: string; title: string; items: FlashCard[] }[] = [];
+  pool.forEach((c) => {
+    const key = `${subOf(c)}\u0000${chOf(c)}`;
+    let g = groups.find((x) => x.key === key);
+    if (!g) { g = { key, title: chOf(c) === F.other ? subOf(c) : `${subOf(c)} · ${chOf(c)}`, items: [] }; groups.push(g); }
+    g.items.push(c);
+  });
+  const deck = order ? order.map((id) => pool.find((c) => c.id === id)).filter(Boolean) as FlashCard[] : pool;
   const n = deck.length, cur = n ? deck[Math.min(i, n - 1)] : null;
   const go = (by: number) => n && setI((x) => (x + by + n) % n);
-  const shuffle = () => { setOrder([...cards].sort(() => Math.random() - 0.5).map((c) => c.id)); setI(0); };
+  const shuffle = () => { setOrder([...pool].sort(() => Math.random() - 0.5).map((c) => c.id)); setI(0); };
 
   return (
     <>
@@ -133,6 +167,20 @@ export function StudyScreen({ add, bottom }: { add: number; bottom: number }) {
           </>
         ) : (
           <>
+            {subjects.length > 1 || subjects[0] !== F.general ? (
+              <View style={{ gap: 8 }}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                  <Chip small label={F.allSubjects} on={!subj} onPress={() => pickSub(null)} count={cards.length} />
+                  {subjects.map((x) => <Chip key={x} small label={x} on={subj === x} onPress={() => pickSub(x)} count={cards.filter((c) => subOf(c) === x).length} />)}
+                </ScrollView>
+                {subj && chapters.length > 1 ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                    <Chip small label={F.allChapters} on={!chap} onPress={() => pickCh(null)} />
+                    {chapters.map((x) => <Chip key={x} small label={x} on={chap === x} onPress={() => pickCh(x)} />)}
+                  </ScrollView>
+                ) : null}
+              </View>
+            ) : null}
             <Flip card={cur} />
             <View style={styles.ctrls}>
               <Press onPress={() => go(-1)} style={styles.ctrl} accessibilityLabel={F.prev}><ArrowLeft size={20} color={colors.fg} /></Press>
@@ -143,9 +191,11 @@ export function StudyScreen({ add, bottom }: { add: number; bottom: number }) {
                 {order ? <RotateCcw size={18} color={colors.accentSoft} /> : <Shuffle size={18} color={colors.fg} />}
               </Press>
             </View>
-            <Label>{F.all(cards.length)}</Label>
-            <View style={{ gap: 8 }}>
-              {cards.map((c) => (
+            <Label>{F.all(pool.length)}</Label>
+            {groups.map((g) => (
+            <View key={g.key} style={{ gap: 8 }}>
+              {groups.length > 1 || g.title !== F.general ? <Txt size={13} font="bold" color={colors.muted}>{g.title}</Txt> : null}
+              {g.items.map((c) => (
                 <Press key={c.id} onPress={() => setEditing(c)} to={0.98} style={styles.row} accessibilityLabel={c.front.t || F.photoCard}>
                   <Obsidian />
                   <View style={{ flex: 1 }}><Face side={c.front} /></View>
@@ -157,6 +207,7 @@ export function StudyScreen({ add, bottom }: { add: number; bottom: number }) {
                 </Press>
               ))}
             </View>
+            ))}
           </>
         )}
       </ScrollView>
@@ -169,7 +220,7 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   flipWrap: { height: 360 },
   side: { ...StyleSheet.absoluteFillObject, padding: 18, gap: 10, borderRadius: 28, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)'), backfaceVisibility: 'hidden' },
-  sideBack: { backgroundColor: th('#CDBFFF'), borderColor: th('#CDBFFF') },
+  sideBack: { backgroundColor: '#F5F5F7', borderColor: '#FFFFFF' },
   face: { flex: 1, justifyContent: 'center', gap: 6 },
   img: { width: '100%', borderRadius: 14 },
   ctrls: { flexDirection: 'row', alignItems: 'center', gap: 12 },

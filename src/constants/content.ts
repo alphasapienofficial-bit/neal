@@ -129,6 +129,12 @@ export const content = {
   },
 
   habits: {
+    edit: 'Edit habits',
+    doneEditing: 'Done',
+    removeAll: 'Remove all habits',
+    removeAllTitle: 'Remove all habits?',
+    removeAllText: 'Every habit and its history will be removed. Your to-dos stay. This can not be undone.',
+    removedAll: 'All habits removed',
     tabHabits: 'Habits',
     tabTodo: 'To do',
     thisWeek: 'This week',
@@ -219,6 +225,14 @@ export const content = {
     all: (n: number) => `All cards (${n})`,
     photoCard: 'Photo card',
     delTitle: 'Delete this flash card?',
+    subject: 'Subject',
+    chapter: 'Chapter',
+    subjectPh: 'e.g. Biology',
+    chapterPh: 'e.g. Cell structure',
+    allSubjects: 'All',
+    allChapters: 'All chapters',
+    general: 'General',
+    other: 'Other',
   },
   notes: {
     new: 'Quick note',
