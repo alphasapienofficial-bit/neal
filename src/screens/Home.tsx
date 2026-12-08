@@ -8,6 +8,7 @@ import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } f
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Grad, Shine } from '../components/Grad';
+import { GradText } from '../components/GradText';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
@@ -38,6 +39,13 @@ const OPTS: Opt[] = [
   { id: 'todo', Ic: ListTodo, tint: '#BFDBFE', hi: '#60A5FA', deep: '#1D4ED8' }, // electric blue
 ];
 const SILVER = '#C0C0C0';
+// The greeting's colours: golden by day, amber at sunset, silver-to-graphite at night.
+const GREET: Record<'morning' | 'afternoon' | 'evening' | 'night', { ic: string; stops: string[] }> = {
+  morning: { ic: '#F5C04A', stops: ['#FDE68A', '#F5C04A', '#C98A1E'] },
+  afternoon: { ic: '#F5C04A', stops: ['#FDE68A', '#F5C04A', '#C98A1E'] },
+  evening: { ic: '#F59E0B', stops: ['#FDE68A', '#F59E0B', '#E06A2C'] },
+  night: { ic: '#C9CDD6', stops: ['#F1F2F5', '#A3A8B4', '#5B606B'] },
+};
 const WHITE = '#F5F5F5';
 
 export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => void; top: number; bottom: number }) {
@@ -58,12 +66,13 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
       <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.head, rise(10)]}>
           <View style={styles.eyebrow}>
-            {g === 'morning' ? <Sunrise size={22} color={SILVER} /> : g === 'afternoon' ? <Sun size={22} color={SILVER} /> : g === 'evening' ? <Sunset size={22} color={SILVER} /> : <Moon size={22} color={SILVER} fill={SILVER} />}
-            <Txt size={13.5} font="semibold" spacing={0.26} color="#8E8E93">{content.greet[g].toUpperCase()}</Txt>
+            {g === 'morning' ? <Sunrise size={22} color={GREET[g].ic} /> : g === 'afternoon' ? <Sun size={22} color={GREET[g].ic} /> : g === 'evening' ? <Sunset size={22} color={GREET[g].ic} /> : <Moon size={22} color={GREET[g].ic} fill={GREET[g].ic} />}
+            <GradText size={13.5} font="bold" spacing={0.26} stops={GREET[g].stops}>{content.greet[g].toUpperCase()}</GradText>
           </View>
-          <Txt size={40} font="head" spacing={-0.02} lh={1.2} numberOfLines={1} adjustsFontSizeToFit>
-            {S.hey.split(' ')[0]} <Txt size={40} font="head" spacing={-0.02} lh={1.2} color="#A855F7">{S.hey.split(' ').slice(1).join(' ')}</Txt>
-          </Txt>
+          <View style={styles.heyRow}>
+            <Txt size={40} font="head" spacing={-0.02} lh={1.2}>{S.hey.split(' ')[0] + ' '}</Txt>
+            <GradText size={40} font="head" spacing={-0.02} lh={1.2} stops={['#D8B4FE', '#A855F7', '#7C3AED']}>{S.hey.split(' ').slice(1).join(' ')}</GradText>
+          </View>
           <Txt size={16} color="#8E8E93">{S.ask}</Txt>
         </Animated.View>
         <Animated.View style={rise(20)}>
@@ -371,6 +380,7 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
 });
 
 const styles = StyleSheet.create({
+  heyRow: { flexDirection: 'row', alignItems: 'center' },
   wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
