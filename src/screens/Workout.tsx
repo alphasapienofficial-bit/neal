@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { Glow, Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
-import { Portal } from '../components/Portal';
 import { Loader } from '../components/Loader';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
