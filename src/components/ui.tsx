@@ -126,7 +126,7 @@ export const Field = forwardRef<TextInput, FieldProps>(({ label, error, big, rig
 });
 
 // − value + with a number input in the middle.
-export function Stepper({ value, onChange, by = 1, min = 0, label, placeholder, decimal }: { value: string; onChange: (v: string) => void; by?: number; min?: number; label: string; placeholder?: string; decimal?: boolean }) {
+export function Stepper({ value, onChange, by = 1, min = 0, label, placeholder, decimal, big }: { value: string; onChange: (v: string) => void; by?: number; min?: number; label: string; placeholder?: string; decimal?: boolean; big?: boolean }) {
   const bump = (d: number) => {
     const v = Math.round(((parseFloat(value) || 0) + d) * 10) / 10;
     onChange(v < min ? (min > 0 ? String(min) : '') : String(v));
@@ -144,7 +144,7 @@ export function Stepper({ value, onChange, by = 1, min = 0, label, placeholder, 
           placeholderTextColor={colors.faint}
           selectionColor={colors.accent}
           allowFontScaling={false}
-          style={styles.stepIn}
+          style={[styles.stepIn, big && styles.stepInBig]}
           accessibilityLabel={label}
         />
         <Press onPress={() => bump(by)} style={styles.stepBtn} accessibilityLabel={`More ${label}`}><Txt size={24} font="medium">+</Txt></Press>
@@ -209,6 +209,7 @@ const styles = StyleSheet.create({
   inputMulti: { minHeight: 110, textAlignVertical: 'top' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, padding: 6 },
   stepBtn: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf3 },
+  stepInBig: { fontSize: 34, paddingVertical: 10 },
   stepIn: { flex: 1, textAlign: 'center', color: colors.fg, fontFamily: font.display, fontSize: 20, paddingVertical: 6 },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   track: { width: 46, height: 28, borderRadius: 99, backgroundColor: colors.surf3, padding: 3, borderWidth: 1, borderColor: colors.line },

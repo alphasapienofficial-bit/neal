@@ -1,6 +1,6 @@
-// Log sets for one exercise: weight and reps (or seconds, or minutes), the rest timer, bests.
-import React, { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+// Log sets for one exercise: weight and reps (or seconds, or minutes). Saving slides straight to the next set.
+import React, { useRef, useState } from 'react';
+import { Animated, Easing, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { content } from '../../constants/content';
 import { kindOf, partOf } from '../../constants/exercises';
@@ -56,6 +56,10 @@ export function ExerciseSheet({ name, pos, rest, sets, done, onSaveSet, onDone, 
   const [w, setW] = useState(prev?.w ? String(prev.w) : '');
   const [r, setR] = useState(prev ? String(kind === 'c' ? Math.round(prev.r / 60) : prev.r) : kind === 't' ? '30' : kind === 'c' ? '10' : '');
   const [msg, setMsg] = useState<{ c: string; t: string } | null>(null);
+  // -1 … 0 … 1: the set slides out to the left and the next one comes in from the right
+  const slide = useRef(new Animated.Value(0)).current;
+  const busy = useRef(false);
+  const blank = () => { setW(''); setR(kind === 't' ? '30' : kind === 'c' ? '10' : ''); };
   const unit = kind === 'r' || kind === 'b' ? W.reps : kind === 't' ? W.seconds : W.minutes;
 
   const save = () => {
@@ -63,16 +67,23 @@ export function ExerciseSheet({ name, pos, rest, sets, done, onSaveSet, onDone, 
     if (!rv || rv < 1) { setMsg({ c: 'err', t: kind === 'r' || kind === 'b' ? W.enterReps : kind === 't' ? W.enterSecs : W.enterMins }); return; }
     rv = Math.round(kind === 'c' ? rv * 60 : rv);
     const entry: SetEntry = { w: kind === 'r' ? parseFloat(w) || 0 : 0, r: rv, d: today() };
+    if (busy.current) return;
+    busy.current = true;
     const m = { c: 'ok' as 'ok' | 'win', t: '' };
-    onSaveSet(entry, m);
-    setMsg(m);
+    Animated.timing(slide, { toValue: -1, duration: 170, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
+      onSaveSet(entry, m);
+      setMsg(m);
+      blank();
+      slide.setValue(1);
+      Animated.spring(slide, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 6 }).start(() => { busy.current = false; });
+    });
   };
   const finish = () => {
     if (n || done) onDone();
     else confirm({ title: W.finishNoSets(name), text: W.finishNoSetsText, ok: W.markDone, onOk: onDone });
   };
 
-  const resting = !!rest && rest.end > Date.now();
+  const resting = false; // no rest between sets: saving goes straight to the next set
   const restLeft = resting ? Math.max(0, (rest!.end - Date.now()) / 1000) : 0;
   const circ = 2 * Math.PI * 15;
 
@@ -120,12 +131,14 @@ export function ExerciseSheet({ name, pos, rest, sets, done, onSaveSet, onDone, 
         </View>
       ) : (
         <>
-          <View style={styles.setNow}>
-            <Txt size={30} font="display" color={done ? colors.muted : colors.white}>{W.set(n + 1)}</Txt>
-            <Txt size={12.5} color={colors.muted}>{partOf(name)}</Txt>
-          </View>
-          {kind === 'r' ? <Stepper label={W.weight} value={w} onChange={setW} by={2.5} decimal placeholder="0" /> : null}
-          <Stepper label={unit} value={r} onChange={setR} by={1} min={1} placeholder="0" />
+          <Animated.View style={{ gap: 14, opacity: slide.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), transform: [{ translateX: slide.interpolate({ inputRange: [-1, 0, 1], outputRange: [-70, 0, 70] }) }, { scale: slide.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.94, 1, 0.94] }) }] }}>
+            <View style={styles.setNow}>
+              <Txt size={30} font="display" color={done ? colors.muted : colors.white}>{W.set(n + 1)}</Txt>
+              <Txt size={12.5} color={colors.muted}>{partOf(name)}</Txt>
+            </View>
+            {kind === 'r' ? <Stepper big label={W.weight} value={w} onChange={setW} by={2.5} decimal placeholder="0" /> : null}
+            <Stepper big label={unit} value={r} onChange={setR} by={1} min={1} placeholder="0" />
+          </Animated.View>
         </>
       )}
       {msg?.t ? <Txt size={14} font="semibold" color={msg.c === 'win' ? colors.good : msg.c === 'err' ? colors.danger : colors.accentSoft}>{msg.t}</Txt> : null}

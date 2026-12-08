@@ -102,7 +102,6 @@ export function Session({ onEnd }: { onEnd: () => void }) {
     msg.c = pr ? 'win' : 'ok';
     msg.t = (pr ? W.newBest : prev && better(entry, prev, kind) ? W.beatLast : '') + W.saved(n);
     Vibration.vibrate(pr ? [0, 60, 60, 120] : 30);
-    if (REST_S[kind]) setRest({ end: Date.now() + REST_S[kind] * 1000, total: REST_S[kind] });
   };
   const markDone = (name: string) => {
     setGym((g) => {
