@@ -113,7 +113,8 @@ function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; on
 }
 
 // mode 'calories': the tracker and meals. mode 'recipes': all recipes in a grid.
-export function FoodScreen({ mode, add, bottom }: { mode: 'calories' | 'recipes'; add: number; bottom: number }) {
+// embedded: drawn inside Home's Log calories sheet (no scroll view of its own), with a link to Recipes.
+export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: 'calories' | 'recipes'; add: number; bottom: number; embedded?: boolean; onRecipes?: () => void }) {
   const { width } = useWindowDimensions();
   const rw = Math.floor((Math.min(width, 560) - 40 - 12) / 2);
   const { food, setFood, gym, profile, recipes, pro, openPro } = useStore();
@@ -138,9 +139,8 @@ export function FoodScreen({ mode, add, bottom }: { mode: 'calories' | 'recipes'
   // The nav's +: a recipe on Recipes, food for the meal of this time of day on Calories.
   useEffect(() => { if (!add) return; if (mode === 'recipes') addRecipe(); else setLogging(mealNow()); }, [add]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return (
-    <>
-      <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+  const body = (
+      <>
         {mode === 'calories' ? <>
         <View style={styles.card}>
           <Obsidian />
@@ -173,6 +173,16 @@ export function FoodScreen({ mode, add, bottom }: { mode: 'calories' | 'recipes'
             <Txt size={14} font="bold" color={colors.accentSoft}>{C.newMeal}</Txt>
           </Press>
         </View>
+        {onRecipes ? (
+          <Press to={0.97} onPress={onRecipes} style={styles.explore} accessibilityLabel={C.explore}>
+            <View style={styles.exploreIc}><Icon name="bowl" size={18} color="#4ADE80" /></View>
+            <View style={{ flex: 1 }}>
+              <Txt size={15} font="bold">{C.explore}</Txt>
+              <Txt size={12} color={colors.muted}>{C.exploreSub}</Txt>
+            </View>
+            <Icon name="arrow" size={18} color={colors.fg} width={2.4} />
+          </Press>
+        ) : null}
         </> : <>
 
         <View style={styles.head}>
@@ -194,7 +204,15 @@ export function FoodScreen({ mode, add, bottom }: { mode: 'calories' | 'recipes'
           ))}
         </View>
         </>}
-      </KeyboardAwareScrollView>
+      </>
+  );
+  return (
+    <>
+      {embedded ? <View style={styles.embed}>{body}</View> : (
+        <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+          {body}
+        </KeyboardAwareScrollView>
+      )}
       {open ? <RecipeSheet key={open.id} r={open} onClose={() => setOpen(null)} onEdit={open.mine ? () => { const r = open; setOpen(null); setTimeout(() => setEdit(r), 260); } : undefined} /> : null}
       {edit ? <RecipeForm key={edit.id} r={edit} onClose={() => setEdit(null)} /> : null}
       {adding ? <RecipeForm r={null} onClose={() => setAdding(false)} /> : null}
@@ -216,6 +234,9 @@ export function FoodScreen({ mode, add, bottom }: { mode: 'calories' | 'recipes'
 }
 
 const styles = StyleSheet.create({
+  embed: { gap: 14 },
+  explore: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, backgroundColor: 'rgba(74,222,128,0.07)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.3)' },
+  exploreIc: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   card: { gap: 10, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

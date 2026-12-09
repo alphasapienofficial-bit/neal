@@ -17,8 +17,8 @@ export const content = {
   app: { name: 'Revybe', eyebrow: 'REVYBE' },
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
   nav: { settings: 'Settings', home: 'Home', productivity: 'Productivity', health: 'Health', pomodoro: 'Pomodoro', meditateNav: 'Meditate', habits: 'Habits', todo: 'To-do', study: 'Study', focus: 'Work', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', food: 'Track Calories', recipes: 'Recipes' } as Record<string, string>,
-  subs: { habits: 'Small things, every day', todo: 'What needs doing today', study: 'Pomodoro and flashcards', focus: 'Focus time and quick notes', workout: 'Train and track progress', sleep: 'Rest and recover', meditate: 'Breathe and reset', food: 'Log what you eat today', recipes: 'Simple meals to cook' } as Record<string, string>,
-  titles: { home: '', habits: 'Habits', todo: 'Habits', study: 'Pomodoro', focus: 'Pomodoro', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', food: 'Healthy calories', recipes: 'Healthy calories' },
+  subs: { habits: 'Small things, every day', todo: 'What needs doing today', study: 'Pomodoro and flashcards', focus: 'Focus time and quick notes', workout: 'Train and track progress', sleep: 'Rest and recover', meditate: 'Breathe and reset', food: 'Log what you eat today', recipes: 'Cook something good, or add your own' } as Record<string, string>,
+  titles: { home: '', habits: 'Habits', todo: 'Habits', study: 'Pomodoro', focus: 'Pomodoro', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', food: 'Track Calories', recipes: 'Healthy Recipes' },
   start: {
     eyebrow: 'REVYBE',
     ask: 'What do you want to do today?',
@@ -609,6 +609,8 @@ export const content = {
     edit: 'Edit',
   },
   cal: {
+    explore: 'Explore Healthy Recipes',
+    exploreSub: 'Cook something good, or add your own',
     proTitle: 'Track your calories',
     tracker: 'Calorie tracker',
     logFood: 'Log food',

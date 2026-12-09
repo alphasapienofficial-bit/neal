@@ -48,7 +48,7 @@ const GREET: Record<'morning' | 'afternoon' | 'evening' | 'night', { ic: string;
 };
 const WHITE = '#F5F5F5';
 
-export function HomeScreen({ onGo, onMenu, onFood, top, bottom }: { onGo: (a: StartAction) => void; onMenu: () => void; onFood: () => void; top: number; bottom: number }) {
+export function HomeScreen({ onGo, onMenu, onRecipes, top, bottom }: { onGo: (a: StartAction) => void; onMenu: () => void; onRecipes: () => void; top: number; bottom: number }) {
   const [sheet, setSheet] = useState<'' | 'sleep' | 'cal'>('');
   const { habits, prefs, setPrefs } = useStore();
   const view = prefs.homeView || 'stack';
@@ -109,7 +109,7 @@ export function HomeScreen({ onGo, onMenu, onFood, top, bottom }: { onGo: (a: St
         </Animated.View>
       </ScrollView>
       {sheet === 'sleep' ? <SleepLogDialog onClose={() => setSheet('')} /> : null}
-      {sheet === 'cal' ? <QuickCalSheet onClose={() => setSheet('')} onTracker={onFood} /> : null}
+      {sheet === 'cal' ? <QuickCalSheet onClose={() => setSheet('')} onRecipes={onRecipes} /> : null}
     </View>
   );
 }

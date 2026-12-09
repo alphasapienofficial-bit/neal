@@ -20,9 +20,9 @@ export function Mark() {
 }
 
 // Sections in the nav and the pages inside each.
-// food and sleep are opened from Home and have no nav button of their own.
-export type Group = 'home' | 'habits' | 'workout' | 'pomodoro' | 'meditate' | 'food' | 'sleep';
-export const GROUPS: Record<Group, Tab[]> = { home: ['home'], habits: ['habits', 'todo'], workout: ['workout'], pomodoro: ['study', 'focus'], meditate: ['meditate'], food: ['food', 'recipes'], sleep: ['sleep'] };
+// food, recipes and sleep are opened from Home and have no nav button of their own.
+export type Group = 'home' | 'habits' | 'workout' | 'pomodoro' | 'meditate' | 'food' | 'recipes' | 'sleep';
+export const GROUPS: Record<Group, Tab[]> = { home: ['home'], habits: ['habits', 'todo'], workout: ['workout'], pomodoro: ['study', 'focus'], meditate: ['meditate'], food: ['food'], recipes: ['recipes'], sleep: ['sleep'] };
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';
 
 // Top of every page: two round buttons (the mark and the menu), a big title with a quiet line under it,
