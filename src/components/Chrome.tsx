@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, th, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { CircleCheckBig, House, Settings } from 'lucide-react-native';
+import { CircleCheckBig, Dumbbell, Flower2, House, Timer } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
@@ -20,9 +20,10 @@ export function Mark() {
 }
 
 // Sections in the nav and the pages inside each.
-export type Group = 'home' | 'productivity' | 'health';
-export const GROUPS: Record<Group, Tab[]> = { home: ['home'], productivity: ['habits', 'todo', 'study', 'focus'], health: ['workout', 'sleep', 'meditate', 'food', 'recipes'] };
-export const groupOf = (t: Tab): Group => (GROUPS.productivity.includes(t) ? 'productivity' : GROUPS.health.includes(t) ? 'health' : 'home');
+// food and sleep are opened from Home and have no nav button of their own.
+export type Group = 'home' | 'habits' | 'workout' | 'pomodoro' | 'meditate' | 'food' | 'sleep';
+export const GROUPS: Record<Group, Tab[]> = { home: ['home'], habits: ['habits', 'todo'], workout: ['workout'], pomodoro: ['study', 'focus'], meditate: ['meditate'], food: ['food', 'recipes'], sleep: ['sleep'] };
+export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';
 
 // Top of every page: two round buttons (the mark and the menu), a big title with a quiet line under it,
 // and, inside a section, pills to switch between its pages.
@@ -53,32 +54,24 @@ export function TopBar({ title, sub, tab, onTab }: { title: string; sub?: string
   );
 }
 
-// Health: a dumbbell with a small medical plus above it.
-function HealthIcon({ size = 24, color, strokeWidth = 2 }: { size?: number; color: string; strokeWidth?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
-      <Path d="M6.5 11.5v7M3.5 13.5v3M17.5 11.5v7M20.5 13.5v3M6.5 15h11" />
-      <Path d="M12 2.8v5.4M9.3 5.5h5.4" />
-    </Svg>
-  );
-}
-
 const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>; label: string }[] = [
   { id: 'home', Ic: House, label: content.nav.home },
-  { id: 'productivity', Ic: CircleCheckBig, label: content.nav.productivity },
-  { id: 'health', Ic: HealthIcon, label: content.nav.health },
+  { id: 'habits', Ic: CircleCheckBig, label: content.nav.habits },
+  { id: 'workout', Ic: Dumbbell, label: content.nav.workout },
+  { id: 'pomodoro', Ic: Timer, label: content.nav.pomodoro },
+  { id: 'meditate', Ic: Flower2, label: content.nav.meditate },
 ];
 
 // Big round buttons on their own, the open section in white; the gradient action button sits apart on the right.
-export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup: (g: Group) => void; onSettings: () => void; add?: { label: string; icon: string; run: () => void } | null }) {
+export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void } | null }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   const { width } = useWindowDimensions();
-  const sz = Math.min(54, Math.floor((width - 36 - 70 - 16 - 12 - 3 * 4 - 13) / 4));
+  const sz = Math.min(52, Math.floor((width - 36 - 70 - 14 - 12 - 4 * 4) / 5));
   const gi = NAV.findIndex((n) => n.id === g);
-  const slide = useRef(new Animated.Value(gi * (sz + 4))).current;
+  const slide = useRef(new Animated.Value(Math.max(0, gi) * (sz + 4))).current;
   useEffect(() => {
-    Animated.spring(slide, { toValue: gi * (sz + 4), useNativeDriver: true, speed: 16, bounciness: 7 }).start();
+    if (gi >= 0) Animated.spring(slide, { toValue: gi * (sz + 4), useNativeDriver: true, speed: 16, bounciness: 7 }).start();
   }, [gi, sz, slide]);
   return (
     <View style={[styles.navWrap, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
@@ -96,7 +89,7 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
       <View style={styles.navBar}>
         {/* black glass with a faint graphite top */}
         <Grad radius={26} stops={['#141414', '#050505', '#000000']} x1={0} y1={0} x2={0.35} y2={1} />
-        <Animated.View pointerEvents="none" style={[styles.navPill, { width: sz, height: sz, borderRadius: sz * 0.36, transform: [{ translateX: slide }] }]}>
+        <Animated.View pointerEvents="none" style={[styles.navPill, { width: sz, height: sz, borderRadius: sz * 0.36, opacity: gi >= 0 ? 1 : 0, transform: [{ translateX: slide }] }]}>
           <Grad radius={sz * 0.36} stops={['#FFFFFF', '#D4D4D4', '#A8A8A8']} />
           <Shine radius={sz * 0.36} alpha={0.45} />
         </Animated.View>
@@ -104,14 +97,10 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
           const on = id === g;
           return (
             <Press key={id} to={0.9} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.36 }]}>
-              <Ic size={24} color={on ? '#0A0A0A' : colors.fg} strokeWidth={on ? 2.4 : 2} />
+              <Ic size={23} color={on ? '#0A0A0A' : colors.fg} strokeWidth={on ? 2.4 : 2} />
             </Press>
           );
         })}
-        <View style={styles.navSep} />
-        <Press to={0.9} onPress={onSettings} accessibilityLabel={content.nav.settings} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.36 }]}>
-          <Settings size={24} color={colors.muted} strokeWidth={2} />
-        </Press>
       </View>
       {add ? (
         <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={styles.plusBtn}>

@@ -58,7 +58,7 @@ function Main() {
   const desk_ = tab === 'study' || tab === 'focus';
   const timerOn = (tab === 'study' && studyView === 'pomo') || (tab === 'focus' && workView === 'timer');
   // The last page open in each section, so the nav returns you there.
-  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', productivity: 'habits', health: 'workout' });
+  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', habits: 'habits', workout: 'workout', pomodoro: 'study', meditate: 'meditate', food: 'food', sleep: 'sleep' });
   const done = useCallback(() => setSplash(false), []);
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
@@ -100,6 +100,7 @@ function Main() {
     else if (a === 'track') go('habits');
     else if (a === 'sleep') go('sleep');
     else if (a === 'meditate') go('meditate');
+    else if (a === 'pomodoro') { setStudyView('pomo'); go('study'); }
     else if (a === 'todo') { go('todo'); setTimeout(() => setAdding('task'), 1050); }
     else if (a === 'workout') go('workout');
     else if (a === 'calories') go('food');
@@ -130,7 +131,7 @@ function Main() {
         <>
           {tab !== 'home' ? <Animated.View style={{ opacity: fade }}><TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /></Animated.View> : null}
           <Animated.View style={[styles.body, { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
-            <View style={page('home')}><HomeScreen onGo={start} top={insets.top + 44} bottom={bottom} /></View>
+            <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onFood={() => go('food')} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             {/* Study (Pomodoro | Flashcards) and Work (Focus time | Notes) share one timer */}
@@ -152,7 +153,7 @@ function Main() {
             <View style={page('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <BottomNav tab={tab} onGroup={onGroup} onSettings={() => setMenu(true)} add={fab} />
+          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {addMenu ? (
             <Dialog onClose={() => setAddMenu(false)} eyebrow={content.start.eyebrow} title={content.start.addTitle}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

@@ -26,11 +26,48 @@ export const sleptMin = (bed: string, wake: string) => {
 };
 export const fmtHM = (m: number) => `${Math.floor(m / 60)}h ${pad(m % 60)}m`;
 
+// Log one night: bed and wake times, then Save. Used on the Sleep screen and from Home's "Log sleep".
+export function SleepLogDialog({ day, onClose }: { day?: string; onClose: () => void }) {
+  const { sleep, setSleep, toast } = useStore();
+  const t = today(), d = day || t;
+  const [edit, setEdit] = useState({ bed: sleep[d]?.bed || '23:00', wake: sleep[d]?.wake || '07:00' });
+  const pick = (which: 'bed' | 'wake') => {
+    const [h, m] = edit[which].split(':').map(Number);
+    const v = new Date(); v.setHours(h, m, 0, 0);
+    DateTimePickerAndroid.open({ value: v, mode: 'time', is24Hour: false, onChange: (e, x) => {
+      if (e.type === 'set' && x) setEdit((o) => ({ ...o, [which]: `${pad(x.getHours())}:${pad(x.getMinutes())}` }));
+    } });
+  };
+  const save = () => {
+    setSleep((s) => { s[d] = { bed: edit.bed, wake: edit.wake }; });
+    toast(Z.total(fmtHM(sleptMin(edit.bed, edit.wake))));
+    onClose();
+  };
+  return (
+    <Dialog onClose={onClose} eyebrow={Z.title} title={d === t ? Z.logLast : Z.logFor(d)}>
+      <View style={styles.pair}>
+        <Press onPress={() => pick('bed')} style={styles.box}>
+          <Moon size={18} color={th('#C4A8FF')} />
+          <Txt size={12} color={colors.muted}>{Z.bed}</Txt>
+          <Txt size={20} font="display">{clock(edit.bed)}</Txt>
+        </Press>
+        <Press onPress={() => pick('wake')} style={styles.box}>
+          <Sunrise size={18} color={th('#FBBF24')} />
+          <Txt size={12} color={colors.muted}>{Z.wake}</Txt>
+          <Txt size={20} font="display">{clock(edit.wake)}</Txt>
+        </Press>
+      </View>
+      <Txt size={14} center color={colors.muted}>{Z.total(fmtHM(sleptMin(edit.bed, edit.wake)))}</Txt>
+      <Btn label={Z.save} onPress={save} />
+    </Dialog>
+  );
+}
+
 export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
-  const { sleep, setSleep } = useStore();
-  const [edit, setEdit] = useState<{ d: string; bed: string; wake: string } | null>(null);
+  const { sleep } = useStore();
+  const [edit, setEdit] = useState<{ d: string } | null>(null);
   const t = today();
-  const open = (d = t) => setEdit({ d, bed: sleep[d]?.bed || '23:00', wake: sleep[d]?.wake || '07:00' });
+  const open = (d = t) => setEdit({ d });
   useEffect(() => { if (log) open(); }, [log]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const last = sleep[t] || sleep[addDays(t, -1)];
@@ -40,20 +77,6 @@ export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
   const logged = mins.filter(Boolean);
   const avg = logged.length ? Math.round(logged.reduce((a, b) => a + b, 0) / logged.length) : 0;
   const max = Math.max(GOAL + 60, ...mins);
-
-  const pick = (which: 'bed' | 'wake') => {
-    if (!edit) return;
-    const [h, m] = edit[which].split(':').map(Number);
-    const v = new Date(); v.setHours(h, m, 0, 0);
-    DateTimePickerAndroid.open({ value: v, mode: 'time', is24Hour: false, onChange: (e, d) => {
-      if (e.type === 'set' && d) setEdit((x) => (x ? { ...x, [which]: `${pad(d.getHours())}:${pad(d.getMinutes())}` } : x));
-    } });
-  };
-  const save = () => {
-    if (!edit) return;
-    setSleep((s) => { s[edit.d] = { bed: edit.bed, wake: edit.wake }; });
-    setEdit(null);
-  };
 
   return (
     <>
@@ -90,24 +113,7 @@ export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
           </View>
         </View>
       </ScrollView>
-      {edit ? (
-        <Dialog onClose={() => setEdit(null)} eyebrow={Z.title} title={edit.d === t ? Z.logLast : Z.logFor(edit.d)}>
-          <View style={styles.pair}>
-            <Press onPress={() => pick('bed')} style={styles.box}>
-              <Moon size={18} color={th('#C4A8FF')} />
-              <Txt size={12} color={colors.muted}>{Z.bed}</Txt>
-              <Txt size={20} font="display">{clock(edit.bed)}</Txt>
-            </Press>
-            <Press onPress={() => pick('wake')} style={styles.box}>
-              <Sunrise size={18} color={th('#FBBF24')} />
-              <Txt size={12} color={colors.muted}>{Z.wake}</Txt>
-              <Txt size={20} font="display">{clock(edit.wake)}</Txt>
-            </Press>
-          </View>
-          <Txt size={14} center color={colors.muted}>{Z.total(fmtHM(sleptMin(edit.bed, edit.wake)))}</Txt>
-          <Btn label={Z.save} onPress={save} />
-        </Dialog>
-      ) : null}
+      {edit ? <SleepLogDialog day={edit.d} onClose={() => setEdit(null)} /> : null}
     </>
   );
 }

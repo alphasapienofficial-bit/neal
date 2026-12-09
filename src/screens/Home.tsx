@@ -1,7 +1,7 @@
 // Home: a calm evening scene. A small eyebrow and a big serif greeting with a moon (or sun) over hills,
 // then a stack of big glass cards, one per thing you can do. Each card has its own colour, a progress
 // ring around a glowing icon, this week's days, two stats and a big button. Swipe for the next card.
-import { ArrowRight, ArrowUpRight, BarChart3, Flower2, Layers, LayoutGrid, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
+import { ArrowRight, ArrowUpRight, BarChart3, Flower2, Menu as MenuIc, Timer, Layers, LayoutGrid, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -9,6 +9,8 @@ import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Grad, Shine } from '../components/Grad';
 import { GradText } from '../components/GradText';
+import { QuickCalSheet } from '../components/food/QuickCalSheet';
+import { SleepLogDialog } from './Sleep';
 import { calmStreak } from './Meditate';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
@@ -29,16 +31,12 @@ type Option = Exclude<StartAction, 'track'>;
 // indicators use these; every card itself is the same deep purple glass.
 type Opt = { id: Option; Ic: typeof Sprout; tint: string; hi: string; deep: string };
 
+// Home's cards: Habits wide on top, Workout and Meditate side by side, then Pomodoro wide.
 const OPTS: Opt[] = [
   { id: 'habit', Ic: Sprout, tint: '#4ADE80', hi: '#4ADE80', deep: '#15803D' }, // green
   { id: 'workout', Ic: Dumbbell, tint: '#FDE68A', hi: '#FB923C', deep: '#C2410C' }, // orange
-  { id: 'calories', Ic: Flame, tint: '#FEF08A', hi: '#FBBF24', deep: '#B45309' }, // golden amber
-  { id: 'sleep', Ic: Moon, tint: '#A5F3FC', hi: '#22D3EE', deep: '#0E7490' }, // cyan
   { id: 'meditate', Ic: Flower2, tint: '#C7D2FE', hi: '#818CF8', deep: '#3730A3' }, // indigo
-  { id: 'work', Ic: Briefcase, tint: '#FBCFE8', hi: '#F472B6', deep: '#BE185D' }, // rose (focus)
-  { id: 'study', Ic: BookOpen, tint: '#99F6E4', hi: '#2DD4BF', deep: '#0F766E' }, // teal
-  { id: 'cook', Ic: ChefHat, tint: '#FECACA', hi: '#F87171', deep: '#B91C1C' }, // coral red
-  { id: 'todo', Ic: ListTodo, tint: '#BFDBFE', hi: '#60A5FA', deep: '#1D4ED8' }, // electric blue
+  { id: 'pomodoro', Ic: Timer, tint: '#FBCFE8', hi: '#F472B6', deep: '#BE185D' }, // rose
 ];
 const SILVER = '#C0C0C0';
 // The greeting's colours: golden by day, amber at sunset, silver-to-graphite at night.
@@ -50,7 +48,8 @@ const GREET: Record<'morning' | 'afternoon' | 'evening' | 'night', { ic: string;
 };
 const WHITE = '#F5F5F5';
 
-export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => void; top: number; bottom: number }) {
+export function HomeScreen({ onGo, onMenu, onFood, top, bottom }: { onGo: (a: StartAction) => void; onMenu: () => void; onFood: () => void; top: number; bottom: number }) {
+  const [sheet, setSheet] = useState<'' | 'sleep' | 'cal'>('');
   const { habits, prefs, setPrefs } = useStore();
   const view = prefs.homeView || 'stack';
   const setView = (v: 'stack' | 'grid') => { if (v !== view) setPrefs((p) => { p.homeView = v; }); };
@@ -69,6 +68,9 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
       <Scene time={g} top={top} />
       <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.head, rise(10)]}>
+          <Press onPress={onMenu} to={0.9} style={[styles.menuBtn, { top: -2 }]} accessibilityLabel={S.settingsBtn}>
+            <MenuIc size={20} color={colors.fg} strokeWidth={2.2} />
+          </Press>
           <View style={styles.eyebrow}>
             {g === 'morning' ? <Sunrise size={22} color={GREET[g].ic} /> : g === 'afternoon' ? <Sun size={22} color={GREET[g].ic} /> : g === 'evening' ? <Sunset size={22} color={GREET[g].ic} /> : <Moon size={22} color={GREET[g].ic} fill={GREET[g].ic} />}
             <GradText size={13.5} font="bold" spacing={0.26} stops={GREET[g].stops}>{content.greet[g].toUpperCase()}</GradText>
@@ -94,7 +96,20 @@ export function HomeScreen({ onGo, top, bottom }: { onGo: (a: StartAction) => vo
         <Animated.View style={rise(20)}>
           {view === 'grid' ? <Grid opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} /> : <Deck opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} />}
         </Animated.View>
+        {/* quick logs: small chips that open a sheet right here */}
+        <Animated.View style={[styles.quick, rise(24)]}>
+          <Press to={0.95} onPress={() => setSheet('sleep')} style={styles.qChip} accessibilityLabel={content.home.logSleep}>
+            <View style={styles.qIc}><Moon size={16} color="#22D3EE" fill="#22D3EE" /></View>
+            <Txt size={14} font="bold">{content.home.logSleep}</Txt>
+          </Press>
+          <Press to={0.95} onPress={() => setSheet('cal')} style={styles.qChip} accessibilityLabel={content.home.logCalories}>
+            <View style={styles.qIc}><Flame size={16} color="#FBBF24" /></View>
+            <Txt size={14} font="bold">{content.home.logCalories}</Txt>
+          </Press>
+        </Animated.View>
       </ScrollView>
+      {sheet === 'sleep' ? <SleepLogDialog onClose={() => setSheet('')} /> : null}
+      {sheet === 'cal' ? <QuickCalSheet onClose={() => setSheet('')} onTracker={onFood} /> : null}
     </View>
   );
 }
@@ -210,6 +225,10 @@ function useCard(opt: Opt): CardData {
       const mins = wk.map((x) => (sleep[x] ? sleptMin(sleep[x].bed, sleep[x].wake) : 0)).filter(Boolean);
       const avg = mins.length ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length) : 0;
       return { badge: l ? fmtHM(lm) : C.noSleep, pct: Math.min(1, lm / 480), line: C.sleepTag, week: none, bars: { vals: wk.map((x) => (sleep[x] ? sleptMin(sleep[x].bed, sleep[x].wake) : 0)), caption: avg ? C.sleepAvg(fmtHM(avg)) : C.sleepNoWeek }, stats: [[Moon, avg ? fmtHM(avg) : '—', C.avg], [Trophy, mins.length ? fmtHM(Math.max(...mins)) : '—', C.bestNight]], cta: C.cta.sleep };
+    }
+    case 'pomodoro': {
+      const fo = focusedToday(focus);
+      return { badge: `${fo.min} min today`, pct: Math.min(1, fo.min / 120), line: C.pomodoroTag, week: wk.map((x) => (future(x) ? null : (x === k ? fo.n : focus.hist?.[x]?.n || 0) > 0)), stats: [[Flame, String(fo.n), C.sessions], [BarChart3, `${fo.min}m`, C.focused]], cta: C.cta.pomodoro };
     }
     case 'meditate': {
       const m = calm[k]?.min || 0, run = calmStreak(calm);
@@ -477,6 +496,10 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
 });
 
 const styles = StyleSheet.create({
+  menuBtn: { position: 'absolute', right: 0, zIndex: 5, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  quick: { flexDirection: 'row', gap: 10 },
+  qChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 50, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  qIc: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   viewRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -8 },
   toggle: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   toggleBtn: { width: 38, height: 32, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
