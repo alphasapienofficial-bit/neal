@@ -33,6 +33,8 @@ export type FocusData = {
   hist?: Record<string, { n: number; min: number }>; // finished focus sessions per day
   round?: number; // pomodoros finished in this set of four
   longMin?: number; // long break length, 15 to 30
+  shortMin?: number; // short break length
+  log?: Record<string, { study?: number[]; work?: number[] }>; // minutes of each focus session per day
 };
 
 /* ---------- workouts ---------- */

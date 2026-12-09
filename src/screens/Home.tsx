@@ -9,8 +9,9 @@ import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Grad, Shine } from '../components/Grad';
 import { GradText } from '../components/GradText';
+import { TomatoIcon } from '../components/TomatoIcon';
 import { QuickCalSheet } from '../components/food/QuickCalSheet';
-import { SleepLogDialog } from './Sleep';
+import { fmtHM, SleepLogDialog, sleptMin } from './Sleep';
 import { calmStreak } from './Meditate';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
@@ -22,7 +23,6 @@ import { balance } from '../helpers/food';
 import { burnOn, liveNow, weekCount } from '../helpers/gym';
 import { countsFor, dayCount, fin, isTask, status, streak } from '../helpers/habits';
 import { useStore } from '../store';
-import { fmtHM, sleptMin } from './Sleep';
 
 const S = content.start;
 export type StartAction = keyof typeof S.options;
@@ -36,7 +36,7 @@ const OPTS: Opt[] = [
   { id: 'habit', Ic: Sprout, tint: '#4ADE80', hi: '#4ADE80', deep: '#15803D' }, // green
   { id: 'workout', Ic: Dumbbell, tint: '#FDE68A', hi: '#FB923C', deep: '#C2410C' }, // orange
   { id: 'meditate', Ic: Flower2, tint: '#C7D2FE', hi: '#818CF8', deep: '#3730A3' }, // indigo
-  { id: 'pomodoro', Ic: Timer, tint: '#FBCFE8', hi: '#F472B6', deep: '#BE185D' }, // rose
+  { id: 'pomodoro', Ic: TomatoIcon as unknown as typeof Sprout, tint: '#FCA5A5', hi: '#EF4444', deep: '#991B1B' }, // tomato red
 ];
 const SILVER = '#C0C0C0';
 // The greeting's colours: golden by day, amber at sunset, silver-to-graphite at night.
@@ -50,6 +50,11 @@ const WHITE = '#F5F5F5';
 
 export function HomeScreen({ onGo, onMenu, onRecipes, top, bottom }: { onGo: (a: StartAction) => void; onMenu: () => void; onRecipes: () => void; top: number; bottom: number }) {
   const [sheet, setSheet] = useState<'' | 'sleep' | 'cal'>('');
+  const st = useStore();
+  const tk = today();
+  const lastSleep = st.sleep[tk] || st.sleep[addDays(tk, -1)];
+  const slept = lastSleep ? sleptMin(lastSleep.bed, lastSleep.wake) : 0;
+  const eatenK = balance(st.food, st.gym, st.profile, tk).eaten;
   const { habits, prefs, setPrefs } = useStore();
   const view = prefs.homeView || 'stack';
   const setView = (v: 'stack' | 'grid') => { if (v !== view) setPrefs((p) => { p.homeView = v; }); };
@@ -100,11 +105,11 @@ export function HomeScreen({ onGo, onMenu, onRecipes, top, bottom }: { onGo: (a:
         <Animated.View style={[styles.quick, rise(24)]}>
           <Press to={0.95} onPress={() => setSheet('sleep')} style={styles.qChip} accessibilityLabel={content.home.logSleep}>
             <View style={styles.qIc}><Moon size={16} color="#22D3EE" fill="#22D3EE" /></View>
-            <Txt size={14} font="bold">{content.home.logSleep}</Txt>
+            <Txt size={14} font="bold" numberOfLines={1}>{slept ? fmtHM(slept) : content.home.logSleep}</Txt>
           </Press>
           <Press to={0.95} onPress={() => setSheet('cal')} style={styles.qChip} accessibilityLabel={content.home.logCalories}>
             <View style={styles.qIc}><Flame size={16} color="#FBBF24" /></View>
-            <Txt size={14} font="bold">{content.home.logCalories}</Txt>
+            <Txt size={14} font="bold" numberOfLines={1}>{eatenK ? `${fmtK(eatenK)} kcal` : content.home.logCalories}</Txt>
           </Press>
         </Animated.View>
       </ScrollView>

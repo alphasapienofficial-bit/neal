@@ -1,6 +1,6 @@
 // Pomodoro: 25 minutes of focus, a 5 minute break, and a long break after every four pomodoros.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { askToNotify, cancelFocusEnd, canNotify, scheduleFocusEnd } from '../api/notifications';
 import { Glow, Grad, Shine } from '../components/Grad';
@@ -16,7 +16,11 @@ import { FocusData, Shape } from '../constants/types';
 
 // tomato red, for the pomodoro itself
 const TOMATO = ['#FCA5A5', '#EF4444', '#B91C1C'];
-import { finish, fmt, focusedToday, leftOf, LONG_CHOICES, minsOf, nextBreak, POMO_MIN, setMode, SHORT_MIN } from '../helpers/focus';
+import { finish, FOCUS_CHOICES, focusedSoFar, fmt, focusedToday, leftOf, logSession, LONG_CHOICES, minsOf, nextBreak, setMode, SHORT_CHOICES, SHORT_MIN } from '../helpers/focus';
+import { parse, today as todayK } from '../helpers/dates';
+
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const niceDate = (k: string) => { const d = parse(k); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
 import { useStore } from '../store';
 
 const F = content.focus;
@@ -26,7 +30,8 @@ export const isIdle = (f: FocusData) => !f.end && f.mode === 'focus' && f.left >
 
 // Everything that changes the timer. Used by the screen and the play button beside the nav.
 export function useFocusActions() {
-  const { focus, setFocus, toast } = useStore();
+  const { focus, setFocus, toast, desk } = useStore();
+  const view = desk.view === 'work' ? 'work' : 'study';
   const run = useCallback(async (end: number, isBreak: boolean) => {
     if (!(await canNotify())) await askToNotify();
     scheduleFocusEnd(end, isBreak);
@@ -43,33 +48,37 @@ export function useFocusActions() {
   }, [focus, setFocus, run]);
   // Stop: back to a fresh pomodoro (the count of four stays).
   const stop = useCallback(() => {
-    setFocus((f) => { f.ask = false; setMode(f, 'focus'); });
+    setFocus((f) => { logSession(f, view, focusedSoFar(f)); f.ask = false; setMode(f, 'focus'); });
     cancelFocusEnd();
-  }, [setFocus]);
+  }, [setFocus, view]);
   // Start over: a fresh pomodoro and a fresh set of four.
   const restart = useCallback(() => {
-    setFocus((f) => { f.ask = false; f.round = 0; setMode(f, 'focus'); });
+    setFocus((f) => { logSession(f, view, focusedSoFar(f)); f.ask = false; f.round = 0; setMode(f, 'focus'); });
     cancelFocusEnd();
-  }, [setFocus]);
-  const setLong = useCallback((m: number) => setFocus((f) => { f.longMin = m; if (f.mode === 'long' && !f.end) f.left = m * 60; }), [setFocus]);
+  }, [setFocus, view]);
+  // Change a length; the phase showing picks it up when it is not running.
+  const setLen = useCallback((which: 'focus' | 'short' | 'long', m: number) => setFocus((f) => {
+    if (which === 'focus') f.focus = m; else if (which === 'short') f.shortMin = m; else f.longMin = m;
+    if (f.mode === which && !f.end) f.left = m * 60;
+  }), [setFocus]);
   // Skip: a pomodoro moves on to its break (not counted as focused time); a break ends.
   const skip = useCallback(() => {
     const wasFocus = focus.mode === 'focus';
-    setFocus((f) => { finish(f, false); });
+    setFocus((f) => { logSession(f, view, focusedSoFar(f)); finish(f, false); });
     cancelFocusEnd();
     if (wasFocus) run(Date.now() + minsOf(focus, nextBreak(focus)) * 60000, true);
-  }, [focus, setFocus, run]);
+  }, [focus, setFocus, run, view]);
   // Called every tick: ends the phase when it runs out and starts the next one.
   const check = useCallback(() => {
     if (!focus.end || leftOf(focus) > 0) return;
     const wasFocus = focus.mode === 'focus';
     const brk = nextBreak(focus);
-    setFocus((f) => { finish(f); });
+    setFocus((f) => { finish(f, true, view); });
     Vibration.vibrate([0, 200, 100, 200]);
     if (wasFocus) { toast(brk === 'long' ? F.longNow : F.shortNow); run(Date.now() + minsOf(focus, brk) * 60000, true); }
     else toast(F.breakOver);
-  }, [focus, setFocus, toast, run]);
-  return { toggle, stop, restart, setLong, skip, check };
+  }, [focus, setFocus, toast, run, view]);
+  return { toggle, stop, restart, setLen, skip, check };
 }
 
 // Timer outlines on a 240 grid, each starting at the top and running clockwise, with their lengths.
@@ -87,7 +96,7 @@ export function FocusScreen({ visible, mode, bottom, ask = 0 }: { visible: boole
   useEffect(() => { if (visible && desk.view !== mode) setDesk((d) => { d.view = mode; }); }, [visible, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const study = desk.view === 'study';
   const purpose = ((study ? desk.studyFor : desk.workFor) || '').trim();
-  const { check, toggle, stop, restart, setLong, skip } = useFocusActions();
+  const { check, toggle, stop, restart, setLen, skip } = useFocusActions();
   const { width, height } = useWindowDimensions();
   const [, setNow] = useState(0);
 
@@ -113,6 +122,10 @@ export function FocusScreen({ visible, mode, bottom, ask = 0 }: { visible: boole
   const today = focusedToday(focus);
   const round = focus.round || 0;
   const filled = focus.mode === 'long' ? 4 : round; // finished in this set of four
+  const todayKey = todayK();
+  const days = Object.keys(focus.log || {}).sort().reverse()
+    .map((d) => [d, (focus.log?.[d]?.[study ? 'study' : 'work'] || [])] as [string, number[]])
+    .filter(([, l]) => l.length).slice(0, 30);
   const label = focus.mode === 'focus' ? F.pomoN(round + 1) : focus.mode === 'short' ? F.short : F.long;
 
   return (
@@ -145,7 +158,7 @@ export function FocusScreen({ visible, mode, bottom, ask = 0 }: { visible: boole
         <View style={[styles.center, { paddingHorizontal: size * 0.16 }]}>
           <Label color={isBreak ? colors.mintSoft : '#FCA5A5'}>{label}</Label>
           <Txt size={Math.min(50, size * 0.17)} lh={1.1} font="display" spacing={-0.03} color={colors.white} numberOfLines={1} adjustsFontSizeToFit>{fmt(left)}</Txt>
-          <Txt size={13} color={colors.muted} center numberOfLines={2} style={{ maxWidth: size * 0.62 }}>{isBreak ? F.breathe : run ? (purpose ? (study ? F.studyingFor(purpose) : F.workingOn(purpose)) : F.running) : idle ? F.ready25 : F.paused}</Txt>
+          <Txt size={13} color={colors.muted} center numberOfLines={2} style={{ maxWidth: size * 0.62 }}>{isBreak ? F.breathe : run ? (purpose ? (study ? F.studyingFor(purpose) : F.workingOn(purpose)) : F.running) : idle ? F.ready25(focus.focus) : F.paused}</Txt>
         </View>
       </View>
 
@@ -173,23 +186,34 @@ export function FocusScreen({ visible, mode, bottom, ask = 0 }: { visible: boole
         </View>
       ) : null}
 
+      {/* the three lengths, editable */}
       <View style={styles.card}>
         <Obsidian />
-        <View style={styles.row}>
-          <Txt size={14} font="bold" style={{ flex: 1 }}>{F.longPick}</Txt>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            {LONG_CHOICES.map((m) => <Chip key={m} small label={`${m}`} on={(focus.longMin || 15) === m} onPress={() => setLong(m)} />)}
-          </View>
-        </View>
-        <View style={styles.rule} />
-        <View style={styles.steps}>
-          {[[String(POMO_MIN), F.stepFocus], [String(SHORT_MIN), F.stepShort], [`${focus.longMin || 15}`, F.stepLong]].map(([n, t], i) => (
-            <View key={i} style={styles.step}>
-              <Txt size={20} font="display" color={i === 0 ? '#FCA5A5' : colors.mintSoft}>{n}</Txt>
-              <Txt size={11.5} color={colors.muted} center>{t}</Txt>
+        {([['focus', F.lenFocus, FOCUS_CHOICES, focus.focus], ['short', F.lenShort, SHORT_CHOICES, focus.shortMin || SHORT_MIN], ['long', F.lenLong, LONG_CHOICES, focus.longMin || 15]] as const).map(([k, name, opts, cur], i) => (
+          <View key={k} style={{ gap: 10 }}>
+            {i ? <View style={styles.rule} /> : null}
+            <View style={styles.row}>
+              <Txt size={14} font="bold" style={{ flex: 1 }}>{name}</Txt>
+              <Txt size={12.5} color={k === 'focus' ? '#FCA5A5' : colors.mintSoft}>{F.minN(cur)}</Txt>
             </View>
-          ))}
-        </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              {opts.map((m) => <Chip key={m} small label={String(m)} on={cur === m} onPress={() => setLen(k, m)} />)}
+            </ScrollView>
+          </View>
+        ))}
+      </View>
+
+      {/* sessions: today first, then earlier days; each row's chips scroll, the total sits on the right */}
+      <View style={styles.sessions}>
+        <Label>{F.sessions}</Label>
+        {days.length ? days.map(([d, list]) => (
+          <View key={d} style={styles.sRow}>
+            <Txt size={13} font="bold" style={styles.sDay} numberOfLines={1}>{d === todayKey ? F.today : niceDate(d)}</Txt>
+            <FlatList horizontal data={list} keyExtractor={(_, i) => String(i)} showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6 }}
+              renderItem={({ item }) => <View style={styles.sChip}><Txt size={12} font="semibold">{F.minN(item)}</Txt></View>} />
+            <Txt size={13} font="display" color={study ? '#FCA5A5' : colors.mintSoft} style={styles.sTot}>{F.minN(list.reduce((a, b) => a + b, 0))}</Txt>
+          </View>
+        )) : <Txt size={13} color={colors.muted}>{F.noSessions}</Txt>}
       </View>
       <Txt size={13} color={colors.muted} center>{F.stat(today.n, today.min)}</Txt>
     </KeyboardAwareScrollView>
@@ -206,6 +230,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rule: { height: 1, backgroundColor: 'rgba(255,255,255,0.08)' },
   steps: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  sessions: { alignSelf: 'stretch', gap: 12 },
+  sRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sDay: { width: 92 },
+  sChip: { paddingHorizontal: 10, height: 28, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
+  sTot: { width: 64, textAlign: 'right' },
   step: { flex: 1, alignItems: 'center', gap: 2 },
   wrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 16, paddingTop: 8 },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8 },

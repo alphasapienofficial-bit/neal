@@ -8,6 +8,7 @@ import { Tab } from '../constants/types';
 import { CircleCheckBig, Dumbbell, Flower2, House, Timer } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
+import { TomatoIcon } from './TomatoIcon';
 import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
@@ -58,7 +59,7 @@ const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; 
   { id: 'home', Ic: House, label: content.nav.home },
   { id: 'habits', Ic: CircleCheckBig, label: content.nav.habits },
   { id: 'workout', Ic: Dumbbell, label: content.nav.workout },
-  { id: 'pomodoro', Ic: Timer, label: content.nav.pomodoro },
+  { id: 'pomodoro', Ic: TomatoIcon, label: content.nav.pomodoro },
   { id: 'meditate', Ic: Flower2, label: content.nav.meditate },
 ];
 
