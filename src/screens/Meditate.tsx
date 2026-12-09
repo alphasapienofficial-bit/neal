@@ -146,8 +146,8 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
               </Svg>
             </Animated.View>
             <View style={styles.mid} pointerEvents="none">
-              <Txt size={22} font="head" color="#FFFFFF" center>{state === 'idle' ? T.ready : state === 'pause' ? T.paused : PHASE[ph.i]}</Txt>
-              {state !== 'idle' ? <Txt size={15} font="semibold" color="rgba(255,255,255,0.8)" center>{String(Math.ceil(ph.left))}</Txt> : null}
+              <Txt size={22} font="head" color="#FFFFFF" center>{state === 'pause' ? T.paused : PHASE[ph.i]}</Txt>
+              <Txt size={15} font="semibold" color="rgba(255,255,255,0.8)" center>{String(Math.ceil(ph.left))}</Txt>
             </View>
           </View>
 
