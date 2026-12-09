@@ -28,7 +28,7 @@ import { StudyScreen } from './screens/Study';
 import { NotesScreen } from './screens/Notes';
 import { Seg } from './components/ui';
 import { HabitsScreen } from './screens/Habits';
-import { MeditateScreen } from './screens/Meditate';
+import { BreatheScreen, MeditateScreen } from './screens/Meditate';
 import { HomeScreen, StartAction } from './screens/Home';
 import { Menu } from './screens/Menu';
 import { WorkoutScreen } from './screens/Workout';
@@ -52,6 +52,7 @@ function Main() {
   const [addMenu, setAddMenu] = useState(false);
   const [sleepLog, setSleepLog] = useState(0);
   const [calmPlay, setCalmPlay] = useState(0);
+  const [breathePlay, setBreathePlay] = useState(0);
   const [cardAdd, setCardAdd] = useState(0);
   const [studyView, setStudyView] = useState<'pomo' | 'cards'>('pomo');
   const [workView, setWorkView] = useState<'timer' | 'notes'>('timer');
@@ -88,6 +89,7 @@ function Main() {
     if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
     if (tab === 'recipes') return { label: content.fab.addRecipe, icon: 'plus', run: () => setRecipeAdd((n) => n + 1) };
     if (tab === 'meditate') return { label: content.fab.startMeditate, icon: 'play', run: () => setCalmPlay((n) => n + 1) };
+    if (tab === 'breathe') return { label: content.fab.startMeditate, icon: 'play', run: () => setBreathePlay((n) => n + 1) };
     if (tab === 'sleep') return { label: content.sleep.logLast, icon: 'plus', run: () => setSleepLog((n) => n + 1) };
     if (tab !== 'habits' && tab !== 'todo') return null;
     const task = tab === 'todo';
@@ -150,6 +152,7 @@ function Main() {
             <View style={page('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
             <View style={page('meditate')}><MeditateScreen play={calmPlay} bottom={bottom} /></View>
+            <View style={page('breathe')}><BreatheScreen play={breathePlay} bottom={bottom} /></View>
             <View style={page('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>

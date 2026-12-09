@@ -116,4 +116,4 @@ export type Note = { id: string; kind: 'text' | 'list'; text: string; items: Not
 
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid' };
-export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'meditate' | 'food' | 'recipes';
+export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'meditate' | 'breathe' | 'food' | 'recipes';

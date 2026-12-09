@@ -1,9 +1,13 @@
-// Meditate: a breathing orb that grows as you breathe in and shrinks as you breathe out, a pattern and a
-// length to pick, and today's minutes, your streak and this week below. A finished (or ended) session of at
-// least a minute is saved.
+// Meditate has two tabs. Meditate: a quiet timer with a glowing ring, lengths to pick, and your minutes,
+// streak and week. Breathe: an orb that grows as you breathe in and shrinks as you breathe out.
+// A finished (or ended) session of at least a minute is saved to the same log.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import { Flower2 } from 'lucide-react-native';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
+import { Grad, Shine } from '../components/Grad';
+import { Icon } from '../components/Icon';
+import { Press } from '../components/Press';
 import { Obsidian } from '../components/Obsidian';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Chip } from '../components/ui';
@@ -36,7 +40,7 @@ export function calmStreak(calm: CalmLog) {
   return n;
 }
 
-export function MeditateScreen({ play, bottom }: { play: number; bottom: number }) {
+export function BreatheScreen({ play, bottom }: { play: number; bottom: number }) {
   const { calm, setCalm, toast } = useStore();
   const [pat, setPat] = useState('calm');
   const [len, setLen] = useState(5);
@@ -98,7 +102,9 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
 
   return (
     <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+      <Txt size={13} color={colors.muted} center>{T.breatheSub}</Txt>
       <View style={styles.stage}>
+        <Ripples on={state === 'run'} />
         <Animated.View style={[styles.halo, { opacity: scale.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.6] }), transform: [{ scale: haloScale }] }]} />
         <Animated.View style={{ transform: [{ scale: orbScale }] }}>
           <Svg width={240} height={240}>
@@ -144,6 +150,148 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
         </View>
       )}
 
+    </ScrollView>
+  );
+}
+
+// Soft rings drifting out from the middle while a session runs.
+function Ripples({ on }: { on: boolean }) {
+  const a = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
+  useEffect(() => {
+    if (!on) { a.forEach((v) => { v.stopAnimation(); v.setValue(0); }); return; }
+    const loops = a.map((v, i) => Animated.loop(Animated.sequence([Animated.delay(i * 1400), Animated.timing(v, { toValue: 1, duration: 4200, easing: Easing.out(Easing.quad), useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true })])));
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [on, a]);
+  return (
+    <>
+      {a.map((v, i) => (
+        <Animated.View key={i} pointerEvents="none" style={[styles.ripple, { opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.5, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1.45] }) }] }]} />
+      ))}
+    </>
+  );
+}
+
+const LEN_M = [5, 10, 15, 20, 30, 45];
+
+// The Meditate tab: a simple timer. Start, pause, +1 minute, end. A slow halo turns behind the ring.
+export function MeditateScreen({ play, bottom }: { play: number; bottom: number }) {
+  const { calm, setCalm, toast } = useStore();
+  const [len, setLen] = useState(10);
+  const [endAt, setEndAt] = useState(0); // running: when it ends
+  const [left, setLeft] = useState(0); // paused: seconds left (0 = not started)
+  const [total, setTotal] = useState(600);
+  const [, setNow] = useState(0);
+  const spin = useRef(new Animated.Value(0)).current;
+  const glow = useRef(new Animated.Value(0)).current;
+  const running = !!endAt, started = running || left > 0;
+  const remain = running ? Math.max(0, Math.round((endAt - Date.now()) / 1000)) : started ? left : len * 60;
+
+  useEffect(() => {
+    const l = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 24000, easing: Easing.linear, useNativeDriver: true }));
+    l.start();
+    return () => l.stop();
+  }, [spin]);
+  useEffect(() => {
+    if (!running) { glow.stopAnimation(); Animated.timing(glow, { toValue: 0, duration: 500, useNativeDriver: true }).start(); return; }
+    const l = Animated.loop(Animated.sequence([Animated.timing(glow, { toValue: 1, duration: 3000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }), Animated.timing(glow, { toValue: 0, duration: 3000, easing: Easing.inOut(Easing.sin), useNativeDriver: true })]));
+    l.start();
+    return () => l.stop();
+  }, [running, glow]);
+
+  const save = (secs: number) => {
+    const min = Math.floor(secs / 60);
+    if (min < 1) return;
+    setCalm((c) => { const k = today(); c[k] = { min: (c[k]?.min || 0) + min, n: (c[k]?.n || 0) + 1 }; });
+    toast(T.saved(min));
+  };
+  const end = () => { const done = total - remain; setEndAt(0); setLeft(0); save(done); };
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= endAt) { Vibration.vibrate([0, 300, 160, 300]); setEndAt(0); setLeft(0); save(total); }
+    }, 500);
+    return () => clearInterval(id);
+  }, [running, endAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const start = () => { setTotal(len * 60); setEndAt(Date.now() + len * 60000); setLeft(0); };
+  const pause = () => { setLeft(remain); setEndAt(0); };
+  const resume = () => { setEndAt(Date.now() + left * 1000); };
+  const plus = () => { setTotal((t) => t + 60); if (running) setEndAt((e) => e + 60000); else setLeft((l) => l + 60); };
+  const toggle = () => (!started ? start() : running ? pause() : resume());
+  useEffect(() => { if (play) toggle(); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const k = today(), wk = weekKeys();
+  const todayMin = calm[k]?.min || 0;
+  const weekMin = wk.reduce((a, d) => a + (calm[d]?.min || 0), 0);
+  const weekN = wk.reduce((a, d) => a + (calm[d]?.n || 0), 0);
+  const streak = calmStreak(calm);
+  const R = 112, C = 2 * Math.PI * R;
+  const frac = started ? remain / total : 1;
+
+  return (
+    <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+      <View style={styles.stage}>
+        <Animated.View pointerEvents="none" style={[styles.halo2, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.75] }), transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
+          <Svg width={300} height={300}>
+            <Defs>
+              <RadialGradient id="hA" cx="30%" cy="30%" r="55%">
+                <Stop offset="0" stopColor="#818CF8" stopOpacity="0.55" />
+                <Stop offset="1" stopColor="#818CF8" stopOpacity="0" />
+              </RadialGradient>
+              <RadialGradient id="hB" cx="72%" cy="70%" r="55%">
+                <Stop offset="0" stopColor="#C084FC" stopOpacity="0.45" />
+                <Stop offset="1" stopColor="#C084FC" stopOpacity="0" />
+              </RadialGradient>
+            </Defs>
+            <Circle cx={150} cy={150} r={150} fill="url(#hA)" />
+            <Circle cx={150} cy={150} r={150} fill="url(#hB)" />
+          </Svg>
+        </Animated.View>
+        <Svg width={260} height={260}>
+          <Defs>
+            <LinearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#E0E7FF" />
+              <Stop offset="0.5" stopColor="#818CF8" />
+              <Stop offset="1" stopColor="#A855F7" />
+            </LinearGradient>
+          </Defs>
+          <Circle cx={130} cy={130} r={R + 8} fill="#07060D" />
+          <Circle cx={130} cy={130} r={R} stroke="rgba(255,255,255,0.07)" strokeWidth={8} fill="none" />
+          <Circle cx={130} cy={130} r={R} stroke="url(#ring)" strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${frac * C} ${C}`} transform="rotate(-90 130 130)" />
+        </Svg>
+        <View style={styles.mid} pointerEvents="none">
+          <Flower2 size={22} color="#A5B4FC" />
+          <Txt size={46} font="display" spacing={-0.03} color="#FFFFFF">{fmtClock(remain)}</Txt>
+          <Txt size={13} color={colors.muted}>{!started ? T.sitStill : running ? T.letGo : T.paused}</Txt>
+        </View>
+      </View>
+
+      {!started ? (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.lens}>
+            {LEN_M.map((m) => <Chip key={m} label={T.mins(m)} on={len === m} onPress={() => setLen(m)} />)}
+          </ScrollView>
+          <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
+            <Grad radius={99} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
+            <Shine radius={99} alpha={0.4} />
+            <Icon name="play" size={20} color="#0B0B2E" />
+            <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
+          </Press>
+        </>
+      ) : (
+        <View style={styles.ctl}>
+          <Press onPress={end} style={styles.small} accessibilityLabel={T.end}><Icon name="stop" size={18} /></Press>
+          <Press onPress={toggle} buzz to={0.92} style={styles.bigBtn} accessibilityLabel={running ? T.pause : T.resume}>
+            <Grad radius={38} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
+            <Shine radius={38} alpha={0.4} />
+            <Icon name={running ? 'pause' : 'play'} size={28} color="#0B0B2E" />
+          </Press>
+          <Press onPress={plus} style={styles.small} accessibilityLabel={T.plusMin}><Txt size={14} font="display">+1</Txt></Press>
+        </View>
+      )}
+
       <View style={styles.stats}>
         {[[T.today, `${todayMin}`, T.minUnit], [T.streak, `${streak}`, T.dayUnit(streak)], [T.week, `${weekMin}`, T.minUnit]].map(([a, b, c]) => (
           <View key={a} style={styles.stat}>
@@ -180,6 +328,13 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
 }
 
 const styles = StyleSheet.create({
+  ripple: { position: 'absolute', width: 250, height: 250, borderRadius: 125, borderWidth: 1.5, borderColor: 'rgba(165,180,252,0.6)' },
+  halo2: { position: 'absolute', width: 300, height: 300 },
+  lens: { gap: 8, paddingHorizontal: 2 },
+  go: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingLeft: 26, paddingRight: 32, borderRadius: 99, boxShadow: '0px 12px 30px -10px rgba(129,140,248,0.8)' },
+  ctl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 },
+  small: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  bigBtn: { width: 78, height: 78, borderRadius: 39, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 12px 30px -10px rgba(129,140,248,0.8)' },
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 18 },
   stage: { height: 300, alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', width: 280, height: 280, borderRadius: 140, backgroundColor: 'rgba(129,140,248,0.18)', borderWidth: 1, borderColor: 'rgba(165,180,252,0.35)', boxShadow: `0px 0px 60px 10px ${INDIGO}55` },
