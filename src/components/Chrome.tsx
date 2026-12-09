@@ -21,7 +21,7 @@ export function Mark() {
 
 // Sections in the nav and the pages inside each.
 export type Group = 'home' | 'productivity' | 'health';
-export const GROUPS: Record<Group, Tab[]> = { home: ['home'], productivity: ['habits', 'todo', 'study', 'focus'], health: ['workout', 'sleep', 'food', 'recipes'] };
+export const GROUPS: Record<Group, Tab[]> = { home: ['home'], productivity: ['habits', 'todo', 'study', 'focus'], health: ['workout', 'sleep', 'meditate', 'food', 'recipes'] };
 export const groupOf = (t: Tab): Group => (GROUPS.productivity.includes(t) ? 'productivity' : GROUPS.health.includes(t) ? 'health' : 'home');
 
 // Top of every page: two round buttons (the mark and the menu), a big title with a quiet line under it,

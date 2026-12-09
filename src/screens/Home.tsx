@@ -1,7 +1,7 @@
 // Home: a calm evening scene. A small eyebrow and a big serif greeting with a moon (or sun) over hills,
 // then a stack of big glass cards, one per thing you can do. Each card has its own colour, a progress
 // ring around a glowing icon, this week's days, two stats and a big button. Swipe for the next card.
-import { ArrowRight, ArrowUpRight, BarChart3, Layers, LayoutGrid, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
+import { ArrowRight, ArrowUpRight, BarChart3, Flower2, Layers, LayoutGrid, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Grad, Shine } from '../components/Grad';
 import { GradText } from '../components/GradText';
+import { calmStreak } from './Meditate';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
@@ -33,6 +34,7 @@ const OPTS: Opt[] = [
   { id: 'workout', Ic: Dumbbell, tint: '#FDE68A', hi: '#FB923C', deep: '#C2410C' }, // orange
   { id: 'calories', Ic: Flame, tint: '#FEF08A', hi: '#FBBF24', deep: '#B45309' }, // golden amber
   { id: 'sleep', Ic: Moon, tint: '#A5F3FC', hi: '#22D3EE', deep: '#0E7490' }, // cyan
+  { id: 'meditate', Ic: Flower2, tint: '#C7D2FE', hi: '#818CF8', deep: '#3730A3' }, // indigo
   { id: 'work', Ic: Briefcase, tint: '#FBCFE8', hi: '#F472B6', deep: '#BE185D' }, // rose (focus)
   { id: 'study', Ic: BookOpen, tint: '#99F6E4', hi: '#2DD4BF', deep: '#0F766E' }, // teal
   { id: 'cook', Ic: ChefHat, tint: '#FECACA', hi: '#F87171', deep: '#B91C1C' }, // coral red
@@ -172,7 +174,7 @@ function Scene({ time, top }: { time: Time; top: number }) {
 type CardData = { badge: string; pct: number; line: string; week: (boolean | null)[]; bars?: { vals: number[]; caption: string }; stats: [typeof Flame, string, string][]; cta: string };
 
 function useCard(opt: Opt): CardData {
-  const { habits, focus, food, gym, profile, recipes, desk, sleep } = useStore();
+  const { habits, focus, food, gym, profile, recipes, desk, sleep, calm } = useStore();
   const C = S.cards, k = today(), wk = weekKeys();
   const future = (d: string) => d > k;
   const none = wk.map(() => null);
@@ -208,6 +210,10 @@ function useCard(opt: Opt): CardData {
       const mins = wk.map((x) => (sleep[x] ? sleptMin(sleep[x].bed, sleep[x].wake) : 0)).filter(Boolean);
       const avg = mins.length ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length) : 0;
       return { badge: l ? fmtHM(lm) : C.noSleep, pct: Math.min(1, lm / 480), line: C.sleepTag, week: none, bars: { vals: wk.map((x) => (sleep[x] ? sleptMin(sleep[x].bed, sleep[x].wake) : 0)), caption: avg ? C.sleepAvg(fmtHM(avg)) : C.sleepNoWeek }, stats: [[Moon, avg ? fmtHM(avg) : '—', C.avg], [Trophy, mins.length ? fmtHM(Math.max(...mins)) : '—', C.bestNight]], cta: C.cta.sleep };
+    }
+    case 'meditate': {
+      const m = calm[k]?.min || 0, run = calmStreak(calm);
+      return { badge: `${m} ${C.calmToday}`, pct: Math.min(1, m / 10), line: C.meditateTag, week: wk.map((x) => (future(x) ? null : !!calm[x]?.min)), stats: [[Flame, String(run), C.calmStreak], [Trophy, `${m}`, C.calmToday]], cta: C.cta.meditate };
     }
     case 'calories': {
       const b = balance(food, gym, profile, k), left = b.out - b.eaten;

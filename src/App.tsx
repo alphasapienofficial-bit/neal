@@ -28,6 +28,7 @@ import { StudyScreen } from './screens/Study';
 import { NotesScreen } from './screens/Notes';
 import { Seg } from './components/ui';
 import { HabitsScreen } from './screens/Habits';
+import { MeditateScreen } from './screens/Meditate';
 import { HomeScreen, StartAction } from './screens/Home';
 import { Menu } from './screens/Menu';
 import { WorkoutScreen } from './screens/Workout';
@@ -50,6 +51,7 @@ function Main() {
   const [workoutPlan, setWorkoutPlan] = useState(0);
   const [addMenu, setAddMenu] = useState(false);
   const [sleepLog, setSleepLog] = useState(0);
+  const [calmPlay, setCalmPlay] = useState(0);
   const [cardAdd, setCardAdd] = useState(0);
   const [studyView, setStudyView] = useState<'pomo' | 'cards'>('pomo');
   const [workView, setWorkView] = useState<'timer' | 'notes'>('timer');
@@ -85,6 +87,7 @@ function Main() {
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
     if (tab === 'recipes') return { label: content.fab.addRecipe, icon: 'plus', run: () => setRecipeAdd((n) => n + 1) };
+    if (tab === 'meditate') return { label: content.fab.startMeditate, icon: 'play', run: () => setCalmPlay((n) => n + 1) };
     if (tab === 'sleep') return { label: content.sleep.logLast, icon: 'plus', run: () => setSleepLog((n) => n + 1) };
     if (tab !== 'habits' && tab !== 'todo') return null;
     const task = tab === 'todo';
@@ -96,6 +99,7 @@ function Main() {
     if (a === 'habit') { go('habits'); setTimeout(() => setAdding('habit'), 1050); }
     else if (a === 'track') go('habits');
     else if (a === 'sleep') go('sleep');
+    else if (a === 'meditate') go('meditate');
     else if (a === 'todo') { go('todo'); setTimeout(() => setAdding('task'), 1050); }
     else if (a === 'workout') go('workout');
     else if (a === 'calories') go('food');
@@ -144,6 +148,7 @@ function Main() {
             </View>
             <View style={page('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
+            <View style={page('meditate')}><MeditateScreen play={calmPlay} bottom={bottom} /></View>
             <View style={page('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>

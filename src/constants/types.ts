@@ -97,6 +97,10 @@ export type Shape = 'circle' | 'square' | 'triangle';
 // One night per morning: the date you woke up -> bed and wake times ('HH:MM').
 export type SleepLog = Record<string, { bed: string; wake: string }>;
 
+/* ---------- meditation ---------- */
+// Minutes and sessions per day (yyyy-mm-dd).
+export type CalmLog = Record<string, { min: number; n: number }>;
+
 /* ---------- flash cards ---------- */
 // A side holds text, a photo (a small data: image), or both.
 export type CardSide = { t?: string; img?: string };
@@ -108,4 +112,4 @@ export type Note = { id: string; kind: 'text' | 'list'; text: string; items: Not
 
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid' };
-export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'food' | 'recipes';
+export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'meditate' | 'food' | 'recipes';

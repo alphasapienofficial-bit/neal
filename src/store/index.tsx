@@ -6,7 +6,7 @@ import { AppState } from 'react-native';
 import { applyAction, syncReminders } from '../api/notifications';
 import { restorePurchases, showPaywall, startPurchases } from '../api/purchases';
 import { content } from '../constants/content';
-import { BoardItem, Desk, FlashCard, Note, SleepLog, FocusData, FoodData, GymData, HabitsData, MoodLog, MyRecipes, Prefs, Profile } from '../constants/types';
+import { BoardItem, Desk, FlashCard, Note, SleepLog, FocusData, FoodData, GymData, HabitsData, MoodLog, MyRecipes, Prefs, Profile, CalmLog } from '../constants/types';
 import { emptyFood, readFood } from '../helpers/food';
 import { readFocus } from '../helpers/focus';
 import { emptyGym, readGym } from '../helpers/gym';
@@ -35,6 +35,8 @@ type Store = {
   mood: MoodLog;
   setMood: (fn: Mut<MoodLog>) => void;
   sleep: SleepLog;
+  calm: CalmLog;
+  setCalm: (fn: Mut<CalmLog>) => void;
   cards: FlashCard[];
   notes: Note[];
   setNotes: (fn: Mut<Note[]>) => void;
@@ -77,6 +79,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [mood, _setMood] = useState<MoodLog>({});
   const [desk, _setDesk] = useState<Desk>(emptyDesk());
   const [sleep, _setSleep] = useState<SleepLog>({});
+  const [calm, _setCalm] = useState<CalmLog>({});
   const [cards, _setCards] = useState<FlashCard[]>([]);
   const [notes, _setNotes] = useState<Note[]>([]);
   const [board, _setBoard] = useState<BoardItem[]>([]);
@@ -103,6 +106,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setNotes = useCallback(make<Note[]>('notes', _setNotes), []); // eslint-disable-line react-hooks/exhaustive-deps
   const setCards = useCallback(make<FlashCard[]>('cards', _setCards), []); // eslint-disable-line react-hooks/exhaustive-deps
   const setSleep = useCallback(make<SleepLog>('sleep', _setSleep), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setCalm = useCallback(make<CalmLog>('calm', _setCalm), []); // eslint-disable-line react-hooks/exhaustive-deps
   const setDesk = useCallback(make<Desk>('desk', _setDesk), []); // eslint-disable-line react-hooks/exhaustive-deps
   const setBoard = useCallback(make<BoardItem[]>('board', _setBoard), []); // eslint-disable-line react-hooks/exhaustive-deps
   const setPrefs = useCallback(make<Prefs>('prefs', _setPrefs), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -121,6 +125,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       _setMood(all.mood && typeof all.mood === 'object' ? all.mood : {});
       _setDesk(readDesk(all.desk));
       _setSleep(all.sleep && typeof all.sleep === 'object' ? all.sleep : {});
+      _setCalm(all.calm && typeof all.calm === 'object' ? all.calm : {});
       _setCards(Array.isArray(all.cards) ? all.cards : []);
       _setNotes(Array.isArray(all.notes) ? all.notes : []);
       _setBoard(Array.isArray(all.board) ? all.board : []);
@@ -198,6 +203,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     _setProfile({});
     _setRecipes({ add: [], del: [] });
     _setMood({});
+    _setCalm({});
     _setDesk(emptyDesk());
     _setSleep({});
     _setCards([]);
@@ -208,9 +214,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(() => ({
     ready, pro: prefs.pro, habits, focus, gym, food, profile, recipes, prefs,
-    setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, mood, setMood, sleep, setSleep, cards, setCards, notes, setNotes, desk, setDesk, board, setBoard,
+    setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, mood, setMood, sleep, setSleep, calm, setCalm, cards, setCards, notes, setNotes, desk, setDesk, board, setBoard,
     toastMsg, toast, confirmBox, confirm, closeConfirm, openPro, restore, party, celebrate,
-  }), [ready, prefs, habits, focus, gym, food, profile, recipes, mood, setMood, sleep, setSleep, cards, setCards, notes, setNotes, desk, setDesk, board, setBoard, toastMsg, confirmBox, party, setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, toast, confirm, closeConfirm, openPro, restore, celebrate]);
+  }), [ready, prefs, habits, focus, gym, food, profile, recipes, mood, setMood, sleep, setSleep, calm, setCalm, cards, setCards, notes, setNotes, desk, setDesk, board, setBoard, toastMsg, confirmBox, party, setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, toast, confirm, closeConfirm, openPro, restore, celebrate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

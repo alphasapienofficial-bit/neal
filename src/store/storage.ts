@@ -11,6 +11,7 @@ export const KEYS = {
   mood: 'rv-mood',
   desk: 'rv-desk',
   sleep: 'rv-sleep',
+  calm: 'rv-calm',
   cards: 'rv-cards',
   notes: 'rv-notes',
   board: 'rv-board',
