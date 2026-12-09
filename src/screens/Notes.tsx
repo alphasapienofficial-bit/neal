@@ -17,7 +17,7 @@ import { useStore } from '../store';
 const N = content.notes;
 const blank = (): Note => ({ id: '', kind: 'text', text: '', items: [], at: 0 });
 
-export function NotesScreen({ bottom }: { bottom: number }) {
+export function NotesScreen({ bottom, embedded }: { bottom: number; embedded?: boolean }) {
   const { notes, setNotes, toast, confirm } = useStore();
   const [draft, setDraft] = useState<Note>(blank());
   const [item, setItem] = useState('');
@@ -48,8 +48,8 @@ export function NotesScreen({ bottom }: { bottom: number }) {
   });
   const remove = (id: string) => confirm({ title: N.delTitle, ok: content.common.remove, danger: true, onOk: () => { setNotes((all) => all.filter((x) => x.id !== id)); if (draft.id === id) setDraft(blank()); } });
 
-  return (
-    <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+  const body = (
+    <>
       <View style={styles.card}>
         <Obsidian />
         <View style={styles.head}>
@@ -135,7 +135,12 @@ export function NotesScreen({ bottom }: { bottom: number }) {
           )}
         />
       )}
-    </KeyboardAwareScrollView>
+    </>
+  );
+  return (
+    embedded ? <View style={{ gap: 16 }}>{body}</View> : (
+    <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>{body}</KeyboardAwareScrollView>
+    )
   );
 }
 

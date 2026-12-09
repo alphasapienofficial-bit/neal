@@ -34,7 +34,7 @@ export type FocusData = {
   round?: number; // pomodoros finished in this set of four
   longMin?: number; // long break length, 15 to 30
   shortMin?: number; // short break length
-  log?: Record<string, { study?: number[]; work?: number[] }>; // minutes of each focus session per day
+  log?: Record<string, { t: string; m: number }[]>; // each focus session per day: its task and minutes
 };
 
 /* ---------- workouts ---------- */

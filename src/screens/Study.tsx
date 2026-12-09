@@ -127,7 +127,7 @@ function CardSheet({ card, onClose }: { card: FlashCard | null; onClose: () => v
   );
 }
 
-export function StudyScreen({ add, bottom }: { add: number; bottom: number }) {
+export function StudyScreen({ add, bottom, embedded }: { add: number; bottom: number; embedded?: boolean }) {
   const { cards, setCards, confirm } = useStore();
   const [i, setI] = useState(0);
   const [order, setOrder] = useState<string[] | null>(null);
@@ -157,9 +157,8 @@ export function StudyScreen({ add, bottom }: { add: number; bottom: number }) {
   const go = (by: number) => n && setI((x) => (x + by + n) % n);
   const shuffle = () => { setOrder([...pool].sort(() => Math.random() - 0.5).map((c) => c.id)); setI(0); };
 
-  return (
+  const body = (
     <>
-      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         {!cur ? (
           <>
             <Empty icon="doc" title={F.emptyTitle} sub={F.emptyText} />
@@ -210,7 +209,13 @@ export function StudyScreen({ add, bottom }: { add: number; bottom: number }) {
             ))}
           </>
         )}
-      </ScrollView>
+    </>
+  );
+  return (
+    <>
+      {embedded ? <View style={{ gap: 18 }}>{body}</View> : (
+        <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>{body}</ScrollView>
+      )}
       {editing !== undefined ? <CardSheet key={editing?.id || 'new'} card={editing} onClose={() => setEditing(undefined)} /> : null}
     </>
   );

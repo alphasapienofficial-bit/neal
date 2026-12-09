@@ -23,7 +23,15 @@ export function readFocus(o: any, pro: boolean): FocusData {
     f.round = Number(o.round) >= 0 && Number(o.round) < 4 ? Math.round(o.round) : 0;
     f.longMin = Number(o.longMin) >= 5 && Number(o.longMin) <= 60 ? Math.round(o.longMin) : 15;
     f.shortMin = Number(o.shortMin) >= 1 && Number(o.shortMin) <= 30 ? Math.round(o.shortMin) : SHORT_MIN;
-    if (o.log && typeof o.log === 'object') f.log = o.log;
+    // sessions per day; older saves kept Study and Work minutes apart without a task
+    if (o.log && typeof o.log === 'object') {
+      f.log = {};
+      Object.keys(o.log).forEach((d) => {
+        const v = o.log[d];
+        if (Array.isArray(v)) f.log![d] = v.filter((x) => x && Number(x.m) >= 1).map((x) => ({ t: String(x.t || ''), m: Math.round(x.m) }));
+        else if (v && typeof v === 'object') f.log![d] = [...(v.study || []), ...(v.work || [])].filter((m: number) => m >= 1).map((m: number) => ({ t: '', m }));
+      });
+    }
     if (o.day && o.day.d === today()) f.day = o.day;
     if (o.hist && typeof o.hist === 'object') f.hist = o.hist;
     if (o.day && o.day.d && o.day.n) f.hist = { ...(f.hist || {}), [o.day.d]: { n: o.day.n, min: o.day.min } };
@@ -41,10 +49,10 @@ export function setMode(f: FocusData, m: FocusMode, run = false) {
 }
 // Called when the time runs out (or a phase is skipped). A finished pomodoro counts towards today and its
 // break starts straight away; when a break ends the next pomodoro waits for play.
-export function finish(f: FocusData, counted = true, view: 'study' | 'work' = 'study') {
+export function finish(f: FocusData, counted = true, task = '') {
   const wasFocus = f.mode === 'focus';
   if (wasFocus && counted) {
-    logSession(f, view, f.focus);
+    logSession(f, task, f.focus);
     if (f.day.d !== today()) f.day = freshDay();
     f.day.n++;
     f.day.min += f.focus;
@@ -61,12 +69,11 @@ export function finish(f: FocusData, counted = true, view: 'study' | 'work' = 's
   } else setMode(f, 'focus');
   return wasFocus;
 }
-// One focus session of min minutes, kept per day and per Study/Work (the last 120 days).
-export function logSession(f: FocusData, view: 'study' | 'work', min: number) {
+// One focus session of min minutes on a task, kept per day (the last 120 days).
+export function logSession(f: FocusData, task: string, min: number) {
   if (min < 1) return;
   const k = today(), L = (f.log = f.log || {});
-  const day = (L[k] = L[k] || {});
-  (day[view] = day[view] || []).push(min);
+  (L[k] = L[k] || []).push({ t: task.trim().slice(0, 80), m: min });
   const keys = Object.keys(L).sort();
   keys.slice(0, Math.max(0, keys.length - 120)).forEach((x) => delete L[x]);
 }

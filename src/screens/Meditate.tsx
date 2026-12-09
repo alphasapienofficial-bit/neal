@@ -102,56 +102,74 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
 
   return (
     <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-      <Txt size={13} color={colors.muted} center>{T.breatheSub}</Txt>
-      <View style={styles.stage}>
-        <Ripples on={state === 'run'} />
-        <Animated.View style={[styles.halo, { opacity: scale.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.6] }), transform: [{ scale: haloScale }] }]} />
-        <Animated.View style={{ transform: [{ scale: orbScale }] }}>
-          <Svg width={240} height={240}>
-            <Defs>
-              <RadialGradient id="orb" cx="40%" cy="35%" r="70%">
-                <Stop offset="0" stopColor="#E0E7FF" />
-                <Stop offset="0.45" stopColor="#818CF8" />
-                <Stop offset="1" stopColor="#312E81" />
-              </RadialGradient>
-            </Defs>
-            <Circle cx={120} cy={120} r={118} fill="url(#orb)" />
-            <Circle cx={120} cy={120} r={117} stroke="rgba(255,255,255,0.35)" strokeWidth={1.2} fill="none" />
-          </Svg>
-        </Animated.View>
-        <View style={styles.mid} pointerEvents="none">
-          <Txt size={22} font="head" color="#FFFFFF" center>{state === 'idle' ? T.ready : state === 'pause' ? T.paused : PHASE[ph.i]}</Txt>
-          {state !== 'idle' ? <Txt size={15} font="semibold" color="rgba(255,255,255,0.8)" center>{String(Math.ceil(ph.left))}</Txt> : null}
-        </View>
-      </View>
-
-      <Txt size={40} font="display" center>{fmtClock(state === 'idle' ? total : Math.max(0, total - t))}</Txt>
-
       {state === 'idle' ? (
-        <>
+        <FadeIn k="setup">
+          <Txt size={26} font="head" lh={1.25}>{T.askBreath}</Txt>
           <View style={{ gap: 10 }}>
-            <Label>{T.pattern}</Label>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {Object.keys(PATTERNS).map((x) => <Chip key={x} label={T.patterns[x]} on={pat === x} onPress={() => setPat(x)} />)}
-            </ScrollView>
+            {Object.keys(PATTERNS).map((x) => (
+              <Press key={x} to={0.97} onPress={() => setPat(x)} style={[styles.opt, pat === x && styles.optOn]} accessibilityRole="radio" accessibilityState={{ selected: pat === x }} accessibilityLabel={T.patterns[x]}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Txt size={16} font="bold">{T.patterns[x]}</Txt>
+                  <Txt size={12.5} color={colors.muted}>{T.patternDesc[x]}</Txt>
+                </View>
+                <View style={[styles.radio, pat === x && styles.radioOn]}>{pat === x ? <Icon name="check" size={12} color="#0B0B2E" width={3.2} /> : null}</View>
+              </Press>
+            ))}
           </View>
-          <View style={{ gap: 10 }}>
-            <Label>{T.length}</Label>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {LENGTHS.map((m) => <Chip key={m} label={T.mins(m)} on={len === m} onPress={() => setLen(m)} />)}
-            </ScrollView>
-          </View>
-          <Btn label={T.start} icon="play" onPress={start} />
-        </>
+          <Txt size={15} font="bold">{T.forHowLong}</Txt>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.lens}>
+            {LENGTHS.map((m) => <Chip key={m} label={T.mins(m)} on={len === m} onPress={() => setLen(m)} />)}
+          </ScrollView>
+          <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
+            <Grad radius={99} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
+            <Shine radius={99} alpha={0.4} />
+            <Icon name="play" size={20} color="#0B0B2E" />
+            <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
+          </Press>
+        </FadeIn>
       ) : (
-        <View style={styles.acts}>
-          <Btn label={state === 'run' ? T.pause : T.resume} icon={state === 'run' ? 'pause' : 'play'} onPress={state === 'run' ? pause : resume} style={{ flex: 1.4 }} />
-          <Btn label={T.end} kind="ghost" onPress={() => stop(t)} style={{ flex: 1 }} />
-        </View>
-      )}
+        <FadeIn k="run">
+          <View style={styles.stage}>
+            <Ripples on={state === 'run'} />
+            <Animated.View style={[styles.halo, { opacity: scale.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.6] }), transform: [{ scale: haloScale }] }]} />
+            <Animated.View style={{ transform: [{ scale: orbScale }] }}>
+              <Svg width={240} height={240}>
+                <Defs>
+                  <RadialGradient id="orb" cx="40%" cy="35%" r="70%">
+                    <Stop offset="0" stopColor="#E0E7FF" />
+                    <Stop offset="0.45" stopColor="#818CF8" />
+                    <Stop offset="1" stopColor="#312E81" />
+                  </RadialGradient>
+                </Defs>
+                <Circle cx={120} cy={120} r={118} fill="url(#orb)" />
+                <Circle cx={120} cy={120} r={117} stroke="rgba(255,255,255,0.35)" strokeWidth={1.2} fill="none" />
+              </Svg>
+            </Animated.View>
+            <View style={styles.mid} pointerEvents="none">
+              <Txt size={22} font="head" color="#FFFFFF" center>{state === 'idle' ? T.ready : state === 'pause' ? T.paused : PHASE[ph.i]}</Txt>
+              {state !== 'idle' ? <Txt size={15} font="semibold" color="rgba(255,255,255,0.8)" center>{String(Math.ceil(ph.left))}</Txt> : null}
+            </View>
+          </View>
 
+          <Txt size={34} font="display" center>{fmtClock(Math.max(0, total - t))}</Txt>
+          <View style={styles.ctl}>
+            <Press onPress={() => stop(t)} style={styles.small} accessibilityLabel={T.end}><Icon name="stop" size={18} /></Press>
+            <Press onPress={state === 'run' ? pause : resume} buzz to={0.92} style={styles.bigBtn} accessibilityLabel={state === 'run' ? T.pause : T.resume}>
+              <Grad radius={38} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
+              <Shine radius={38} alpha={0.4} />
+              <Icon name={state === 'run' ? 'pause' : 'play'} size={28} color="#0B0B2E" />
+            </Press>
+          </View>
+        </FadeIn>
+      )}
     </ScrollView>
   );
+}
+
+function FadeIn({ children, k }: { children: React.ReactNode; k: string }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { v.setValue(0); Animated.timing(v, { toValue: 1, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [k, v]);
+  return <Animated.View style={{ gap: 18, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>{children}</Animated.View>;
 }
 
 // Soft rings drifting out from the middle while a session runs.
@@ -232,102 +250,86 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
 
   return (
     <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-      <View style={styles.stage}>
-        <Animated.View pointerEvents="none" style={[styles.halo2, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.75] }), transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
-          <Svg width={300} height={300}>
-            <Defs>
-              <RadialGradient id="hA" cx="30%" cy="30%" r="55%">
-                <Stop offset="0" stopColor="#818CF8" stopOpacity="0.55" />
-                <Stop offset="1" stopColor="#818CF8" stopOpacity="0" />
-              </RadialGradient>
-              <RadialGradient id="hB" cx="72%" cy="70%" r="55%">
-                <Stop offset="0" stopColor="#C084FC" stopOpacity="0.45" />
-                <Stop offset="1" stopColor="#C084FC" stopOpacity="0" />
-              </RadialGradient>
-            </Defs>
-            <Circle cx={150} cy={150} r={150} fill="url(#hA)" />
-            <Circle cx={150} cy={150} r={150} fill="url(#hB)" />
-          </Svg>
-        </Animated.View>
-        <Svg width={260} height={260}>
-          <Defs>
-            <LinearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#E0E7FF" />
-              <Stop offset="0.5" stopColor="#818CF8" />
-              <Stop offset="1" stopColor="#A855F7" />
-            </LinearGradient>
-          </Defs>
-          <Circle cx={130} cy={130} r={R + 8} fill="#07060D" />
-          <Circle cx={130} cy={130} r={R} stroke="rgba(255,255,255,0.07)" strokeWidth={8} fill="none" />
-          <Circle cx={130} cy={130} r={R} stroke="url(#ring)" strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${frac * C} ${C}`} transform="rotate(-90 130 130)" />
-        </Svg>
-        <View style={styles.mid} pointerEvents="none">
-          <Flower2 size={22} color="#A5B4FC" />
-          <Txt size={46} font="display" spacing={-0.03} color="#FFFFFF">{fmtClock(remain)}</Txt>
-          <Txt size={13} color={colors.muted}>{!started ? T.sitStill : running ? T.letGo : T.paused}</Txt>
-        </View>
-      </View>
-
       {!started ? (
-        <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.lens}>
-            {LEN_M.map((m) => <Chip key={m} label={T.mins(m)} on={len === m} onPress={() => setLen(m)} />)}
-          </ScrollView>
+        <FadeIn k="setup">
+          <Txt size={26} font="head" lh={1.25}>{T.askSit}</Txt>
+          <Txt size={14} color={colors.muted}>{T.askSitSub}</Txt>
+          <View style={styles.lenGrid}>
+            {LEN_M.map((m) => (
+              <Press key={m} to={0.95} onPress={() => setLen(m)} style={[styles.lenBox, len === m && styles.lenOn]} accessibilityLabel={T.mins(m)}>
+                <Txt size={26} font="display" color={len === m ? '#0B0B2E' : colors.fg}>{String(m)}</Txt>
+                <Txt size={11.5} color={len === m ? '#0B0B2E' : colors.muted}>{T.minUnit}</Txt>
+              </Press>
+            ))}
+          </View>
           <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
             <Grad radius={99} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
             <Shine radius={99} alpha={0.4} />
             <Icon name="play" size={20} color="#0B0B2E" />
             <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
           </Press>
-        </>
+        </FadeIn>
       ) : (
-        <View style={styles.ctl}>
-          <Press onPress={end} style={styles.small} accessibilityLabel={T.end}><Icon name="stop" size={18} /></Press>
-          <Press onPress={toggle} buzz to={0.92} style={styles.bigBtn} accessibilityLabel={running ? T.pause : T.resume}>
-            <Grad radius={38} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
-            <Shine radius={38} alpha={0.4} />
-            <Icon name={running ? 'pause' : 'play'} size={28} color="#0B0B2E" />
-          </Press>
-          <Press onPress={plus} style={styles.small} accessibilityLabel={T.plusMin}><Txt size={14} font="display">+1</Txt></Press>
-        </View>
-      )}
-
-      <View style={styles.stats}>
-        {[[T.today, `${todayMin}`, T.minUnit], [T.streak, `${streak}`, T.dayUnit(streak)], [T.week, `${weekMin}`, T.minUnit]].map(([a, b, c]) => (
-          <View key={a} style={styles.stat}>
-            <Obsidian />
-            <Txt size={11} font="bold" spacing={0.1} color={colors.muted}>{a.toUpperCase()}</Txt>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-              <Txt size={24} font="display">{b}</Txt>
-              <Txt size={12} color={colors.muted}>{c}</Txt>
+        <FadeIn k="run">
+          <View style={styles.stage}>
+            <Animated.View pointerEvents="none" style={[styles.halo2, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.75] }), transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
+              <Svg width={300} height={300}>
+                <Defs>
+                  <RadialGradient id="hA" cx="30%" cy="30%" r="55%">
+                    <Stop offset="0" stopColor="#818CF8" stopOpacity="0.55" />
+                    <Stop offset="1" stopColor="#818CF8" stopOpacity="0" />
+                  </RadialGradient>
+                  <RadialGradient id="hB" cx="72%" cy="70%" r="55%">
+                    <Stop offset="0" stopColor="#C084FC" stopOpacity="0.45" />
+                    <Stop offset="1" stopColor="#C084FC" stopOpacity="0" />
+                  </RadialGradient>
+                </Defs>
+                <Circle cx={150} cy={150} r={150} fill="url(#hA)" />
+                <Circle cx={150} cy={150} r={150} fill="url(#hB)" />
+              </Svg>
+            </Animated.View>
+            <Svg width={260} height={260}>
+              <Defs>
+                <LinearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+                  <Stop offset="0" stopColor="#E0E7FF" />
+                  <Stop offset="0.5" stopColor="#818CF8" />
+                  <Stop offset="1" stopColor="#A855F7" />
+                </LinearGradient>
+              </Defs>
+              <Circle cx={130} cy={130} r={R + 8} fill="#07060D" />
+              <Circle cx={130} cy={130} r={R} stroke="rgba(255,255,255,0.07)" strokeWidth={8} fill="none" />
+              <Circle cx={130} cy={130} r={R} stroke="url(#ring)" strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${frac * C} ${C}`} transform="rotate(-90 130 130)" />
+            </Svg>
+            <View style={styles.mid} pointerEvents="none">
+              <Flower2 size={22} color="#A5B4FC" />
+              <Txt size={46} font="display" spacing={-0.03} color="#FFFFFF">{fmtClock(remain)}</Txt>
+              <Txt size={13} color={colors.muted}>{!started ? T.sitStill : running ? T.letGo : T.paused}</Txt>
             </View>
           </View>
-        ))}
-      </View>
 
-      <View style={styles.weekBox}>
-        <Obsidian />
-        <View style={styles.weekHead}>
-          <Label>{T.week}</Label>
-          <Txt size={12.5} color={colors.muted}>{T.sessions(weekN)}</Txt>
-        </View>
-        <View style={styles.week}>
-          {wk.map((d) => {
-            const m = calm[d]?.min || 0, max = Math.max(10, ...wk.map((x) => calm[x]?.min || 0));
-            return (
-              <View key={d} style={styles.col}>
-                <View style={styles.track}><View style={[styles.bar, { height: `${Math.max(m ? 8 : 0, (m / max) * 100)}%` }]} /></View>
-                <Txt size={11} font={d === k ? 'bold' : 'medium'} color={d === k ? colors.fg : colors.muted}>{WEEK[parse(d).getDay()].slice(0, 1)}</Txt>
-              </View>
-            );
-          })}
-        </View>
-      </View>
+          <View style={styles.ctl}>
+            <Press onPress={end} style={styles.small} accessibilityLabel={T.end}><Icon name="stop" size={18} /></Press>
+            <Press onPress={toggle} buzz to={0.92} style={styles.bigBtn} accessibilityLabel={running ? T.pause : T.resume}>
+              <Grad radius={38} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
+              <Shine radius={38} alpha={0.4} />
+              <Icon name={running ? 'pause' : 'play'} size={28} color="#0B0B2E" />
+            </Press>
+            <Press onPress={plus} style={styles.small} accessibilityLabel={T.plusMin}><Txt size={14} font="display">+1</Txt></Press>
+          </View>
+        </FadeIn>
+      )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  optOn: { borderColor: '#818CF8', backgroundColor: 'rgba(129,140,248,0.08)' },
+  radio: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
+  radioOn: { backgroundColor: '#A5B4FC', borderColor: '#A5B4FC' },
+  lenGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  lenBox: { width: '30%', flexGrow: 1, height: 80, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  lenOn: { backgroundColor: '#A5B4FC', borderColor: '#C7D2FE' },
   ripple: { position: 'absolute', width: 250, height: 250, borderRadius: 125, borderWidth: 1.5, borderColor: 'rgba(165,180,252,0.6)' },
   halo2: { position: 'absolute', width: 300, height: 300 },
   lens: { gap: 8, paddingHorizontal: 2 },
