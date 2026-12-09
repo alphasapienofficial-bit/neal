@@ -31,6 +31,8 @@ export type FocusData = {
   ask: boolean; // a finished focus is waiting for the break question
   day: { d: string; n: number; min: number };
   hist?: Record<string, { n: number; min: number }>; // finished focus sessions per day
+  round?: number; // pomodoros finished in this set of four
+  longMin?: number; // long break length, 15 to 30
 };
 
 /* ---------- workouts ---------- */

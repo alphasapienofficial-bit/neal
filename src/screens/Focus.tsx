@@ -1,5 +1,4 @@
-// Focus: one big ring. Play opens a sheet to choose the length; once running, the bottom bar
-// turns into the timer's controls. A finished focus asks about a short or long break.
+// Pomodoro: 25 minutes of focus, a 5 minute break, and a long break after every four pomodoros.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -7,15 +6,17 @@ import { askToNotify, cancelFocusEnd, canNotify, scheduleFocusEnd } from '../api
 import { Glow, Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
-import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
-import { Btn, Field } from '../components/ui';
-import { Dialog } from '../components/Dialog';
+import { Chip, Field } from '../components/ui';
+import { Obsidian } from '../components/Obsidian';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { content } from '../constants/content';
-import { colors, GRAD, GRAD_BREAK, th } from '../constants/theme';
-import { FocusData, FocusMode, Shape } from '../constants/types';
-import { finish, fmt, focusedToday, FREE_MIN, leftOf, minsOf, PRESETS, setMode } from '../helpers/focus';
+import { colors, GRAD_BREAK, th } from '../constants/theme';
+import { FocusData, Shape } from '../constants/types';
+
+// tomato red, for the pomodoro itself
+const TOMATO = ['#FCA5A5', '#EF4444', '#B91C1C'];
+import { finish, fmt, focusedToday, leftOf, LONG_CHOICES, minsOf, nextBreak, POMO_MIN, setMode, SHORT_MIN } from '../helpers/focus';
 import { useStore } from '../store';
 
 const F = content.focus;
@@ -23,7 +24,7 @@ const F = content.focus;
 // Idle: nothing chosen yet, or stopped. The screen then waits for play.
 export const isIdle = (f: FocusData) => !f.end && f.mode === 'focus' && f.left >= f.focus * 60;
 
-// Everything that changes the timer. Used by the screen, the centre nav button and the control bar.
+// Everything that changes the timer. Used by the screen and the play button beside the nav.
 export function useFocusActions() {
   const { focus, setFocus, toast } = useStore();
   const run = useCallback(async (end: number, isBreak: boolean) => {
@@ -40,40 +41,35 @@ export function useFocusActions() {
     setFocus((f) => { f.end = end; });
     run(end, focus.mode !== 'focus');
   }, [focus, setFocus, run]);
-  const begin = useCallback((min: number) => {
-    const end = Date.now() + min * 60000;
-    setFocus((f) => { f.focus = min; f.ask = false; setMode(f, 'focus'); f.end = end; });
-    run(end, false);
-  }, [setFocus, run]);
-  const reset = useCallback(() => {
-    const wasRunning = !!focus.end, end = Date.now() + minsOf(focus, focus.mode) * 60000;
-    setFocus((f) => { setMode(f, f.mode); if (wasRunning) f.end = end; });
-    cancelFocusEnd();
-    if (wasRunning) run(end, focus.mode !== 'focus');
-  }, [focus, setFocus, run]);
+  // Stop: back to a fresh pomodoro (the count of four stays).
   const stop = useCallback(() => {
     setFocus((f) => { f.ask = false; setMode(f, 'focus'); });
     cancelFocusEnd();
   }, [setFocus]);
-  const addMinute = useCallback(() => {
-    const end = focus.end ? focus.end + 60000 : 0;
-    setFocus((f) => { if (f.end) f.end += 60000; else f.left += 60; });
-    if (end) run(end, focus.mode !== 'focus');
+  // Start over: a fresh pomodoro and a fresh set of four.
+  const restart = useCallback(() => {
+    setFocus((f) => { f.ask = false; f.round = 0; setMode(f, 'focus'); });
+    cancelFocusEnd();
+  }, [setFocus]);
+  const setLong = useCallback((m: number) => setFocus((f) => { f.longMin = m; if (f.mode === 'long' && !f.end) f.left = m * 60; }), [setFocus]);
+  // Skip: a pomodoro moves on to its break (not counted as focused time); a break ends.
+  const skip = useCallback(() => {
+    const wasFocus = focus.mode === 'focus';
+    setFocus((f) => { finish(f, false); });
+    cancelFocusEnd();
+    if (wasFocus) run(Date.now() + minsOf(focus, nextBreak(focus)) * 60000, true);
   }, [focus, setFocus, run]);
-  const startBreak = useCallback((m: FocusMode) => {
-    const end = Date.now() + minsOf(focus, m) * 60000;
-    setFocus((f) => { f.ask = false; setMode(f, m, true); f.end = end; });
-    run(end, true);
-  }, [focus, setFocus, run]);
-  // Called every tick: ends the timer when it runs out.
+  // Called every tick: ends the phase when it runs out and starts the next one.
   const check = useCallback(() => {
     if (!focus.end || leftOf(focus) > 0) return;
     const wasFocus = focus.mode === 'focus';
+    const brk = nextBreak(focus);
     setFocus((f) => { finish(f); });
     Vibration.vibrate([0, 200, 100, 200]);
-    if (!wasFocus) toast(F.breakOver);
-  }, [focus, setFocus, toast]);
-  return { toggle, begin, reset, stop, addMinute, startBreak, skipBreak: stop, check };
+    if (wasFocus) { toast(brk === 'long' ? F.longNow : F.shortNow); run(Date.now() + minsOf(focus, brk) * 60000, true); }
+    else toast(F.breakOver);
+  }, [focus, setFocus, toast, run]);
+  return { toggle, stop, restart, setLong, skip, check };
 }
 
 // Timer outlines on a 240 grid, each starting at the top and running clockwise, with their lengths.
@@ -84,21 +80,20 @@ const SHAPES: Record<Shape, { d: string; len: number; dy: number; k: number }> =
   triangle: { d: 'M120 16 L226 206 L14 206 Z', len: 2 * Math.hypot(106, 190) + 212, dy: 0.1, k: 0.72 },
 };
 
-// mode: 'study' (Pomodoro on the Study page) or 'work' (Focus time on the Work page); one timer is shared.
+// The Pomodoro timer, shared by Study and Work: 25 minutes of focus, a 5 minute break, and after four
+// pomodoros a long break. Tomatoes at the top show where you are in the set of four.
 export function FocusScreen({ visible, mode, bottom, ask = 0 }: { visible: boolean; mode: 'study' | 'work'; bottom: number; ask?: number }) {
-  const { focus, pro, openPro, desk, setDesk } = useStore();
+  const { focus, desk, setDesk } = useStore();
   useEffect(() => { if (visible && desk.view !== mode) setDesk((d) => { d.view = mode; }); }, [visible, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const study = desk.view === 'study';
   const purpose = ((study ? desk.studyFor : desk.workFor) || '').trim();
-  const { begin, startBreak, skipBreak, check, toggle, stop, addMinute } = useFocusActions();
-  const [picking, setPicking] = useState(false);
+  const { check, toggle, stop, restart, setLong, skip } = useFocusActions();
   const { width, height } = useWindowDimensions();
   const [, setNow] = useState(0);
-  const [custom, setCustom] = useState<string | null>(null);
 
-  // Leaving Focus resets the timer.
+  // Leaving the screen stops the timer.
   const wasVisible = useRef(visible);
-  useEffect(() => { if (wasVisible.current && !visible) { stop(); setPicking(false); } wasVisible.current = visible; }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (wasVisible.current && !visible) stop(); wasVisible.current = visible; }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     check();
@@ -107,144 +102,111 @@ export function FocusScreen({ visible, mode, bottom, ask = 0 }: { visible: boole
     return () => clearInterval(t);
   }, [focus.end, check]);
 
-  // Home's Study / Work buttons open the time picker when nothing is running.
-  useEffect(() => { if (ask && !focus.end) setPicking(true); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The play button beside the nav starts or pauses.
+  useEffect(() => { if (ask && visible) toggle(); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const idle = isIdle(focus);
   const run = !!focus.end, left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left);
   const isBreak = focus.mode !== 'focus';
-  const size = Math.min(width * 0.86, 390, height * 0.5);
-  const sh = SHAPES.circle; // the timer is always a circle
+  const size = Math.min(width * 0.78, 340, height * 0.42);
+  const sh = SHAPES.circle;
   const today = focusedToday(focus);
-  const label = { focus: study ? F.study : F.work, short: F.short, long: F.long }[focus.mode];
-
-  const choose = (n: number | 'c') => {
-    if (n !== FREE_MIN && !pro) { openPro(F.proWhy(String(n))); return; }
-    if (n === 'c') { setCustom(String(focus.focus > 1 ? focus.focus : 25)); return; }
-    begin(n);
-    setPicking(false);
-  };
+  const round = focus.round || 0;
+  const filled = focus.mode === 'long' ? 4 : round; // finished in this set of four
+  const label = focus.mode === 'focus' ? F.pomoN(round + 1) : focus.mode === 'short' ? F.short : F.long;
 
   return (
-    <>
-      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        <View style={{ width: size, height: size }}>
-          <View style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.25 }] }]}>
-            <Glow spots={[{ x: 50, y: 50, r: 46, color: isBreak ? th('#3CC79A') : th('#7A5CFF'), a: idle ? 0.18 : 0.32 }]} />
-          </View>
-          <Svg width={size} height={size} viewBox="0 0 240 240">
-            <Defs>
-              <LinearGradient id="fg" x1="0" y1="0" x2="1" y2="1">
-                {(isBreak ? GRAD_BREAK : GRAD).map((c, i, arr) => <Stop key={i} offset={i / (arr.length - 1)} stopColor={c} />)}
-              </LinearGradient>
-            </Defs>
-            <Path d={sh.d} stroke={th('#15141C')} strokeWidth={10} strokeLinejoin="round" fill={th('#07060D')} />
-            {!idle ? <Path d={sh.d} stroke="url(#fg)" strokeWidth={10} strokeLinejoin="round" fill="none" strokeLinecap="round" strokeDasharray={`${(left / total) * sh.len} ${sh.len}`} /> : null}
-          </Svg>
-          <View style={[styles.center, { paddingTop: size * sh.dy * 2, paddingHorizontal: size * 0.16 }]}>
-            <Label color={isBreak ? colors.mintSoft : colors.accentSoft}>{label}</Label>
-            {idle ? (
-              <>
-                <Txt size={Math.min(36, size * 0.12)} lh={1.1} font="display" spacing={-0.03} color={colors.white} numberOfLines={1}>{F.ready}</Txt>
-                <Txt size={13} color={colors.muted} center style={{ maxWidth: size * 0.6 }}>{F.tapPlay}</Txt>
-              </>
-            ) : (
-              <>
-                <Txt size={Math.min(46, size * 0.15)} lh={1.1} font="display" spacing={-0.03} color={colors.white} numberOfLines={1} adjustsFontSizeToFit>{fmt(left)}</Txt>
-                <Txt size={13} color={colors.muted} center numberOfLines={2} style={{ maxWidth: size * 0.62 }}>{isBreak ? F.breathe : purpose ? (study ? F.studyingFor(purpose) : F.workingOn(purpose)) : run ? F.running : F.paused}</Txt>
-              </>
-            )}
+    <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+      {/* the set of four */}
+      <View style={styles.tomatoes}>
+        {[0, 1, 2, 3].map((i) => {
+          const done = i < filled, now = !isBreak && i === round;
+          return (
+            <View key={i} style={[styles.tomato, done && styles.tomatoDone, now && styles.tomatoNow]}>
+              {done ? <Icon name="check" size={13} color="#FFFFFF" width={3.2} /> : <Txt size={12} font="bold" color={now ? colors.fg : colors.faint}>{String(i + 1)}</Txt>}
+            </View>
+          );
+        })}
+      </View>
+
+      <View style={{ width: size, height: size }}>
+        <View style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.25 }] }]}>
+          <Glow spots={[{ x: 50, y: 50, r: 46, color: isBreak ? th('#3CC79A') : '#EF4444', a: idle ? 0.14 : 0.26 }]} />
+        </View>
+        <Svg width={size} height={size} viewBox="0 0 240 240">
+          <Defs>
+            <LinearGradient id="fg" x1="0" y1="0" x2="1" y2="1">
+              {(isBreak ? GRAD_BREAK : TOMATO).map((c, i, arr) => <Stop key={i} offset={i / (arr.length - 1)} stopColor={c} />)}
+            </LinearGradient>
+          </Defs>
+          <Path d={sh.d} stroke={th('#15141C')} strokeWidth={10} strokeLinejoin="round" fill={th('#07060D')} />
+          <Path d={sh.d} stroke="url(#fg)" strokeWidth={10} strokeLinejoin="round" fill="none" strokeLinecap="round" strokeDasharray={`${(left / total) * sh.len} ${sh.len}`} />
+        </Svg>
+        <View style={[styles.center, { paddingHorizontal: size * 0.16 }]}>
+          <Label color={isBreak ? colors.mintSoft : '#FCA5A5'}>{label}</Label>
+          <Txt size={Math.min(50, size * 0.17)} lh={1.1} font="display" spacing={-0.03} color={colors.white} numberOfLines={1} adjustsFontSizeToFit>{fmt(left)}</Txt>
+          <Txt size={13} color={colors.muted} center numberOfLines={2} style={{ maxWidth: size * 0.62 }}>{isBreak ? F.breathe : run ? (purpose ? (study ? F.studyingFor(purpose) : F.workingOn(purpose)) : F.running) : idle ? F.ready25 : F.paused}</Txt>
+        </View>
+      </View>
+
+      <View style={styles.ctl}>
+        <Press onPress={round || !idle ? restart : stop} style={styles.small} accessibilityLabel={F.resetShort}><Icon name="reset" size={18} /></Press>
+        <Press onPress={toggle} buzz to={0.92} style={styles.big} accessibilityLabel={run ? F.pause : idle ? F.start : F.resume}>
+          <Grad radius={36} stops={isBreak ? GRAD_BREAK : TOMATO} />
+          <Shine radius={36} alpha={0.45} />
+          <Icon name={run ? 'pause' : 'play'} size={28} color="#FFFFFF" />
+        </Press>
+        <Press onPress={skip} style={styles.small} accessibilityLabel={isBreak ? F.endBreak : F.skip}><Icon name="skip" size={18} /></Press>
+      </View>
+
+      {idle ? (
+        <View style={styles.field}>
+          <Field
+            key={desk.view}
+            label={study ? F.studyQ : F.workQ}
+            placeholder={study ? F.studyPh : F.workPh}
+            value={(study ? desk.studyFor : desk.workFor) || ''}
+            onChangeText={(v) => setDesk((d) => { if (d.view === 'study') d.studyFor = v; else d.workFor = v; })}
+            maxLength={80}
+            returnKeyType="done"
+          />
+        </View>
+      ) : null}
+
+      <View style={styles.card}>
+        <Obsidian />
+        <View style={styles.row}>
+          <Txt size={14} font="bold" style={{ flex: 1 }}>{F.longPick}</Txt>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {LONG_CHOICES.map((m) => <Chip key={m} small label={`${m}`} on={(focus.longMin || 15) === m} onPress={() => setLong(m)} />)}
           </View>
         </View>
-        {idle ? (
-          <Press onPress={() => setPicking(true)} buzz to={0.94} style={styles.play} accessibilityLabel={F.start}>
-            <Grad radius={99} />
-            <Shine radius={99} alpha={0.45} />
-            <Icon name="play" size={22} color={colors.onAccent} />
-            <Txt size={16} font="bold" color={colors.onAccent}>{F.start}</Txt>
-          </Press>
-        ) : (
-          // Just three: stop, play/pause, and +1 min (or skip on a break).
-          <View style={styles.ctl}>
-            <Press onPress={stop} style={styles.small} accessibilityLabel={F.stop}><Icon name="stop" size={18} /></Press>
-            <Press onPress={toggle} buzz to={0.92} style={styles.big} accessibilityLabel={run ? F.pause : F.resume}>
-              <Grad radius={36} stops={isBreak ? GRAD_BREAK : GRAD} />
-              <Shine radius={36} alpha={0.5} />
-              <Icon name={run ? 'pause' : 'play'} size={28} color={colors.onAccent} />
-            </Press>
-            {isBreak
-              ? <Press onPress={stop} style={styles.small} accessibilityLabel={F.skip}><Icon name="skip" size={18} /></Press>
-              : <Press onPress={addMinute} style={styles.small} accessibilityLabel={F.plusMin}><Txt size={14} font="display">+1</Txt></Press>}
-          </View>
-        )}
-        <Txt size={13} color={colors.muted} center>{F.stat(today.n, today.min)}</Txt>
-      </KeyboardAwareScrollView>
-
-      {visible && picking ? (
-        <Dialog onClose={() => { setPicking(false); setCustom(null); }} eyebrow={F.focus} title={F.setUp}>
-            <>
-              <Field
-                key={desk.view}
-                label={study ? F.studyQ : F.workQ}
-                placeholder={study ? F.studyPh : F.workPh}
-                value={(study ? desk.studyFor : desk.workFor) || ''}
-                onChangeText={(v) => setDesk((d) => { if (d.view === 'study') d.studyFor = v; else d.workFor = v; })}
-                maxLength={80}
-                returnKeyType="done"
-              />
-              <Label>{F.howLong}</Label>
-              <View style={styles.grid}>
-                {[...PRESETS, 'c' as const].map((n) => {
-                  const locked = n !== FREE_MIN && !pro;
-                  return (
-                    <Press key={String(n)} onPress={() => choose(n)} style={styles.pre} accessibilityLabel={n === 'c' ? F.custom : `${n} minutes${locked ? ', Pro' : ''}`}>
-                      {n === FREE_MIN ? <Grad radius={20} /> : null}
-                      <Txt size={n === 'c' ? 16 : 26} font="display" color={n === FREE_MIN ? colors.onAccent : locked ? colors.faint : colors.fg}>{n === 'c' ? F.custom : String(n)}</Txt>
-                      {n !== 'c' ? <Txt size={11.5} font="semibold" color={n === FREE_MIN ? th('rgba(11,8,22,0.65)') : colors.faint}>{F.min}</Txt> : null}
-                      {locked ? <View style={styles.lock}><Grad radius={10} /><Icon name="lock" size={11} color={colors.onAccent} width={2.8} /></View> : null}
-                    </Press>
-                  );
-                })}
-              </View>
-              {custom !== null ? (
-                <View style={styles.customRow}>
-                  <View style={{ flex: 1 }}>
-                    <Field value={custom} onChangeText={(v) => setCustom(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" autoFocus maxLength={3} placeholder="25" right={<Txt size={14} color={colors.muted} style={{ paddingRight: 10 }}>{F.min}</Txt>} />
-                  </View>
-                  <Btn label={F.start} icon="play" onPress={() => {
-                    const n = Math.round(Number(custom));
-                    if (!(n >= 1 && n <= 180)) return;
-                    begin(n);
-                    setPicking(false);
-                  }} style={{ height: 52 }} />
-                </View>
-              ) : null}
-            </>
-        </Dialog>
-      ) : null}
-
-      {visible && focus.ask ? (
-        <Sheet onClose={skipBreak} footer={<Btn label={F.skipBreak} kind="text" onPress={skipBreak} />}>
-          <View style={styles.doneHead}>
-            <View style={styles.doneIc}><Grad radius={26} /><Icon name="check" size={24} color={colors.onAccent} width={3} /></View>
-            <Txt size={22} font="display" center>{F.doneTitle}</Txt>
-            <Txt size={14.5} color={colors.muted} center>{F.doneText}</Txt>
-          </View>
-          <View style={styles.brk}>
-            {(['short', 'long'] as const).map((m) => (
-              <Press key={m} onPress={() => startBreak(m)} style={styles.brkBtn}>
-                <Txt size={16} font="bold">{m === 'short' ? F.shortBtn : F.longBtn}</Txt>
-                <Txt size={13} color={colors.mintSoft}>{m === 'short' ? F.shortLen : F.longLen}</Txt>
-              </Press>
-            ))}
-          </View>
-        </Sheet>
-      ) : null}
-    </>
+        <View style={styles.rule} />
+        <View style={styles.steps}>
+          {[[String(POMO_MIN), F.stepFocus], [String(SHORT_MIN), F.stepShort], [`${focus.longMin || 15}`, F.stepLong]].map(([n, t], i) => (
+            <View key={i} style={styles.step}>
+              <Txt size={20} font="display" color={i === 0 ? '#FCA5A5' : colors.mintSoft}>{n}</Txt>
+              <Txt size={11.5} color={colors.muted} center>{t}</Txt>
+            </View>
+          ))}
+        </View>
+      </View>
+      <Txt size={13} color={colors.muted} center>{F.stat(today.n, today.min)}</Txt>
+    </KeyboardAwareScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  tomatoes: { flexDirection: 'row', gap: 10 },
+  tomato: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(255,255,255,0.03)' },
+  tomatoDone: { backgroundColor: '#EF4444', borderColor: '#FCA5A5', boxShadow: '0px 0px 12px 0px rgba(239,68,68,0.5)' },
+  tomatoNow: { borderColor: '#EF4444', borderWidth: 2 },
+  field: { alignSelf: 'stretch' },
+  card: { alignSelf: 'stretch', gap: 14, padding: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rule: { height: 1, backgroundColor: 'rgba(255,255,255,0.08)' },
+  steps: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  step: { flex: 1, alignItems: 'center', gap: 2 },
   wrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 16, paddingTop: 8 },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
@@ -258,5 +220,5 @@ const styles = StyleSheet.create({
   play: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 60, paddingLeft: 26, paddingRight: 32, borderRadius: 99, boxShadow: th('0px 14px 34px -10px rgba(106,76,240,0.9)') },
   ctl: { flexDirection: 'row', alignItems: 'center', gap: 22 },
   small: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
-  big: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: th('0px 14px 34px -10px rgba(106,76,240,0.9)') },
+  big: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 14px 34px -10px rgba(239,68,68,0.7)' },
 });
