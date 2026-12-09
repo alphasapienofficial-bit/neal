@@ -52,6 +52,7 @@ function Main() {
   const [addMenu, setAddMenu] = useState(false);
   const [sleepLog, setSleepLog] = useState(0);
   const [calmPlay, setCalmPlay] = useState(0);
+  const [focusImm, setFocusImm] = useState(false); // Pomodoro's questions take the whole screen
   const [breathePlay, setBreathePlay] = useState(0);
   const [cardAdd, setCardAdd] = useState(0);
   const [studyView, setStudyView] = useState<'pomo' | 'cards'>('pomo');
@@ -128,12 +129,12 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {tab !== 'home' ? <Animated.View style={{ opacity: fade }}><TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /></Animated.View> : null}
+          {tab !== 'home' && !(tab === 'focus' && focusImm) ? <Animated.View style={{ opacity: fade }}><TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /></Animated.View> : null}
           <Animated.View style={[styles.body, { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
             <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
-            <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
+            <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} onImmersive={setFocusImm} onClose={() => go('home')} /></View>
             <View style={page('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
             <View style={page('meditate')}><MeditateScreen play={calmPlay} bottom={bottom} /></View>
@@ -141,7 +142,7 @@ function Main() {
             <View style={page('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
+          {tab === 'focus' && focusImm ? null : <BottomNav tab={tab} onGroup={onGroup} add={fab} />}
           {addMenu ? (
             <Dialog onClose={() => setAddMenu(false)} eyebrow={content.start.eyebrow} title={content.start.addTitle}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
