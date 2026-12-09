@@ -48,7 +48,7 @@ export function setMode(f: FocusData, m: FocusMode, run = false) {
   f.end = run ? Date.now() + f.left * 1000 : 0;
 }
 // Called when the time runs out (or a phase is skipped). A finished pomodoro counts towards today and its
-// break starts straight away; when a break ends the next pomodoro waits for play.
+// break is asked for (short or long); when a break ends the next pomodoro waits for play.
 export function finish(f: FocusData, counted = true, task = '') {
   const wasFocus = f.mode === 'focus';
   if (wasFocus && counted) {
@@ -61,12 +61,9 @@ export function finish(f: FocusData, counted = true, task = '') {
     const keys = Object.keys(h).sort();
     keys.slice(0, Math.max(0, keys.length - 120)).forEach((k) => delete h[k]);
   }
-  f.ask = false;
-  if (wasFocus) {
-    const brk = nextBreak(f);
-    f.round = ((f.round || 0) + 1) % 4;
-    setMode(f, brk, true);
-  } else setMode(f, 'focus');
+  // a finished focus asks: short break or long break?
+  f.ask = wasFocus;
+  setMode(f, 'focus');
   return wasFocus;
 }
 // One focus session of min minutes on a task, kept per day (the last 120 days).

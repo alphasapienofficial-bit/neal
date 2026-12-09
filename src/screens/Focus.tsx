@@ -65,24 +65,26 @@ export function useFocusActions() {
     if (which === 'focus') f.focus = m; else if (which === 'short') f.shortMin = m; else f.longMin = m;
     if (f.mode === which && !f.end) f.left = m * 60;
   }), [setFocus]);
-  // Skip: a pomodoro moves on to its break (not counted as focused time); a break ends.
+  // Skip: a pomodoro ends early (its minutes are kept) and asks about a break; a break ends.
   const skip = useCallback(() => {
-    const wasFocus = focus.mode === 'focus';
     setFocus((f) => { logSession(f, task, focusedSoFar(f)); finish(f, false); });
     cancelFocusEnd();
-    if (wasFocus) run(Date.now() + minsOf(focus, nextBreak(focus)) * 60000, true);
-  }, [focus, setFocus, run, task]);
+  }, [setFocus, task]);
+  const startBreak = useCallback((m: 'short' | 'long') => {
+    const end = Date.now() + minsOf(focus, m) * 60000;
+    setFocus((f) => { f.ask = false; setMode(f, m, true); f.end = end; });
+    run(end, true);
+  }, [focus, setFocus, run]);
+  const noBreak = useCallback(() => setFocus((f) => { f.ask = false; }), [setFocus]);
   // Called every tick: ends the phase when it runs out and starts the next one.
   const check = useCallback(() => {
     if (!focus.end || leftOf(focus) > 0) return;
     const wasFocus = focus.mode === 'focus';
-    const brk = nextBreak(focus);
     setFocus((f) => { finish(f, true, task); });
     Vibration.vibrate([0, 200, 100, 200]);
-    if (wasFocus) { toast(brk === 'long' ? F.longNow : F.shortNow); run(Date.now() + minsOf(focus, brk) * 60000, true); }
-    else toast(F.breakOver);
+    if (!wasFocus) toast(F.breakOver);
   }, [focus, setFocus, toast, run, task]);
-  return { toggle, stop, restart, setLen, skip, check };
+  return { toggle, stop, restart, setLen, skip, check, startBreak, noBreak };
 }
 
 // Timer outlines on a 240 grid, each starting at the top and running clockwise, with their lengths.
@@ -131,6 +133,25 @@ function Tomato({ size, frac, isBreak }: { size: number; frac: number; isBreak: 
   );
 }
 
+// The timer: a red disc with a light ring that runs down (green on a break).
+function RedTimer({ size, frac, isBreak }: { size: number; frac: number; isBreak: boolean }) {
+  const R = 104, C = 2 * Math.PI * R;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 240 240">
+      <Defs>
+        <RadialGradient id="disc" cx="40%" cy="35%" r="75%">
+          <Stop offset="0" stopColor={isBreak ? '#34D399' : '#F87171'} />
+          <Stop offset="0.55" stopColor={isBreak ? '#059669' : '#DC2626'} />
+          <Stop offset="1" stopColor={isBreak ? '#064E3B' : '#7F1D1D'} />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={120} cy={120} r={R - 10} fill="url(#disc)" />
+      <Circle cx={120} cy={120} r={R} stroke="rgba(255,255,255,0.08)" strokeWidth={8} fill="none" />
+      <Circle cx={120} cy={120} r={R} stroke={isBreak ? '#A7F3D0' : '#FECACA'} strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${Math.max(0.001, frac) * C} ${C}`} transform="rotate(-90 120 120)" />
+    </Svg>
+  );
+}
+
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const niceDate = (k: string) => { const d = parse(k); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
 
@@ -150,7 +171,7 @@ function Ask({ text, hi }: { text: string; hi: string[] }) {
 
 export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: { visible: boolean; mode?: 'study' | 'work'; bottom: number; ask?: number; onImmersive?: (on: boolean) => void; onClose?: () => void }) {
   const { focus, desk, setDesk, setFocus } = useStore();
-  const { check, toggle, stop, skip } = useFocusActions();
+  const { check, toggle, stop, skip, startBreak, noBreak } = useFocusActions();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [, setNow] = useState(0);
@@ -198,7 +219,8 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
     setFocus((f) => { f.focus = min; f.ask = false; f.round = f.round || 0; setMode(f, 'focus'); f.end = end; });
     setCustom(null);
   });
-  const end = () => { stop(); advance('task'); };
+  // Stop keeps you on the timer: the minutes so far are saved and it waits at the start again.
+  const end = () => stop();
 
   const run = !!focus.end, left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left);
   const isBreak = focus.mode !== 'focus';
@@ -220,7 +242,7 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
 
   return (
     <>
-      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, immersive ? { paddingTop: insets.top + 84, paddingBottom: insets.bottom + 40 } : { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, immersive ? { justifyContent: 'center', paddingTop: insets.top + 84, paddingBottom: insets.bottom + 84 } : { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         <Animated.View style={[{ gap: 22 }, anim]}>
           {step === 'task' ? (
             <>
@@ -264,12 +286,12 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
             <>
               <View style={{ alignItems: 'center' }}>
                 <View style={{ width: size, height: size }}>
-                  <Tomato size={size} frac={left / total} isBreak={isBreak} />
-                  <View style={[styles.center, { paddingTop: size * 0.12, paddingHorizontal: size * 0.2 }]} pointerEvents="none">
-                    <Txt size={11.5} font="bold" spacing={0.12} color={isBreak ? colors.mintSoft : '#FCA5A5'}>{(isBreak ? (focus.mode === 'short' ? F.short : F.long) : F.pomoN(round + 1)).toUpperCase()}</Txt>
+                  <RedTimer size={size} frac={left / total} isBreak={isBreak} />
+                  <View style={[styles.center, { paddingHorizontal: size * 0.18 }]} pointerEvents="none">
+                    {isBreak ? <Txt size={11.5} font="bold" spacing={0.12} color="#D1FAE5">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : null}
                     <Txt size={Math.min(48, size * 0.16)} font="display" spacing={-0.03} color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit>{fmt(left)}</Txt>
                     <Txt size={14} font="bold" color="#FFFFFF" center numberOfLines={2}>{isBreak ? F.breathe : task || F.untitled}</Txt>
-                    {!run ? <Txt size={12} color="rgba(255,255,255,0.6)">{F.paused}</Txt> : null}
+                    {!run ? <Txt size={12} color="rgba(255,255,255,0.75)">{left >= total ? F.tapPlayGo : F.paused}</Txt> : null}
                   </View>
                 </View>
               </View>
@@ -319,6 +341,23 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
         </Press>
       ) : null}
 
+      {visible && focus.ask ? (
+        <Sheet onClose={noBreak} footer={<Btn label={F.skipBreak} kind="text" onPress={noBreak} />}>
+          <View style={styles.doneHead}>
+            <View style={styles.doneIc}><Grad radius={26} stops={TOMATO} /><Icon name="check" size={24} color="#FFFFFF" width={3} /></View>
+            <Txt size={22} font="display" center>{F.doneTitle}</Txt>
+            <Txt size={14.5} color={colors.muted} center>{F.doneText}</Txt>
+          </View>
+          <View style={styles.brk}>
+            {(['short', 'long'] as const).map((m) => (
+              <Press key={m} onPress={() => startBreak(m)} style={styles.brkBtn} accessibilityLabel={m === 'short' ? F.shortBtn : F.longBtn}>
+                <Txt size={16} font="bold">{m === 'short' ? F.shortBtn : F.longBtn}</Txt>
+                <Txt size={13} color={colors.mintSoft}>{F.minN(minsOf(focus, m))}</Txt>
+              </Press>
+            ))}
+          </View>
+        </Sheet>
+      ) : null}
       {sheet === 'cards' ? (
         <Sheet tall onClose={() => setSheet('')} title={F.toolCards} footer={<Btn label={content.flash.add} icon="plus" onPress={() => setCardAdd((n) => n + 1)} />}>
           <StudyScreen add={cardAdd} bottom={0} embedded />
@@ -334,6 +373,10 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
 }
 
 const styles = StyleSheet.create({
+  doneHead: { alignItems: 'center', gap: 8, paddingTop: 6 },
+  doneIc: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  brk: { flexDirection: 'row', gap: 10 },
+  brkBtn: { flex: 1, gap: 2, paddingVertical: 16, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(60,199,154,0.35)', backgroundColor: 'rgba(60,199,154,0.1)' },
   ask: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
   timeRow: { flexDirection: 'row', gap: 10 },
   time25: { flex: 2 },
