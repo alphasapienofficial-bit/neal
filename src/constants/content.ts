@@ -203,10 +203,10 @@ export const content = {
     { n: 'Go for a walk', t: '18:00', r: '1d' },
     { n: 'Stretch', t: '07:30', r: '1d' },
     { n: 'Read', t: '21:30', r: '1d' },
-    { n: 'Meditate', t: '07:00', r: '1d' },
+    { n: 'Journal', t: '07:00', r: '1d' },
     { n: 'Take pills', t: '09:00', r: '1d' },
     { n: 'Water plants', t: '08:00', r: '2d' },
-    { n: 'Sleep early', t: '22:30', r: '1d' },
+    { n: 'Tidy up', t: '20:00', r: '1d' },
   ],
   reps: [['Every day', '1d'], ['Every 2 days', '2d'], ['Every week', '7d'], ['Every month', '1m'], ['Every year', '1y']] as [string, string][],
 
