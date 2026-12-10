@@ -89,6 +89,9 @@ export function HomeScreen({ onGo, onMenu, onRecipes, onAddHabit, top, bottom }:
   ] as const;
   const mine = habits.habits.some((h) => !isTask(h));
   const [editing, setEditing] = useState<Habit | null>(null);
+  const myStat = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h)).filter((x) => x.due || x.done);
+  const doneN = BUILT.filter((b) => isDone(b.id)).length + myStat.filter((x) => x.done).length;
+  const totalN = BUILT.length + myStat.length;
   const open = (id: string) => setSheet(id === 'calories' ? 'cal' : id === 'sleep' ? 'sleep' : (id as 'workout' | 'meditate'));
   const word = content.greet[g].split(' ');
 
@@ -108,22 +111,34 @@ export function HomeScreen({ onGo, onMenu, onRecipes, onAddHabit, top, bottom }:
           </View>
           <Txt size={15} color="#8E8E93" center>{S.ask}</Txt>
         </Animated.View>
+        {/* how today is going, across the essentials and your own habits */}
+        <Animated.View style={[styles.prog, rise(16)]}>
+          <View style={styles.progHead}>
+            <Txt size={13} font="bold">{content.home.progress(doneN, totalN)}</Txt>
+            <Txt size={13} font="display" color="#C084FC">{`${Math.round((doneN / Math.max(1, totalN)) * 100)}%`}</Txt>
+          </View>
+          <View style={styles.progTrack}><View style={[styles.progFill, { width: `${(doneN / Math.max(1, totalN)) * 100}%` }]}><Grad radius={99} stops={VIOLET} /></View></View>
+        </Animated.View>
+        <Animated.View style={[styles.sect, rise(18)]}><Txt size={12} font="bold" spacing={0.14} color={colors.muted}>{content.home.coreHead.toUpperCase()}</Txt></Animated.View>
         <Animated.View style={[styles.built, rise(20)]}>
           {BUILT.map((b) => {
             const done = isDone(b.id);
             return (
-              <Press key={b.id} to={0.94} onPress={() => open(b.id)} style={[styles.bTile, done && { borderColor: b.c }]} accessibilityLabel={`${b.label}${done ? ', done' : ''}`}>
+              <Press key={b.id} to={0.94} onPress={() => open(b.id)} style={[styles.bTile, done && styles.bDone]} accessibilityLabel={`${b.label}${done ? ', done' : ''}`}>
                 <View style={styles.bNum}><Txt size={10.5} font="bold" color="#FFFFFF">{String(BUILT.indexOf(b) + 1)}</Txt></View>
                 <View style={[styles.bIc, { boxShadow: `0px 0px 16px 0px ${b.c}33` }]}><b.Ic size={22} color={b.c} strokeWidth={2.1} /></View>
                 <Txt size={12.5} font="bold" center numberOfLines={2} lh={1.2}>{b.label}</Txt>
-                <Txt size={11} color={done ? b.c : colors.muted} center numberOfLines={1}>{b.sub || (done ? content.home.done : content.home.todo)}</Txt>
-                {done ? <View style={[styles.bTick, { backgroundColor: b.c }]}><Icon name="check" size={10} color="#000000" width={3.4} /></View> : null}
+                <Txt size={11} color={done ? '#4ADE80' : colors.muted} center numberOfLines={1}>{b.sub || (done ? content.home.done : content.home.todo)}</Txt>
+                {done ? <View style={styles.bTick}><Icon name="check" size={10} color="#FFFFFF" width={3.4} /></View> : null}
               </Press>
             );
           })}
         </Animated.View>
         {mine ? (
-          <Animated.View style={rise(26)}><HomeHabits start={BUILT.length} onEdit={setEditing} /></Animated.View>
+          <Animated.View style={[{ gap: 10 }, rise(26)]}>
+            <Txt size={12} font="bold" spacing={0.14} color={colors.muted}>{content.home.mineHead.toUpperCase()}</Txt>
+            <HomeHabits start={BUILT.length} onEdit={setEditing} />
+          </Animated.View>
         ) : (
           <Animated.View style={rise(26)}>
             <Press to={0.95} onPress={onAddHabit} style={styles.addHabit} accessibilityLabel={content.home.addHabit}>
@@ -539,7 +554,13 @@ const styles = StyleSheet.create({
   built: { flexDirection: 'row', gap: 8 },
   bTile: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 4, borderRadius: 20, backgroundColor: 'rgba(11,11,13,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   bIc: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginBottom: 2 },
-  bTick: { position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  bTick: { position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: '#22C55E', boxShadow: '0px 0px 8px 0px rgba(34,197,94,0.6)' },
+  bDone: { borderColor: 'rgba(34,197,94,0.55)' },
+  prog: { gap: 8 },
+  progHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  progTrack: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
+  progFill: { height: 8, borderRadius: 99, overflow: 'hidden' },
+  sect: { marginBottom: -16 },
   addHabit: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, paddingHorizontal: 26, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 0px 26px 0px rgba(124,58,237,0.5)' },
   bNum: { position: 'absolute', top: 8, left: 8, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7C3AED' },
   menuBtn: { position: 'absolute', right: 0, zIndex: 5, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },

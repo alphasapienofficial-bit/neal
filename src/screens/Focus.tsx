@@ -242,7 +242,7 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
 
   return (
     <>
-      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, immersive ? { justifyContent: 'center', paddingTop: insets.top + 84, paddingBottom: insets.bottom + 84 } : { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, immersive ? { justifyContent: 'center', paddingTop: 12, paddingBottom: insets.bottom + 60 } : { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         <Animated.View style={[{ gap: 22 }, anim]}>
           {step === 'task' ? (
             <>
@@ -335,11 +335,6 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
         </Animated.View>
       </KeyboardAwareScrollView>
 
-      {visible && immersive ? (
-        <Press onPress={onClose} style={[styles.closeC, { top: insets.top + 14, left: (width - 48) / 2 }]} accessibilityLabel={F.close}>
-          <Icon name="close" size={22} color={colors.fg} width={2.4} />
-        </Press>
-      ) : null}
 
       {visible && focus.ask ? (
         <Sheet onClose={noBreak} footer={<Btn label={F.skipBreak} kind="text" onPress={noBreak} />}>
