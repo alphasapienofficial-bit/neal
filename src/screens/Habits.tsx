@@ -224,7 +224,7 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
       </ScrollView>
       {/* edit sits just above the big add button, like in a workout */}
       {!task && (anyHabits || order) ? (
-        <Press onPress={() => setOrder(!order)} style={[styles.editFab, { bottom: insets.bottom + 96 }, order && styles.editOn]} accessibilityLabel={order ? H.doneEditing : H.edit}>
+        <Press onPress={() => setOrder(!order)} style={[styles.editFab, { bottom: insets.bottom + 166 }, order && styles.editOn]} accessibilityLabel={order ? H.doneEditing : H.edit}>
           <Icon name={order ? 'check' : 'edit'} size={19} color={order ? colors.onAccent : colors.fg} width={2.4} />
         </Press>
       ) : null}
@@ -238,7 +238,7 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
 export { FREE_ITEMS };
 
 const styles = StyleSheet.create({
-  editFab: { position: 'absolute', right: 29, width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)', zIndex: 15 },
+  editFab: { position: 'absolute', right: 26, width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)', zIndex: 15 },
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
   sq: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   week: { flexDirection: 'row', gap: 6 },
