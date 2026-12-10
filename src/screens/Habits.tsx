@@ -85,7 +85,7 @@ function Tick({ done, onPress, label, children }: { done: boolean; onPress: () =
   );
 }
 
-function Row({ s, line, i, onEdit, compact }: { s: Status; line: string; i: number; onEdit: (h: Habit) => void; compact?: boolean }) {
+function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdit: (h: Habit) => void }) {
   const { habits, setHabits, toast, celebrate } = useStore();
   const h = s.h;
   const tick = () => {
@@ -101,7 +101,7 @@ function Row({ s, line, i, onEdit, compact }: { s: Status; line: string; i: numb
   const counting = !!h.goal && !s.done;
   const done = s.done;
   return (
-    <View style={[styles.card, compact && styles.cardCompact, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
+    <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
       <Obsidian />
       <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
         <View style={styles.num}><Txt size={12} lh={1.1} font="bold" center numberOfLines={1} color="#FFFFFF">{String(i + 1)}</Txt></View>
@@ -118,52 +118,6 @@ function Row({ s, line, i, onEdit, compact }: { s: Status; line: string; i: numb
           {counting ? <Txt size={11} font="bold">{`${cnt(h, today())}/${h.goal}`}</Txt> : <Icon name="check" size={17} color={done ? colors.white : colors.faint} width={3.2} />}
         </Tick>
       ) : null}
-    </View>
-  );
-}
-
-// Your habits on Home: full-width cards in the style of the four built-in tiles, numbered on from `start`.
-export function HomeHabits({ start, onEdit }: { start: number; onEdit: (h: Habit) => void }) {
-  const { habits, setHabits, toast, celebrate } = useStore();
-  const all = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
-  if (!all.length) return null;
-  const line = (s: Status) => {
-    if (!s.due && !s.done) return `${nice(s.h.next)} · ${repText(s.h.rep)}`;
-    const bits: string[] = [];
-    if (s.when) bits.push(s.when);
-    else if (s.h.goal) bits.push(`${cnt(s.h, today())} of ${s.h.goal} today`);
-    const run = streak(s.h);
-    bits.push(run > 1 ? H.daysInRow(run) : repText(s.h.rep));
-    return bits.join(' · ');
-  };
-  const tick = (h: Habit) => {
-    Vibration.vibrate(20);
-    const next = JSON.parse(JSON.stringify(habits));
-    const x = next.habits.find((y: Habit) => y.id === h.id);
-    if (!x) return;
-    const res = toggle(next, x);
-    setHabits(() => next);
-    if (res.msg) toast(res.msg);
-    if (res.party) celebrate();
-  };
-  return (
-    <View style={{ gap: 8 }}>
-      {all.map((s, i) => (
-        <View key={s.h.id} style={[styles.hTile, s.done && styles.hTileDone, !s.due && !s.done && { opacity: 0.7 }]}>
-          <Press to={0.98} onPress={() => onEdit(s.h)} style={styles.rowOpen} accessibilityLabel={`Edit ${s.h.name}`}>
-            <View style={styles.hNum}><Txt size={11} font="bold" color="#FFFFFF">{String(start + i + 1)}</Txt></View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Txt size={15} font="bold" numberOfLines={1}>{s.h.name}</Txt>
-              <Txt size={12} color={s.done ? GREEN : colors.muted} numberOfLines={1}>{line(s)}</Txt>
-            </View>
-          </Press>
-          {s.due || s.done ? (
-            <Tick done={s.done} onPress={() => tick(s.h)} label={`Done: ${s.h.name}`}>
-              {s.h.goal && !s.done ? <Txt size={11} font="bold">{`${cnt(s.h, today())}/${s.h.goal}`}</Txt> : <Icon name="check" size={17} color={s.done ? colors.white : colors.faint} width={3.2} />}
-            </Tick>
-          ) : null}
-        </View>
-      ))}
     </View>
   );
 }
@@ -270,7 +224,7 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
       </ScrollView>
       {/* edit sits just above the big add button, like in a workout */}
       {!task && (anyHabits || order) ? (
-        <Press onPress={() => setOrder(!order)} style={[styles.editFab, { bottom: insets.bottom + 166 }, order && styles.editOn]} accessibilityLabel={order ? H.doneEditing : H.edit}>
+        <Press onPress={() => setOrder(!order)} style={[styles.editFab, { bottom: insets.bottom + 96 }, order && styles.editOn]} accessibilityLabel={order ? H.doneEditing : H.edit}>
           <Icon name={order ? 'check' : 'edit'} size={19} color={order ? colors.onAccent : colors.fg} width={2.4} />
         </Press>
       ) : null}
@@ -284,11 +238,7 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
 export { FREE_ITEMS };
 
 const styles = StyleSheet.create({
-  hTile: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 8, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(11,11,13,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  hTileDone: { borderColor: 'rgba(34,197,94,0.55)' },
-  hNum: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7C3AED' },
-  cardCompact: { paddingVertical: 10, minHeight: 0 },
-  editFab: { position: 'absolute', right: 26, width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)', zIndex: 15 },
+  editFab: { position: 'absolute', right: 29, width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)', zIndex: 15 },
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
   sq: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   week: { flexDirection: 'row', gap: 6 },

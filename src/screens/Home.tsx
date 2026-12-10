@@ -9,11 +9,6 @@ import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Grad, Shine } from '../components/Grad';
 import { GradText } from '../components/GradText';
-import { Sheet } from '../components/Sheet';
-import { Btn } from '../components/ui';
-import { HabitSheet } from '../components/HabitSheet';
-import { HomeHabits } from './Habits';
-import { Habit } from '../constants/types';
 import { TomatoIcon } from '../components/TomatoIcon';
 import { QuickCalSheet } from '../components/food/QuickCalSheet';
 import { fmtHM, SleepLogDialog, sleptMin } from './Sleep';
@@ -21,7 +16,7 @@ import { calmStreak } from './Meditate';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
-import { colors, th, VIOLET } from '../constants/theme';
+import { colors, th } from '../constants/theme';
 import { addDays, fmtK, greeting, today, weekKeys, WEEK } from '../helpers/dates';
 import { focusedToday } from '../helpers/focus';
 import { balance } from '../helpers/food';
@@ -53,8 +48,8 @@ const GREET: Record<'morning' | 'afternoon' | 'evening' | 'night', { ic: string;
 };
 const WHITE = '#F5F5F5';
 
-export function HomeScreen({ onGo, onMenu, onRecipes, onAddHabit, top, bottom }: { onGo: (a: StartAction) => void; onMenu: () => void; onRecipes: () => void; onAddHabit: () => void; top: number; bottom: number }) {
-  const [sheet, setSheet] = useState<'' | 'sleep' | 'cal' | 'workout' | 'meditate'>('');
+export function HomeScreen({ onGo, onMenu, onRecipes, top, bottom }: { onGo: (a: StartAction) => void; onMenu: () => void; onRecipes: () => void; top: number; bottom: number }) {
+  const [sheet, setSheet] = useState<'' | 'sleep' | 'cal'>('');
   const st = useStore();
   const tk = today();
   const lastSleep = st.sleep[tk] || st.sleep[addDays(tk, -1)];
@@ -72,97 +67,54 @@ export function HomeScreen({ onGo, onMenu, onRecipes, onAddHabit, top, bottom }:
   }, [intro]);
   const rise = (from: number) => ({ opacity: intro, transform: [{ translateY: intro.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] });
 
-  // The four built-in habits. Done when marked, or when the thing itself was logged today.
-  const marked = prefs.done?.[tk] || [];
-  const isDone = (id: string) => marked.includes(id) || (id === 'meditate' && !!st.calm[tk]?.min) || (id === 'sleep' && !!st.sleep[tk]) || (id === 'calories' && eatenK > 0);
-  const mark = (id: string) => setPrefs((p) => {
-    const d = (p.done = p.done || {});
-    const l = d[tk] || [];
-    d[tk] = l.includes(id) ? l.filter((x) => x !== id) : [...l, id];
-    Object.keys(d).sort().slice(0, -60).forEach((k) => delete d[k]);
-  });
-  const BUILT = [
-    { id: 'workout', Ic: Dumbbell, c: '#FB923C', label: content.home.bWorkout, sub: '' },
-    { id: 'meditate', Ic: Flower2, c: '#818CF8', label: content.home.bMeditate, sub: st.calm[tk]?.min ? `${st.calm[tk].min} min` : '' },
-    { id: 'calories', Ic: Flame, c: '#FBBF24', label: content.home.bCalories, sub: eatenK ? `${fmtK(eatenK)} kcal` : '' },
-    { id: 'sleep', Ic: Moon, c: '#22D3EE', label: content.home.bSleep, sub: slept ? fmtHM(slept) : '' },
-  ] as const;
-  const mine = habits.habits.some((h) => !isTask(h));
-  const [editing, setEditing] = useState<Habit | null>(null);
-  const myStat = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h)).filter((x) => x.due || x.done);
-  const doneN = BUILT.filter((b) => isDone(b.id)).length + myStat.filter((x) => x.done).length;
-  const totalN = BUILT.length + myStat.length;
-  const open = (id: string) => setSheet(id === 'calories' ? 'cal' : id === 'sleep' ? 'sleep' : (id as 'workout' | 'meditate'));
-  const word = content.greet[g].split(' ');
-
   return (
     <View style={{ flex: 1 }}>
       <Atmos />
       <Scene time={g} top={top} />
-      <Press onPress={onMenu} to={0.9} style={[styles.menuBtn, { top: top - 30, right: 20 }]} accessibilityLabel={S.settingsBtn}>
-        <MenuIc size={20} color={colors.fg} strokeWidth={2.2} />
-      </Press>
-      <ScrollView contentContainerStyle={[styles.wrap, styles.centre, { paddingTop: top + 20, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        <Animated.View style={[styles.hello, rise(12)]}>
-          <Txt size={12.5} font="bold" spacing={0.4} color={colors.muted}>{S.brand}</Txt>
+      <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+        <Animated.View style={[styles.head, rise(10)]}>
+          <Press onPress={onMenu} to={0.9} style={[styles.menuBtn, { top: -2 }]} accessibilityLabel={S.settingsBtn}>
+            <MenuIc size={20} color={colors.fg} strokeWidth={2.2} />
+          </Press>
+          <View style={styles.eyebrow}>
+            {g === 'morning' ? <Sunrise size={22} color={GREET[g].ic} /> : g === 'afternoon' ? <Sun size={22} color={GREET[g].ic} /> : g === 'evening' ? <Sunset size={22} color={GREET[g].ic} /> : <Moon size={22} color={GREET[g].ic} fill={GREET[g].ic} />}
+            <GradText size={13.5} font="bold" spacing={0.26} stops={GREET[g].stops}>{content.greet[g].toUpperCase()}</GradText>
+          </View>
           <View style={styles.heyRow}>
-            <Txt size={38} font="head" spacing={-0.02} lh={1.2}>{word[0] + ' '}</Txt>
-            <GradText size={38} font="head" spacing={-0.02} lh={1.2} stops={GREET[g].stops}>{word.slice(1).join(' ')}</GradText>
+            <Txt size={40} font="head" spacing={-0.02} lh={1.2}>{S.hey.split(' ')[0] + ' '}</Txt>
+            <GradText size={40} font="head" spacing={-0.02} lh={1.2} stops={['#D8B4FE', '#A855F7', '#7C3AED']}>{S.hey.split(' ').slice(1).join(' ')}</GradText>
           </View>
-          <Txt size={15} color="#8E8E93" center>{S.ask}</Txt>
+          <Txt size={16} color="#8E8E93">{S.ask}</Txt>
         </Animated.View>
-        {/* how today is going, across the essentials and your own habits */}
-        <Animated.View style={[styles.prog, rise(16)]}>
-          <View style={styles.progHead}>
-            <Txt size={13} font="bold">{content.home.progress(doneN, totalN)}</Txt>
-            <Txt size={13} font="display" color="#C084FC">{`${Math.round((doneN / Math.max(1, totalN)) * 100)}%`}</Txt>
+        <Animated.View style={[styles.viewRow, rise(16)]}>
+          <View style={styles.toggle}>
+            {([['stack', Layers, S.viewStack], ['grid', LayoutGrid, S.viewGrid]] as const).map(([v, Ic, label]) => {
+              const on = view === v;
+              return (
+                <Press key={v} to={0.9} onPress={() => setView(v)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.toggleBtn, on && styles.toggleOn]}>
+                  <Ic size={17} color={on ? '#000000' : colors.muted} strokeWidth={2.2} />
+                </Press>
+              );
+            })}
           </View>
-          <View style={styles.progTrack}><View style={[styles.progFill, { width: `${(doneN / Math.max(1, totalN)) * 100}%` }]}><Grad radius={99} stops={VIOLET} /></View></View>
         </Animated.View>
-        <Animated.View style={[styles.sect, rise(18)]}><Txt size={12} font="bold" spacing={0.14} color={colors.muted}>{content.home.coreHead.toUpperCase()}</Txt></Animated.View>
-        <Animated.View style={[styles.built, rise(20)]}>
-          {BUILT.map((b) => {
-            const done = isDone(b.id);
-            return (
-              <Press key={b.id} to={0.94} onPress={() => open(b.id)} style={[styles.bTile, done && styles.bDone]} accessibilityLabel={`${b.label}${done ? ', done' : ''}`}>
-                <View style={styles.bNum}><Txt size={10.5} font="bold" color="#FFFFFF">{String(BUILT.indexOf(b) + 1)}</Txt></View>
-                <View style={[styles.bIc, { boxShadow: `0px 0px 16px 0px ${b.c}33` }]}><b.Ic size={22} color={b.c} strokeWidth={2.1} /></View>
-                <Txt size={12.5} font="bold" center numberOfLines={2} lh={1.2}>{b.label}</Txt>
-                <Txt size={11} color={done ? '#4ADE80' : colors.muted} center numberOfLines={1}>{b.sub || (done ? content.home.done : content.home.todo)}</Txt>
-                {done ? <View style={styles.bTick}><Icon name="check" size={10} color="#FFFFFF" width={3.4} /></View> : null}
-              </Press>
-            );
-          })}
+        <Animated.View style={rise(20)}>
+          {view === 'grid' ? <Grid opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} /> : <Deck opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} />}
         </Animated.View>
-        {mine ? (
-          <Animated.View style={[{ gap: 10 }, rise(26)]}>
-            <Txt size={12} font="bold" spacing={0.14} color={colors.muted}>{content.home.mineHead.toUpperCase()}</Txt>
-            <HomeHabits start={BUILT.length} onEdit={setEditing} />
-          </Animated.View>
-        ) : (
-          <Animated.View style={rise(26)}>
-            <Press to={0.95} onPress={onAddHabit} style={styles.addHabit} accessibilityLabel={content.home.addHabit}>
-              <Grad radius={99} stops={VIOLET} />
-              <Shine radius={99} alpha={0.4} />
-              <Icon name="plus" size={16} color="#FFFFFF" width={2.8} />
-              <Txt size={15} font="bold" color="#FFFFFF">{content.home.addHabit}</Txt>
-            </Press>
-          </Animated.View>
-        )}
+        {/* quick logs: small chips that open a sheet right here */}
+        <Animated.View style={[styles.quick, rise(24)]}>
+          <Press to={0.95} onPress={() => setSheet('sleep')} style={styles.qChip} accessibilityLabel={content.home.logSleep}>
+            <View style={styles.qIc}><Moon size={16} color="#22D3EE" fill="#22D3EE" /></View>
+            <Txt size={14} font="bold" numberOfLines={1}>{slept ? fmtHM(slept) : content.home.logSleep}</Txt>
+          </Press>
+          <Press to={0.95} onPress={() => setSheet('cal')} style={styles.qChip} accessibilityLabel={content.home.logCalories}>
+            <View style={styles.qIc}><Flame size={16} color="#FBBF24" /></View>
+            <Txt size={14} font="bold" numberOfLines={1}>{eatenK ? `${fmtK(eatenK)} kcal` : content.home.logCalories}</Txt>
+          </Press>
+        </Animated.View>
       </ScrollView>
-      {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
       {sheet === 'sleep' ? <SleepLogDialog onClose={() => setSheet('')} /> : null}
       {sheet === 'cal' ? <QuickCalSheet onClose={() => setSheet('')} onRecipes={onRecipes} /> : null}
-      {sheet === 'workout' || sheet === 'meditate' ? (
-        <Sheet onClose={() => setSheet('')} eyebrow={content.home.today} title={sheet === 'workout' ? content.home.bWorkout : content.home.bMeditate} footer={(close) => (
-          <View style={{ gap: 10 }}>
-            <Btn label={sheet === 'workout' ? content.home.startWorkout : content.home.startMeditate} icon="play" onPress={() => { const a = sheet; close(); setTimeout(() => onGo(a), 260); }} />
-            <Btn label={marked.includes(sheet) ? content.home.unmark : content.home.markDone} kind="ghost" icon="check" onPress={() => { mark(sheet); close(); }} />
-          </View>
-        )}>
-          <Txt size={14.5} color={colors.muted}>{sheet === 'workout' ? content.home.workoutText : content.home.meditateText}</Txt>
-        </Sheet>
-      ) : null}
     </View>
   );
 }
@@ -549,20 +501,6 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
 });
 
 const styles = StyleSheet.create({
-  centre: { flexGrow: 1, justifyContent: 'center' },
-  hello: { alignItems: 'center', gap: 6 },
-  built: { flexDirection: 'row', gap: 8 },
-  bTile: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 4, borderRadius: 20, backgroundColor: 'rgba(11,11,13,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  bIc: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginBottom: 2 },
-  bTick: { position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: '#22C55E', boxShadow: '0px 0px 8px 0px rgba(34,197,94,0.6)' },
-  bDone: { borderColor: 'rgba(34,197,94,0.55)' },
-  prog: { gap: 8 },
-  progHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  progTrack: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
-  progFill: { height: 8, borderRadius: 99, overflow: 'hidden' },
-  sect: { marginBottom: -16 },
-  addHabit: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, paddingHorizontal: 26, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 0px 26px 0px rgba(124,58,237,0.5)' },
-  bNum: { position: 'absolute', top: 8, left: 8, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7C3AED' },
   menuBtn: { position: 'absolute', right: 0, zIndex: 5, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   quick: { flexDirection: 'row', gap: 10 },
   qChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 50, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
@@ -583,7 +521,7 @@ const styles = StyleSheet.create({
   gTrack: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   gFill: { height: 5, borderRadius: 3 },
   heyRow: { flexDirection: 'row', alignItems: 'center' },
-  wrap: { flexGrow: 1, gap: 28, paddingHorizontal: 20 },
+  wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   deck: { marginHorizontal: -20 },

@@ -82,8 +82,7 @@ function Main() {
   // The round button beside the nav: + where you can add something, play on Focus and Workout,
   // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
-    // Home: the add button shows once you have a habit (before that Home has its own Add habit button)
-    if (tab === 'home') return habits.habits.some((h) => !isTask(h)) ? { label: content.home.addHabit, icon: 'plus', run: () => addItem(false) } : null;
+    if (tab === 'home') return { label: content.start.addTitle, icon: 'plus', run: () => setAddMenu(true) };
     if (tab === 'study' || tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
@@ -130,9 +129,9 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {tab !== 'home' ? <Animated.View style={{ opacity: fade }}><TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /></Animated.View> : null}
+          {tab !== 'home' && !(tab === 'focus' && focusImm) ? <Animated.View style={{ opacity: fade }}><TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /></Animated.View> : null}
           <Animated.View style={[styles.body, { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
-            <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} onAddHabit={() => addItem(false)} top={insets.top + 44} bottom={bottom} /></View>
+            <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} onImmersive={setFocusImm} onClose={() => go('home')} /></View>

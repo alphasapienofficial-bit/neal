@@ -13,7 +13,7 @@ import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
-export const NAV_H = 110; // nav height plus its gap above the screen edge
+export const NAV_H = 96; // nav height plus its gap above the screen edge
 
 // The Revybe mark: a white spark, like an app glyph.
 export function Mark() {
@@ -57,6 +57,7 @@ export function TopBar({ title, sub, tab, onTab }: { title: string; sub?: string
 
 const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>; label: string }[] = [
   { id: 'home', Ic: House, label: content.nav.home },
+  { id: 'habits', Ic: CircleCheckBig, label: content.nav.habits },
   { id: 'workout', Ic: Dumbbell, label: content.nav.workout },
   { id: 'pomodoro', Ic: TomatoIcon, label: content.nav.pomodoro },
   { id: 'meditate', Ic: Flower2, label: content.nav.meditate },
@@ -67,7 +68,7 @@ export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group)
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   const { width } = useWindowDimensions();
-  const sz = Math.min(54, Math.floor((width - 40 - 12 - 2 - 4 * 4) / 5));
+  const sz = Math.min(52, Math.floor((width - 36 - 70 - 14 - 12 - 4 * 4) / 5));
   const gi = NAV.findIndex((n) => n.id === g);
   const slide = useRef(new Animated.Value(Math.max(0, gi) * (sz + 4))).current;
   useEffect(() => {
@@ -102,12 +103,11 @@ export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group)
           );
         })}
       </View>
-      {/* the add button floats just above the bar, on the right; only where there is something to add */}
-      {add && add.icon === 'plus' ? (
-        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + sz + 14 + 14 }]}>
-          <Grad radius={30} stops={VIOLET} />
-          <Shine radius={30} alpha={0.4} />
-          <Icon name="plus" size={28} color="#FFFFFF" width={2.8} />
+      {add ? (
+        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={styles.plusBtn}>
+          <Grad radius={35} stops={VIOLET} />
+          <Shine radius={35} alpha={0.4} />
+          <Icon name={add.icon} size={add.icon === 'play' ? 26 : 32} color="#FFFFFF" width={2.8} />
         </Press>
       ) : null}
     </View>
@@ -139,11 +139,11 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: th('#FFFFFF'), borderColor: th('#FFFFFF') },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(255,255,255,0.08)') },
-  navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', zIndex: 20, elevation: 20 },
+  navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, elevation: 20 },
   navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: th('0px 14px 34px -10px rgba(10,2,40,0.9)') },
   navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: '0px 4px 14px -6px rgba(255,255,255,0.35)' },
   navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: th('rgba(255,255,255,0.1)') },
   tab: { alignItems: 'center', justifyContent: 'center' },
-  plusBtn: { position: 'absolute', right: 20, width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 28px 2px rgba(124,58,237,0.55)' },
+  plusBtn: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 28px 2px rgba(124,58,237,0.55)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: th('0px 14px 32px -10px rgba(106,76,240,0.95)') },
 });

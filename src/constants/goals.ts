@@ -11,17 +11,17 @@ export const GOALS: Goal[] = [
       { name: "Revise yesterday's notes", time: '07:30', rep: '1d', why: 'A quick recall locks it in.' },
       { name: 'Solve practice questions', time: '20:30', rep: '1d', why: 'Practice is how marks are earned.' },
       { name: 'Phone away while studying', time: '17:55', rep: '1d', why: 'Fewer distractions, deeper focus.' },
-      { name: 'Review notes, 15 min', time: '21:00', rep: '1d', why: 'A quick recap makes it stick.' },
+      { name: 'Sleep by 11 pm', time: '22:30', rep: '1d', why: 'Memory builds while you sleep.' },
     ],
   },
   {
     id: 'fit', short: 'Get fit', icon: 'dumbbell', title: 'Be fitter and healthier', sub: 'Move, hydrate, eat well, sleep',
     habits: [
       { name: 'Drink a glass of water', time: '10:00', rep: '1d', goal: 8, why: 'Tick it 8 times a day.' },
-      { name: 'Stretch, 10 min', time: '07:00', rep: '1d', why: 'Loose muscles, fewer aches.' },
+      { name: 'Workout, 30 min', time: '07:00', rep: '1d', why: 'Strength and cardio, any kind counts.' },
       { name: 'Walk 8,000 steps', time: '18:30', rep: '1d', why: 'The easiest daily win for your heart.' },
       { name: 'Eat fruit or vegetables', time: '13:00', rep: '1d', why: 'At least one colourful plate a day.' },
-      { name: 'Take the stairs', time: '12:00', rep: '1d', why: 'Small climbs add up.' },
+      { name: 'Sleep 7 to 8 hours', time: '22:30', rep: '1d', why: 'Recovery is part of fitness.' },
     ],
   },
   {
@@ -37,7 +37,7 @@ export const GOALS: Goal[] = [
   {
     id: 'calm', short: 'Find calm', icon: 'moon', title: 'Be more peaceful', sub: 'Calm mornings, quiet evenings',
     habits: [
-      { name: 'Journal for 5 minutes', time: '07:00', rep: '1d', why: 'Clear your head on paper.' },
+      { name: 'Meditate, 10 min', time: '07:00', rep: '1d', why: 'A calm start to the day.' },
       { name: 'Write 3 things you are grateful for', time: '22:00', rep: '1d', why: 'Notice what is going right.' },
       { name: 'Walk outside without your phone', time: '18:00', rep: '1d', why: 'Fresh air and a quiet mind.' },
       { name: 'Read 20 pages', time: '21:30', rep: '1d', why: 'Slow down before bed.' },
