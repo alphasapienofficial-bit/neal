@@ -188,7 +188,7 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
     if (!visible) return;
     if (isIdle(focus)) setStep('task');
     v.setValue(0);
-    const t = setTimeout(() => Animated.timing(v, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(), 950);
+    const t = setTimeout(() => Animated.timing(v, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(), 120);
     return () => clearTimeout(t);
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   // the questions hide the top bar and the nav

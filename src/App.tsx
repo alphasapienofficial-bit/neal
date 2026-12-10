@@ -6,7 +6,6 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, BottomNav, Group, GROUPS, NAV_H, TopBar } from './components/Chrome';
 import { Dialog } from './components/Dialog';
-import { Loader } from './components/Loader';
 import { Icon } from './components/Icon';
 import { Press } from './components/Press';
 import { Txt } from './components/Txt';
@@ -115,10 +114,9 @@ function Main() {
   const page = (t: Tab) => [styles.page, tab !== t && styles.hidden];
   // Each screen fades and rises in a little when it opens.
   const fade = useRef(new Animated.Value(1)).current;
-  const [loader, setLoader] = useState(0); // a new loader each time the screen changes
   const first = useRef(true);
   useEffect(() => {
-    if (first.current) first.current = false; else setLoader((n) => n + 1);
+    if (first.current) first.current = false;
     fade.setValue(0);
     Animated.timing(fade, { toValue: 1, duration: 280, delay: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [tab, fade]);
@@ -163,7 +161,6 @@ function Main() {
               </View>
             </Dialog>
           ) : null}
-          {loader ? <Loader key={loader} onDone={() => setLoader(0)} /> : null}
           {menu ? <Menu onClose={() => setMenu(false)} onEditHabit={setMenuEdit} /> : null}
           {menuEdit ? <HabitSheet key={menuEdit.id} habit={menuEdit} task={isTask(menuEdit)} onClose={() => setMenuEdit(null)} /> : null}
         </>

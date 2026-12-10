@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { Glow, Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
-import { Loader } from '../components/Loader';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
@@ -196,11 +195,9 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
     flip.setValue(0);
     Animated.timing(flip, { toValue: 1, duration: 520, easing: Easing.bezier(0.3, 0.7, 0.2, 1), useNativeDriver: true }).start();
   };
-  // a short loader covers the switch into the workout
-  const [loading, setLoading] = useState(0);
   const close = (after?: () => void) => Animated.timing(flip, { toValue: 0, duration: 380, easing: Easing.in(Easing.ease), useNativeDriver: true }).start(() => { setStart(false); after?.(); });
   // Starting a workout always begins a fresh one; an unfinished one from today is replaced.
-  const quick = () => { setGym((g) => { archiveLive(g); g.quick = []; g.live = newLive({ quick: true }); }); setRunning(true); setLoading((n) => n + 1); setStart(false); flip.setValue(0); };
+  const quick = () => { setGym((g) => { archiveLive(g); g.quick = []; g.live = newLive({ quick: true }); }); setRunning(true); setStart(false); flip.setValue(0); };
   const startPlan = (id: string, day: number) => {
     setGym((g) => {
       if (!stored(g, id)) { const p = getPlan(g, id); if (p) g.plans.push(p); }
@@ -209,7 +206,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
       g.live = newLive({ pid: id, day });
     });
     setRunning(true);
-    setLoading((n) => n + 1);
+   
     setStart(false);
     flip.setValue(0);
   };
@@ -294,7 +291,6 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
       {burn ? <BurnSheet onClose={() => setBurn(false)} /> : null}
       {builder ? <PlanBuilder id={builder.id} onClose={() => setBuilder(null)} onSaved={() => {}} /> : null}
       {running ? <Session onEnd={() => setRunning(false)} /> : null}
-      {loading ? <Portal><Loader key={loading} onDone={() => setLoading(0)} ms={900} /></Portal> : null}
     </>
   );
 }
