@@ -21,7 +21,7 @@ export const content = {
   titles: { home: '', habits: 'Habits', todo: 'Habits', study: 'Pomodoro', focus: 'Pomodoro', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', breathe: 'Meditate', food: 'Track Calories', recipes: 'Healthy Recipes' },
   start: {
     eyebrow: 'REVYBE',
-    ask: 'What do you want to do today?',
+    ask: 'Small habits, done daily. Tick them off as you go.',
     settingsBtn: 'Settings',
     brand: 'REVYBE',
     viewStack: 'Stacked cards',

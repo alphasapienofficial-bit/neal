@@ -82,7 +82,8 @@ function Main() {
   // The round button beside the nav: + where you can add something, play on Focus and Workout,
   // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
-    if (tab === 'home') return { label: content.start.addTitle, icon: 'plus', run: () => setAddMenu(true) };
+    // Home: the add button shows once you have a habit (before that Home has its own Add habit button)
+    if (tab === 'home') return habits.habits.some((h) => !isTask(h)) ? { label: content.home.addHabit, icon: 'plus', run: () => addItem(false) } : null;
     if (tab === 'study' || tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };

@@ -11,6 +11,9 @@ import { Grad, Shine } from '../components/Grad';
 import { GradText } from '../components/GradText';
 import { Sheet } from '../components/Sheet';
 import { Btn } from '../components/ui';
+import { HabitSheet } from '../components/HabitSheet';
+import { HomeHabits } from './Habits';
+import { Habit } from '../constants/types';
 import { TomatoIcon } from '../components/TomatoIcon';
 import { QuickCalSheet } from '../components/food/QuickCalSheet';
 import { fmtHM, SleepLogDialog, sleptMin } from './Sleep';
@@ -18,7 +21,7 @@ import { calmStreak } from './Meditate';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
-import { colors, th } from '../constants/theme';
+import { colors, th, VIOLET } from '../constants/theme';
 import { addDays, fmtK, greeting, today, weekKeys, WEEK } from '../helpers/dates';
 import { focusedToday } from '../helpers/focus';
 import { balance } from '../helpers/food';
@@ -84,6 +87,8 @@ export function HomeScreen({ onGo, onMenu, onRecipes, onAddHabit, top, bottom }:
     { id: 'calories', Ic: Flame, c: '#FBBF24', label: content.home.bCalories, sub: eatenK ? `${fmtK(eatenK)} kcal` : '' },
     { id: 'sleep', Ic: Moon, c: '#22D3EE', label: content.home.bSleep, sub: slept ? fmtHM(slept) : '' },
   ] as const;
+  const mine = habits.habits.some((h) => !isTask(h));
+  const [editing, setEditing] = useState<Habit | null>(null);
   const open = (id: string) => setSheet(id === 'calories' ? 'cal' : id === 'sleep' ? 'sleep' : (id as 'workout' | 'meditate'));
   const word = content.greet[g].split(' ');
 
@@ -108,6 +113,7 @@ export function HomeScreen({ onGo, onMenu, onRecipes, onAddHabit, top, bottom }:
             const done = isDone(b.id);
             return (
               <Press key={b.id} to={0.94} onPress={() => open(b.id)} style={[styles.bTile, done && { borderColor: b.c }]} accessibilityLabel={`${b.label}${done ? ', done' : ''}`}>
+                <View style={styles.bNum}><Txt size={10.5} font="bold" color="#FFFFFF">{String(BUILT.indexOf(b) + 1)}</Txt></View>
                 <View style={[styles.bIc, { boxShadow: `0px 0px 16px 0px ${b.c}33` }]}><b.Ic size={22} color={b.c} strokeWidth={2.1} /></View>
                 <Txt size={12.5} font="bold" center numberOfLines={2} lh={1.2}>{b.label}</Txt>
                 <Txt size={11} color={done ? b.c : colors.muted} center numberOfLines={1}>{b.sub || (done ? content.home.done : content.home.todo)}</Txt>
@@ -116,13 +122,20 @@ export function HomeScreen({ onGo, onMenu, onRecipes, onAddHabit, top, bottom }:
             );
           })}
         </Animated.View>
-        <Animated.View style={rise(26)}>
-          <Press to={0.95} onPress={onAddHabit} style={styles.addHabit} accessibilityLabel={content.home.addHabit}>
-            <Icon name="plus" size={16} color="#000000" width={2.8} />
-            <Txt size={15} font="bold" color="#000000">{content.home.addHabit}</Txt>
-          </Press>
-        </Animated.View>
+        {mine ? (
+          <Animated.View style={rise(26)}><HomeHabits start={BUILT.length} onEdit={setEditing} /></Animated.View>
+        ) : (
+          <Animated.View style={rise(26)}>
+            <Press to={0.95} onPress={onAddHabit} style={styles.addHabit} accessibilityLabel={content.home.addHabit}>
+              <Grad radius={99} stops={VIOLET} />
+              <Shine radius={99} alpha={0.4} />
+              <Icon name="plus" size={16} color="#FFFFFF" width={2.8} />
+              <Txt size={15} font="bold" color="#FFFFFF">{content.home.addHabit}</Txt>
+            </Press>
+          </Animated.View>
+        )}
       </ScrollView>
+      {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
       {sheet === 'sleep' ? <SleepLogDialog onClose={() => setSheet('')} /> : null}
       {sheet === 'cal' ? <QuickCalSheet onClose={() => setSheet('')} onRecipes={onRecipes} /> : null}
       {sheet === 'workout' || sheet === 'meditate' ? (
@@ -527,7 +540,8 @@ const styles = StyleSheet.create({
   bTile: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 4, borderRadius: 20, backgroundColor: 'rgba(11,11,13,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   bIc: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginBottom: 2 },
   bTick: { position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  addHabit: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, paddingHorizontal: 26, borderRadius: 99, backgroundColor: '#F5F5F7', boxShadow: '0px 10px 24px -12px rgba(255,255,255,0.35)' },
+  addHabit: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, paddingHorizontal: 26, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 0px 26px 0px rgba(124,58,237,0.5)' },
+  bNum: { position: 'absolute', top: 8, left: 8, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7C3AED' },
   menuBtn: { position: 'absolute', right: 0, zIndex: 5, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   quick: { flexDirection: 'row', gap: 10 },
   qChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 50, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },

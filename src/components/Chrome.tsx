@@ -57,7 +57,6 @@ export function TopBar({ title, sub, tab, onTab }: { title: string; sub?: string
 
 const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>; label: string }[] = [
   { id: 'home', Ic: House, label: content.nav.home },
-  { id: 'habits', Ic: CircleCheckBig, label: content.nav.habits },
   { id: 'workout', Ic: Dumbbell, label: content.nav.workout },
   { id: 'pomodoro', Ic: TomatoIcon, label: content.nav.pomodoro },
   { id: 'meditate', Ic: Flower2, label: content.nav.meditate },

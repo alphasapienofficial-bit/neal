@@ -85,7 +85,7 @@ function Tick({ done, onPress, label, children }: { done: boolean; onPress: () =
   );
 }
 
-function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdit: (h: Habit) => void }) {
+function Row({ s, line, i, onEdit, compact }: { s: Status; line: string; i: number; onEdit: (h: Habit) => void; compact?: boolean }) {
   const { habits, setHabits, toast, celebrate } = useStore();
   const h = s.h;
   const tick = () => {
@@ -101,7 +101,7 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
   const counting = !!h.goal && !s.done;
   const done = s.done;
   return (
-    <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
+    <View style={[styles.card, compact && styles.cardCompact, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
       <Obsidian />
       <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
         <View style={styles.num}><Txt size={12} lh={1.1} font="bold" center numberOfLines={1} color="#FFFFFF">{String(i + 1)}</Txt></View>
@@ -118,6 +118,27 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
           {counting ? <Txt size={11} font="bold">{`${cnt(h, today())}/${h.goal}`}</Txt> : <Icon name="check" size={17} color={done ? colors.white : colors.faint} width={3.2} />}
         </Tick>
       ) : null}
+    </View>
+  );
+}
+
+// Your habits on Home: one list under the four built-in ones, numbered on from `start`.
+export function HomeHabits({ start, onEdit }: { start: number; onEdit: (h: Habit) => void }) {
+  const { habits } = useStore();
+  const all = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
+  if (!all.length) return null;
+  const line = (s: Status) => {
+    if (!s.due && !s.done) return `${nice(s.h.next)} · ${repText(s.h.rep)}`;
+    const bits: string[] = [];
+    if (s.when) bits.push(s.when);
+    else if (s.h.goal) bits.push(`${cnt(s.h, today())} of ${s.h.goal} today`);
+    const run = streak(s.h);
+    bits.push(run > 1 ? H.daysInRow(run) : repText(s.h.rep));
+    return bits.join(' · ');
+  };
+  return (
+    <View style={styles.cards}>
+      {all.map((s, i) => <Row key={s.h.id} s={s} i={start + i} line={line(s)} onEdit={onEdit} compact />)}
     </View>
   );
 }
@@ -238,6 +259,7 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
 export { FREE_ITEMS };
 
 const styles = StyleSheet.create({
+  cardCompact: { paddingVertical: 10, minHeight: 0 },
   editFab: { position: 'absolute', right: 26, width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)', zIndex: 15 },
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
   sq: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
