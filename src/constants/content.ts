@@ -460,6 +460,7 @@ export const content = {
     changeTask: 'Change task',
     untitled: 'Focus',
     chooseTime: 'Choose time',
+    enterTask: 'Enter the task to focus on',
     chooseShort: 'Choose',
     taskLabel: 'Task',
     timeLabel: 'Time',

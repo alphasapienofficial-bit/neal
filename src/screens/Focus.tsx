@@ -1,7 +1,7 @@
 // Pomodoro: a timer with a red start button on top; set the time and the task inside the dial to start.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Sheet } from '../components/Sheet';
 import { StudyScreen } from './Study';
 import { NotesScreen } from './Notes';
@@ -71,7 +71,13 @@ export function useFocusActions() {
     Vibration.vibrate([0, 200, 100, 200]);
     if (!wasFocus) toast(F.breakOver);
   }, [focus, setFocus, toast, run, task]);
-  return { toggle, stop, skip, check, startBreak, noBreak };
+  // Start a focus of m minutes right away.
+  const begin = useCallback((m: number) => {
+    const end = Date.now() + m * 60000;
+    setFocus((f) => { f.focus = m; f.ask = false; setMode(f, 'focus'); f.end = end; });
+    run(end, false);
+  }, [setFocus, run]);
+  return { toggle, stop, skip, check, startBreak, noBreak, begin };
 }
 
 
@@ -81,6 +87,35 @@ export function useFocusActions() {
 const TIMES = [5, 10, 15, 25];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const niceDate = (k: string) => { const d = parse(k); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+
+// A soft light that sweeps across a button, over and over.
+function Sweep() {
+  const x = useRef(new Animated.Value(0)).current;
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const l = Animated.loop(Animated.sequence([Animated.timing(x, { toValue: 1, duration: 1300, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.delay(800)]));
+    l.start();
+    return () => l.stop();
+  }, [x]);
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w ? (
+        <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 80, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-90, w + 10] }) }, { skewX: '-20deg' }] }}>
+          <Svg width={80} height="100%" preserveAspectRatio="none" viewBox="0 0 80 10">
+            <Defs>
+              <LinearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
+                <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.45" />
+                <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+              </LinearGradient>
+            </Defs>
+            <Rect width="80" height="10" fill="url(#sweep)" />
+          </Svg>
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
 
 // The dial: a solid red sector for the time left (green on a break) over a grey disc, with a dark face.
 function Dial({ size, frac, isBreak }: { size: number; frac: number; isBreak: boolean }) {
@@ -110,17 +145,18 @@ function Dial({ size, frac, isBreak }: { size: number; frac: number; isBreak: bo
 // Pomodoro as a little timer: a dial in a rounded body with a red button on top. Inside the dial you set
 // the time and the task; the red button only works once both are set. Tap it to start or pause.
 export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
-  const { focus, desk, setDesk, setFocus, toast } = useStore();
-  const { check, toggle, stop, skip, startBreak, noBreak } = useFocusActions();
+  const { focus, desk, setDesk, toast } = useStore();
+  const { check, toggle, stop, skip, startBreak, noBreak, begin } = useFocusActions();
   const { width, height } = useWindowDimensions();
   const [, setNow] = useState(0);
-  const [timeSet, setTimeSet] = useState(!isIdle(focus));
-  const [pick, setPick] = useState<'' | 'time' | 'task'>('');
-  const [custom, setCustom] = useState('');
-  const [draft, setDraft] = useState(desk.what || '');
+  const [mins, setMins] = useState(0); // chosen length; 0 = none yet
+  const [custom, setCustom] = useState<string | null>(null);
+  const [count, setCount] = useState(0); // 1, 2 before the dial fills
+  const [fill, setFill] = useState(-1); // 0..1 while the dial fills up, -1 when not filling
   const [sheet, setSheet] = useState<'' | 'cards' | 'notes' | 'sessions'>('');
   const [cardAdd, setCardAdd] = useState(0);
-  const press = useRef(new Animated.Value(0)).current;
+  const pop = useRef(new Animated.Value(0)).current;
+  const fillV = useRef(new Animated.Value(0)).current;
   const task = (desk.what || '').trim();
 
   useEffect(() => {
@@ -129,28 +165,37 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
     const t = setInterval(() => { setNow(Date.now()); check(); }, 500);
     return () => clearInterval(t);
   }, [focus.end, check]);
-  useEffect(() => { if (ask && visible) top(); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ask && visible && !isIdle(focus)) toggle(); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
   // Leaving the Pomodoro tab clears the task and time (unless a timer is running). Going to the
   // background does not count: the tab stays the same.
   const wasVisible = useRef(visible);
   useEffect(() => {
-    if (wasVisible.current && !visible && isIdle(focus) && focus.mode === 'focus') { setDesk((d) => { d.what = ''; }); setTimeSet(false); }
+    if (wasVisible.current && !visible && isIdle(focus) && focus.mode === 'focus' && !count && fill < 0) { setDesk((d) => { d.what = ''; }); setMins(0); setCustom(null); }
     wasVisible.current = visible;
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = !!focus.end, idle = isIdle(focus), left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left);
   const isBreak = focus.mode !== 'focus';
-  const ready = isBreak || (timeSet && !!task);
-  // The red button: start, pause or resume; it needs a time and a task first.
-  const top = () => {
-    Animated.sequence([Animated.timing(press, { toValue: 1, duration: 90, useNativeDriver: true }), Animated.timing(press, { toValue: 0, duration: 140, useNativeDriver: true })]).start();
-    if (!ready) { Vibration.vibrate(30); toast(!timeSet ? F.needTime : F.needTask); if (!timeSet) setPick('time'); return; }
-    toggle();
-  };
-  const setTime = (m: number) => {
-    setFocus((f) => { f.focus = m; f.ask = false; setMode(f, 'focus'); });
-    setTimeSet(true);
-    setPick('');
+  const customN = custom !== null ? Math.round(Number(custom)) : 0;
+  const chosen = custom !== null ? (customN >= 1 && customN <= 180 ? customN : 0) : mins;
+  const setup = idle && !isBreak && !count && fill < 0;
+
+  // Start: 1, 2, then the dial fills up, then the timer runs.
+  const start = () => {
+    if (!task) { Vibration.vibrate(30); toast(F.needTask); return; }
+    if (!chosen) { Vibration.vibrate(30); toast(F.needTime); return; }
+    const m = chosen;
+    const beat = (n: number, next: () => void) => {
+      setCount(n); pop.setValue(0);
+      Animated.timing(pop, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(next);
+    };
+    beat(1, () => beat(2, () => {
+      setCount(0); setFill(0); fillV.setValue(0);
+      const id = fillV.addListener(({ value }) => setFill(value));
+      Animated.timing(fillV, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(() => {
+        fillV.removeListener(id); setFill(-1); begin(m);
+      });
+    }));
   };
   const end = () => stop();
 
@@ -172,48 +217,68 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         {/* the timer */}
         <View style={styles.device}>
-          <Animated.View style={[styles.topBtnWrap, { transform: [{ translateY: press.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) }] }]}>
+          <View style={styles.topBtnWrap}>
             <View style={styles.topBtn} importantForAccessibility="no-hide-descendants">
               <Grad radius={16} stops={TOMATO} />
               <Shine radius={16} alpha={0.5} />
             </View>
-          </Animated.View>
+          </View>
           <View style={styles.body}>
-            <View style={{ width: size, height: size }}>
-              <Dial size={size} frac={timeSet || !idle ? left / total : 0} isBreak={isBreak} />
-              <View style={[styles.center, { paddingHorizontal: size * 0.2 }]}>
-                {isBreak ? <Txt size={11} font="bold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : null}
-                <Txt size={Math.min(52, size * 0.17)} font="display" spacing={-0.03} color="#FFFFFF">{fmt(left)}</Txt>
-                {isBreak || task ? <Txt size={14} font="bold" color="rgba(255,255,255,0.8)" center numberOfLines={2}>{isBreak ? F.breathe : task}</Txt> : null}
-              </View>
+            <View style={{ width: size, minHeight: size, justifyContent: 'center' }}>
+              {setup ? (
+                <View style={styles.form}>
+                  <Txt size={19} font="head" lh={1.3}>{F.enterTask}</Txt>
+                  <Field value={desk.what || ''} onChangeText={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} maxLength={80} returnKeyType="done" accessibilityLabel={F.enterTask} />
+                  <View style={styles.timeChips}>
+                    {[5, 10, 25].map((m) => (
+                      <Press key={m} to={0.94} onPress={() => { setMins(m); setCustom(null); }} style={[styles.tChip, custom === null && mins === m && styles.tChipOn]} accessibilityRole="radio" accessibilityState={{ selected: custom === null && mins === m }} accessibilityLabel={F.minN(m)}>
+                        <Txt size={14} font="bold" color={custom === null && mins === m ? '#FFFFFF' : colors.fg}>{`${m}`}<Txt size={11} color={custom === null && mins === m ? '#FFFFFF' : colors.muted}>{' min'}</Txt></Txt>
+                      </Press>
+                    ))}
+                    <Press to={0.94} onPress={() => setCustom(custom === null ? '' : null)} style={[styles.tChip, custom !== null && styles.tChipOn]} accessibilityLabel={F.custom}>
+                      <Txt size={13.5} font="bold" color={custom !== null ? '#FFFFFF' : colors.fg}>{F.custom}</Txt>
+                    </Press>
+                  </View>
+                  {custom !== null ? <Field value={custom} onChangeText={(x) => setCustom(x.replace(/[^0-9]/g, ''))} keyboardType="number-pad" autoFocus maxLength={3} placeholder={F.customPh} /> : null}
+                  <Press onPress={start} buzz to={0.95} style={[styles.startBtn, (!task || !chosen) && { opacity: 0.55 }]} accessibilityLabel={F.start}>
+                    <Grad radius={99} stops={TOMATO} />
+                    <Sweep />
+                    <Icon name="play" size={18} color="#FFFFFF" />
+                    <Txt size={16} font="bold" color="#FFFFFF">{F.start}</Txt>
+                  </Press>
+                </View>
+              ) : count ? (
+                <View style={styles.countBox}>
+                  <Animated.View style={{ opacity: pop.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 0.2] }), transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.25] }) }] }}>
+                    <Txt size={96} font="display" color="#FFFFFF">{String(count)}</Txt>
+                  </Animated.View>
+                  <Txt size={14} color={colors.muted} center numberOfLines={2}>{task}</Txt>
+                </View>
+              ) : (
+                <View style={{ width: size, height: size }}>
+                  <Dial size={size} frac={fill >= 0 ? fill : left / total} isBreak={isBreak} />
+                  <View style={[styles.center, { paddingHorizontal: size * 0.2 }]}>
+                    {isBreak ? <Txt size={11} font="bold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : null}
+                    <Txt size={Math.min(52, size * 0.17)} font="display" spacing={-0.03} color="#FFFFFF">{fmt(fill >= 0 ? Math.round(fill * chosen * 60) : left)}</Txt>
+                    <Txt size={14} font="bold" color="rgba(255,255,255,0.8)" center numberOfLines={2}>{isBreak ? F.breathe : task}</Txt>
+                  </View>
+                </View>
+              )}
             </View>
           </View>
         </View>
 
-        {idle && !isBreak ? (
-          <View style={styles.setup}>
-            <View style={{ flex: 1.7 }}>
-              <Field label={F.taskLabel} value={desk.what || ''} onChangeText={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} maxLength={80} returnKeyType="done" />
-            </View>
-            <View style={{ flex: 1, gap: 8 }}>
-              <Label>{F.timeLabel}</Label>
-              <Press to={0.96} onPress={() => setPick('time')} style={styles.chooseTime} accessibilityLabel={F.chooseTime}>
-                <Icon name="timer" size={16} color="#FCA5A5" />
-                <Txt size={14} font="bold" numberOfLines={1} style={{ flex: 1 }}>{timeSet ? F.minN(focus.focus) : F.chooseShort}</Txt>
-              </Press>
-            </View>
+        {!setup && !count && fill < 0 ? (
+          <View style={styles.ctl}>
+            <Press onPress={end} style={styles.small} accessibilityLabel={F.stop}><Icon name="stop" size={18} /></Press>
+            <Press onPress={toggle} buzz to={0.94} style={styles.big} accessibilityLabel={run ? F.pause : F.resume}>
+              <Grad radius={36} stops={isBreak ? GRAD_BREAK : TOMATO} />
+              <Shine radius={36} alpha={0.45} />
+              <Icon name={run ? 'pause' : 'play'} size={26} color="#FFFFFF" />
+            </Press>
+            <Press onPress={skip} style={styles.small} accessibilityLabel={F.skip}><Icon name="skip" size={18} /></Press>
           </View>
         ) : null}
-        <View style={styles.ctl}>
-          {!idle || isBreak ? <Press onPress={end} style={styles.small} accessibilityLabel={F.stop}><Icon name="stop" size={18} /></Press> : null}
-          <Press onPress={top} buzz to={0.94} style={[styles.startBtn, !ready && { opacity: 0.5 }]} accessibilityLabel={run ? F.pause : idle ? F.start : F.resume}>
-            <Grad radius={99} stops={TOMATO} />
-            <Shine radius={99} alpha={0.45} />
-            <Icon name={run ? 'pause' : 'play'} size={20} color="#FFFFFF" />
-            <Txt size={16} font="bold" color="#FFFFFF">{run ? F.pause : idle ? F.start : F.resume}</Txt>
-          </Press>
-          {!idle || isBreak ? <Press onPress={skip} style={styles.small} accessibilityLabel={F.skip}><Icon name="skip" size={18} /></Press> : null}
-        </View>
 
         <View style={styles.chips}>
           {([['cards', 'doc', F.toolCards, '#60A5FA'], ['sessions', 'cal', F.sessions, '#F87171'], ['notes', 'edit', F.toolNotes, '#FBBF24']] as const).map(([k, ic, t, c]) => (
@@ -226,27 +291,6 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 
       </KeyboardAwareScrollView>
 
-      {pick === 'time' ? (
-        <Sheet onClose={() => setPick('')} eyebrow={F.toolTimer} title={F.howLongFocus}>
-          <View style={styles.timeRow}>
-            {TIMES.map((m) => (
-              <Press key={m} to={0.95} onPress={() => setTime(m)} style={[styles.time, timeSet && focus.focus === m && styles.timeOn]} accessibilityLabel={F.minN(m)}>
-                <Txt size={26} font="display">{String(m)}</Txt>
-                <Txt size={11.5} color={colors.muted}>{F.min}</Txt>
-              </Press>
-            ))}
-          </View>
-          <View style={styles.customRow}>
-            <View style={{ flex: 1 }}><Field value={custom} onChangeText={(x) => setCustom(x.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder={F.customPh} /></View>
-            <Btn label={F.setBtnLabel} onPress={() => { const n = Math.round(Number(custom)); if (n >= 1 && n <= 180) setTime(n); }} style={{ height: 52 }} />
-          </View>
-        </Sheet>
-      ) : null}
-      {pick === 'task' ? (
-        <Sheet onClose={() => setPick('')} eyebrow={F.toolTimer} title={F.askTask} footer={(close) => <Btn label={F.setBtnLabel} disabled={!draft.trim()} onPress={() => { setDesk((d) => { d.what = draft.trim(); }); close(); }} />}>
-          <Field value={draft} onChangeText={setDraft} placeholder={F.taskPh} maxLength={80} autoFocus returnKeyType="done" onSubmitEditing={() => { if (draft.trim()) { setDesk((d) => { d.what = draft.trim(); }); setPick(''); } }} />
-        </Sheet>
-      ) : null}
       {visible && focus.ask ? (
         <Sheet onClose={noBreak} footer={<Btn label={F.skipBreak} kind="text" onPress={noBreak} />}>
           <View style={styles.doneHead}>
@@ -300,7 +344,12 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 }
 
 const styles = StyleSheet.create({
-  device: { alignItems: 'center', paddingTop: 30 },
+  form: { gap: 14, paddingVertical: 8 },
+  timeChips: { flexDirection: 'row', gap: 8 },
+  tChip: { flex: 1, height: 44, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  tChipOn: { backgroundColor: '#DC2626', borderColor: '#F87171' },
+  countBox: { alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 200 },
+  device: { alignSelf: 'center', alignItems: 'center', paddingTop: 30 },
   topBtnWrap: { position: 'absolute', top: 4, left: '24%', zIndex: 2 },
   topBtn: { width: 96, height: 40, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 18px -6px rgba(239,68,68,0.8)' },
   body: { padding: 20, borderRadius: 56, backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 28px 50px -24px rgba(0,0,0,0.95)' },
