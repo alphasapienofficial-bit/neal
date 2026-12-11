@@ -17,11 +17,10 @@ import { PlanBuilder } from '../components/workout/PlanBuilder';
 import { Session } from '../components/workout/Session';
 import { content } from '../constants/content';
 import { kindOf } from '../constants/exercises';
-import { colors, th } from '../constants/theme';
+import { colors } from '../constants/theme';
 import { MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
 import { allPlans, archiveLive, burnOn, CUR, exCount, fmtSet, getPlan, liveCount, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
 import { useStore } from '../store';
-import { Stagger } from '../components/Stagger';
 
 const W = content.workout;
 
@@ -40,9 +39,9 @@ function ProgressSheet({ onClose }: { onClose: () => void }) {
           return (
             <View key={x} style={[styles.day, did && styles.dayFull, now && styles.dayNow, x > k && { opacity: 0.45 }]}>
               {did ? <Grad radius={18} /> : null}
-              <Txt size={10.5} font="semibold" color={did ? th('rgba(11,8,22,0.65)') : now ? colors.accentSoft : colors.muted}>{WEEK[d.getDay()]}</Txt>
+              <Txt size={10.5} font="semibold" color={did ? 'rgba(11,8,22,0.65)' : now ? colors.accentSoft : colors.muted}>{WEEK[d.getDay()]}</Txt>
               <Txt size={15} font="display" color={did ? colors.onAccent : colors.fg}>{String(d.getDate())}</Txt>
-              <Txt size={9.5} color={did ? th('rgba(11,8,22,0.6)') : colors.faint}>{MON[d.getMonth()]}</Txt>
+              <Txt size={9.5} color={did ? 'rgba(11,8,22,0.6)' : colors.faint}>{MON[d.getMonth()]}</Txt>
               <View style={[styles.dot, did && styles.dotOn]}>{did ? <Icon name="check" size={11} color="#fff" width={3.4} /> : null}</View>
             </View>
           );
@@ -109,7 +108,7 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
         opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [0, 0, 1, 1] }),
         transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-90deg', '-90deg', '0deg'] }) }],
       }]}>
-        <View style={[StyleSheet.absoluteFill, { height: 420 }]}><Glow spots={[{ x: 50, y: 0, r: 70, color: th('#5B3FE0'), a: 0.35 }]} /></View>
+        <View style={[StyleSheet.absoluteFill, { height: 420 }]}><Glow spots={[{ x: 50, y: 0, r: 70, color: '#DFDFDF', a: 0.35 }]} /></View>
         <Press onPress={onClose} style={[styles.closeC, { top: insets.top + 12 }]} accessibilityLabel="Close">
           <Icon name="close" size={22} color={colors.fg} width={2.4} />
         </Press>
@@ -241,18 +240,17 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
   return (
     <>
       <View style={[styles.wrap, { paddingBottom: bottom }]}>
-        <Stagger>
         <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
             <Press onPress={open} to={0.95} style={[styles.orb, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={content.fab.startWorkout}>
-              <Grad radius={size / 2} stops={[th('#2A2A33'), th('#141418'), th('#070709'), th('#000000')]} x1={0.15} y1={0} x2={0.85} y2={1} />
+              <Grad radius={size / 2} stops={['#2A2A33', '#141418', '#070709', '#000000']} x1={0.15} y1={0} x2={0.85} y2={1} />
               <Shine radius={size / 2} alpha={0.28} />
               <Svg pointerEvents="none" width={size} height={size} style={StyleSheet.absoluteFill}>
                 <Defs>
                   <LinearGradient id="orbRim" x1="0" y1="0" x2="1" y2="1">
-                    <Stop offset="0" stopColor={th('#E4DCFF')} stopOpacity={0.9} />
-                    <Stop offset="0.45" stopColor={th('#A58BFF')} stopOpacity={0.35} />
-                    <Stop offset="1" stopColor={th('#6A4CF0')} stopOpacity={0.05} />
+                    <Stop offset="0" stopColor={'#FFFFFF'} stopOpacity={0.9} />
+                    <Stop offset="0.45" stopColor={'#F7F7F7'} stopOpacity={0.35} />
+                    <Stop offset="1" stopColor={'#E5E5E5'} stopOpacity={0.05} />
                   </LinearGradient>
                 </Defs>
                 <Circle cx={size / 2} cy={size / 2} r={size / 2 - 1.5} stroke="url(#orbRim)" strokeWidth={2} fill="none" />
@@ -286,7 +284,6 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
           </Press>
         </View>
         {last ? <Txt size={12} color={colors.faint}>{`${W.lastWorkout} · ${last.label} · ${shortDate(last.d)}`}</Txt> : null}
-        </Stagger>
       </View>
 
       {start ? <StartScreen flip={flip} onClose={() => close()} onQuick={quick} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} /> : null}
@@ -300,28 +297,28 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 16 },
-  orb: { alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: th('0px 28px 60px -22px rgba(0,0,0,0.95)') },
-  ring: { position: 'absolute', borderWidth: 1, borderColor: th('rgba(255,255,255,0.07)') },
-  orbIc: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: th('0px 12px 30px -8px rgba(106,76,240,0.95)') },
+  orb: { alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0px 28px 60px -22px rgba(0,0,0,0.95)' },
+  ring: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
+  orbIc: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: '0px 12px 30px -8px rgba(229,229,229,0.43)' },
   pills: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  resumeBtn: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 14, height: 56, paddingLeft: 11, paddingRight: 16, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: th('rgba(165,139,255,0.5)'), boxShadow: th('0px 12px 28px -12px rgba(106,76,240,0.8)') },
+  resumeBtn: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 14, height: 56, paddingLeft: 11, paddingRight: 16, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: 'rgba(247,247,247,0.23)', boxShadow: '0px 12px 28px -12px rgba(229,229,229,0.36)' },
   resumeIc: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingHorizontal: 14, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
   pillN: { height: 20, paddingHorizontal: 7, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.accent },
-  start: { backgroundColor: th('#030305'), zIndex: 42, elevation: 42 },
+  start: { backgroundColor: '#030305', zIndex: 42, elevation: 42 },
   startInner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 12 },
   closeC: { position: 'absolute', alignSelf: 'center', zIndex: 2, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   resume: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rsIc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 88 },
-  optOn: { borderColor: th('rgba(165,139,255,0.55)') },
+  optOn: { borderColor: 'rgba(247,247,247,0.25)' },
   optIc: { width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   optIc2: { backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   plHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
   plBody: { gap: 12, paddingHorizontal: 16, paddingBottom: 16 },
   row: { flexDirection: 'row', gap: 10 },
-  tag: { paddingHorizontal: 9, height: 24, borderRadius: 99, justifyContent: 'center', backgroundColor: th('rgba(165,139,255,0.12)') },
-  dash: { height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: th('rgba(165,139,255,0.45)') },
+  tag: { paddingHorizontal: 9, height: 24, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(247,247,247,0.05)' },
+  dash: { height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(247,247,247,0.2)' },
   week: { flexDirection: 'row', gap: 5 },
   day: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   dayFull: { borderColor: 'transparent' },

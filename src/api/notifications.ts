@@ -5,7 +5,7 @@ import { content } from '../constants/content';
 import { HabitsData } from '../constants/types';
 import { readHabits, toggle, upcoming } from '../helpers/habits';
 import { KEYS } from '../store/storage';
-import { th } from '../constants/theme';
+
 
 const CHANNEL = 'revybe-reminders';
 const FOCUS_ID = 'focus-timer';
@@ -23,7 +23,7 @@ async function createChannel() {
     vibration: true,
     vibrationPattern: BUZZ,
     lights: true,
-    lightColor: th('#A58BFF'),
+    lightColor: '#F7F7F7',
   });
 }
 
@@ -67,7 +67,7 @@ const android = (buttons: boolean) => ({
   vibrationPattern: BUZZ,
   showTimestamp: true,
   smallIcon: 'ic_stat_revybe',
-  color: th('#A58BFF'),
+  color: '#F7F7F7',
   pressAction: { id: 'default' },
   actions: buttons ? [
     { title: content.notify.done, pressAction: { id: 'done' } },

@@ -309,6 +309,11 @@ export const content = {
     clear: 'Clear done',
     empty: 'Note what you will work on, then tick it off.',
   },
+  crash: {
+    title: 'Something went wrong',
+    text: 'This screen hit a problem. Your data is safe. Try again, and if it keeps happening, restart the app.',
+    retry: 'Try again',
+  },
   quickCal: {
     title: 'Log calories',
     eaten: (k: string) => `${k} kcal today`,
@@ -425,6 +430,9 @@ export const content = {
     set: 'Set',
     cancel: 'Cancel',
     breakOver: 'Break over. Ready for the next pomodoro?',
+    backTo: 'Back to your Pomodoro',
+    onBreak: 'On a break',
+    focusing: 'Focusing',
     pomoN: (n: number) => `Pomodoro ${n} of 4`,
     ready25: (n: number) => `${n} minutes of focus. Tap play.`,
     shortNow: 'Pomodoro done. Take 5.',

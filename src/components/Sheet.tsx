@@ -3,7 +3,7 @@ import { Animated, Easing, Keyboard, PanResponder, Pressable, ScrollView, StyleS
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Reanimated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, th } from '../constants/theme';
+import { colors } from '../constants/theme';
 import { Icon } from './Icon';
 import { Portal } from './Portal';
 import { Press } from './Press';
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, justifyContent: 'flex-end' },
   sheet: {
     flexShrink: 1, backgroundColor: colors.sheet, borderTopLeftRadius: 30, borderTopRightRadius: 30,
-    borderWidth: 1, borderBottomWidth: 0, borderColor: colors.lineHi, boxShadow: th('0px -20px 50px rgba(0,0,0,0.6)'),
+    borderWidth: 1, borderBottomWidth: 0, borderColor: colors.lineHi, boxShadow: '0px -20px 50px rgba(0,0,0,0.6)',
   },
   grow: { flex: 1 },
   shrink: { flexGrow: 0, flexShrink: 1 },

@@ -2,7 +2,7 @@
 import React, { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { colors, th } from '../constants/theme';
+import { colors } from '../constants/theme';
 import { Icon } from './Icon';
 import { Portal } from './Portal';
 import { Press } from './Press';
@@ -38,7 +38,7 @@ export function Dialog({ onClose, title, eyebrow, children }: { onClose: () => v
 const styles = StyleSheet.create({
   wrap: { zIndex: 60, elevation: 60 },
   kav: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  card: { width: '100%', maxWidth: 420, gap: 16, padding: 20, borderRadius: 30, backgroundColor: th('#0C0B12'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.25)'), boxShadow: th('0px 30px 80px rgba(0,0,0,0.9)') },
+  card: { width: '100%', maxWidth: 420, gap: 16, padding: 20, borderRadius: 30, backgroundColor: '#0C0B12', borderWidth: 1, borderColor: 'rgba(247,247,247,0.11)', boxShadow: '0px 30px 80px rgba(0,0,0,0.9)' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   x: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
 });

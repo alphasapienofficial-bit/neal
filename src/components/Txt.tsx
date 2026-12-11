@@ -24,7 +24,7 @@ export function Txt({ size = 15, lh = 1.4, font = 'regular', color = colors.fg, 
     letterSpacing: spacing ? spacing * fs : fs >= 20 ? -0.02 * fs : 0,
     ...(center ? { textAlign: 'center' } : {}),
   };
-  return <RNText allowFontScaling={false} style={[base, style]} {...rest} />;
+  return <RNText maxFontSizeMultiplier={1.3} style={[base, style]} {...rest} />;
 }
 
 // The small uppercase label above a block.

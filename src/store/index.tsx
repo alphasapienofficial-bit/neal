@@ -1,7 +1,7 @@
 // One store for the whole app. Each part is saved on change; the UI channels (toast, confirm,
 // Pro sheet, confetti) live here too so any screen can use them.
 import notifee, { EventType } from '@notifee/react-native';
-import React, { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { applyAction, syncReminders } from '../api/notifications';
 import { restorePurchases, showPaywall, startPurchases } from '../api/purchases';
@@ -60,8 +60,33 @@ type Store = {
   celebrate: () => void;
 };
 
-const Ctx = createContext<Store | null>(null);
-export const useStore = () => useContext(Ctx)!;
+// The store is shared through a small subscription instead of a context, so a component only redraws when
+// a part of the store it read while drawing changes (ticking a habit no longer redraws every screen).
+let current: Store | null = null;
+const subs = new Set<() => void>();
+export function useStore(): Store {
+  const [, redraw] = useReducer((x: number) => x + 1, 0);
+  const used = useRef(new Set<string>());
+  const seen = useRef<Store | null>(null);
+  const tracking = useRef(true);
+  tracking.current = true;
+  used.current = new Set();
+  seen.current = current;
+  useLayoutEffect(() => { tracking.current = false; }); // reads in event handlers are not tracked
+  useEffect(() => {
+    const check = () => {
+      const prev = seen.current, next = current;
+      if (!prev || !next) return;
+      for (const k of used.current) if ((prev as any)[k] !== (next as any)[k]) { redraw(); return; } // eslint-disable-line @typescript-eslint/no-explicit-any
+      seen.current = next;
+    };
+    subs.add(check);
+    return () => { subs.delete(check); };
+  }, []);
+  return useMemo(() => new Proxy({} as Store, {
+    get: (_, k: string | symbol) => { if (tracking.current) used.current.add(String(k)); return (current as any)?.[k]; }, // eslint-disable-line @typescript-eslint/no-explicit-any
+  }), []);
+}
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 const defaultPrefs: Prefs = { pro: false, asked: false, sound: true };
@@ -218,5 +243,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toastMsg, toast, confirmBox, confirm, closeConfirm, openPro, restore, party, celebrate,
   }), [ready, prefs, habits, focus, gym, food, profile, recipes, mood, setMood, sleep, setSleep, calm, setCalm, cards, setCards, notes, setNotes, desk, setDesk, board, setBoard, toastMsg, confirmBox, party, setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, toast, confirm, closeConfirm, openPro, restore, celebrate]);
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  current = value; // children drawn in this pass read the new values
+  useLayoutEffect(() => { subs.forEach((f) => f()); }, [value]);
+  return <>{children}</>;
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { GRAD, th } from '../constants/theme';
+import { GRAD } from '../constants/theme';
 
 let n = 0;
 const nextId = (p: string) => `${p}${++n}`;
@@ -46,5 +46,5 @@ export function Glow({ spots, radius = 0, style }: { spots: Spot[]; radius?: num
 
 // The light line along the top edge of raised surfaces.
 export const Shine = ({ radius, alpha = 0.45 }: { radius: number; alpha?: number }) => (
-  <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, boxShadow: th(`inset 0px 1px 0px rgba(255,255,255,${alpha})`) }]} />
+  <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, boxShadow: `inset 0px 1px 0px rgba(255,255,255,${alpha})` }]} />
 );

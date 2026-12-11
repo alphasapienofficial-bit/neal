@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
-import { colors, th } from '../constants/theme';
+import { colors } from '../constants/theme';
 import { useStore } from '../store';
 import { Btn } from './ui';
 import { Icon } from './Icon';
@@ -61,7 +61,7 @@ export function ConfirmDialog() {
 }
 
 // Two bursts from the bottom corners, then a soft fall.
-const HUES = [th('#E4DCFF'), th('#A58BFF'), th('#6A4CF0'), th('#FFFFFF'), th('#FFC94D'), th('#7BE0FF'), th('#3DD68C')];
+const HUES = ['#FFFFFF', '#F7F7F7', '#E5E5E5', '#FFFFFF', '#FFC94D', '#7BE0FF', '#3DD68C'];
 export function Confetti() {
   const { party } = useStore();
   const { width, height } = useWindowDimensions();
@@ -105,10 +105,10 @@ export function Confetti() {
 }
 
 const styles = StyleSheet.create({
-  toast: { position: 'absolute', alignSelf: 'center', maxWidth: '88%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 18, paddingVertical: 8, borderRadius: 99, backgroundColor: th('rgba(22,19,34,0.96)'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.35)'), zIndex: 95, elevation: 95, boxShadow: th('0px 14px 34px -8px rgba(0,0,0,0.8)') },
+  toast: { position: 'absolute', alignSelf: 'center', maxWidth: '88%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 18, paddingVertical: 8, borderRadius: 99, backgroundColor: 'rgba(22,19,34,0.96)', borderWidth: 1, borderColor: 'rgba(247,247,247,0.16)', zIndex: 95, elevation: 95, boxShadow: '0px 14px 34px -8px rgba(0,0,0,0.8)' },
   toastGood: { backgroundColor: 'rgba(6,40,22,0.97)', borderColor: 'rgba(34,197,94,0.55)' },
   toastDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
   dialogWrap: { zIndex: 80, elevation: 80, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 400, gap: 12, padding: 22, borderRadius: 28, backgroundColor: th('#0E0D14'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.25)'), boxShadow: th('0px 30px 80px rgba(0,0,0,0.9)') },
+  dialog: { width: '100%', maxWidth: 400, gap: 12, padding: 22, borderRadius: 28, backgroundColor: '#0E0D14', borderWidth: 1, borderColor: 'rgba(247,247,247,0.11)', boxShadow: '0px 30px 80px rgba(0,0,0,0.9)' },
   dialogBtns: { flexDirection: 'row', gap: 10, marginTop: 8 },
 });

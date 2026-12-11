@@ -5,7 +5,7 @@ import { Animated, Easing, FlatList, StyleSheet, View } from 'react-native';
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
 import { Goal, GOALS } from '../constants/goals';
-import { colors, th } from '../constants/theme';
+import { colors } from '../constants/theme';
 import { clock, today, uid } from '../helpers/dates';
 import { isTask, repText } from '../helpers/habits';
 import { useStore } from '../store';
@@ -157,17 +157,17 @@ const styles = StyleSheet.create({
   row: { marginHorizontal: -20 },
   rowIn: { gap: 10, paddingHorizontal: 20, paddingBottom: 6 },
   card: { width: 150, height: 220, padding: 14, gap: 6, borderRadius: 24, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
-  cardIc: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', boxShadow: th('0px 8px 20px -8px rgba(106,76,240,0.9)') },
+  cardIc: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 20px -8px rgba(229,229,229,0.41)' },
   count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  manual: { borderStyle: 'dashed', borderColor: th('rgba(165,139,255,0.45)'), backgroundColor: 'transparent' },
+  manual: { borderStyle: 'dashed', borderColor: 'rgba(247,247,247,0.2)', backgroundColor: 'transparent' },
   manualIc: { backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, boxShadow: 'none' },
   build: { alignItems: 'center', gap: 10, paddingVertical: 40 },
   orbWrap: { width: 140, height: 140, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  halo: { position: 'absolute', width: 130, height: 130, borderRadius: 65, backgroundColor: th('rgba(165,139,255,0.35)') },
-  orb: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: th('0px 16px 40px -10px rgba(106,76,240,0.95)') },
-  ready: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 16, backgroundColor: th('rgba(165,139,255,0.08)'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.25)') },
+  halo: { position: 'absolute', width: 130, height: 130, borderRadius: 65, backgroundColor: 'rgba(247,247,247,0.16)' },
+  orb: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 40px -10px rgba(229,229,229,0.43)' },
+  ready: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 16, backgroundColor: 'rgba(247,247,247,0.04)', borderWidth: 1, borderColor: 'rgba(247,247,247,0.11)' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  itemOn: { borderColor: th('rgba(165,139,255,0.5)'), backgroundColor: th('rgba(165,139,255,0.06)') },
+  itemOn: { borderColor: 'rgba(247,247,247,0.23)', backgroundColor: 'rgba(247,247,247,0.03)' },
   box: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surf3 },
   boxOn: { backgroundColor: '#000', borderColor: colors.accent },
   foot: { flexDirection: 'row', gap: 10 },

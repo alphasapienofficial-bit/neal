@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { content } from '../constants/content';
-import { colors, th } from '../constants/theme';
+import { colors } from '../constants/theme';
 import { Txt } from './Txt';
 
 const SIZE = 64, R = 26, LEN = 2 * Math.PI * R;
@@ -28,12 +28,12 @@ export function Loader({ onDone, ms = 850 }: { onDone: () => void; ms?: number }
         <Svg width={SIZE} height={SIZE}>
           <Defs>
             <LinearGradient id="ld" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={th('#E4DCFF')} />
-              <Stop offset="0.5" stopColor={th('#A58BFF')} />
-              <Stop offset="1" stopColor={th('#6A4CF0')} />
+              <Stop offset="0" stopColor={'#FFFFFF'} />
+              <Stop offset="0.5" stopColor={'#F7F7F7'} />
+              <Stop offset="1" stopColor={'#E5E5E5'} />
             </LinearGradient>
           </Defs>
-          <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke={th('rgba(165,139,255,0.15)')} strokeWidth={5} fill="none" />
+          <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke={'rgba(247,247,247,0.07)'} strokeWidth={5} fill="none" />
           <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke="url(#ld)" strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={`${LEN * 0.32} ${LEN}`} />
         </Svg>
       </Animated.View>

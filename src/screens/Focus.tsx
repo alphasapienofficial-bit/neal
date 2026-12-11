@@ -17,12 +17,12 @@ import { Btn, Field } from '../components/ui';
 import { Obsidian } from '../components/Obsidian';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { content } from '../constants/content';
-import { colors, GRAD_BREAK, th } from '../constants/theme';
-import { FocusData, Shape } from '../constants/types';
+import { colors, GRAD_BREAK } from '../constants/theme';
+import { FocusData } from '../constants/types';
 
 // tomato red, for the pomodoro itself
 const TOMATO = ['#FCA5A5', '#EF4444', '#B91C1C'];
-import { finish, FOCUS_CHOICES, focusedSoFar, fmt, focusedToday, leftOf, logSession, LONG_CHOICES, minsOf, nextBreak, setMode, SHORT_CHOICES, SHORT_MIN } from '../helpers/focus';
+import { finish, focusedSoFar, fmt, leftOf, logSession, minsOf, setMode } from '../helpers/focus';
 import { parse, today as todayK } from '../helpers/dates';
 
 import { useStore } from '../store';
@@ -56,15 +56,6 @@ export function useFocusActions() {
     cancelFocusEnd();
   }, [setFocus, task]);
   // Start over: a fresh pomodoro and a fresh set of four.
-  const restart = useCallback(() => {
-    setFocus((f) => { logSession(f, task, focusedSoFar(f)); f.ask = false; f.round = 0; setMode(f, 'focus'); });
-    cancelFocusEnd();
-  }, [setFocus, task]);
-  // Change a length; the phase showing picks it up when it is not running.
-  const setLen = useCallback((which: 'focus' | 'short' | 'long', m: number) => setFocus((f) => {
-    if (which === 'focus') f.focus = m; else if (which === 'short') f.shortMin = m; else f.longMin = m;
-    if (f.mode === which && !f.end) f.left = m * 60;
-  }), [setFocus]);
   // Skip: a pomodoro ends early (its minutes are kept) and asks about a break; a break ends.
   const skip = useCallback(() => {
     setFocus((f) => { logSession(f, task, focusedSoFar(f)); finish(f, false); });
@@ -84,16 +75,9 @@ export function useFocusActions() {
     Vibration.vibrate([0, 200, 100, 200]);
     if (!wasFocus) toast(F.breakOver);
   }, [focus, setFocus, toast, run, task]);
-  return { toggle, stop, restart, setLen, skip, check, startBreak, noBreak };
+  return { toggle, stop, skip, check, startBreak, noBreak };
 }
 
-// Timer outlines on a 240 grid, each starting at the top and running clockwise, with their lengths.
-// dy nudges the text down (a triangle's middle sits low); k shrinks it to fit.
-const SHAPES: Record<Shape, { d: string; len: number; dy: number; k: number }> = {
-  circle: { d: 'M120 12 A108 108 0 1 1 120 228 A108 108 0 1 1 120 12', len: 2 * Math.PI * 108, dy: 0, k: 1 },
-  square: { d: 'M120 18 H186 A36 36 0 0 1 222 54 V186 A36 36 0 0 1 186 222 H54 A36 36 0 0 1 18 186 V54 A36 36 0 0 1 54 18 Z', len: 4 * 132 + 2 * Math.PI * 36, dy: 0, k: 1 },
-  triangle: { d: 'M120 16 L226 206 L14 206 Z', len: 2 * Math.hypot(106, 190) + 212, dy: 0.1, k: 0.72 },
-};
 
 // Pomodoro, in three steps: the task (one thing, no distractions), how long, then a tomato timer with the
 // task and controls under it. Flash cards and notes open in sheets from the cards below. Every focus session
@@ -101,37 +85,7 @@ const SHAPES: Record<Shape, { d: string; len: number; dy: number; k: number }> =
 type Step = 'task' | 'time' | 'run';
 const TIMES = [5, 10, 20, 25];
 
-function FadeUp({ children, k }: { children: React.ReactNode; k: string }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => { v.setValue(0); Animated.timing(v, { toValue: 1, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [k, v]);
-  return <Animated.View style={{ alignSelf: 'stretch', gap: 16, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>{children}</Animated.View>;
-}
 
-// A tomato: the body is the timer ring, leaves and a stem on top.
-function Tomato({ size, frac, isBreak }: { size: number; frac: number; isBreak: boolean }) {
-  const R = 92, C = 2 * Math.PI * R;
-  return (
-    <Svg width={size} height={size} viewBox="0 0 240 240">
-      <Defs>
-        <RadialGradient id="tBody" cx="38%" cy="38%" r="70%">
-          <Stop offset="0" stopColor={isBreak ? '#134E3A' : '#5B0F0F'} />
-          <Stop offset="1" stopColor={isBreak ? '#06140F' : '#1A0404'} />
-        </RadialGradient>
-        <LinearGradient id="tRing" x1="0" y1="0" x2="1" y2="1">
-          {(isBreak ? GRAD_BREAK : TOMATO).map((c, i, arr) => <Stop key={i} offset={i / (arr.length - 1)} stopColor={c} />)}
-        </LinearGradient>
-      </Defs>
-      <G transform="translate(120 132) scale(1.1 0.96)">
-        <Circle r={R + 6} fill="url(#tBody)" />
-        <Circle r={R} stroke="rgba(255,255,255,0.07)" strokeWidth={9} fill="none" />
-        <Circle r={R} stroke="url(#tRing)" strokeWidth={9} fill="none" strokeLinecap="round" strokeDasharray={`${Math.max(0.001, frac) * C} ${C}`} transform="rotate(-90)" />
-        <Path d="M-44 -62 Q-30 -88 0 -84 Q30 -88 44 -62" stroke="rgba(255,255,255,0.12)" strokeWidth={6} strokeLinecap="round" fill="none" />
-      </G>
-      <Path d="M120 46 L104 30 L116 38 L112 22 L120 36 L128 22 L124 38 L136 30 L120 46 Z" fill="#22C55E" stroke="#16A34A" strokeWidth={2} strokeLinejoin="round" />
-      <Path d="M120 30 Q121 20 126 14" stroke="#16A34A" strokeWidth={4} strokeLinecap="round" fill="none" />
-    </Svg>
-  );
-}
 
 // The timer: a red disc with a light ring that runs down (green on a break).
 function RedTimer({ size, frac, isBreak }: { size: number; frac: number; isBreak: boolean }) {
@@ -169,7 +123,7 @@ function Ask({ text, hi }: { text: string; hi: string[] }) {
   );
 }
 
-export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: { visible: boolean; mode?: 'study' | 'work'; bottom: number; ask?: number; onImmersive?: (on: boolean) => void; onClose?: () => void }) {
+export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
   const { focus, desk, setDesk, setFocus } = useStore();
   const { check, toggle, stop, skip, startBreak, noBreak } = useFocusActions();
   const { width, height } = useWindowDimensions();
@@ -192,8 +146,6 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
     return () => clearTimeout(t);
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   // the questions hide the top bar and the nav
-  // Pomodoro keeps its header and nav like every other screen.
-  useEffect(() => { onImmersive?.(false); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   // The current step rises out, the next one rises in.
   const advance = (next: Step, then?: () => void) => {
     Animated.timing(v, { toValue: 2, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
@@ -204,9 +156,8 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
     });
   };
 
-  // Leaving the screen stops the timer.
-  const wasVisible = useRef(visible);
-  useEffect(() => { if (wasVisible.current && !visible) { stop(); setStep('task'); setCustom(null); } wasVisible.current = visible; }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving the screen keeps the timer running; a small bar on other screens shows it.
+  useEffect(() => { if (visible && !isIdle(focus)) setStep('run'); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     check();
     if (!focus.end) return;
@@ -226,7 +177,6 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
   const run = !!focus.end, left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left);
   const isBreak = focus.mode !== 'focus';
   const size = Math.min(width * 0.82, 340, height * 0.44);
-  const round = focus.round || 0;
   const todayKey = todayK();
   const days = Object.keys(focus.log || {}).sort().reverse().slice(0, 30).map((d) => {
     const byTask: { t: string; mins: number[] }[] = [];

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { th } from '../constants/theme';
+
 
 // Frosted glass: a see-through face that lets the background glow show through, lighter at the top-left,
 // with a faint violet tint at the bottom. Shared by habit, to-do and exercise cards (card needs overflow: 'hidden').
@@ -16,7 +16,7 @@ export function Obsidian() {
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0.015" />
         </LinearGradient>
         <LinearGradient id="glassTint" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0.4" stopColor={th('#000000')} stopOpacity="0" />
+          <Stop offset="0.4" stopColor={'#000000'} stopOpacity="0" />
           <Stop offset="1" stopColor="#000000" stopOpacity="0.45" />
         </LinearGradient>
       </Defs>

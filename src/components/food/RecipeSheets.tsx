@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { content } from '../../constants/content';
-import { colors, font, th } from '../../constants/theme';
+import { colors, font } from '../../constants/theme';
 import { Recipe } from '../../constants/types';
 import { uid } from '../../helpers/dates';
 import { useStore } from '../../store';
@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
   ing: { flexDirection: 'row', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line, borderStyle: 'dashed' },
   ingHead: { paddingTop: 14, paddingBottom: 4 },
   stepRow: { flexDirection: 'row', gap: 12 },
-  num: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(139,108,255,0.16)') },
-  step: { fontFamily: font.regular, fontSize: 14.5, lineHeight: 22, color: th('#C8C8D2') },
+  num: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(240,240,240,0.07)' },
+  step: { fontFamily: font.regular, fontSize: 14.5, lineHeight: 22, color: '#C8C8D2' },
   hl: { fontFamily: font.semibold, color: colors.fg },
-  note: { padding: 14, borderRadius: 16, backgroundColor: th('rgba(139,108,255,0.1)'), borderWidth: 1, borderColor: th('rgba(139,108,255,0.25)') },
+  note: { padding: 14, borderRadius: 16, backgroundColor: 'rgba(240,240,240,0.05)', borderWidth: 1, borderColor: 'rgba(240,240,240,0.11)' },
 });

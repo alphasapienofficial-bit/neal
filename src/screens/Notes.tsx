@@ -9,7 +9,7 @@ import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { Btn } from '../components/ui';
 import { content } from '../constants/content';
-import { colors, font, th, VIOLET_SOLID } from '../constants/theme';
+import { colors, font, VIOLET_SOLID } from '../constants/theme';
 import { Note, NoteItem } from '../constants/types';
 import { key, shortDate, today, uid } from '../helpers/dates';
 import { useStore } from '../store';
@@ -146,22 +146,22 @@ export function NotesScreen({ bottom, embedded }: { bottom: number; embedded?: b
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
-  card: { gap: 12, padding: 16, borderRadius: 24, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
+  card: { gap: 12, padding: 16, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  toggle: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: 99, backgroundColor: th('rgba(255,255,255,0.06)') },
+  toggle: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
   tg: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: 11, borderRadius: 99 },
   tgOn: { backgroundColor: colors.accent },
-  area: { minHeight: 130, padding: 14, borderRadius: 16, backgroundColor: th('rgba(255,255,255,0.05)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)'), color: colors.fg, fontFamily: font.medium, fontSize: 14, textAlignVertical: 'top' },
+  area: { minHeight: 130, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: colors.fg, fontFamily: font.medium, fontSize: 14, textAlignVertical: 'top' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   box: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID },
-  boxOn: { backgroundColor: th('#22C55E') },
+  boxOn: { backgroundColor: '#22C55E' },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { flex: 1, height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: th('rgba(255,255,255,0.05)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)'), color: colors.fg, fontFamily: font.medium, fontSize: 14.5 },
+  input: { flex: 1, height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: colors.fg, fontFamily: font.medium, fontSize: 14.5 },
   send: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID },
   actions: { flexDirection: 'row', gap: 10 },
   row: { marginHorizontal: -20 },
   rowIn: { gap: 10, paddingHorizontal: 20 },
-  note: { width: 210, minHeight: 170, padding: 14, gap: 10, borderRadius: 20, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
+  note: { width: 210, minHeight: 170, padding: 14, gap: 10, borderRadius: 20, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   noteOn: { borderColor: colors.accent },
   noteTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   mini: { flexDirection: 'row', alignItems: 'center', gap: 8 },

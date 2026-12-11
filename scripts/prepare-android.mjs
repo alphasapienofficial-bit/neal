@@ -53,6 +53,8 @@ writeFileSync(`${res}/values-v31/styles.xml`, theme(`
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>`));
 
 patch('android/gradle.properties', (x) => x.replace(/reactNativeArchitectures=.*/, 'reactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64'));
+// Room for saved data: AsyncStorage's database is capped at 6 MB by default.
+patch('android/gradle.properties', (x) => (x.includes('AsyncStorage_db_size_in_MB') ? x : x + '\nAsyncStorage_db_size_in_MB=64\n'));
 const run = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000); // always higher than the last build
 patch('android/app/build.gradle', (x) => x.replace(/versionCode \d+/, `versionCode ${run}`).replace(/versionName "[^"]*"/, `versionName "4.0.${run}"`));
 const strings = `${res}/values/strings.xml`;

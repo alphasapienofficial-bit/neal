@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
 import { Diet, DIET_CATS, DIET_NAMES, DIETS, FOOD_NAMES, FOODDB, inDiet } from '../../constants/foods';
-import { colors, th, VIOLET_SOLID } from '../../constants/theme';
+import { colors, VIOLET_SOLID } from '../../constants/theme';
 import { FoodEntry, Meal, Profile } from '../../constants/types';
 import { fmtK, uid } from '../../helpers/dates';
 import { bodyBurn, maintFor, mealName, unitTxt } from '../../helpers/food';
@@ -227,15 +227,15 @@ export function MaintWizard({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  minus: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(255,255,255,0.08)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.14)') },
+  minus: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   diet: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
-  dietLast: { borderColor: th('rgba(165,139,255,0.5)') },
+  dietLast: { borderColor: 'rgba(247,247,247,0.23)' },
   dietIc: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505', borderWidth: 1, borderColor: 'rgba(192,192,192,0.16)' },
-  backChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 32, paddingHorizontal: 12, borderRadius: 99, backgroundColor: th('rgba(165,139,255,0.1)'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.3)') },
+  backChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 32, paddingHorizontal: 12, borderRadius: 99, backgroundColor: 'rgba(247,247,247,0.05)', borderWidth: 1, borderColor: 'rgba(247,247,247,0.14)' },
   list: { borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.line },
   plus: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID, boxShadow: '0px 0px 12px 0px rgba(124,58,237,0.45)' },
-  custom: { gap: 10, padding: 14, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: th('rgba(165,139,255,0.3)') },
+  custom: { gap: 10, padding: 14, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: 'rgba(247,247,247,0.14)' },
   now: { alignItems: 'center', gap: 2, paddingVertical: 10 },
   bar: { height: 5, borderRadius: 99, backgroundColor: colors.surf3, overflow: 'hidden' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

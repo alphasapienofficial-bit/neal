@@ -5,12 +5,13 @@ import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, BottomNav, Group, GROUPS, NAV_H, TopBar } from './components/Chrome';
-import { EnterCtx } from './components/Stagger';
+import { FocusPill } from './components/FocusPill';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Dialog } from './components/Dialog';
 import { Icon } from './components/Icon';
 import { Press } from './components/Press';
 import { Txt } from './components/Txt';
-import { colors, th } from './constants/theme';
+import { colors } from './constants/theme';
 import { FREE_ITEMS, HabitSheet } from './components/HabitSheet';
 import { Confetti, ConfirmDialog, Toast } from './components/Overlays';
 import { PortalHost } from './components/Portal';
@@ -35,7 +36,8 @@ import { WorkoutScreen } from './screens/Workout';
 import { StoreProvider, useStore } from './store';
 
 function Main() {
-  const { ready, habits, pro, openPro, mood } = useStore();
+  const st = useStore();
+  const { ready, openPro, mood } = st;
   const [moodDone, setMoodDone] = useState(false);
   const insets = useSafeAreaInsets();
   const [splash, setSplash] = useState(true);
@@ -52,7 +54,6 @@ function Main() {
   const [addMenu, setAddMenu] = useState(false);
   const [sleepLog, setSleepLog] = useState(0);
   const [calmPlay, setCalmPlay] = useState(0);
-  const [focusImm, setFocusImm] = useState(false); // Pomodoro's questions take the whole screen
   const [breathePlay, setBreathePlay] = useState(0);
   const [cardAdd, setCardAdd] = useState(0);
   const [studyView, setStudyView] = useState<'pomo' | 'cards'>('pomo');
@@ -75,8 +76,8 @@ function Main() {
 
   // The add button on Habits, To-do and Food. Workout starts from its orb, Focus from its play button.
   const addItem = (task: boolean) => {
-    const count = habits.habits.filter((h) => isTask(h) === task).length;
-    if (!pro && count >= FREE_ITEMS) openPro(task ? content.pro.taskLimit : content.pro.habitLimit);
+    const count = st.habits.habits.filter((h) => isTask(h) === task).length;
+    if (!st.pro && count >= FREE_ITEMS) openPro(task ? content.pro.taskLimit : content.pro.habitLimit);
     else setAdding(task ? 'task' : 'habit');
   };
   // The round button beside the nav: + where you can add something, play on Focus and Workout,
@@ -113,15 +114,9 @@ function Main() {
   useBack(() => setTab('home'), ready && tab !== 'home');
 
   const page = (t: Tab) => [styles.page, tab !== t && styles.hidden];
+  // hidden screens: not touchable, and screen readers skip them
   const pe = (t: Tab) => (tab === t ? 'auto' : 'none') as 'auto' | 'none';
-  // Each screen fades and rises in a little when it opens.
-  const fade = useRef(new Animated.Value(1)).current;
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) first.current = false;
-    setEnter((n) => n + 1);
-  }, [tab, fade]);
-  const [enter, setEnter] = useState(0);
+  const ax = (t: Tab) => (tab === t ? {} : { importantForAccessibility: 'no-hide-descendants' as const, accessibilityElementsHidden: true });
 
   return (
     <View style={styles.root}>
@@ -129,22 +124,21 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {tab !== 'home' && !(tab === 'focus' && focusImm) ? <TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /> : null}
-          <EnterCtx.Provider value={enter}>
+          {tab !== 'home' ? <TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /> : null}
           <Animated.View style={styles.body}>
-            <View style={page('home')} pointerEvents={pe('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} top={insets.top + 44} bottom={bottom} /></View>
-            <View style={page('habits')} pointerEvents={pe('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
-            <View style={page('todo')} pointerEvents={pe('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
-            <View style={page('focus')} pointerEvents={pe('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} onImmersive={setFocusImm} onClose={() => go('home')} /></View>
-            <View style={page('workout')} pointerEvents={pe('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
-            <View style={page('sleep')} pointerEvents={pe('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
-            <View style={page('meditate')} pointerEvents={pe('meditate')}><MeditateScreen play={calmPlay} bottom={bottom} /></View>
-            <View style={page('breathe')} pointerEvents={pe('breathe')}><BreatheScreen play={breathePlay} bottom={bottom} /></View>
-            <View style={page('food')} pointerEvents={pe('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
-            <View style={page('recipes')} pointerEvents={pe('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
+            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} top={insets.top + 44} bottom={bottom} /></View>
+            <View style={page('habits')} pointerEvents={pe('habits')} {...ax('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
+            <View style={page('todo')} pointerEvents={pe('todo')} {...ax('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
+            <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
+            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
+            <View style={page('sleep')} pointerEvents={pe('sleep')} {...ax('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
+            <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={bottom} /></View>
+            <View style={page('breathe')} pointerEvents={pe('breathe')} {...ax('breathe')}><BreatheScreen play={breathePlay} bottom={bottom} /></View>
+            <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
+            <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          </EnterCtx.Provider>
-          {tab === 'focus' && focusImm ? null : <BottomNav tab={tab} onGroup={onGroup} add={fab} />}
+          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14} />
+          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {addMenu ? (
             <Dialog onClose={() => setAddMenu(false)} eyebrow={content.start.eyebrow} title={content.start.addTitle}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -181,7 +175,7 @@ export default function App() {
       <SafeAreaProvider>
         <StoreProvider>
           <PortalHost tail={<><ConfirmDialog /><Toast /><Confetti /></>}>
-            <Main />
+            <ErrorBoundary><Main /></ErrorBoundary>
           </PortalHost>
         </StoreProvider>
       </SafeAreaProvider>
@@ -192,7 +186,7 @@ export default function App() {
 const appStyles = StyleSheet.create({
   inner: { paddingHorizontal: 20, paddingBottom: 12 },
   sub: { flex: 1 },
-  addTile: { width: '47%', flexGrow: 1, gap: 10, padding: 16, borderRadius: 20, backgroundColor: th('rgba(255,255,255,0.05)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)') },
+  addTile: { width: '47%', flexGrow: 1, gap: 10, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   addIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505', borderWidth: 1, borderColor: 'rgba(192,192,192,0.16)' },
 });
 

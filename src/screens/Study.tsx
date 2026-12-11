@@ -11,7 +11,7 @@ import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Chip, Empty, Field } from '../components/ui';
 import { content } from '../constants/content';
-import { colors, th } from '../constants/theme';
+import { colors } from '../constants/theme';
 import { CardSide, FlashCard } from '../constants/types';
 import { uid } from '../helpers/dates';
 import { useStore } from '../store';
@@ -22,7 +22,7 @@ const has = (s: CardSide) => !!((s.t || '').trim() || s.img);
 
 // Photos are kept small (about 700px, compressed) so many cards fit on the phone.
 async function pick(camera: boolean): Promise<string | null> {
-  const opts = { mediaType: 'photo' as const, includeBase64: true, maxWidth: 700, maxHeight: 700, quality: 0.6 as const, selectionLimit: 1 };
+  const opts = { mediaType: 'photo' as const, includeBase64: true, maxWidth: 640, maxHeight: 640, quality: 0.5 as const, selectionLimit: 1 };
   let r: ImagePickerResponse;
   try { r = camera ? await launchCamera({ ...opts, saveToPhotos: false }) : await launchImageLibrary(opts); } catch { return null; }
   const a = r.assets?.[0];
@@ -224,16 +224,16 @@ export function StudyScreen({ add, bottom, embedded }: { add: number; bottom: nu
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   flipWrap: { height: 360 },
-  side: { ...StyleSheet.absoluteFillObject, padding: 18, gap: 10, borderRadius: 28, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)'), backfaceVisibility: 'hidden' },
+  side: { ...StyleSheet.absoluteFillObject, padding: 18, gap: 10, borderRadius: 28, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backfaceVisibility: 'hidden' },
   sideBack: { backgroundColor: '#F5F5F7', borderColor: '#FFFFFF' },
   face: { flex: 1, justifyContent: 'center', gap: 6 },
   img: { width: '100%', borderRadius: 14 },
   ctrls: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  ctrl: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(255,255,255,0.07)'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.1)') },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
-  rule: { width: 1, alignSelf: 'stretch', backgroundColor: th('rgba(255,255,255,0.1)') },
+  ctrl: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  rule: { width: 1, alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.1)' },
   preview: { height: 160, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.surf2 },
-  rmImg: { position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: th('rgba(0,0,0,0.6)') },
+  rmImg: { position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)' },
   photoRow: { flexDirection: 'row', gap: 10 },
-  photoBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 44, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: th('rgba(165,139,255,0.45)') },
+  photoBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 44, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(247,247,247,0.2)' },
 });

@@ -1,7 +1,7 @@
 // The small building blocks: buttons, cards, chips, segmented tabs, inputs and steppers.
 import React, { forwardRef, ReactNode } from 'react';
 import { StyleProp, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
-import { colors, font, th } from '../constants/theme';
+import { colors, font } from '../constants/theme';
 import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
 import { Press } from './Press';
@@ -28,7 +28,7 @@ export function Btn({ label, onPress, kind = 'primary', icon, small, disabled, s
       style={[
         styles.btn,
         { height: h, borderRadius: r, paddingHorizontal: small ? 14 : 20, opacity: disabled ? 0.45 : 1 },
-        primary && { boxShadow: th('0px 10px 26px -10px rgba(106,76,240,0.85)') },
+        primary && { boxShadow: '0px 10px 26px -10px rgba(229,229,229,0.38)' },
         kind === 'ghost' && styles.ghost,
         kind === 'danger' && styles.dangerBg,
         style,
@@ -69,7 +69,7 @@ export function Chip({ label, on, onPress, locked, small, count }: { label: stri
     >
       {on ? <><Grad radius={99} /><Shine radius={99} alpha={0.35} /></> : null}
       <Txt size={small ? 12.5 : 13.5} font="semibold" color={on ? colors.onAccent : locked ? colors.faint : colors.fg}>{label}</Txt>
-      {count != null ? <Txt size={11} font="bold" color={on ? th('rgba(11,8,22,0.6)') : colors.faint}>{count}</Txt> : null}
+      {count != null ? <Txt size={11} font="bold" color={on ? 'rgba(11,8,22,0.6)' : colors.faint}>{count}</Txt> : null}
       {locked ? <Icon name="lock" size={12} color={colors.accentSoft} width={2.6} /> : null}
     </Press>
   );
@@ -82,7 +82,7 @@ export function Seg<T extends string>({ items, value, onChange, style }: { items
       {items.map((it) => {
         const on = it.id === value;
         return (
-          <Press key={it.id} onPress={() => onChange(it.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.segBtn, on && { boxShadow: th('0px 8px 20px -8px rgba(106,76,240,0.8)') }]}>
+          <Press key={it.id} onPress={() => onChange(it.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.segBtn, on && { boxShadow: '0px 8px 20px -8px rgba(229,229,229,0.36)' }]}>
             {on ? <><Grad radius={99} /><Shine radius={99} alpha={0.4} /></> : null}
             <Txt size={14} font="bold" color={on ? colors.onAccent : colors.muted} numberOfLines={1}>{it.label}</Txt>
             {it.badge ? (
@@ -192,9 +192,9 @@ export const VegMark = ({ veg }: { veg: boolean }) => (
 const styles = StyleSheet.create({
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   ghost: { backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi },
-  dangerBg: { backgroundColor: th('rgba(255,107,107,0.08)'), borderWidth: 1, borderColor: th('rgba(255,107,107,0.3)') },
+  dangerBg: { backgroundColor: 'rgba(255,107,107,0.08)', borderWidth: 1, borderColor: 'rgba(255,107,107,0.3)' },
   proTag: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, height: 18, borderRadius: 99 },
-  card: { backgroundColor: colors.surf, borderRadius: 22, borderWidth: 1, borderColor: colors.line, boxShadow: th('0px 12px 32px -12px rgba(0,0,0,0.8)') },
+  card: { backgroundColor: colors.surf, borderRadius: 22, borderWidth: 1, borderColor: colors.line, boxShadow: '0px 12px 32px -12px rgba(0,0,0,0.8)' },
   chip: { height: 40, paddingHorizontal: 15, borderRadius: 99, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   chipOn: { borderColor: 'transparent' },
   seg: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   lockDot: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
   field: { gap: 8 },
   inputWrap: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, paddingRight: 6 },
-  inputFocus: { borderColor: colors.accent, boxShadow: th('0px 0px 0px 3px rgba(165,139,255,0.18)') },
+  inputFocus: { borderColor: colors.accent, boxShadow: '0px 0px 0px 3px rgba(247,247,247,0.08)' },
   input: { flex: 1, minHeight: 52, paddingHorizontal: 16, paddingVertical: 12, color: colors.fg, fontFamily: font.medium, fontSize: 14.5 },
   inputBig: { fontFamily: font.display, fontSize: 20, textAlign: 'center', minHeight: 64 },
   inputMulti: { minHeight: 110, textAlignVertical: 'top' },
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   track: { width: 46, height: 28, borderRadius: 99, backgroundColor: colors.surf3, padding: 3, borderWidth: 1, borderColor: colors.line },
   knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.white },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 36, paddingHorizontal: 20 },
-  emptyIc: { width: 64, height: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: th('0px 14px 34px -12px rgba(106,76,240,0.9)') },
+  emptyIc: { width: 64, height: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: '0px 14px 34px -12px rgba(229,229,229,0.41)' },
   vt: { width: 16, height: 16, borderRadius: 4, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   vdot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.veg },
   vtri: { width: 0, height: 0, borderLeftWidth: 4, borderRightWidth: 4, borderBottomWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: colors.nonveg },

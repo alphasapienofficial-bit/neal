@@ -13,7 +13,7 @@ import { Label, Txt } from '../components/Txt';
 import { useBack } from '../components/useBack';
 import { content } from '../constants/content';
 import { LINKS } from '../constants/links';
-import { colors, font, th } from '../constants/theme';
+import { colors, font } from '../constants/theme';
 import { Habit } from '../constants/types';
 import { longDay } from '../helpers/dates';
 import { isTask, repText } from '../helpers/habits';
@@ -52,7 +52,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
   return (
     <Portal>
       <Animated.View style={[StyleSheet.absoluteFill, styles.wrap, { transform: [{ translateX: x }] }]}>
-        <View style={[StyleSheet.absoluteFill, { height: 360 }]}><Glow spots={[{ x: 80, y: 0, r: 70, color: th('#5B3FE0'), a: 0.3 }]} /></View>
+        <View style={[StyleSheet.absoluteFill, { height: 360 }]}><Glow spots={[{ x: 80, y: 0, r: 70, color: '#DFDFDF', a: 0.3 }]} /></View>
         <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.inner, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30 }]}>
           {(
             <>
@@ -70,7 +70,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                 <View style={styles.proIc}><Icon name={pro ? 'check' : 'star'} size={20} color={colors.accentSoft} width={3} /></View>
                 <View style={{ flex: 1 }}>
                   <Txt size={17} font="display" color={colors.onAccent}>{pro ? content.pro.on : M.proCard}</Txt>
-                  <Txt size={12.5} color={th('rgba(11,8,22,0.7)')}>{pro ? content.pro.manage : M.proCardSub}</Txt>
+                  <Txt size={12.5} color={'rgba(11,8,22,0.7)'}>{pro ? content.pro.manage : M.proCardSub}</Txt>
                 </View>
                 <Icon name="arrow" size={20} color={colors.onAccent} width={2.4} />
               </Press>
@@ -103,11 +103,11 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
 }
 
 const styles = StyleSheet.create({
-  wrap: { backgroundColor: th('#050507'), zIndex: 45, elevation: 45 },
+  wrap: { backgroundColor: '#050507', zIndex: 45, elevation: 45 },
   inner: { paddingHorizontal: 18, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
   closeBtn: { height: 40, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  proCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 8, boxShadow: th('0px 16px 36px -14px rgba(106,76,240,0.95)') },
+  proCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 8, boxShadow: '0px 16px 36px -14px rgba(229,229,229,0.43)' },
   proIc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.onAccent },
   group: { borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: 6 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.line },

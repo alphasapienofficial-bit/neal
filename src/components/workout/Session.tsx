@@ -1,10 +1,10 @@
-// A workout in progress: the clock, the exercise list, logging sets, rest timer and the summary.
+// A workout in progress: the clock, the exercise list, logging sets and the summary.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
-import { kindOf, partOf, REST_S } from '../../constants/exercises';
-import { colors, th, VIOLET, VIOLET_SOLID } from '../../constants/theme';
+import { kindOf, partOf } from '../../constants/exercises';
+import { colors, VIOLET, VIOLET_SOLID } from '../../constants/theme';
 import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
 import { better, fmtSet, liveCount, liveElapsed, liveNow, pauseLive, sessionKcal, stored } from '../../helpers/gym';
@@ -20,11 +20,11 @@ import { Btn } from '../ui';
 import { useBack } from '../useBack';
 import { Dialog } from '../Dialog';
 import { Obsidian } from '../Obsidian';
-import { ExerciseSheet, Rest } from './ExerciseSheet';
+import { ExerciseSheet } from './ExerciseSheet';
 import { LibrarySheet } from './LibrarySheet';
 
 const W = content.session;
-const GREEN = th('#22C55E');
+const GREEN = '#22C55E';
 type Ses = Pick<Live, 'quick' | 'pid' | 'day'>;
 
 const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(g, s.pid || null)?.days[s.day || 0]?.items || []);
@@ -50,12 +50,9 @@ export function Session({ onEnd }: { onEnd: () => void }) {
   }, [intro]); // eslint-disable-line react-hooks/exhaustive-deps
   const [justDone, setJustDone] = useState<string | null>(null);
   const [edit, setEdit] = useState(false);
-  const [rest, setRest] = useState<Rest>(null);
   // The clock starts with the first saved set and survives leaving and resuming.
   const t0 = live?.clock || 0;
   const [summary, setSummary] = useState<null | { tiles: [string, string][]; prs: string[]; rows: [string, string][]; day: string; next: string }>(null);
-  const restRef = useRef(rest);
-  restRef.current = rest;
 
   const plan = ses.quick ? null : stored(gym, ses.pid || null);
   const items = itemsOf(gym, ses);
@@ -76,8 +73,6 @@ export function Session({ onEnd }: { onEnd: () => void }) {
   useEffect(() => {
     const t = setInterval(() => {
       tick((n) => n + 1);
-      const r = restRef.current;
-      if (r && r.end <= Date.now()) { setRest(null); Vibration.vibrate([0, 120, 80, 120]); }
     }, 250);
     return () => clearInterval(t);
   }, []);
@@ -146,7 +141,6 @@ export function Session({ onEnd }: { onEnd: () => void }) {
     });
     if (plan && plan.days.length > 1) next = plan.days[((ses.day || 0) + 1) % plan.days.length].name;
     const T = content.workout.tiles;
-    setRest(null);
     setCur(null);
     setSummary({
       tiles: [[`${rows.length}/${items.length}`, T.exercises], [String(sets), T.sets], [String(reps), T.reps], [fmtClock(dur), T.time], [`≈${kcal}`, T.kcal], [String(prs.length), T.bests]],
@@ -274,14 +268,11 @@ export function Session({ onEnd }: { onEnd: () => void }) {
           key={cur}
           name={cur}
           pos={W.exOf(items.findIndex((x) => x.name === cur) + 1, items.length)}
-          rest={rest}
           sets={sesSets(cur)}
           done={isDone(gym, cur)}
           onSaveSet={(e, m) => saveSet(cur, e, m)}
           onDone={() => { markDone(cur); setJustDone(cur); }}
           onClose={() => setCur(null)}
-          onSkipRest={() => setRest(null)}
-          onPlusRest={() => setRest((r) => (r ? { end: r.end + 30000, total: r.total + 30 } : r))}
         />
       ) : null}
       {intro ? (
@@ -340,28 +331,28 @@ const styles = StyleSheet.create({
   closeC: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   hero: { gap: 8, paddingVertical: 14 },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },
-  clock: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 12, height: 58, paddingHorizontal: 7, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: th('0px 14px 30px -14px rgba(0,0,0,0.9)') },
+  clock: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 12, height: 58, paddingHorizontal: 7, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 14px 30px -14px rgba(0,0,0,0.9)' },
   clockTxt: { minWidth: 74, textAlign: 'center' },
   endBtn: { height: 44, paddingHorizontal: 20, borderRadius: 99, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  clockPaused: { borderColor: th('rgba(165,139,255,0.5)') },
+  clockPaused: { borderColor: 'rgba(247,247,247,0.23)' },
   clockBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf3 },
   heroProg: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: th('rgba(11,8,22,0.18)'), overflow: 'hidden' },
+  prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: 'rgba(11,8,22,0.18)', overflow: 'hidden' },
   fabs: { position: 'absolute', right: 18, alignItems: 'center', gap: 12, zIndex: 5 },
-  editFab: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: th('0px 10px 24px rgba(0,0,0,0.6)') },
+  editFab: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)' },
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
-  addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: th('0px 16px 36px -10px rgba(106,76,240,0.95)') },
+  addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 36px -10px rgba(229,229,229,0.43)' },
   list: { gap: 10, paddingTop: 4 },
-  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
-  exNext: { borderColor: th('rgba(255,255,255,0.22)') },
+  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  exNext: { borderColor: 'rgba(255,255,255,0.22)' },
   exDone: { borderColor: 'rgba(34,197,94,0.5)', backgroundColor: 'rgba(8,40,22,0.85)', boxShadow: '0px 10px 26px -14px rgba(34,197,94,0.6)' },
   introTrack: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   introFill: { height: 8, borderRadius: 99, overflow: 'hidden' },
   okRing: { alignSelf: 'center', width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: '#22C55E', boxShadow: '0px 0px 30px 4px rgba(34,197,94,0.5)' },
   doneSets: { paddingHorizontal: 10, height: 26, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(34,197,94,0.18)' },
   numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: VIOLET_SOLID }, // purple circle, dark purple number
-  numNext: { boxShadow: th('0px 6px 14px -4px rgba(140,100,255,0.8)') },
-  numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: th('0px 6px 14px -5px rgba(34,197,94,0.7)') },
+  numNext: { boxShadow: '0px 6px 14px -4px rgba(238,238,238,0.36)' },
+  numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: '0px 6px 14px -5px rgba(34,197,94,0.7)' },
   startBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 99, overflow: 'hidden' },
   er: { flexDirection: 'row', gap: 6 },
   erBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
@@ -369,6 +360,6 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 10 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { width: '30%', flexGrow: 1, padding: 12, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, gap: 2 },
-  prs: { padding: 14, borderRadius: 16, gap: 4, backgroundColor: th('rgba(165,139,255,0.08)'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.3)') },
+  prs: { padding: 14, borderRadius: 16, gap: 4, backgroundColor: 'rgba(247,247,247,0.04)', borderWidth: 1, borderColor: 'rgba(247,247,247,0.14)' },
   sumRow: { gap: 2, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
 });

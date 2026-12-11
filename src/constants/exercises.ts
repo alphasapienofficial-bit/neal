@@ -49,7 +49,6 @@ function kindFor(name: string, eq: string, ty: string): Kind {
 export const BY_NAME: Record<string, Exercise> = Object.fromEntries(LIB.map((x) => [x.name, x]));
 export const PARTS = ['All', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Legs', 'Glutes', 'Core', 'Full Body'];
 export const KIND_TXT = { r: 'Weight & reps', b: 'Reps', t: 'Time', c: 'Cardio' } as const;
-export const REST_S = { r: 90, b: 60, t: 60, c: 0 } as const;
 export const partOf = (name: string) => BY_NAME[name]?.part || 'Custom';
 export const kindOf = (name: string) => BY_NAME[name]?.kind || 'r';
 

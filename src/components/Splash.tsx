@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { colors, th } from '../constants/theme';
+import { colors } from '../constants/theme';
 import { Glow } from './Grad';
 import { FLAME } from './Icon';
 import { Txt } from './Txt';
@@ -44,7 +44,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wrap, { opacity: out }]}>
       <View style={styles.mark}>
         <Animated.View style={[styles.glow, { opacity: rise.interpolate({ inputRange: [0, 1], outputRange: [0, 0.9] }), transform: [{ scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }]}>
-          <Glow spots={[{ x: 50, y: 50, r: 50, color: th('#9D8CFF'), a: 0.55 }]} />
+          <Glow spots={[{ x: 50, y: 50, r: 50, color: '#F7F7F7', a: 0.55 }]} />
         </Animated.View>
         <Animated.View style={[styles.ring, { opacity: ring.interpolate({ inputRange: [0, 0.05, 1], outputRange: [0, 0.9, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.9] }) }] }]} />
         <Animated.View style={{ opacity: rise, transform: [
@@ -56,9 +56,9 @@ export function Splash({ onDone }: { onDone: () => void }) {
           <Svg width={78} height={78} viewBox="0 0 24 24">
             <Defs>
               <LinearGradient id="sf" x1="0" y1="0" x2="0.6" y2="1">
-                <Stop offset="0" stopColor={th('#E4DCFF')} />
-                <Stop offset="0.5" stopColor={th('#9D7BFF')} />
-                <Stop offset="1" stopColor={th('#5B3FE0')} />
+                <Stop offset="0" stopColor={'#FFFFFF'} />
+                <Stop offset="0.5" stopColor={'#F3F3F3'} />
+                <Stop offset="1" stopColor={'#DFDFDF'} />
               </LinearGradient>
             </Defs>
             <Path d={FLAME} fill="url(#sf)" />
@@ -68,7 +68,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
       <View style={styles.word}>
         {WORD.map((ch, i) => (
           <Animated.View key={i} style={{ opacity: letters[i], transform: [{ translateY: letters[i].interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
-            <Txt size={21} font="display" spacing={0.2} color={th('#ECECF1')}>{ch}</Txt>
+            <Txt size={21} font="display" spacing={0.2} color={'#ECECF1'}>{ch}</Txt>
           </Animated.View>
         ))}
       </View>
@@ -80,6 +80,6 @@ const styles = StyleSheet.create({
   wrap: { backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 24, zIndex: 100, elevation: 100 },
   mark: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
   glow: { position: 'absolute', width: 200, height: 200 },
-  ring: { position: 'absolute', width: 104, height: 104, borderRadius: 52, borderWidth: 1.5, borderColor: th('rgba(183,170,255,0.55)') },
+  ring: { position: 'absolute', width: 104, height: 104, borderRadius: 52, borderWidth: 1.5, borderColor: 'rgba(254,254,254,0.25)' },
   word: { flexDirection: 'row', gap: 2 },
 });
