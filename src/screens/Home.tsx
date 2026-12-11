@@ -73,9 +73,6 @@ export function HomeScreen({ onGo, onMenu, onRecipes, top, bottom }: { onGo: (a:
       <Scene time={g} top={top} />
       <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.head, rise(10)]}>
-          <Press onPress={onMenu} to={0.9} style={[styles.menuBtn, { top: -2 }]} accessibilityLabel={S.settingsBtn}>
-            <MenuIc size={20} color={colors.fg} strokeWidth={2.2} />
-          </Press>
           <View style={styles.eyebrow}>
             {g === 'morning' ? <Sunrise size={22} color={GREET[g].ic} /> : g === 'afternoon' ? <Sun size={22} color={GREET[g].ic} /> : g === 'evening' ? <Sunset size={22} color={GREET[g].ic} /> : <Moon size={22} color={GREET[g].ic} fill={GREET[g].ic} />}
             <GradText size={13.5} font="bold" spacing={0.26} stops={GREET[g].stops}>{content.greet[g].toUpperCase()}</GradText>

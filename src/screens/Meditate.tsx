@@ -3,7 +3,7 @@
 // A finished (or ended) session of at least a minute is saved to the same log.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
-import { Flower2 } from 'lucide-react-native';
+import { Flower2, Wind } from 'lucide-react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
 import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
@@ -101,31 +101,34 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
   const haloScale = scale.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.18] });
 
   return (
-    <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       {state === 'idle' ? (
         <FadeIn k="setup">
-          <Txt size={26} font="head" lh={1.25}>{T.askBreath}</Txt>
-          <View style={{ gap: 10 }}>
-            {Object.keys(PATTERNS).map((x) => (
-              <Press key={x} to={0.97} onPress={() => setPat(x)} style={[styles.opt, pat === x && styles.optOn]} accessibilityRole="radio" accessibilityState={{ selected: pat === x }} accessibilityLabel={T.patterns[x]}>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Txt size={16} font="bold">{T.patterns[x]}</Txt>
-                  <Txt size={12.5} color={colors.muted}>{T.patternDesc[x]}</Txt>
-                </View>
-                <View style={[styles.radio, pat === x && styles.radioOn]}>{pat === x ? <Icon name="check" size={12} color="#0B0B2E" width={3.2} /> : null}</View>
-              </Press>
-            ))}
+          <View style={styles.qCard}>
+            <View style={styles.qIc}><Wind size={22} color="#A5B4FC" /></View>
+            <Txt size={24} font="head" lh={1.25}>{T.askBreath}</Txt>
+            <View style={styles.seg}>
+              {Object.keys(PATTERNS).map((x) => (
+                <Press key={x} to={0.95} onPress={() => setPat(x)} style={[styles.segBtn, pat === x && styles.segOn]} accessibilityRole="radio" accessibilityState={{ selected: pat === x }} accessibilityLabel={T.patterns[x]}>
+                  <Txt size={13} font="bold" color={pat === x ? '#0B0B2E' : colors.fg} numberOfLines={1}>{T.patterns[x]}</Txt>
+                </Press>
+              ))}
+            </View>
+            <Txt size={13.5} color={colors.muted}>{T.patternDesc[pat]}</Txt>
+            <View style={styles.chipRow}>
+              {LENGTHS.map((m) => (
+                <Press key={m} to={0.94} onPress={() => setLen(m)} style={[styles.pill, len === m && styles.pillOn]} accessibilityRole="radio" accessibilityState={{ selected: len === m }} accessibilityLabel={T.mins(m)}>
+                  <Txt size={15} font="bold" color={len === m ? '#0B0B2E' : colors.fg}>{`${m}`}<Txt size={11} color={len === m ? '#0B0B2E' : colors.muted}>{' min'}</Txt></Txt>
+                </Press>
+              ))}
+            </View>
+            <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
+              <Grad radius={99} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
+              <Shine radius={99} alpha={0.4} />
+              <Icon name="play" size={18} color="#0B0B2E" />
+              <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
+            </Press>
           </View>
-          <Txt size={15} font="bold">{T.forHowLong}</Txt>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.lens}>
-            {LENGTHS.map((m) => <Chip key={m} label={T.mins(m)} on={len === m} onPress={() => setLen(m)} />)}
-          </ScrollView>
-          <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
-            <Grad radius={99} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
-            <Shine radius={99} alpha={0.4} />
-            <Icon name="play" size={20} color="#0B0B2E" />
-            <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
-          </Press>
         </FadeIn>
       ) : (
         <FadeIn k="run">
@@ -249,25 +252,27 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
   const frac = started ? remain / total : 1;
 
   return (
-    <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       {!started ? (
         <FadeIn k="setup">
-          <Txt size={26} font="head" lh={1.25}>{T.askSit}</Txt>
-          <Txt size={14} color={colors.muted}>{T.askSitSub}</Txt>
-          <View style={styles.lenGrid}>
-            {LEN_M.map((m) => (
-              <Press key={m} to={0.95} onPress={() => setLen(m)} style={[styles.lenBox, len === m && styles.lenOn]} accessibilityLabel={T.mins(m)}>
-                <Txt size={26} font="display" color={len === m ? '#0B0B2E' : colors.fg}>{String(m)}</Txt>
-                <Txt size={11.5} color={len === m ? '#0B0B2E' : colors.muted}>{T.minUnit}</Txt>
-              </Press>
-            ))}
+          <View style={styles.qCard}>
+            <View style={styles.qIc}><Flower2 size={22} color="#A5B4FC" /></View>
+            <Txt size={24} font="head" lh={1.25}>{T.askSit}</Txt>
+            <View style={styles.chipRow}>
+              {LEN_M.map((m) => (
+                <Press key={m} to={0.94} onPress={() => setLen(m)} style={[styles.pill, len === m && styles.pillOn]} accessibilityRole="radio" accessibilityState={{ selected: len === m }} accessibilityLabel={T.mins(m)}>
+                  <Txt size={15} font="bold" color={len === m ? '#0B0B2E' : colors.fg}>{`${m}`}<Txt size={11} color={len === m ? '#0B0B2E' : colors.muted}>{' min'}</Txt></Txt>
+                </Press>
+              ))}
+            </View>
+            <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
+              <Grad radius={99} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
+              <Shine radius={99} alpha={0.4} />
+              <Icon name="play" size={18} color="#0B0B2E" />
+              <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
+            </Press>
+            <Txt size={12.5} color={colors.muted} center>{T.statLine(todayMin, streak)}</Txt>
           </View>
-          <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
-            <Grad radius={99} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
-            <Shine radius={99} alpha={0.4} />
-            <Icon name="play" size={20} color="#0B0B2E" />
-            <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
-          </Press>
         </FadeIn>
       ) : (
         <FadeIn k="run">
@@ -323,6 +328,15 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
 }
 
 const styles = StyleSheet.create({
+  centre: { flexGrow: 1, justifyContent: 'center' },
+  qCard: { gap: 18, padding: 22, borderRadius: 28, backgroundColor: 'rgba(11,11,13,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 20px 40px -20px rgba(0,0,0,0.9)' },
+  qIc: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(129,140,248,0.12)', borderWidth: 1, borderColor: 'rgba(165,180,252,0.3)' },
+  seg: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)' },
+  segBtn: { flex: 1, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: '#A5B4FC' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { minWidth: 66, height: 42, paddingHorizontal: 14, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  pillOn: { backgroundColor: '#A5B4FC', borderColor: '#C7D2FE' },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   optOn: { borderColor: '#818CF8', backgroundColor: 'rgba(129,140,248,0.08)' },
   radio: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
@@ -333,7 +347,7 @@ const styles = StyleSheet.create({
   ripple: { position: 'absolute', width: 250, height: 250, borderRadius: 125, borderWidth: 1.5, borderColor: 'rgba(165,180,252,0.6)' },
   halo2: { position: 'absolute', width: 300, height: 300 },
   lens: { gap: 8, paddingHorizontal: 2 },
-  go: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingLeft: 26, paddingRight: 32, borderRadius: 99, boxShadow: '0px 12px 30px -10px rgba(129,140,248,0.8)' },
+  go: { alignSelf: 'stretch', justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingLeft: 26, paddingRight: 32, borderRadius: 99, boxShadow: '0px 12px 30px -10px rgba(129,140,248,0.8)' },
   ctl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 },
   small: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   bigBtn: { width: 78, height: 78, borderRadius: 39, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 12px 30px -10px rgba(129,140,248,0.8)' },

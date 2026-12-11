@@ -4,11 +4,12 @@ import React, { useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
-import { colors } from '../constants/theme';
+import { colors, VIOLET } from '../constants/theme';
 import { Habit } from '../constants/types';
 import { addDays, clock, key, nice, parse, pad, today, uid } from '../helpers/dates';
 import { isTask } from '../helpers/habits';
 import { useStore } from '../store';
+import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
 import { Press } from './Press';
 import { Sheet } from './Sheet';
@@ -98,6 +99,14 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
             <View style={{ gap: 8 }}>
               <Label>{S.picks}</Label>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+                {/* your own habit first, then the ready-made ones */}
+                <Press to={0.94} onPress={() => { setPick(-1); setName(''); setErr(''); input.current?.focus(); }} style={styles.own} accessibilityLabel={S.ownHabit}>
+                  <Grad radius={99} stops={VIOLET} />
+                  <Shine radius={99} alpha={0.35} />
+                  <Icon name="plus" size={14} color="#FFFFFF" width={3} />
+                  <Txt size={13} font="bold" color="#FFFFFF">{S.ownHabit}</Txt>
+                </Press>
+                <View style={styles.divider} />
                 {content.picks.map((p, i) => (
                   <Chip key={p.n} small label={p.n} on={pick === i} onPress={() => { setPick(i); setName(p.n); setTime(p.t); setRep(p.r); setErr(''); }} />
                 ))}
@@ -147,6 +156,8 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
 }
 
 const styles = StyleSheet.create({
+  own: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 0px 14px 0px rgba(124,58,237,0.45)' },
+  divider: { width: 1, height: 24, alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.18)', marginHorizontal: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   timeBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 54, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, alignSelf: 'flex-start', minWidth: 170 },

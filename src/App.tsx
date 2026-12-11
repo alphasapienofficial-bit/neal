@@ -138,7 +138,7 @@ function Main() {
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
           <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14} />
-          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
+          <BottomNav tab={tab} onGroup={onGroup} onSettings={() => setMenu(true)} add={fab} />
           {addMenu ? (
             <Dialog onClose={() => setAddMenu(false)} eyebrow={content.start.eyebrow} title={content.start.addTitle}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

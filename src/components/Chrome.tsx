@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { CircleCheckBig, Dumbbell, Flower2, House, Timer } from 'lucide-react-native';
+import { CircleCheckBig, Dumbbell, Flower2, House, Settings, Timer } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
 import { TomatoIcon } from './TomatoIcon';
@@ -64,11 +64,11 @@ const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; 
 ];
 
 // Big round buttons on their own, the open section in white; the gradient action button sits apart on the right.
-export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void } | null }) {
+export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup: (g: Group) => void; onSettings: () => void; add?: { label: string; icon: string; run: () => void } | null }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   const { width } = useWindowDimensions();
-  const sz = Math.min(54, Math.floor((width - 40 - 12 - 2 - 4 * 4) / 5));
+  const sz = Math.min(52, Math.floor((width - 40 - 12 - 2 - 5 * 4) / 6));
   const gi = NAV.findIndex((n) => n.id === g);
   const slide = useRef(new Animated.Value(Math.max(0, gi) * (sz + 4))).current;
   useEffect(() => {
@@ -102,6 +102,9 @@ export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group)
             </Press>
           );
         })}
+        <Press to={0.9} onPress={onSettings} accessibilityLabel={content.nav.settings} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.36 }]}>
+          <Settings size={22} color={colors.muted} strokeWidth={2} />
+        </Press>
       </View>
       {/* the add button floats just above the bar, on the right; only where there is something to add */}
       {add && add.icon === 'plus' ? (
