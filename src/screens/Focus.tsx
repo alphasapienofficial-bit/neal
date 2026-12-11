@@ -1,7 +1,7 @@
 // Pomodoro: a timer with a red start button on top; set the time and the task inside the dial to start.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
-import Svg, { Circle, Defs, Line, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { Sheet } from '../components/Sheet';
 import { StudyScreen } from './Study';
 import { NotesScreen } from './Notes';
@@ -82,10 +82,11 @@ const TIMES = [5, 10, 15, 25];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const niceDate = (k: string) => { const d = parse(k); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
 
-// The dial: 60 ticks around a dark face; red ticks are the time left (green on a break).
+// The dial: a solid red sector for the time left (green on a break) over a grey disc, with a dark face.
 function Dial({ size, frac, isBreak }: { size: number; frac: number; isBreak: boolean }) {
-  const N = 60, lit = Math.ceil(Math.max(0, Math.min(1, frac)) * N);
-  const on = isBreak ? '#34D399' : '#EF4444';
+  const f = Math.max(0, Math.min(1, frac)), R = 112, cx = 120, cy = 120;
+  const a = f * 2 * Math.PI, x = cx + R * Math.sin(a), y = cy - R * Math.cos(a);
+  const wedge = f >= 0.9999 ? null : `M${cx} ${cy} L${cx} ${cy - R} A${R} ${R} 0 ${a > Math.PI ? 1 : 0} 1 ${x} ${y} Z`;
   return (
     <Svg width={size} height={size} viewBox="0 0 240 240">
       <Defs>
@@ -93,15 +94,15 @@ function Dial({ size, frac, isBreak }: { size: number; frac: number; isBreak: bo
           <Stop offset="0" stopColor="#1B1D22" />
           <Stop offset="1" stopColor="#0A0B0D" />
         </RadialGradient>
+        <LinearGradient id="sector" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={isBreak ? '#6EE7B7' : '#F87171'} />
+          <Stop offset="1" stopColor={isBreak ? '#059669' : '#DC2626'} />
+        </LinearGradient>
       </Defs>
-      <Circle cx={120} cy={120} r={118} fill="#060608" />
-      {Array.from({ length: N }, (_, i) => {
-        const a = (i / N) * 2 * Math.PI - Math.PI / 2;
-        const x1 = 120 + Math.cos(a) * 86, y1 = 120 + Math.sin(a) * 86, x2 = 120 + Math.cos(a) * 112, y2 = 120 + Math.sin(a) * 112;
-        // ticks run clockwise from the top; the lit ones are the minutes still to go
-        return <Line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={i < lit ? on : 'rgba(255,255,255,0.12)'} strokeWidth={5.2} strokeLinecap="round" />;
-      })}
-      <Circle cx={120} cy={120} r={78} fill="url(#face)" stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
+      <Circle cx={cx} cy={cy} r={R + 6} fill="#060608" />
+      <Circle cx={cx} cy={cy} r={R} fill="#2A2B30" />
+      {f > 0 ? (wedge ? <Path d={wedge} fill="url(#sector)" /> : <Circle cx={cx} cy={cy} r={R} fill="url(#sector)" />) : null}
+      <Circle cx={cx} cy={cy} r={80} fill="url(#face)" stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
     </Svg>
   );
 }
@@ -177,29 +178,39 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
               <View style={[styles.center, { paddingHorizontal: size * 0.2 }]}>
                 {isBreak ? <Txt size={11} font="bold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : null}
                 {idle && !isBreak ? (
-                  <Press to={0.94} onPress={() => setPick('time')} style={styles.setBtn} accessibilityLabel={F.setTime}>
-                    {timeSet ? <Txt size={Math.min(40, size * 0.14)} font="display" color="#FFFFFF">{fmt(left)}</Txt> : <><Icon name="timer" size={14} color="#FCA5A5" /><Txt size={13} font="bold" color="#FCA5A5">{F.setTime}</Txt></>}
-                  </Press>
+                  <>
+                    {/* both sit in small boxes with a pencil, so it's clear they can be changed */}
+                    <Press to={0.94} onPress={() => setPick('time')} style={styles.box} accessibilityLabel={F.setTime}>
+                      <Txt size={timeSet ? Math.min(26, size * 0.09) : 13} font={timeSet ? 'display' : 'bold'} color={timeSet ? '#FFFFFF' : '#FCA5A5'}>{timeSet ? F.minN(focus.focus) : F.setTime}</Txt>
+                      <Icon name="edit" size={12} color="rgba(255,255,255,0.55)" />
+                    </Press>
+                    <Press to={0.94} onPress={() => { setDraft(desk.what || ''); setPick('task'); }} style={[styles.box, styles.boxTask]} accessibilityLabel={task || F.addTask}>
+                      <Txt size={12} font={task ? 'bold' : 'medium'} color={task ? '#FFFFFF' : '#FCA5A5'} numberOfLines={1} style={{ flexShrink: 1 }}>{task || F.addTask}</Txt>
+                      <Icon name="edit" size={12} color="rgba(255,255,255,0.55)" />
+                    </Press>
+                  </>
                 ) : (
-                  <Txt size={Math.min(42, size * 0.15)} font="display" spacing={-0.03} color="#FFFFFF">{fmt(left)}</Txt>
+                  <>
+                    <Txt size={Math.min(42, size * 0.15)} font="display" spacing={-0.03} color="#FFFFFF">{fmt(left)}</Txt>
+                    <Txt size={12.5} font="bold" color="rgba(255,255,255,0.8)" center numberOfLines={2}>{isBreak ? F.breathe : task}</Txt>
+                  </>
                 )}
-                <Press to={0.94} onPress={() => { if (idle) { setDraft(desk.what || ''); setPick('task'); } }} style={styles.taskBtn} accessibilityLabel={task || F.addTask}>
-                  <Txt size={12.5} font={task ? 'bold' : 'medium'} color={task ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.45)'} center numberOfLines={2}>{isBreak ? F.breathe : task || F.addTask}</Txt>
-                </Press>
               </View>
             </View>
           </View>
         </View>
 
-        {!idle || isBreak ? (
-          <View style={styles.ctl}>
-            <Press onPress={end} style={styles.small} accessibilityLabel={F.stop}><Icon name="stop" size={18} /></Press>
-            <Txt size={13} color={colors.muted}>{run ? F.running : F.paused}</Txt>
-            <Press onPress={skip} style={styles.small} accessibilityLabel={F.skip}><Icon name="skip" size={18} /></Press>
-          </View>
-        ) : (
-          <Txt size={13} color={colors.muted} center>{ready ? F.tapRed : F.needBoth}</Txt>
-        )}
+        <View style={styles.ctl}>
+          {!idle || isBreak ? <Press onPress={end} style={styles.small} accessibilityLabel={F.stop}><Icon name="stop" size={18} /></Press> : null}
+          <Press onPress={top} buzz to={0.94} style={[styles.startBtn, !ready && { opacity: 0.5 }]} accessibilityLabel={run ? F.pause : idle ? F.start : F.resume}>
+            <Grad radius={99} stops={TOMATO} />
+            <Shine radius={99} alpha={0.45} />
+            <Icon name={run ? 'pause' : 'play'} size={20} color="#FFFFFF" />
+            <Txt size={16} font="bold" color="#FFFFFF">{run ? F.pause : idle ? F.start : F.resume}</Txt>
+          </Press>
+          {!idle || isBreak ? <Press onPress={skip} style={styles.small} accessibilityLabel={F.skip}><Icon name="skip" size={18} /></Press> : null}
+        </View>
+        {idle && !ready ? <Txt size={13} color={colors.muted} center>{F.needBoth}</Txt> : null}
 
         <View style={styles.chips}>
           {([['cards', 'doc', F.toolCards, '#60A5FA'], ['notes', 'edit', F.toolNotes, '#FBBF24']] as const).map(([k, ic, t, c]) => (
@@ -287,6 +298,9 @@ const styles = StyleSheet.create({
   topBtnWrap: { position: 'absolute', top: 4, left: '24%', zIndex: 2 },
   topBtn: { width: 96, height: 40, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 18px -6px rgba(239,68,68,0.8)' },
   body: { padding: 26, borderRadius: 56, backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 28px 50px -24px rgba(0,0,0,0.95)' },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  boxTask: { minHeight: 32, borderRadius: 11, paddingHorizontal: 10 },
+  startBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, paddingHorizontal: 34, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 16px 30px -10px rgba(239,68,68,0.75)' },
   setBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 99, justifyContent: 'center' },
   taskBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
   qCard: { padding: 20, borderRadius: 28, backgroundColor: 'rgba(11,11,13,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 20px 40px -20px rgba(0,0,0,0.9)' },
@@ -301,7 +315,7 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   closeC: { position: 'absolute', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', zIndex: 30 },
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20, paddingTop: 12 },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8 },
   taskPill: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 38, borderRadius: 99, backgroundColor: 'rgba(168,85,247,0.12)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.35)' },
   times: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   time: { flex: 1, height: 86, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
