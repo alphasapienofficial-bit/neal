@@ -311,6 +311,7 @@ export const content = {
     clear: 'Clear done',
     empty: 'Note what you will work on, then tick it off.',
   },
+  splashLine: 'Habits, focus, fitness and calm. All in one place.',
   crash: {
     title: 'Something went wrong',
     text: 'This screen hit a problem. Your data is safe. Try again, and if it keeps happening, restart the app.',
@@ -669,6 +670,11 @@ export const content = {
     edit: 'Edit',
   },
   cal: {
+    clearToday: 'Clear today',
+    clear: 'Clear',
+    clearTitle: 'Clear today\'s calories?',
+    clearText: 'Every food and calorie logged today will be removed.',
+    cleared: 'Today\'s calories cleared',
     explore: 'Explore Healthy Recipes',
     exploreSub: 'Cook something good, or add your own',
     proTitle: 'Track your calories',

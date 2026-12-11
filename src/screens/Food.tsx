@@ -117,7 +117,7 @@ function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; on
 export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: 'calories' | 'recipes'; add: number; bottom: number; embedded?: boolean; onRecipes?: () => void }) {
   const { width } = useWindowDimensions();
   const rw = Math.floor((Math.min(width, 560) - 40 - 12) / 2);
-  const { food, setFood, gym, profile, recipes, pro, openPro } = useStore();
+  const { food, setFood, gym, profile, recipes, pro, openPro, confirm, toast } = useStore();
   const [open, setOpen] = useState<Recipe | null>(null);
   const [edit, setEdit] = useState<Recipe | null>(null);
   const [adding, setAdding] = useState(false);
@@ -173,6 +173,12 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
             <Txt size={14} font="bold" color={colors.accentSoft}>{C.newMeal}</Txt>
           </Press>
         </View>
+        {b.eaten > 0 ? (
+          <Press to={0.97} onPress={() => confirm({ title: C.clearTitle, text: C.clearText, ok: C.clear, danger: true, onOk: () => { setFood((f) => { const d = today(); delete f.log[d]; if (f.quick) delete f.quick[d]; }); toast(C.cleared); } })} style={styles.clearBtn} accessibilityLabel={C.clearTitle}>
+            <Icon name="trash" size={15} color={colors.danger} />
+            <Txt size={14} font="bold" color={colors.danger}>{C.clearToday}</Txt>
+          </Press>
+        ) : null}
         {onRecipes ? (
           <Press to={0.97} onPress={onRecipes} style={styles.explore} accessibilityLabel={C.explore}>
             <View style={styles.exploreIc}><Icon name="bowl" size={18} color="#4ADE80" /></View>
@@ -235,6 +241,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
 
 const styles = StyleSheet.create({
   embed: { gap: 14 },
+  clearBtn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 18, borderRadius: 99, backgroundColor: 'rgba(239,68,68,0.08)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.3)' },
   explore: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, backgroundColor: 'rgba(74,222,128,0.07)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.3)' },
   exploreIc: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },

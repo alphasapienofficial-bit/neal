@@ -5,7 +5,7 @@ import { Animated, Easing, FlatList, StyleSheet, View } from 'react-native';
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
 import { Goal, GOALS } from '../constants/goals';
-import { colors } from '../constants/theme';
+import { colors, VIOLET } from '../constants/theme';
 import { clock, today, uid } from '../helpers/dates';
 import { isTask, repText } from '../helpers/habits';
 import { useStore } from '../store';
@@ -83,7 +83,8 @@ export function GoalSheet({ onClose, onManual }: { onClose: () => void; onManual
     if (!(await canNotify())) askToNotify();
   };
 
-  const cards = [...GOALS.map((g) => ({ g })), { g: null as Goal | null }];
+  // your own habit first (violet), a divider, then the goal cards
+  const cards: { g: Goal | null; div?: boolean }[] = [{ g: null }, { g: null, div: true }, ...GOALS.map((g) => ({ g }))];
 
   return (
     <Sheet
@@ -102,11 +103,11 @@ export function GoalSheet({ onClose, onManual }: { onClose: () => void; onManual
         <FlatList
           horizontal
           data={cards}
-          keyExtractor={(c) => c.g?.id || 'manual'}
+          keyExtractor={(c) => c.g?.id || (c.div ? 'div' : 'manual')}
           showsHorizontalScrollIndicator={false}
           style={styles.row}
           contentContainerStyle={styles.rowIn}
-          renderItem={({ item: { g } }) => g ? (
+          renderItem={({ item: { g, div } }) => div ? <View style={styles.div} /> : g ? (
             <Press onPress={() => choose(g)} to={0.96} style={styles.card} accessibilityLabel={g.title}>
               <View style={styles.cardIc}><Grad radius={18} /><Shine radius={18} alpha={0.45} /><Icon name={g.icon} size={22} color={colors.onAccent} width={2.4} /></View>
               <View style={{ flex: 1 }} />
@@ -116,10 +117,12 @@ export function GoalSheet({ onClose, onManual }: { onClose: () => void; onManual
             </Press>
           ) : (
             <Press onPress={() => { close(); setTimeout(onManual, 260); }} to={0.96} style={[styles.card, styles.manual]} accessibilityLabel={G.manual}>
-              <View style={[styles.cardIc, styles.manualIc]}><Icon name="edit" size={20} color={colors.accentSoft} /></View>
+              <Grad radius={24} stops={VIOLET} />
+              <Shine radius={24} alpha={0.35} />
+              <View style={[styles.cardIc, styles.manualIc]}><Icon name="plus" size={24} color="#FFFFFF" width={2.8} /></View>
               <View style={{ flex: 1 }} />
-              <Txt size={18} lh={1.2} font="display" spacing={-0.02}>{G.manualShort}</Txt>
-              <Txt size={12} color={colors.muted} lh={1.35}>{G.manualSub}</Txt>
+              <Txt size={18} lh={1.2} font="display" spacing={-0.02} color="#FFFFFF">{G.manualShort}</Txt>
+              <Txt size={12} color="rgba(255,255,255,0.8)" lh={1.35}>{G.manualSub}</Txt>
             </Press>
           )}
         />
@@ -159,8 +162,9 @@ const styles = StyleSheet.create({
   card: { width: 150, height: 220, padding: 14, gap: 6, borderRadius: 24, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
   cardIc: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 20px -8px rgba(229,229,229,0.41)' },
   count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  manual: { borderStyle: 'dashed', borderColor: 'rgba(247,247,247,0.2)', backgroundColor: 'transparent' },
-  manualIc: { backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, boxShadow: 'none' },
+  manual: { overflow: 'hidden', borderWidth: 0, backgroundColor: 'transparent', boxShadow: '0px 0px 22px 0px rgba(124,58,237,0.5)' },
+  div: { width: 1, height: 160, alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
+  manualIc: { backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', boxShadow: 'none' },
   build: { alignItems: 'center', gap: 10, paddingVertical: 40 },
   orbWrap: { width: 140, height: 140, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   halo: { position: 'absolute', width: 130, height: 130, borderRadius: 65, backgroundColor: 'rgba(247,247,247,0.16)' },
