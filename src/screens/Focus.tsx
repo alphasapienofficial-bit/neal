@@ -130,6 +130,13 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
     return () => clearInterval(t);
   }, [focus.end, check]);
   useEffect(() => { if (ask && visible) top(); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving the Pomodoro tab clears the task and time (unless a timer is running). Going to the
+  // background does not count: the tab stays the same.
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    if (wasVisible.current && !visible && isIdle(focus) && focus.mode === 'focus') { setDesk((d) => { d.what = ''; }); setTimeSet(false); }
+    wasVisible.current = visible;
+  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = !!focus.end, idle = isIdle(focus), left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left);
   const isBreak = focus.mode !== 'focus';
@@ -185,12 +192,16 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 
         {idle && !isBreak ? (
           <View style={styles.setup}>
-            <Field value={desk.what || ''} onChangeText={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} maxLength={80} returnKeyType="done" accessibilityLabel={F.askTask} />
-            <Press to={0.96} onPress={() => setPick('time')} style={styles.chooseTime} accessibilityLabel={F.chooseTime}>
-              <Icon name="timer" size={18} color="#FCA5A5" />
-              <Txt size={15} font="bold" style={{ flex: 1 }}>{timeSet ? F.minN(focus.focus) : F.chooseTime}</Txt>
-              <Icon name="chev" size={16} color={colors.muted} />
-            </Press>
+            <View style={{ flex: 1.7 }}>
+              <Field label={F.taskLabel} value={desk.what || ''} onChangeText={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} maxLength={80} returnKeyType="done" />
+            </View>
+            <View style={{ flex: 1, gap: 8 }}>
+              <Label>{F.timeLabel}</Label>
+              <Press to={0.96} onPress={() => setPick('time')} style={styles.chooseTime} accessibilityLabel={F.chooseTime}>
+                <Icon name="timer" size={16} color="#FCA5A5" />
+                <Txt size={14} font="bold" numberOfLines={1} style={{ flex: 1 }}>{timeSet ? F.minN(focus.focus) : F.chooseShort}</Txt>
+              </Press>
+            </View>
           </View>
         ) : null}
         <View style={styles.ctl}>
@@ -307,8 +318,8 @@ const styles = StyleSheet.create({
   timeRow: { flexDirection: 'row', gap: 10 },
   time25: { flex: 2 },
   chips: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
-  setup: { alignSelf: 'stretch', gap: 10 },
-  chooseTime: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 54, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  setup: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  chooseTime: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 54, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 13, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   closeC: { position: 'absolute', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', zIndex: 30 },
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20, paddingTop: 12 },

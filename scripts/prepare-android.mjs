@@ -23,7 +23,7 @@ const FLAME = 'M12 3c.6 3.3 5.7 5.8 5.7 11.1A5.7 5.7 0 0 1 6.3 14c0-2.4 1.2-3.9 
 mkdirSync(`${res}/drawable`, { recursive: true });
 writeFileSync(`${res}/drawable/splash_icon.xml`, `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="24" android:viewportHeight="24">
     <group android:pivotX="12" android:pivotY="12" android:scaleX=".5" android:scaleY=".5">
-        <path android:pathData="${FLAME}" android:fillColor="#FFFFFF" />
+        <path android:pathData="${FLAME}" android:fillColor="#A855F7" />
     </group>
 </vector>
 `);
@@ -33,7 +33,7 @@ writeFileSync(`${res}/drawable/ic_stat_revybe.xml`, `<vector xmlns:android="http
 `);
 writeFileSync(`${res}/drawable/launch.xml`, `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><color android:color="#2E1065" /></item>
+    <item><color android:color="#000000" /></item>
     <item android:drawable="@drawable/splash_icon" android:gravity="center" android:width="160dp" android:height="160dp" />
 </layer-list>
 `);
@@ -49,7 +49,7 @@ const theme = (extra) => `<resources>
 writeFileSync(`${res}/values/styles.xml`, theme(''));
 mkdirSync(`${res}/values-v31`, { recursive: true });
 writeFileSync(`${res}/values-v31/styles.xml`, theme(`
-        <item name="android:windowSplashScreenBackground">#2E1065</item>
+        <item name="android:windowSplashScreenBackground">#000000</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>`));
 
 patch('android/gradle.properties', (x) => x.replace(/reactNativeArchitectures=.*/, 'reactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64'));
