@@ -119,8 +119,6 @@ function Main() {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) first.current = false;
-    fade.setValue(0);
-    Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     setEnter((n) => n + 1);
   }, [tab, fade]);
   const [enter, setEnter] = useState(0);
@@ -131,7 +129,7 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {tab !== 'home' && !(tab === 'focus' && focusImm) ? <Animated.View style={{ opacity: fade }}><TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /></Animated.View> : null}
+          {tab !== 'home' && !(tab === 'focus' && focusImm) ? <TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /> : null}
           <EnterCtx.Provider value={enter}>
           <Animated.View style={styles.body}>
             <View style={page('home')} pointerEvents={pe('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} top={insets.top + 44} bottom={bottom} /></View>
