@@ -113,6 +113,7 @@ function Main() {
   useBack(() => setTab('home'), ready && tab !== 'home');
 
   const page = (t: Tab) => [styles.page, tab !== t && styles.hidden];
+  const pe = (t: Tab) => (tab === t ? 'auto' : 'none') as 'auto' | 'none';
   // Each screen fades and rises in a little when it opens.
   const fade = useRef(new Animated.Value(1)).current;
   const first = useRef(true);
@@ -133,16 +134,16 @@ function Main() {
           {tab !== 'home' && !(tab === 'focus' && focusImm) ? <Animated.View style={{ opacity: fade }}><TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /></Animated.View> : null}
           <EnterCtx.Provider value={enter}>
           <Animated.View style={styles.body}>
-            <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} top={insets.top + 44} bottom={bottom} /></View>
-            <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
-            <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
-            <View style={page('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} onImmersive={setFocusImm} onClose={() => go('home')} /></View>
-            <View style={page('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
-            <View style={page('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
-            <View style={page('meditate')}><MeditateScreen play={calmPlay} bottom={bottom} /></View>
-            <View style={page('breathe')}><BreatheScreen play={breathePlay} bottom={bottom} /></View>
-            <View style={page('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
-            <View style={page('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
+            <View style={page('home')} pointerEvents={pe('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} top={insets.top + 44} bottom={bottom} /></View>
+            <View style={page('habits')} pointerEvents={pe('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
+            <View style={page('todo')} pointerEvents={pe('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
+            <View style={page('focus')} pointerEvents={pe('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} onImmersive={setFocusImm} onClose={() => go('home')} /></View>
+            <View style={page('workout')} pointerEvents={pe('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
+            <View style={page('sleep')} pointerEvents={pe('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
+            <View style={page('meditate')} pointerEvents={pe('meditate')}><MeditateScreen play={calmPlay} bottom={bottom} /></View>
+            <View style={page('breathe')} pointerEvents={pe('breathe')}><BreatheScreen play={breathePlay} bottom={bottom} /></View>
+            <View style={page('food')} pointerEvents={pe('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
+            <View style={page('recipes')} pointerEvents={pe('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
           </EnterCtx.Provider>
           {tab === 'focus' && focusImm ? null : <BottomNav tab={tab} onGroup={onGroup} add={fab} />}
@@ -201,5 +202,5 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   body: { flex: 1 },
   page: { ...StyleSheet.absoluteFillObject },
-  hidden: { display: 'none' },
+  hidden: { opacity: 0, transform: [{ translateX: 100000 }] },
 });

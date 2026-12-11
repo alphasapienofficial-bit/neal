@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { FREE_ITEMS, HabitSheet } from '../components/HabitSheet';
 import { TaskQuickSheet } from '../components/TaskQuickSheet';
 import { GoalSheet } from '../components/GoalSheet';
@@ -86,6 +86,22 @@ function Tick({ done, onPress, label, children }: { done: boolean; onPress: () =
   );
 }
 
+// A soft green light for a finished habit card.
+function DoneGlow() {
+  return (
+    <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
+      <Defs>
+        <LinearGradient id="dg" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#22C55E" stopOpacity="0.22" />
+          <Stop offset="0.55" stopColor="#14532D" stopOpacity="0.18" />
+          <Stop offset="1" stopColor="#052E16" stopOpacity="0.1" />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100" height="100" fill="url(#dg)" />
+    </Svg>
+  );
+}
+
 function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdit: (h: Habit) => void }) {
   const { habits, setHabits, toast, celebrate } = useStore();
   const h = s.h;
@@ -103,9 +119,14 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
   const done = s.done;
   return (
     <View style={[styles.card, done && styles.cardDone, !s.due && !done && { opacity: 0.75 }]}>
-      <Obsidian />
+      {done ? <DoneGlow /> : <Obsidian />}
+      {/* the tick comes first */}
+      {s.due || done ? (
+        <Tick done={done} onPress={tick} label={`Done: ${h.name}`}>
+          {counting ? <Txt size={11} font="bold">{`${cnt(h, today())}/${h.goal}`}</Txt> : <Icon name="check" size={17} color={done ? colors.white : colors.faint} width={3.2} />}
+        </Tick>
+      ) : <View style={styles.tickHit}><View style={styles.tickIdle} /></View>}
       <Press to={0.99} onPress={() => onEdit(h)} style={styles.rowOpen} accessibilityLabel={`Edit ${h.name}`}>
-        <View style={styles.num}><Txt size={12} lh={1.1} font="bold" center numberOfLines={1} color="#FFFFFF">{String(i + 1)}</Txt></View>
         <View style={{ flex: 1, gap: 3 }}>
           <Txt size={15.5} font="semibold" numberOfLines={1} color={done ? th('rgba(244,244,246,0.75)') : colors.fg}>{h.name}</Txt>
           <View style={styles.meta}>
@@ -113,12 +134,12 @@ function Row({ s, line, i, onEdit }: { s: Status; line: string; i: number; onEdi
             <Txt size={12} color={done ? GREEN : colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{line}</Txt>
           </View>
         </View>
+        {done ? (
+          <View style={styles.donePill}><Txt size={11} font="bold" color="#86EFAC">{H.doneWord}</Txt></View>
+        ) : (
+          <View style={styles.numSm}><Txt size={11} font="bold" color="#C4B5FD">{String(i + 1)}</Txt></View>
+        )}
       </Press>
-      {s.due || done ? (
-        <Tick done={done} onPress={tick} label={`Done: ${h.name}`}>
-          {counting ? <Txt size={11} font="bold">{`${cnt(h, today())}/${h.goal}`}</Txt> : <Icon name="check" size={17} color={done ? colors.white : colors.faint} width={3.2} />}
-        </Tick>
-      ) : null}
     </View>
   );
 }
@@ -251,9 +272,12 @@ const styles = StyleSheet.create({
   full: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
   wrap: { paddingHorizontal: 16, paddingTop: 4, gap: 18 },
   cards: { gap: 10 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)'), boxShadow: th('0px 12px 26px -14px rgba(0,0,0,0.95)') },
-  cardDone: { borderColor: th('rgba(34,197,94,0.28)') },
-  rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 16, paddingLeft: 15 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 8, paddingRight: 14, borderRadius: 22, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)'), boxShadow: th('0px 12px 26px -14px rgba(0,0,0,0.95)') },
+  cardDone: { borderColor: 'rgba(74,222,128,0.55)', backgroundColor: '#06150C', boxShadow: '0px 12px 28px -14px rgba(34,197,94,0.55)' },
+  donePill: { paddingHorizontal: 10, height: 24, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(34,197,94,0.18)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.4)' },
+  numSm: { minWidth: 26, height: 24, paddingHorizontal: 7, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(124,58,237,0.18)' },
+  tickIdle: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.12)' },
+  rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 16, paddingLeft: 6 },
   num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID, boxShadow: '0px 0px 10px 0px rgba(124,58,237,0.45)' }, // violet circle, white number
   numDone: { borderColor: th('rgba(34,197,94,0.45)'), backgroundColor: th('rgba(34,197,94,0.1)') },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
