@@ -1,6 +1,6 @@
 // A workout in progress: the clock, the exercise list, logging sets, rest timer and the summary.
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
 import { kindOf, partOf, REST_S } from '../../constants/exercises';
@@ -40,7 +40,15 @@ export function Session({ onEnd }: { onEnd: () => void }) {
   const insets = useSafeAreaInsets();
   const [, tick] = useState(0);
   const [cur, setCur] = useState<string | null>(null);
-  const [lib, setLib] = useState(!!ses.quick && !live?.clock && !gym.quick.length);
+  // An empty quick workout first says what comes next, fills a short bar, then opens the exercise list.
+  const [intro, setIntro] = useState(!!ses.quick && !live?.clock && !gym.quick.length);
+  const [lib, setLib] = useState(false);
+  const introBar = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!intro) return;
+    Animated.timing(introBar, { toValue: 1, duration: 1300, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(() => { setIntro(false); setLib(true); });
+  }, [intro]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [justDone, setJustDone] = useState<string | null>(null);
   const [edit, setEdit] = useState(false);
   const [rest, setRest] = useState<Rest>(null);
   // The clock starts with the first saved set and survives leaving and resuming.
@@ -192,7 +200,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
                     : <Txt size={13} font="display" color="#FFFFFF">{i + 1}</Txt>}
                 </View>
                 <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                  <Txt size={15} font="semibold" numberOfLines={1} color={d ? colors.muted : colors.fg}>{name}</Txt>
+                  <Txt size={15} font="semibold" numberOfLines={1} color={colors.fg}>{name}</Txt>
                   <Txt size={12} color={d ? GREEN : colors.muted} numberOfLines={1}>{d ? `${partOf(name)} · ${W.doneWord}` : partOf(name)}</Txt>
                 </View>
                 {edit ? (
@@ -201,6 +209,8 @@ export function Session({ onEnd }: { onEnd: () => void }) {
                     <Press disabled={i >= items.length - 1} onPress={() => move(i, 1)} style={[styles.erBtn, i >= items.length - 1 && { opacity: 0.3 }]}><Icon name="down" size={16} /></Press>
                     <Press onPress={() => removeAt(name)} style={styles.erBtn}><Icon name="close" size={15} color={colors.danger} /></Press>
                   </View>
+                ) : d ? (
+                  <View style={styles.doneSets}><Txt size={11.5} font="bold" color="#86EFAC">{`${n} ${n === 1 ? 'set' : 'sets'}`}</Txt></View>
                 ) : !d ? (
                   // Every exercise not done yet has Start, or Continue once a set is logged.
                   <Press onPress={() => setCur(name)} to={0.94} style={styles.startBtn} accessibilityLabel={`${n ? W.cont : W.start} ${name}`}>
@@ -268,12 +278,31 @@ export function Session({ onEnd }: { onEnd: () => void }) {
           sets={sesSets(cur)}
           done={isDone(gym, cur)}
           onSaveSet={(e, m) => saveSet(cur, e, m)}
-          onDone={() => markDone(cur)}
+          onDone={() => { markDone(cur); setJustDone(cur); }}
           onClose={() => setCur(null)}
           onSkipRest={() => setRest(null)}
           onPlusRest={() => setRest((r) => (r ? { end: r.end + 30000, total: r.total + 30 } : r))}
         />
       ) : null}
+      {intro ? (
+        <Dialog onClose={() => {}} eyebrow={W.start} title={W.letsAdd}>
+          <Txt size={14} color={colors.muted}>{W.letsAddSub}</Txt>
+          <View style={styles.introTrack}><Animated.View style={[styles.introFill, { width: introBar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}><Grad radius={99} stops={VIOLET} /></Animated.View></View>
+        </Dialog>
+      ) : null}
+      {justDone ? (() => {
+        const next = items.find((x) => x.name !== justDone && !isDone(gym, x.name));
+        return (
+          <Dialog onClose={() => setJustDone(null)} eyebrow={justDone} title={W.exDone}>
+            <View style={styles.okRing}><Icon name="check" size={30} color="#FFFFFF" width={3.2} /></View>
+            <Txt size={14.5} color={colors.muted} center>{next ? W.exDoneText(justDone) : W.allDoneEx}</Txt>
+            <View style={{ gap: 10 }}>
+              {next ? <Btn label={W.startNext(next.name)} icon="play" onPress={() => { setJustDone(null); setCur(next.name); }} /> : null}
+              <Btn label={W.later} kind="ghost" onPress={() => setJustDone(null)} />
+            </View>
+          </Dialog>
+        );
+      })() : null}
       {lib ? <LibrarySheet target={label} items={items} onAdd={(x) => mutItems((it) => { if (!it.some((y) => y.name === x.name)) it.push(x); })} onClose={() => setLib(false)} /> : null}
       {summary ? (
         <Sheet onClose={onEnd} eyebrow={summary.day} title={W.summary} footer={(close) => <Btn label={W.ok} onPress={close} />}>
@@ -325,7 +354,11 @@ const styles = StyleSheet.create({
   list: { gap: 10, paddingTop: 4 },
   ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: th('#0B0B0D'), borderWidth: 1, borderColor: th('rgba(255,255,255,0.09)') },
   exNext: { borderColor: th('rgba(255,255,255,0.22)') },
-  exDone: { borderColor: th('rgba(34,197,94,0.3)') },
+  exDone: { borderColor: 'rgba(34,197,94,0.5)', backgroundColor: 'rgba(8,40,22,0.85)', boxShadow: '0px 10px 26px -14px rgba(34,197,94,0.6)' },
+  introTrack: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
+  introFill: { height: 8, borderRadius: 99, overflow: 'hidden' },
+  okRing: { alignSelf: 'center', width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: '#22C55E', boxShadow: '0px 0px 30px 4px rgba(34,197,94,0.5)' },
+  doneSets: { paddingHorizontal: 10, height: 26, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(34,197,94,0.18)' },
   numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: VIOLET_SOLID }, // purple circle, dark purple number
   numNext: { boxShadow: th('0px 6px 14px -4px rgba(140,100,255,0.8)') },
   numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: th('0px 6px 14px -5px rgba(34,197,94,0.7)') },

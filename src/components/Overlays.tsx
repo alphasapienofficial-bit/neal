@@ -15,9 +15,11 @@ export function Toast() {
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
   const [text, setText] = useState('');
+  const [good, setGood] = useState(false);
   useEffect(() => {
     if (!toastMsg) return;
     setText(toastMsg.text);
+    setGood(toastMsg.kind === 'good');
     y.setValue(0);
     Animated.sequence([
       Animated.timing(y, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }),
@@ -27,8 +29,8 @@ export function Toast() {
   }, [toastMsg, y]);
   if (!text) return null;
   return (
-    <Animated.View pointerEvents="none" style={[styles.toast, { bottom: insets.bottom + 108, opacity: y, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }, { scale: y.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
-      <View style={styles.toastDot}><Icon name="check" size={12} color={colors.onAccent} width={3.2} /></View>
+    <Animated.View pointerEvents="none" style={[styles.toast, good && styles.toastGood, { bottom: insets.bottom + 108, opacity: y, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }, { scale: y.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
+      <View style={[styles.toastDot, good && { backgroundColor: '#22C55E' }]}><Icon name="check" size={12} color={good ? '#FFFFFF' : colors.onAccent} width={3.2} /></View>
       <Txt size={13.5} font="semibold" color={colors.fg} style={{ flexShrink: 1 }}>{text}</Txt>
     </Animated.View>
   );
@@ -104,6 +106,7 @@ export function Confetti() {
 
 const styles = StyleSheet.create({
   toast: { position: 'absolute', alignSelf: 'center', maxWidth: '88%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 18, paddingVertical: 8, borderRadius: 99, backgroundColor: th('rgba(22,19,34,0.96)'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.35)'), zIndex: 95, elevation: 95, boxShadow: th('0px 14px 34px -8px rgba(0,0,0,0.8)') },
+  toastGood: { backgroundColor: 'rgba(6,40,22,0.97)', borderColor: 'rgba(34,197,94,0.55)' },
   toastDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
   dialogWrap: { zIndex: 80, elevation: 80, alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { width: '100%', maxWidth: 400, gap: 12, padding: 22, borderRadius: 28, backgroundColor: th('#0E0D14'), borderWidth: 1, borderColor: th('rgba(165,139,255,0.25)'), boxShadow: th('0px 30px 80px rgba(0,0,0,0.9)') },

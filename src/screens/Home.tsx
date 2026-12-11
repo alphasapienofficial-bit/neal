@@ -52,7 +52,7 @@ export function HomeScreen({ onGo, onMenu, onRecipes, top, bottom }: { onGo: (a:
   const [sheet, setSheet] = useState<'' | 'sleep' | 'cal'>('');
   const st = useStore();
   const tk = today();
-  const lastSleep = st.sleep[tk] || st.sleep[addDays(tk, -1)];
+  const lastSleep = st.sleep[tk]; // only last night's sleep (logged today)
   const slept = lastSleep ? sleptMin(lastSleep.bed, lastSleep.wake) : 0;
   const eatenK = balance(st.food, st.gym, st.profile, tk).eaten;
   const { habits, prefs, setPrefs } = useStore();

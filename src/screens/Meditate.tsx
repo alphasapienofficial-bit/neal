@@ -16,6 +16,7 @@ import { colors } from '../constants/theme';
 import { CalmLog } from '../constants/types';
 import { addDays, fmtClock, parse, today, WEEK, weekKeys } from '../helpers/dates';
 import { useStore } from '../store';
+import { Stagger } from '../components/Stagger';
 
 const T = content.meditate;
 const INDIGO = '#818CF8';
@@ -102,6 +103,7 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
 
   return (
     <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+      <Stagger>
       {state === 'idle' ? (
         <FadeIn k="setup">
           <Txt size={26} font="head" lh={1.25}>{T.askBreath}</Txt>
@@ -162,6 +164,7 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
           </View>
         </FadeIn>
       )}
+      </Stagger>
     </ScrollView>
   );
 }
@@ -250,6 +253,7 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
 
   return (
     <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+      <Stagger>
       {!started ? (
         <FadeIn k="setup">
           <Txt size={26} font="head" lh={1.25}>{T.askSit}</Txt>
@@ -318,6 +322,7 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
           </View>
         </FadeIn>
       )}
+      </Stagger>
     </ScrollView>
   );
 }

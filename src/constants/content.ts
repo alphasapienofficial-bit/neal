@@ -335,6 +335,8 @@ export const content = {
     over: (k: string) => `${k} kcal over today`,
   },
   sleep: {
+    clear: 'Clear',
+    cleared: 'Sleep log cleared',
     title: 'Sleep',
     lastNight: 'Last night',
     none: 'Tap to log when you slept and woke up.',
@@ -499,6 +501,14 @@ export const content = {
     proWhy: 'Workout plans',
   },
   session: {
+    setSaved: (n: number) => `Set ${n} saved`,
+    exDone: 'Exercise done!',
+    exDoneText: (name: string) => `Great work on ${name}.`,
+    startNext: (name: string) => `Start ${name}`,
+    allDoneEx: 'That was the last one. Finish the workout when you are ready.',
+    later: 'Later',
+    letsAdd: 'Let\'s add a few exercises',
+    letsAddSub: 'Pick what you want to train today.',
     paused: 'Workout paused. Resume it any time today.',
     end: 'End',
     endTitle: 'End this workout?',

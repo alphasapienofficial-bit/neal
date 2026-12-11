@@ -21,6 +21,7 @@ import { Meal, Recipe } from '../constants/types';
 import { fmtK, today, uid } from '../helpers/dates';
 import { balance, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
 import { useStore } from '../store';
+import { Stagger } from '../components/Stagger';
 
 const R = content.food, Q = content.quickFood, C = content.cal;
 const ICONS: Record<string, { Ic: typeof Coffee; tint: string }> = {
@@ -210,7 +211,9 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
     <>
       {embedded ? <View style={styles.embed}>{body}</View> : (
         <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+          <Stagger>
           {body}
+          </Stagger>
         </KeyboardAwareScrollView>
       )}
       {open ? <RecipeSheet key={open.id} r={open} onClose={() => setOpen(null)} onEdit={open.mine ? () => { const r = open; setOpen(null); setTimeout(() => setEdit(r), 260); } : undefined} /> : null}

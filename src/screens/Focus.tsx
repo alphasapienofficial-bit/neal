@@ -162,8 +162,8 @@ function Ask({ text, hi }: { text: string; hi: string[] }) {
       {text.split(' ').map((w, i) => {
         const bare = w.replace(/[?.,!]/g, '');
         return hi.includes(bare)
-          ? <View key={i} style={{ flexDirection: 'row' }}><GradText size={30} font="head" lh={1.3} stops={['#D8B4FE', '#A855F7', '#7C3AED']}>{bare}</GradText>{w !== bare ? <Txt size={30} font="head" lh={1.3}>{w.slice(bare.length)}</Txt> : null}<Txt size={30} font="head" lh={1.3}> </Txt></View>
-          : <Txt key={i} size={30} font="head" lh={1.3}>{w + ' '}</Txt>;
+          ? <View key={i} style={{ flexDirection: 'row' }}><GradText size={26} font="head" lh={1.3} stops={['#D8B4FE', '#A855F7', '#7C3AED']}>{bare}</GradText>{w !== bare ? <Txt size={26} font="head" lh={1.3}>{w.slice(bare.length)}</Txt> : null}<Txt size={26} font="head" lh={1.3}> </Txt></View>
+          : <Txt key={i} size={26} font="head" lh={1.3}>{w + ' '}</Txt>;
       })}
     </View>
   );
@@ -192,7 +192,8 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
     return () => clearTimeout(t);
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   // the questions hide the top bar and the nav
-  useEffect(() => { onImmersive?.(visible && step !== 'run'); }, [visible, step]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Pomodoro keeps its header and nav like every other screen.
+  useEffect(() => { onImmersive?.(false); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   // The current step rises out, the next one rises in.
   const advance = (next: Step, then?: () => void) => {
     Animated.timing(v, { toValue: 2, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
@@ -242,8 +243,8 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
 
   return (
     <>
-      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, immersive ? { justifyContent: 'center', paddingTop: insets.top + 84, paddingBottom: insets.bottom + 84 } : { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        <Animated.View style={[{ gap: 22 }, anim]}>
+      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, immersive ? { justifyContent: 'center', paddingBottom: bottom } : { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+        <Animated.View style={[{ gap: 22 }, immersive && styles.qCard, anim]}>
           {step === 'task' ? (
             <>
               <Ask text={F.askTask} hi={['task']} />
@@ -335,11 +336,6 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
         </Animated.View>
       </KeyboardAwareScrollView>
 
-      {visible && immersive ? (
-        <Press onPress={onClose} style={[styles.closeC, { top: insets.top + 14, left: (width - 48) / 2 }]} accessibilityLabel={F.close}>
-          <Icon name="close" size={22} color={colors.fg} width={2.4} />
-        </Press>
-      ) : null}
 
       {visible && focus.ask ? (
         <Sheet onClose={noBreak} footer={<Btn label={F.skipBreak} kind="text" onPress={noBreak} />}>
@@ -373,6 +369,7 @@ export function FocusScreen({ visible, bottom, ask = 0, onImmersive, onClose }: 
 }
 
 const styles = StyleSheet.create({
+  qCard: { padding: 20, borderRadius: 28, backgroundColor: 'rgba(11,11,13,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 20px 40px -20px rgba(0,0,0,0.9)' },
   doneHead: { alignItems: 'center', gap: 8, paddingTop: 6 },
   doneIc: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   brk: { flexDirection: 'row', gap: 10 },

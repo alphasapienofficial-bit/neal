@@ -7,6 +7,7 @@ export const FLAME = 'M12 3c.6 3.3 5.7 5.8 5.7 11.1A5.7 5.7 0 0 1 6.3 14c0-2.4 1
 // Stroke icons on a 24 grid. Filled ones are marked with `fill`.
 const ICONS: Record<string, { d?: string[]; fill?: boolean; draw?: (c: string, w: number) => React.ReactNode }> = {
   plus: { d: ['M12 5v14', 'M5 12h14'] },
+  minus: { d: ['M5 12h14'] },
   check: { d: ['m5 12.5 4.5 4.5L19 7.5'] },
   close: { d: ['M6 6l12 12', 'M18 6 6 18'] },
   chev: { d: ['m9 5 7 7-7 7'] },

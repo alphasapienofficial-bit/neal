@@ -13,6 +13,7 @@ import { content } from '../constants/content';
 import { colors, th } from '../constants/theme';
 import { addDays, clock, pad, parse, today, WEEK } from '../helpers/dates';
 import { useStore } from '../store';
+import { Stagger } from '../components/Stagger';
 
 const Z = content.sleep;
 const GOAL = 8 * 60;
@@ -38,6 +39,11 @@ export function SleepLogDialog({ day, onClose }: { day?: string; onClose: () => 
       if (e.type === 'set' && x) setEdit((o) => ({ ...o, [which]: `${pad(x.getHours())}:${pad(x.getMinutes())}` }));
     } });
   };
+  // Clear: back to the usual times, and the saved night (if any) is removed.
+  const clear = () => {
+    setEdit({ bed: '23:00', wake: '07:00' });
+    if (sleep[d]) { setSleep((s) => { delete s[d]; }); toast(Z.cleared); }
+  };
   const save = () => {
     setSleep((s) => { s[d] = { bed: edit.bed, wake: edit.wake }; });
     toast(Z.total(fmtHM(sleptMin(edit.bed, edit.wake))));
@@ -58,7 +64,10 @@ export function SleepLogDialog({ day, onClose }: { day?: string; onClose: () => 
         </Press>
       </View>
       <Txt size={14} center color={colors.muted}>{Z.total(fmtHM(sleptMin(edit.bed, edit.wake)))}</Txt>
-      <Btn label={Z.save} onPress={save} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Btn label={Z.clear} kind="ghost" onPress={clear} style={{ flex: 1 }} />
+        <Btn label={Z.save} onPress={save} style={{ flex: 1.4 }} />
+      </View>
     </Dialog>
   );
 }
@@ -81,6 +90,7 @@ export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
   return (
     <>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+        <Stagger>
         <Press onPress={() => open()} to={0.98} style={styles.card} accessibilityLabel={Z.logLast}>
           <Obsidian />
           <Label>{Z.lastNight}</Label>
@@ -112,6 +122,7 @@ export function SleepScreen({ log, bottom }: { log: number; bottom: number }) {
             ))}
           </View>
         </View>
+        </Stagger>
       </ScrollView>
       {edit ? <SleepLogDialog day={edit.d} onClose={() => setEdit(null)} /> : null}
     </>

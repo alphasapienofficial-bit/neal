@@ -21,6 +21,7 @@ import { colors, th } from '../constants/theme';
 import { MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
 import { allPlans, archiveLive, burnOn, CUR, exCount, fmtSet, getPlan, liveCount, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
 import { useStore } from '../store';
+import { Stagger } from '../components/Stagger';
 
 const W = content.workout;
 
@@ -240,6 +241,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
   return (
     <>
       <View style={[styles.wrap, { paddingBottom: bottom }]}>
+        <Stagger>
         <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
             <Press onPress={open} to={0.95} style={[styles.orb, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={content.fab.startWorkout}>
@@ -284,6 +286,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
           </Press>
         </View>
         {last ? <Txt size={12} color={colors.faint}>{`${W.lastWorkout} · ${last.label} · ${shortDate(last.d)}`}</Txt> : null}
+        </Stagger>
       </View>
 
       {start ? <StartScreen flip={flip} onClose={() => close()} onQuick={quick} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} /> : null}

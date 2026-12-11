@@ -5,6 +5,7 @@ import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, BottomNav, Group, GROUPS, NAV_H, TopBar } from './components/Chrome';
+import { EnterCtx } from './components/Stagger';
 import { Dialog } from './components/Dialog';
 import { Icon } from './components/Icon';
 import { Press } from './components/Press';
@@ -118,8 +119,10 @@ function Main() {
   useEffect(() => {
     if (first.current) first.current = false;
     fade.setValue(0);
-    Animated.timing(fade, { toValue: 1, duration: 280, delay: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    setEnter((n) => n + 1);
   }, [tab, fade]);
+  const [enter, setEnter] = useState(0);
 
   return (
     <View style={styles.root}>
@@ -128,6 +131,7 @@ function Main() {
       {ready ? (
         <>
           {tab !== 'home' && !(tab === 'focus' && focusImm) ? <Animated.View style={{ opacity: fade }}><TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /></Animated.View> : null}
+          <EnterCtx.Provider value={enter}>
           <Animated.View style={[styles.body, { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
             <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
@@ -140,6 +144,7 @@ function Main() {
             <View style={page('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
+          </EnterCtx.Provider>
           {tab === 'focus' && focusImm ? null : <BottomNav tab={tab} onGroup={onGroup} add={fab} />}
           {addMenu ? (
             <Dialog onClose={() => setAddMenu(false)} eyebrow={content.start.eyebrow} title={content.start.addTitle}>

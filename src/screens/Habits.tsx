@@ -18,6 +18,7 @@ import { Habit } from '../constants/types';
 import { MON, WEEK, nice, parse, today, weekKeys } from '../helpers/dates';
 import { cnt, countsFor, isTask, repText, status, Status, streak, toggle } from '../helpers/habits';
 import { useStore } from '../store';
+import { Stagger } from '../components/Stagger';
 
 const H = content.habits;
 const GREEN = th('#22C55E');
@@ -212,6 +213,7 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
   return (
     <>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+        <Stagger>
         {task ? <List task onEdit={setEditing} /> : order ? <EditList onEdit={setEditing} /> : (
           <>
             <View style={{ gap: 10 }}>
@@ -221,6 +223,7 @@ export function HabitsScreen({ task, adding, setAdding, bottom }: {
             <List task={false} onEdit={setEditing} />
           </>
         )}
+        </Stagger>
       </ScrollView>
       {/* edit sits just above the big add button, like in a workout */}
       {!task && (anyHabits || order) ? (

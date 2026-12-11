@@ -49,8 +49,8 @@ type Store = {
   setPrefs: (fn: Mut<Prefs>) => void;
   wipe: () => Promise<void>;
   // UI channels
-  toastMsg: { text: string; id: number } | null;
-  toast: (text: string) => void;
+  toastMsg: { text: string; id: number; kind?: 'good' } | null;
+  toast: (text: string, kind?: 'good') => void;
   confirmBox: Confirm | null;
   confirm: (c: Confirm) => void;
   closeConfirm: () => void;
@@ -166,7 +166,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toastId = useRef(0);
-  const toast = useCallback((text: string) => setToast({ text, id: ++toastId.current }), []);
+  const toast = useCallback((text: string, kind?: 'good') => setToast({ text, id: ++toastId.current, kind }), []);
   const confirm = useCallback((c: Confirm) => setConfirm(c), []);
   const closeConfirm = useCallback(() => setConfirm(null), []);
   // Every Unlock Pro tap goes straight to the RevenueCat paywall for the default offering.
