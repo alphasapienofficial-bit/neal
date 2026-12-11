@@ -132,7 +132,7 @@ function Main() {
         <>
           {tab !== 'home' && !(tab === 'focus' && focusImm) ? <Animated.View style={{ opacity: fade }}><TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /></Animated.View> : null}
           <EnterCtx.Provider value={enter}>
-          <Animated.View style={[styles.body, { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
+          <Animated.View style={styles.body}>
             <View style={page('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
