@@ -102,7 +102,7 @@ function Dial({ size, frac, isBreak }: { size: number; frac: number; isBreak: bo
       <Circle cx={cx} cy={cy} r={R + 6} fill="#060608" />
       <Circle cx={cx} cy={cy} r={R} fill="#2A2B30" />
       {f > 0 ? (wedge ? <Path d={wedge} fill="url(#sector)" /> : <Circle cx={cx} cy={cy} r={R} fill="url(#sector)" />) : null}
-      <Circle cx={cx} cy={cy} r={80} fill="url(#face)" stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
+      <Circle cx={cx} cy={cy} r={97} fill="url(#face)" stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
     </Svg>
   );
 }
@@ -118,7 +118,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const [pick, setPick] = useState<'' | 'time' | 'task'>('');
   const [custom, setCustom] = useState('');
   const [draft, setDraft] = useState(desk.what || '');
-  const [sheet, setSheet] = useState<'' | 'cards' | 'notes'>('');
+  const [sheet, setSheet] = useState<'' | 'cards' | 'notes' | 'sessions'>('');
   const [cardAdd, setCardAdd] = useState(0);
   const press = useRef(new Animated.Value(0)).current;
   const task = (desk.what || '').trim();
@@ -137,7 +137,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   // The red button: start, pause or resume; it needs a time and a task first.
   const top = () => {
     Animated.sequence([Animated.timing(press, { toValue: 1, duration: 90, useNativeDriver: true }), Animated.timing(press, { toValue: 0, duration: 140, useNativeDriver: true })]).start();
-    if (!ready) { Vibration.vibrate(30); toast(!timeSet ? F.needTime : F.needTask); if (!timeSet) setPick('time'); else setPick('task'); return; }
+    if (!ready) { Vibration.vibrate(30); toast(!timeSet ? F.needTime : F.needTask); if (!timeSet) setPick('time'); return; }
     toggle();
   };
   const setTime = (m: number) => {
@@ -147,7 +147,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   };
   const end = () => stop();
 
-  const size = Math.min(width - 80, 300, height * 0.4);
+  const size = Math.min(width - 72, 340, height * 0.46);
   const todayKey = todayK();
   const days = Object.keys(focus.log || {}).sort().reverse().slice(0, 30).map((d) => {
     const byTask: { t: string; mins: number[] }[] = [];
@@ -166,40 +166,33 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
         {/* the timer */}
         <View style={styles.device}>
           <Animated.View style={[styles.topBtnWrap, { transform: [{ translateY: press.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) }] }]}>
-            <Press onPress={top} buzz to={1} style={[styles.topBtn, !ready && { opacity: 0.55 }]} accessibilityLabel={!ready ? F.needBoth : run ? F.pause : idle ? F.start : F.resume}>
+            <View style={styles.topBtn} importantForAccessibility="no-hide-descendants">
               <Grad radius={16} stops={TOMATO} />
               <Shine radius={16} alpha={0.5} />
-              <Icon name={run ? 'pause' : 'play'} size={16} color="#FFFFFF" />
-            </Press>
+            </View>
           </Animated.View>
           <View style={styles.body}>
             <View style={{ width: size, height: size }}>
               <Dial size={size} frac={timeSet || !idle ? left / total : 0} isBreak={isBreak} />
               <View style={[styles.center, { paddingHorizontal: size * 0.2 }]}>
                 {isBreak ? <Txt size={11} font="bold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : null}
-                {idle && !isBreak ? (
-                  <>
-                    {/* both sit in small boxes with a pencil, so it's clear they can be changed */}
-                    <Press to={0.94} onPress={() => setPick('time')} style={styles.box} accessibilityLabel={F.setTime}>
-                      <Txt size={timeSet ? Math.min(26, size * 0.09) : 13} font={timeSet ? 'display' : 'bold'} color={timeSet ? '#FFFFFF' : '#FCA5A5'}>{timeSet ? F.minN(focus.focus) : F.setTime}</Txt>
-                      <Icon name="edit" size={12} color="rgba(255,255,255,0.55)" />
-                    </Press>
-                    <Press to={0.94} onPress={() => { setDraft(desk.what || ''); setPick('task'); }} style={[styles.box, styles.boxTask]} accessibilityLabel={task || F.addTask}>
-                      <Txt size={12} font={task ? 'bold' : 'medium'} color={task ? '#FFFFFF' : '#FCA5A5'} numberOfLines={1} style={{ flexShrink: 1 }}>{task || F.addTask}</Txt>
-                      <Icon name="edit" size={12} color="rgba(255,255,255,0.55)" />
-                    </Press>
-                  </>
-                ) : (
-                  <>
-                    <Txt size={Math.min(42, size * 0.15)} font="display" spacing={-0.03} color="#FFFFFF">{fmt(left)}</Txt>
-                    <Txt size={12.5} font="bold" color="rgba(255,255,255,0.8)" center numberOfLines={2}>{isBreak ? F.breathe : task}</Txt>
-                  </>
-                )}
+                <Txt size={Math.min(52, size * 0.17)} font="display" spacing={-0.03} color="#FFFFFF">{fmt(left)}</Txt>
+                {isBreak || task ? <Txt size={14} font="bold" color="rgba(255,255,255,0.8)" center numberOfLines={2}>{isBreak ? F.breathe : task}</Txt> : null}
               </View>
             </View>
           </View>
         </View>
 
+        {idle && !isBreak ? (
+          <View style={styles.setup}>
+            <Field value={desk.what || ''} onChangeText={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} maxLength={80} returnKeyType="done" accessibilityLabel={F.askTask} />
+            <Press to={0.96} onPress={() => setPick('time')} style={styles.chooseTime} accessibilityLabel={F.chooseTime}>
+              <Icon name="timer" size={18} color="#FCA5A5" />
+              <Txt size={15} font="bold" style={{ flex: 1 }}>{timeSet ? F.minN(focus.focus) : F.chooseTime}</Txt>
+              <Icon name="chev" size={16} color={colors.muted} />
+            </Press>
+          </View>
+        ) : null}
         <View style={styles.ctl}>
           {!idle || isBreak ? <Press onPress={end} style={styles.small} accessibilityLabel={F.stop}><Icon name="stop" size={18} /></Press> : null}
           <Press onPress={top} buzz to={0.94} style={[styles.startBtn, !ready && { opacity: 0.5 }]} accessibilityLabel={run ? F.pause : idle ? F.start : F.resume}>
@@ -210,35 +203,16 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
           </Press>
           {!idle || isBreak ? <Press onPress={skip} style={styles.small} accessibilityLabel={F.skip}><Icon name="skip" size={18} /></Press> : null}
         </View>
-        {idle && !ready ? <Txt size={13} color={colors.muted} center>{F.needBoth}</Txt> : null}
 
         <View style={styles.chips}>
-          {([['cards', 'doc', F.toolCards, '#60A5FA'], ['notes', 'edit', F.toolNotes, '#FBBF24']] as const).map(([k, ic, t, c]) => (
+          {([['cards', 'doc', F.toolCards, '#60A5FA'], ['sessions', 'cal', F.sessions, '#F87171'], ['notes', 'edit', F.toolNotes, '#FBBF24']] as const).map(([k, ic, t, c]) => (
             <Press key={k} to={0.95} onPress={() => setSheet(k)} style={styles.chip} accessibilityLabel={t}>
               <Icon name={ic} size={16} color={c} />
-              <Txt size={14} font="bold">{t}</Txt>
+              <Txt size={13.5} font="bold">{t}</Txt>
             </Press>
           ))}
         </View>
 
-        <View style={styles.sessions}>
-          <Label>{F.sessions}</Label>
-          {days.length ? days.map(({ d, byTask, total: tot }) => (
-            <View key={d} style={styles.day}>
-              <View style={styles.dayHead}>
-                <Txt size={12.5} font="bold" spacing={0.08} color={d === todayKey ? '#F87171' : colors.muted}>{(d === todayKey ? F.today : niceDate(d)).toUpperCase()}</Txt>
-                <Txt size={12.5} font="bold" color={colors.muted}>{F.minN(tot)}</Txt>
-              </View>
-              {byTask.map((g) => (
-                <View key={g.t} style={styles.sRow}>
-                  <Txt size={14.5} font="semibold" numberOfLines={1} style={styles.sTask}>{g.t}</Txt>
-                  <FlatList horizontal data={g.mins} keyExtractor={(_, i) => String(i)} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, maxWidth: '55%' }} contentContainerStyle={{ gap: 6 }}
-                    renderItem={({ item }) => <View style={styles.badge}><Txt size={12} font="bold" color="#FECACA">{F.minN(item)}</Txt></View>} />
-                </View>
-              ))}
-            </View>
-          )) : <Txt size={13} color={colors.muted}>{F.noSessions}</Txt>}
-        </View>
       </KeyboardAwareScrollView>
 
       {pick === 'time' ? (
@@ -284,6 +258,27 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
           <StudyScreen add={cardAdd} bottom={0} embedded />
         </Sheet>
       ) : null}
+      {sheet === 'sessions' ? (
+        <Sheet tall onClose={() => setSheet('')} title={F.sessions}>
+          <View style={styles.sessions}>
+            {days.length ? days.map(({ d, byTask, total: tot }) => (
+              <View key={d} style={styles.day}>
+                <View style={styles.dayHead}>
+                  <Txt size={12.5} font="bold" spacing={0.08} color={d === todayKey ? '#F87171' : colors.muted}>{(d === todayKey ? F.today : niceDate(d)).toUpperCase()}</Txt>
+                  <Txt size={12.5} font="bold" color={colors.muted}>{F.minN(tot)}</Txt>
+                </View>
+                {byTask.map((g) => (
+                  <View key={g.t} style={styles.sRow}>
+                    <Txt size={14.5} font="semibold" numberOfLines={1} style={styles.sTask}>{g.t}</Txt>
+                    <FlatList horizontal data={g.mins} keyExtractor={(_, i) => String(i)} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, maxWidth: '55%' }} contentContainerStyle={{ gap: 6 }}
+                      renderItem={({ item }) => <View style={styles.badge}><Txt size={12} font="bold" color="#FECACA">{F.minN(item)}</Txt></View>} />
+                  </View>
+                ))}
+              </View>
+            )) : <Txt size={13} color={colors.muted}>{F.noSessions}</Txt>}
+          </View>
+        </Sheet>
+      ) : null}
       {sheet === 'notes' ? (
         <Sheet tall onClose={() => setSheet('')} title={F.toolNotes}>
           <NotesScreen bottom={0} embedded />
@@ -297,7 +292,7 @@ const styles = StyleSheet.create({
   device: { alignItems: 'center', paddingTop: 30 },
   topBtnWrap: { position: 'absolute', top: 4, left: '24%', zIndex: 2 },
   topBtn: { width: 96, height: 40, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 18px -6px rgba(239,68,68,0.8)' },
-  body: { padding: 26, borderRadius: 56, backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 28px 50px -24px rgba(0,0,0,0.95)' },
+  body: { padding: 20, borderRadius: 56, backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 28px 50px -24px rgba(0,0,0,0.95)' },
   box: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   boxTask: { minHeight: 32, borderRadius: 11, paddingHorizontal: 10 },
   startBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, paddingHorizontal: 34, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 16px 30px -10px rgba(239,68,68,0.75)' },
@@ -311,8 +306,10 @@ const styles = StyleSheet.create({
   ask: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
   timeRow: { flexDirection: 'row', gap: 10 },
   time25: { flex: 2 },
-  chips: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  chips: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  setup: { alignSelf: 'stretch', gap: 10 },
+  chooseTime: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 54, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 13, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   closeC: { position: 'absolute', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', zIndex: 30 },
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20, paddingTop: 12 },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8 },
