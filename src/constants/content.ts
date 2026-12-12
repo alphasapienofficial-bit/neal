@@ -39,7 +39,7 @@ export const content = {
   subs: { habits: 'Small things, every day', todo: 'What needs doing today', study: 'Pomodoro and flashcards', focus: 'One task, zero distractions', workout: 'Train and track progress', sleep: 'Rest and recover', meditate: 'Sit, settle, be still', breathe: 'Guided breathing', food: 'Log what you eat today', recipes: 'Cook something good, or add your own' } as Record<string, string>,
   titles: { home: '', habits: 'Habits', todo: 'Habits', study: 'Productivity', focus: 'Productivity', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', breathe: 'Breathe', food: 'Track Calories', recipes: 'Healthy Recipes' },
   start: {
-    eyebrow: 'REVYBE',
+    eyebrow: 'Revybe',
     ask: 'What do you want to do today?',
     settingsBtn: 'Settings',
     viewStack: 'Stacked cards',

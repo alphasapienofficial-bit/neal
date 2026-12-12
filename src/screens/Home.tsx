@@ -1,7 +1,7 @@
 // Home: a hero panel (greeting over a small sky picture, and the essential apps as a sideways row of chips),
 // then this week's habit rings (tap a day to see it) and your own habits as slim cards with a checkbox.
 // Tap a habit's name to edit it.
-import { Dumbbell, Flame, Moon, Sun, Sunrise, Sunset, Wind } from 'lucide-react-native';
+import { Dumbbell, Flame, Moon, Wind } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -25,13 +25,6 @@ const S = content.start;
 const E = content.essentials;
 const GREEN = '#22C55E';
 const HEAD_GRAD = ['#D8B4FE', '#A855F7', '#7C3AED'];
-// The greeting's colours: golden by day, amber at sunset, silver at night.
-const GREET: Record<Time, { ic: string; stops: string[] }> = {
-  morning: { ic: '#F5C04A', stops: ['#FDE68A', '#F5C04A', '#C98A1E'] },
-  afternoon: { ic: '#F5C04A', stops: ['#FDE68A', '#F5C04A', '#C98A1E'] },
-  evening: { ic: '#F59E0B', stops: ['#FDE68A', '#F59E0B', '#E06A2C'] },
-  night: { ic: '#C9CDD6', stops: ['#F1F2F5', '#A3A8B4', '#5B606B'] },
-};
 
 // ---------- essential apps ----------
 // The parts of Revybe you use every day, each a card that opens its screen with today's number on it.
@@ -51,6 +44,7 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
   const [dayOpen, setDayOpen] = useState('');
   const [editMode, setEditMode] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
   const g = greeting();
+  const greetWords = content.greet[g].split(' '); // "Good" plain, "morning" in the gradient
   const k = today();
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
@@ -74,14 +68,11 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         {/* the hero: greeting and essential apps on a deep panel whose bottom corners curve in */}
         <View style={[styles.hero, { paddingTop: top }]}>
-          <Grad stops={['#1C1530', '#110D1E', '#0A0A0C']} x1={0} y1={0} x2={0} y2={1} />
+          <Grad stops={['#0E0A16', '#070609', '#030303']} x1={0} y1={0} x2={0} y2={1} />
           <Scene time={g} top={top} />
           <View style={styles.head}>
-            <View style={styles.eyebrow}>
-              {g === 'morning' ? <Sunrise size={22} color={GREET[g].ic} /> : g === 'afternoon' ? <Sun size={22} color={GREET[g].ic} /> : g === 'evening' ? <Sunset size={22} color={GREET[g].ic} /> : <Moon size={22} color={GREET[g].ic} fill={GREET[g].ic} />}
-              <GradText size={13} font="semibold" spacing={0.26} stops={GREET[g].stops}>{content.greet[g].toUpperCase()}</GradText>
-            </View>
-            <GradText size={32} font="head" lh={1.2} lead={S.hey.split(' ')[0] + ' '} stops={HEAD_GRAD}>{S.hey.split(' ').slice(1).join(' ')}</GradText>
+            <Txt size={14} font="semibold" spacing={0.04} color={colors.muted}>{S.eyebrow}</Txt>
+            <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
           </View>
           <View style={styles.section}>
             <GradText size={22} font="head" trail={E.appsRest} stops={HEAD_GRAD}>{E.appsGrad}</GradText>
@@ -272,11 +263,10 @@ function Scene({ time, top }: { time: Time; top: number }) {
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 24, gap: 24, overflow: 'hidden', borderBottomLeftRadius: 36, borderBottomRightRadius: 36, borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(168,85,247,0.18)' },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 24, gap: 24, overflow: 'hidden', borderBottomLeftRadius: 36, borderBottomRightRadius: 36, borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(168,85,247,0.12)' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 6, paddingRight: 14, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   chipIc: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   head: { gap: 6 },
-  eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   section: { gap: 10 },
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
