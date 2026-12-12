@@ -137,8 +137,7 @@ function PomodoroBox({ size, running, isBreak, frac, secs, children }: { size: n
   );
 }
 
-// kind: the Study tab or the Work tab. Both share the one timer; each asks its own question.
-export function FocusScreen({ kind, visible, bottom, ask = 0 }: { kind: 'study' | 'work'; visible: boolean; bottom: number; ask?: number }) {
+export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
   const { focus, desk, setDesk } = useStore();
   const { check, toggle, stop, skip, startBreak, noBreak, begin } = useFocusActions();
   const [task, setTask] = useState(''); // typed in setup; saved to the store on Start
@@ -152,7 +151,7 @@ export function FocusScreen({ kind, visible, bottom, ask = 0 }: { kind: 'study' 
   const idle = isIdle(focus), isBreak = focus.mode !== 'focus', running = !!focus.end;
   const left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left, 1);
   const chosen = chosenMins(mins, custom);
-  const dial = Math.min(width - 96, 260, Math.round(height * 0.28));
+  const dial = Math.min(width - 96, 280, Math.round(height * 0.33));
   const state: 'setup' | 'running' | 'stopped' = !idle || isBreak || focus.ask ? 'running' : stopped ? 'stopped' : 'setup';
 
   // redraw twice a second while a phase runs; after each draw, end the phase if its time is up
@@ -165,7 +164,7 @@ export function FocusScreen({ kind, visible, bottom, ask = 0 }: { kind: 'study' 
 
   const start = () => {
     if (!task.trim() || !chosen) return;
-    setDesk((d) => { d.what = task.trim(); d.view = kind; });
+    setDesk((d) => { d.what = task.trim(); });
     setStopped(false);
     begin(chosen);
   };
@@ -190,8 +189,8 @@ export function FocusScreen({ kind, visible, bottom, ask = 0 }: { kind: 'study' 
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingBottom: bottom }]}>
       {state === 'setup' ? (
         <FormCard>
-          <Field label={kind === 'study' ? F.askStudy : F.askWork}>
-            <LineInput value={task} onChange={setTask} placeholder={kind === 'study' ? F.phStudy : F.phWork} color={RED} label={kind === 'study' ? F.askStudy : F.askWork} />
+          <Field label={F.askTask}>
+            <LineInput value={task} onChange={setTask} placeholder={F.taskPh} color={RED} label={F.askTask} />
           </Field>
           <Field label={content.form.duration}>
             <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#EF4444" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} />
@@ -276,7 +275,7 @@ export function FocusScreen({ kind, visible, bottom, ask = 0 }: { kind: 'study' 
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 20, justifyContent: 'center', gap: 22 },
+  screen: { flex: 1, paddingHorizontal: 20, paddingTop: 6, gap: 22 },
   device: { alignSelf: 'center', alignItems: 'center', paddingTop: 28 },
   slabWrap: { position: 'absolute', top: 4, alignSelf: 'center' },
   slab: { width: 96, height: 40, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden' },

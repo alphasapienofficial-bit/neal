@@ -62,7 +62,7 @@ function Main() {
   const desk_ = tab === 'study' || tab === 'focus';
   const timerOn = (tab === 'study' && studyView === 'pomo') || (tab === 'focus' && workView === 'timer');
   // The last page open in each section, so the nav returns you there.
-  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', health: 'workout', productivity: 'study' });
+  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', health: 'workout', productivity: 'focus' });
   const done = useCallback(() => setSplash(false), []);
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
@@ -114,8 +114,7 @@ function Main() {
           {tab !== 'home' ? <TopBar tab={tab} onTab={go} /> : null}
           <Animated.View style={styles.body}>
             <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onAddHabit={() => addItem(false)} top={insets.top + 44} bottom={bottom} /></View>
-            <View style={page('study')} pointerEvents={pe('study')} {...ax('study')}><FocusScreen kind="study" visible={tab === 'study'} bottom={navSpace} ask={tab === 'study' ? focusAsk : 0} /></View>
-            <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen kind="work" visible={tab === 'focus'} bottom={navSpace} ask={tab === 'focus' ? focusAsk : 0} /></View>
+            <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')} pointerEvents={pe('sleep')} {...ax('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
             <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={bottom} /></View>
@@ -123,7 +122,7 @@ function Main() {
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <FocusPill show={tab !== 'focus' && tab !== 'study'} onOpen={() => go(st.desk.view === 'work' ? 'focus' : 'study')} lift={NAV_H + 14} />
+          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14} />
           <BottomNav tab={tab} onGroup={onGroup} onSettings={() => setMenu(true)} add={fab} />
           {/* adding a habit: pick a goal, or make one by hand */}
           {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}

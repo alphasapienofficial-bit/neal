@@ -27,12 +27,12 @@ export type Group = 'home' | 'health' | 'productivity';
 export const GROUPS: Record<Group, Tab[]> = {
   home: ['home'],
   health: ['workout', 'breathe', 'meditate', 'food', 'sleep', 'recipes'],
-  productivity: ['study', 'focus'],
+  productivity: ['focus'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
   home: [],
   health: ['workout', 'breathe', 'meditate', 'food', 'sleep'],
-  productivity: ['study', 'focus'],
+  productivity: [],
 };
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';
 
@@ -57,7 +57,7 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   return (
     <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
       <Txt size={28} font="head">{content.navShort[g]}</Txt>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
+      {row.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
         {row.map((p) => {
           const on = p === tab || (p === 'food' && tab === 'recipes');
           const ic = TAB_ICON[p];
@@ -70,7 +70,7 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
             </Press>
           );
         })}
-      </ScrollView>
+      </ScrollView> : null}
     </View>
   );
 }

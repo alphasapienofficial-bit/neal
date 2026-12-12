@@ -25,14 +25,15 @@ export function GradText({ children, size, font = 'bold', spacing, lh = 1.2, sto
       {trail ? <Txt size={size} font={font} spacing={spacing} lh={lh} numberOfLines={1} style={styles.measure} onLayout={(e) => setGradW(e.nativeEvent.layout.width)}>{lead + children}</Txt> : null}
       {lead ? <Txt size={size} font={font} spacing={spacing} lh={lh} numberOfLines={1} style={styles.measure} onLayout={(e) => setLeadW(e.nativeEvent.layout.width)}>{lead.replace(/ $/, '\u00A0')}</Txt> : null}
       {box && (!lead || leadW) && (!trail || gradW) ? (
-        <Svg pointerEvents="none" width={box.width + 6} height={box.height} style={{ position: 'absolute', left: 0, top: 0 }}>
+        // the drawing starts a few points to the left so serif letters that lean out (Y, W, V) are not clipped
+        <Svg pointerEvents="none" width={box.width + PAD * 2 + 4} height={box.height} style={{ position: 'absolute', left: -PAD, top: 0 }}>
           <Defs>
-            <LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={leadW} y1={0} x2={trail ? gradW : box.width} y2={box.height * 0.5}>
+            <LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={PAD + leadW} y1={0} x2={PAD + (trail ? gradW : box.width)} y2={box.height * 0.5}>
               {stops.map((c, i) => <Stop key={i} offset={stops.length === 1 ? 0 : i / (stops.length - 1)} stopColor={c} />)}
             </LinearGradient>
           </Defs>
           {/* one text line so both parts share a baseline */}
-          <SvgText x={0} y={box.height / 2 + fs * 0.36} fontFamily={t.family} fontSize={fs} letterSpacing={ls}>
+          <SvgText x={PAD} y={box.height / 2 + fs * 0.36} fontFamily={t.family} fontSize={fs} letterSpacing={ls}>
             {lead ? <TSpan fill={leadColor}>{lead.replace(/ $/, '\u00A0')}</TSpan> : null}
             <TSpan fill={`url(#${id})`}>{children}</TSpan>
             {trail ? <TSpan fill={leadColor}>{trail.replace(/^ /, '\u00A0')}</TSpan> : null}
@@ -43,4 +44,5 @@ export function GradText({ children, size, font = 'bold', spacing, lh = 1.2, sto
   );
 }
 
+const PAD = 6;
 const styles = StyleSheet.create({ measure: { position: 'absolute', opacity: 0, left: 0, top: 0 } });

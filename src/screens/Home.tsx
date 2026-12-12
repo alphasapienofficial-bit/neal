@@ -57,7 +57,8 @@ const essDone = (id: EssId, day: string, gym: GymData, calm: CalmLog, prefs: Pre
 export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Tab) => void; onAddHabit: () => void; top: number; bottom: number }) {
   const { habits, setHabits, gym, calm, prefs, setPrefs, toast, celebrate, confirm } = useStore();
   const [editing, setEditing] = useState<Habit | null>(null);
-  const [dayOpen, setDayOpen] = useState(''); // the day shown in the week's day sheet
+  const [dayOpen, setDayOpen] = useState('');
+  const [editMode, setEditMode] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
   const g = greeting();
   const k = today();
 
@@ -79,6 +80,10 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
   };
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
+  const removeHabit = (h: Habit) => confirm({
+    title: E.removeTitle(h.name), text: E.removeText, ok: E.removeOk, danger: true,
+    onOk: () => setHabits((d) => { d.habits = d.habits.filter((x) => x.id !== h.id); }),
+  });
   const tickHabit = (h: Habit) => {
     Vibration.vibrate(20);
     const next = JSON.parse(JSON.stringify(habits));
@@ -132,25 +137,49 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
         </View>
 
         <View style={styles.section}>
-          <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD}>{E.yoursGrad}</GradText>
-          {mine.length ? mine.map((s) => {
+          <View style={styles.headRow}>
+            <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
+            {mine.length ? (
+              <>
+                <Press onPress={() => setEditMode(!editMode)} to={0.9} style={styles.square} accessibilityLabel={editMode ? E.doneEditing : E.editHabits}>
+                  <View pointerEvents="none" style={[styles.squareFill, { opacity: editMode ? 1 : 0 }]} />
+                  <Icon name={editMode ? 'check' : 'edit'} size={18} color={editMode ? '#0A0A0A' : colors.fg} width={2.4} />
+                </Press>
+                <Press onPress={onAddHabit} buzz to={0.9} style={styles.square} accessibilityLabel={E.add}>
+                  <Grad radius={14} stops={VIOLET} />
+                  <Icon name="plus" size={20} color="#FFFFFF" width={2.8} />
+                </Press>
+              </>
+            ) : null}
+          </View>
+          {mine.map((s) => {
             const off = !s.due && !s.done;
             return (
-              <View key={s.h.id} style={[styles.card, s.done && styles.cardDone, off && { opacity: 0.6 }]}>
-                <Check done={s.done} disabled={off} label={s.h.name} onPress={() => tickHabit(s.h)} />
+              <View key={s.h.id} style={[styles.card, s.done && styles.cardDone, off && !editMode && { opacity: 0.6 }]}>
+                {editMode ? null : <Check done={s.done} disabled={off} label={s.h.name} onPress={() => tickHabit(s.h)} />}
                 <Press onPress={() => setEditing(s.h)} to={0.99} style={{ flex: 1, gap: 1 }} accessibilityLabel={E.edit(s.h.name)}>
                   <Txt size={15} font="semibold" numberOfLines={1} color={s.done ? 'rgba(245,245,247,0.7)' : colors.fg}>{s.h.name}</Txt>
                   {!s.done ? <Txt size={12} color={colors.muted} numberOfLines={1}>{s.tag || s.when || repText(s.h.rep)}</Txt> : null}
                 </Press>
+                {editMode ? (
+                  <Press onPress={() => removeHabit(s.h)} to={0.9} style={styles.remove} accessibilityLabel={E.remove(s.h.name)}>
+                    <Icon name="trash" size={17} color="#F87171" />
+                  </Press>
+                ) : null}
               </View>
             );
-          }) : <Txt size={13} color={colors.muted}>{E.none}</Txt>}
-          <Press onPress={onAddHabit} buzz to={0.97} style={styles.add} accessibilityLabel={E.add}>
-            <Grad radius={99} stops={VIOLET} />
-            <Shine radius={99} alpha={0.4} />
-            <Icon name="plus" size={18} color="#FFFFFF" width={2.6} />
-            <Txt size={15} font="semibold" color="#FFFFFF">{E.add}</Txt>
-          </Press>
+          })}
+          {!mine.length ? (
+            <>
+              <Txt size={13} color={colors.muted}>{E.none}</Txt>
+              <Press onPress={onAddHabit} buzz to={0.97} style={styles.add} accessibilityLabel={E.add}>
+                <Grad radius={99} stops={VIOLET} />
+                <Shine radius={99} alpha={0.4} />
+                <Icon name="plus" size={18} color="#FFFFFF" width={2.6} />
+                <Txt size={15} font="semibold" color="#FFFFFF">{E.add}</Txt>
+              </Press>
+            </>
+          ) : null}
         </View>
       </ScrollView>
       {dayOpen ? (
@@ -185,8 +214,12 @@ function DayRow({ name, done }: { name: string; done: boolean }) {
 
 function Check({ done, disabled, label, onPress }: { done: boolean; disabled?: boolean; label: string; onPress: () => void }) {
   return (
-    <Press onPress={onPress} disabled={disabled} to={0.85} hitSlop={8} style={[styles.check, done && { borderColor: GREEN }]} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !!disabled }} accessibilityLabel={label}>
-      {done ? <View pointerEvents="none" style={styles.checkFill}><Icon name="check" size={15} color="#FFFFFF" width={3.2} /></View> : null}
+    <Press onPress={onPress} disabled={disabled} to={0.85} hitSlop={8} style={styles.check} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !!disabled }} accessibilityLabel={label}>
+      {/* an empty ring, and a full green circle with a tick that fades in over it when done */}
+      <View pointerEvents="none" style={styles.checkRing} />
+      <View pointerEvents="none" style={[styles.checkFill, { opacity: done ? 1 : 0 }]}>
+        <Icon name="check" size={15} color="#FFFFFF" width={3.2} />
+      </View>
     </Press>
   );
 }
@@ -272,11 +305,16 @@ const styles = StyleSheet.create({
   dayNow: { borderColor: 'rgba(255,255,255,0.5)' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   cardDone: { backgroundColor: 'rgba(34,197,94,0.08)', borderColor: 'rgba(34,197,94,0.3)' },
-  check: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.28)' },
+  check: { width: 28, height: 28 },
+  checkRing: { ...StyleSheet.absoluteFillObject, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)' },
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
-  checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 7, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+  checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   go: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
-  dot: { width: 22, height: 22, borderRadius: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' },
+  dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  square: { width: 40, height: 40, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  squareFill: { ...StyleSheet.absoluteFillObject, backgroundColor: '#F5F5F7' },
+  remove: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(248,113,113,0.12)' },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 99, marginTop: 4 },
 });

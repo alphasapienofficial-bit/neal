@@ -23,8 +23,9 @@ export const content = {
   essentials: {
     title: 'Essential habits', yours: 'Your habits', titleGrad: 'Essential', titleRest: ' habits', yoursGrad: 'Your', yoursRest: ' habits', today: 'Today', doneWord: 'Done', notDone: 'Not done',
     dayLabel: (d: string, x: number, n: number) => `${d}: ${x} of ${n} done`, add: 'Add your habits', thisWeek: 'This week', none: 'No habits yet. Add one to see it here.',
-    items: { workout: 'Workout', meditate: 'Meditate for a few minutes', breathe: 'Take a deep breath' } as Record<string, string>,
-    start: { workout: 'Start workout', meditate: 'Meditate', breathe: 'Breathe' } as Record<string, string>,
+    items: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breath Work' } as Record<string, string>,
+    start: { workout: 'Start Workout', meditate: 'Start Meditation', breathe: 'Start Breath Work' } as Record<string, string>,
+    editHabits: 'Edit habits', doneEditing: 'Done', remove: (n: string) => `Remove ${n}`, removeTitle: (n: string) => `Remove ${n}?`, removeText: 'Its history goes with it.', removeOk: 'Remove',
     untickTitle: 'Mark as not done?',
     untickText: 'You did a session today. It stays in your log; only this tick comes off.',
     untickOk: 'Untick',

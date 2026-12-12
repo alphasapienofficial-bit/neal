@@ -1,5 +1,5 @@
-// Breathe (in blue): an orb that grows as you breathe in and shrinks as you breathe out. Pick a rhythm and a length
-// under the orb and press Start. A session of a minute or more is saved to the calm log.
+// Breathe (in blue): pick a rhythm and a length and press Start; then an orb grows as you breathe in and
+// shrinks as you breathe out. A session of a minute or more is saved to the calm log.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -40,7 +40,7 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
   const [custom, setCustom] = useState<string | null>(null);
   const chosen = chosenMins(mins, custom, 120);
   const { height } = useWindowDimensions();
-  const size = Math.min(190, Math.round(height * 0.21));
+  const size = Math.min(250, Math.round(height * 0.32));
 
   // seconds breathed so far, and the phase that puts us in
   const t = timer.started ? timer.total - timer.remain : 0;
@@ -65,30 +65,30 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
   const orb = scale.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingBottom: bottom }]}>
-      <View style={[styles.stage, { height: size }]}>
-        <Animated.View style={{ transform: [{ scale: orb }] }}>
-          <Svg width={size} height={size}>
-            <Defs>
-              <RadialGradient id="breatheOrb" cx="40%" cy="35%" r="70%">
-                <Stop offset="0" stopColor="#EFF6FF" />
-                <Stop offset="0.45" stopColor="#60A5FA" />
-                <Stop offset="1" stopColor="#1E3A8A" />
-              </RadialGradient>
-            </Defs>
-            <Circle cx={size / 2} cy={size / 2} r={size / 2 - 2} fill="url(#breatheOrb)" />
-          </Svg>
-        </Animated.View>
-        <View style={styles.mid} pointerEvents="none">
-          <Txt size={22} font="head" color="#FFFFFF" center>{!timer.started ? T.patterns[rhythm] : timer.running ? PHASE[ph.i] : T.paused}</Txt>
-          {timer.running ? <Txt size={17} font="semibold" color="rgba(255,255,255,0.85)">{String(ph.left)}</Txt> : null}
-          {!timer.started ? <Txt size={17} font="semibold" color="rgba(255,255,255,0.85)">{fmtClock((chosen || mins) * 60)}</Txt> : null}
-        </View>
-      </View>
-
-      {timer.started ? <Txt size={40} font="display" center>{fmtClock(timer.remain)}</Txt> : null}
-
       {timer.started ? (
-        <Controls running={timer.running} onStop={timer.stop} onToggle={toggle} stops={BLUE} text={ON_BLUE} labels={{ stop: T.end, pause: T.pause, resume: T.resume }} />
+        <>
+          <View style={[styles.stage, { height: size }]}>
+            <Animated.View style={{ transform: [{ scale: orb }] }}>
+              <Svg width={size} height={size}>
+                <Defs>
+                  <RadialGradient id="breatheOrb" cx="40%" cy="35%" r="70%">
+                    <Stop offset="0" stopColor="#EFF6FF" />
+                    <Stop offset="0.45" stopColor="#60A5FA" />
+                    <Stop offset="1" stopColor="#1E3A8A" />
+                  </RadialGradient>
+                </Defs>
+                <Circle cx={size / 2} cy={size / 2} r={size / 2 - 2} fill="url(#breatheOrb)" />
+              </Svg>
+            </Animated.View>
+            <View style={styles.mid} pointerEvents="none">
+              <Txt size={22} font="head" color="#FFFFFF" center>{timer.running ? PHASE[ph.i] : T.paused}</Txt>
+              {timer.running ? <Txt size={17} font="semibold" color="rgba(255,255,255,0.85)">{String(ph.left)}</Txt> : null}
+            </View>
+          </View>
+
+          <Txt size={40} font="display" center>{fmtClock(timer.remain)}</Txt>
+          <Controls running={timer.running} onStop={timer.stop} onToggle={toggle} stops={BLUE} text={ON_BLUE} labels={{ stop: T.end, pause: T.pause, resume: T.resume }} />
+        </>
       ) : (
         <FormCard>
           <Field label={content.form.rhythm} hint={T.patternDesc[rhythm]}>
@@ -105,7 +105,7 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 20, gap: 18, justifyContent: 'center' },
+  screen: { flex: 1, paddingHorizontal: 20, paddingTop: 6, gap: 22 },
   stage: { alignItems: 'center', justifyContent: 'center' },
   mid: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 2 },
 });
