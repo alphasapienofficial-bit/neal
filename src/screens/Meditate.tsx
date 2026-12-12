@@ -20,13 +20,13 @@ const ACCENT = '#A5B4FC';
 
 export function MeditateScreen({ play, bottom }: { play: number; bottom: number }) {
   const { calm } = useStore();
-  const save = useSaveCalm();
+  const save = useSaveCalm('meditate');
   const timer = useCountdown(save);
   const [mins, setMins] = useState(10);
   const [custom, setCustom] = useState<string | null>(null);
   const chosen = chosenMins(mins, custom, 180);
   const { height } = useWindowDimensions();
-  const size = Math.min(260, Math.round(height * 0.32));
+  const size = Math.min(240, Math.round(height * 0.27));
 
   const start = () => { if (chosen) timer.start(chosen * 60); };
   const toggle = () => (timer.running ? timer.pause() : timer.resume());

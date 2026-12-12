@@ -40,7 +40,7 @@ function Ring({ d, n }: { d: number; n: number }) {
   );
 }
 
-function Week() {
+export function Week() {
   const { habits, toast } = useStore();
   const t = today();
   return (

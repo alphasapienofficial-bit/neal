@@ -137,7 +137,8 @@ function PomodoroBox({ size, running, isBreak, frac, secs, children }: { size: n
   );
 }
 
-export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
+// kind: the Study tab or the Work tab. Both share the one timer; each asks its own question.
+export function FocusScreen({ kind, visible, bottom, ask = 0 }: { kind: 'study' | 'work'; visible: boolean; bottom: number; ask?: number }) {
   const { focus, desk, setDesk } = useStore();
   const { check, toggle, stop, skip, startBreak, noBreak, begin } = useFocusActions();
   const [task, setTask] = useState(''); // typed in setup; saved to the store on Start
@@ -151,7 +152,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const idle = isIdle(focus), isBreak = focus.mode !== 'focus', running = !!focus.end;
   const left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left, 1);
   const chosen = chosenMins(mins, custom);
-  const dial = Math.min(width - 96, 280, Math.round(height * 0.34));
+  const dial = Math.min(width - 96, 260, Math.round(height * 0.28));
   const state: 'setup' | 'running' | 'stopped' = !idle || isBreak || focus.ask ? 'running' : stopped ? 'stopped' : 'setup';
 
   // redraw twice a second while a phase runs; after each draw, end the phase if its time is up
@@ -164,7 +165,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 
   const start = () => {
     if (!task.trim() || !chosen) return;
-    setDesk((d) => { d.what = task.trim(); });
+    setDesk((d) => { d.what = task.trim(); d.view = kind; });
     setStopped(false);
     begin(chosen);
   };
@@ -190,8 +191,8 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
       {state === 'setup' ? (
         <View style={styles.setup}>
           <View style={{ gap: 6 }}>
-            <Ask>{F.askTask}</Ask>
-            <LineInput value={task} onChange={setTask} placeholder={F.taskPh} color={RED} label={F.askTask} />
+            <Ask>{kind === 'study' ? F.askStudy : F.askWork}</Ask>
+            <LineInput value={task} onChange={setTask} placeholder={kind === 'study' ? F.phStudy : F.phWork} color={RED} label={kind === 'study' ? F.askStudy : F.askWork} />
           </View>
           <View style={{ gap: 10 }}>
             <Ask>{F.chooseTimeQ}</Ask>

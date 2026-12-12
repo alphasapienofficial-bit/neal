@@ -111,7 +111,7 @@ export function Segments<T extends string>({ items, value, onChange, on, onText 
 export function Ask({ children, hint }: { children: string; hint?: string }) {
   return (
     <View style={{ gap: 2 }}>
-      <Txt size={22} font="head">{children}</Txt>
+      <Txt size={17} font="head">{children}</Txt>
       {hint ? <Txt size={13} color={colors.muted}>{hint}</Txt> : null}
     </View>
   );

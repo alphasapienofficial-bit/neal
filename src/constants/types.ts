@@ -103,7 +103,7 @@ export type SleepLog = Record<string, { bed: string; wake: string }>;
 
 /* ---------- meditation ---------- */
 // Minutes and sessions per day (yyyy-mm-dd).
-export type CalmLog = Record<string, { min: number; n: number }>;
+export type CalmLog = Record<string, { min: number; n: number; b?: number }>; // b: minutes of that spent on Breathe
 
 /* ---------- flash cards ---------- */
 // A side holds text, a photo (a small data: image), or both.
@@ -115,5 +115,5 @@ export type NoteItem = { id: string; text: string; done: boolean };
 export type Note = { id: string; kind: 'text' | 'list'; text: string; items: NoteItem[]; at: number };
 
 /* ---------- app ---------- */
-export type Prefs = { pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid' };
+export type Prefs = { pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid'; ess?: Record<string, string[]> }; // ess: essential habits ticked by hand, by day
 export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'meditate' | 'breathe' | 'food' | 'recipes';

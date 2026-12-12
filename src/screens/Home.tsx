@@ -1,154 +1,126 @@
-// Home: a calm evening scene. A small eyebrow and a big serif greeting with a moon (or sun) over hills,
-// then a stack of big glass cards, one per thing you can do. Each card has its own colour, a progress
-// ring around a glowing icon, this week's days, two stats and a big button. Swipe for the next card.
-import { ArrowRight, ArrowUpRight, BarChart3, Flower2, Wind, Menu as MenuIc, Timer, Layers, LayoutGrid, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+// Home: a greeting over a small sky picture, then this week's habit rings, the three essential habits
+// (workout, meditate, breathe) and your own habits as slim cards: a checkbox first, a link to the page last.
+import { ArrowUpRight, Moon, Sun, Sunrise, Sunset } from 'lucide-react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { GradText } from '../components/GradText';
+import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
-import { Grad, Shine } from '../components/Grad';
-import { GradText } from '../components/GradText';
-import { TomatoIcon } from '../components/TomatoIcon';
-import { QuickCalSheet } from '../components/food/QuickCalSheet';
-import { fmtHM, SleepLogDialog, sleptMin } from './Sleep';
-import { calmStreak } from '../helpers/calm';
-import { Txt } from '../components/Txt';
+import { Label, Txt } from '../components/Txt';
 import { content } from '../constants/content';
-import { RECIPES } from '../constants/recipes';
-import { colors } from '../constants/theme';
-import { addDays, fmtK, greeting, today, weekKeys, WEEK } from '../helpers/dates';
-import { focusedToday } from '../helpers/focus';
-import { balance } from '../helpers/food';
-import { burnOn, liveNow, weekCount } from '../helpers/gym';
-import { countsFor, dayCount, fin, isTask, status, streak } from '../helpers/habits';
+import { colors, VIOLET } from '../constants/theme';
+import { Habit, Tab } from '../constants/types';
+import { calmToday } from '../helpers/calm';
+import { greeting, today } from '../helpers/dates';
+import { isTask, repText, status, toggle } from '../helpers/habits';
 import { useStore } from '../store';
+import { Week } from './Habits';
 
 const S = content.start;
-export type StartAction = keyof typeof S.options;
-type Option = Exclude<StartAction, 'track'>;
-// tint: the light icon colour; hi → deep: the icon tile's gradient. Only the icon tile and small
-// indicators use these; every card itself is the same deep purple glass.
-type Opt = { id: Option; Ic: typeof Sprout; tint: string; hi: string; deep: string };
-
-// Home's cards: Habits wide on top, then Workout and Meditate, then Breathe and Pomodoro, side by side.
-const OPTS: Opt[] = [
-  { id: 'habit', Ic: Sprout, tint: '#4ADE80', hi: '#4ADE80', deep: '#15803D' }, // green
-  { id: 'workout', Ic: Dumbbell, tint: '#FDE68A', hi: '#FB923C', deep: '#C2410C' }, // orange
-  { id: 'meditate', Ic: Flower2, tint: '#C7D2FE', hi: '#818CF8', deep: '#3730A3' }, // indigo
-  { id: 'breathe', Ic: Wind, tint: '#99F6E4', hi: '#2DD4BF', deep: '#0F766E' }, // teal
-  { id: 'pomodoro', Ic: TomatoIcon as unknown as typeof Sprout, tint: '#FCA5A5', hi: '#EF4444', deep: '#991B1B' }, // tomato red
-];
-const SILVER = '#C0C0C0';
-// The greeting's colours: golden by day, amber at sunset, silver-to-graphite at night.
-const GREET: Record<'morning' | 'afternoon' | 'evening' | 'night', { ic: string; stops: string[] }> = {
+const E = content.essentials;
+const GREEN = '#22C55E';
+// The greeting's colours: golden by day, amber at sunset, silver at night.
+const GREET: Record<Time, { ic: string; stops: string[] }> = {
   morning: { ic: '#F5C04A', stops: ['#FDE68A', '#F5C04A', '#C98A1E'] },
   afternoon: { ic: '#F5C04A', stops: ['#FDE68A', '#F5C04A', '#C98A1E'] },
   evening: { ic: '#F59E0B', stops: ['#FDE68A', '#F59E0B', '#E06A2C'] },
   night: { ic: '#C9CDD6', stops: ['#F1F2F5', '#A3A8B4', '#5B606B'] },
 };
-const WHITE = '#F5F5F5';
+const ESSENTIALS: { id: 'workout' | 'meditate' | 'breathe'; tab: Tab }[] = [
+  { id: 'workout', tab: 'workout' },
+  { id: 'meditate', tab: 'meditate' },
+  { id: 'breathe', tab: 'breathe' },
+];
 
-export function HomeScreen({ onGo, onMenu, onRecipes, top, bottom }: { onGo: (a: StartAction) => void; onMenu: () => void; onRecipes: () => void; top: number; bottom: number }) {
-  const [sheet, setSheet] = useState<'' | 'sleep' | 'cal'>('');
-  const st = useStore();
-  const tk = today();
-  const lastSleep = st.sleep[tk]; // only last night's sleep (logged today)
-  const slept = lastSleep ? sleptMin(lastSleep.bed, lastSleep.wake) : 0;
-  const eatenK = balance(st.food, st.gym, st.profile, tk).eaten;
-  const { habits, prefs, setPrefs } = useStore();
-  const view = prefs.homeView || 'stack';
-  const setView = (v: 'stack' | 'grid') => { if (v !== view) setPrefs((p) => { p.homeView = v; }); };
-  const hasHabits = habits.habits.some((h) => !isTask(h));
-  const idOf = (o: Option): StartAction => (o === 'habit' && hasHabits ? 'track' : o);
-  const intro = useRef(new Animated.Value(0)).current;
+export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Tab) => void; onAddHabit: () => void; top: number; bottom: number }) {
+  const { habits, setHabits, gym, calm, prefs, setPrefs, toast, celebrate } = useStore();
   const g = greeting();
-  useEffect(() => {
-    Animated.timing(intro, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [intro]);
-  const rise = (from: number) => ({ opacity: intro, transform: [{ translateY: intro.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] });
+  const k = today();
+
+  // Essentials tick themselves from a session today; otherwise they can be ticked by hand.
+  const c = calmToday(calm);
+  const auto = { workout: gym.hist.some((h) => h.d === k), meditate: c.meditated > 0, breathe: c.breathed > 0 };
+  const byHand = prefs.ess?.[k] || [];
+  const tickEssential = (id: 'workout' | 'meditate' | 'breathe') => {
+    if (auto[id]) { toast(E.auto); return; }
+    Vibration.vibrate(20);
+    setPrefs((p) => {
+      const list = new Set(p.ess?.[k] || []);
+      if (list.has(id)) list.delete(id); else list.add(id);
+      p.ess = { [k]: [...list] }; // only today is kept
+    });
+  };
+
+  const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
+  const tickHabit = (h: Habit) => {
+    Vibration.vibrate(20);
+    const next = JSON.parse(JSON.stringify(habits));
+    const x = next.habits.find((y: Habit) => y.id === h.id);
+    if (!x) return;
+    const res = toggle(next, x);
+    setHabits(() => next);
+    if (res.msg) toast(res.msg);
+    if (res.party) celebrate();
+  };
 
   return (
     <View style={{ flex: 1 }}>
-      <Atmos />
       <Scene time={g} top={top} />
       <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        <Animated.View style={[styles.head, rise(10)]}>
+        <View style={styles.head}>
           <View style={styles.eyebrow}>
             {g === 'morning' ? <Sunrise size={22} color={GREET[g].ic} /> : g === 'afternoon' ? <Sun size={22} color={GREET[g].ic} /> : g === 'evening' ? <Sunset size={22} color={GREET[g].ic} /> : <Moon size={22} color={GREET[g].ic} fill={GREET[g].ic} />}
-            <GradText size={13.5} font="bold" spacing={0.26} stops={GREET[g].stops}>{content.greet[g].toUpperCase()}</GradText>
+            <GradText size={13} font="semibold" spacing={0.26} stops={GREET[g].stops}>{content.greet[g].toUpperCase()}</GradText>
           </View>
           <GradText size={32} font="head" lh={1.2} lead={S.hey.split(' ')[0] + ' '} stops={['#D8B4FE', '#A855F7', '#7C3AED']}>{S.hey.split(' ').slice(1).join(' ')}</GradText>
-          <Txt size={16} color="#8E8E93">{S.ask}</Txt>
-        </Animated.View>
-        {/* quick logs: two tiles that open a sheet right here */}
-        <Animated.View style={[styles.quick, rise(14)]}>
-          <QuickTile Ic={Moon} tint="#22D3EE" title={content.home.logSleep} value={slept ? fmtHM(slept) : ''} sub={slept ? content.home.lastNight : content.home.tapToLog} onPress={() => setSheet('sleep')} />
-          <QuickTile Ic={Flame} tint="#FBBF24" title={content.home.logCalories} value={eatenK ? `${fmtK(eatenK)} kcal` : ''} sub={eatenK ? content.home.eatenToday : content.home.tapToLog} onPress={() => setSheet('cal')} />
-        </Animated.View>
-        <Animated.View style={[styles.viewRow, rise(16)]}>
-          <View style={styles.toggle}>
-            {([['stack', Layers, S.viewStack], ['grid', LayoutGrid, S.viewGrid]] as const).map(([v, Ic, label]) => {
-              const on = view === v;
-              return (
-                <Press key={v} to={0.9} onPress={() => setView(v)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.toggleBtn, on && styles.toggleOn]}>
-                  <Ic size={17} color={on ? '#000000' : colors.muted} strokeWidth={2.2} />
-                </Press>
-              );
-            })}
-          </View>
-        </Animated.View>
-        <Animated.View style={rise(20)}>
-          {view === 'grid' ? <Grid opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} /> : <Deck opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} />}
-        </Animated.View>
+        </View>
+
+        <View style={styles.section}>
+          <Label>{E.thisWeek}</Label>
+          <Week />
+        </View>
+
+        <View style={styles.section}>
+          <Txt size={22} font="head">{E.title}</Txt>
+          {ESSENTIALS.map((e) => (
+            <HabitCard key={e.id} name={E.items[e.id]} done={auto[e.id] || byHand.includes(e.id)} onTick={() => tickEssential(e.id)} onOpen={() => onOpen(e.tab)} />
+          ))}
+        </View>
+
+        <View style={styles.section}>
+          <Txt size={22} font="head">{E.yours}</Txt>
+          {mine.length ? mine.map((s) => (
+            <HabitCard key={s.h.id} name={s.h.name} sub={s.done ? undefined : s.tag || s.when || repText(s.h.rep)} done={s.done} disabled={!s.due && !s.done} onTick={() => tickHabit(s.h)} onOpen={() => onOpen('habits')} />
+          )) : <Txt size={13} color={colors.muted}>{E.none}</Txt>}
+          <Press onPress={onAddHabit} buzz to={0.97} style={styles.add} accessibilityLabel={E.add}>
+            <Grad radius={99} stops={VIOLET} />
+            <Shine radius={99} alpha={0.4} />
+            <Icon name="plus" size={18} color="#FFFFFF" width={2.6} />
+            <Txt size={15} font="semibold" color="#FFFFFF">{E.add}</Txt>
+          </Press>
+        </View>
       </ScrollView>
-      {sheet === 'sleep' ? <SleepLogDialog onClose={() => setSheet('')} /> : null}
-      {sheet === 'cal' ? <QuickCalSheet onClose={() => setSheet('')} onRecipes={onRecipes} /> : null}
     </View>
   );
 }
 
-// A quick-log tile: a tinted icon, a serif title and what was logged (or a nudge to log it).
-function QuickTile({ Ic, tint, title, value, sub, onPress }: { Ic: typeof Moon; tint: string; title: string; value: string; sub: string; onPress: () => void }) {
+// A slim habit card: checkbox, name (and a quiet line), and a link to its page.
+function HabitCard({ name, sub, done, disabled, onTick, onOpen }: { name: string; sub?: string; done: boolean; disabled?: boolean; onTick: () => void; onOpen: () => void }) {
   return (
-    <Press to={0.96} onPress={onPress} style={styles.qTile} accessibilityLabel={value ? `${title}, ${value}` : title}>
-      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
-        <Defs>
-          <RadialGradient id={`q${tint.slice(1)}`} cx="0%" cy="0%" r="95%">
-            <Stop offset="0" stopColor={tint} stopOpacity="0.16" />
-            <Stop offset="1" stopColor={tint} stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100" height="100" fill={`url(#q${tint.slice(1)})`} />
-      </Svg>
-      <View style={styles.qTop}>
-        <View style={[styles.qIc, { backgroundColor: `${tint}1F`, borderColor: `${tint}55` }]}>
-          <Ic size={17} color={tint} fill={Ic === Moon ? tint : 'none'} />
-        </View>
-        {value ? <View style={[styles.qDone, { backgroundColor: tint }]}><Icon name="check" size={11} color="#000000" width={3.2} /></View> : <ArrowUpRight size={18} color={colors.muted} strokeWidth={2.2} />}
+    <View style={[styles.card, done && styles.cardDone, disabled && { opacity: 0.6 }]}>
+      <Press onPress={onTick} disabled={disabled} to={0.85} hitSlop={8} style={[styles.check, done && styles.checkOn]} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !!disabled }} accessibilityLabel={name}>
+        {done ? <Icon name="check" size={15} color="#FFFFFF" width={3.2} /> : null}
+      </Press>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Txt size={15} font="semibold" numberOfLines={1} color={done ? 'rgba(245,245,247,0.7)' : colors.fg}>{name}</Txt>
+        {sub ? <Txt size={12} color={colors.muted} numberOfLines={1}>{sub}</Txt> : null}
       </View>
-      <View style={{ gap: 2 }}>
-        <Txt size={17} font="head" numberOfLines={1}>{value || title}</Txt>
-        <Txt size={12} color={value ? tint : colors.muted} numberOfLines={1}>{sub}</Txt>
-      </View>
-    </Press>
-  );
-}
-
-// Soft indigo-purple light behind the whole screen, kept dim so the cards stay in front.
-function Atmos() {
-  const { width: w, height: h } = useWindowDimensions();
-  return (
-    <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
-      <Defs>
-        <LinearGradient id="atBase" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#000000" />
-          <Stop offset="0.45" stopColor="#000000" />
-          <Stop offset="1" stopColor="#000000" />
-        </LinearGradient>
-      </Defs>
-      <Rect width={w} height={h} fill="url(#atBase)" />
-    </Svg>
+      <Press onPress={onOpen} to={0.9} hitSlop={8} style={styles.link} accessibilityLabel={E.open(name)}>
+        <ArrowUpRight size={18} color={colors.fg} strokeWidth={2.2} />
+      </Press>
+    </View>
   );
 }
 
@@ -206,368 +178,15 @@ function Scene({ time, top }: { time: Time; top: number }) {
   );
 }
 
-// week: Mon–Sun ticks (habits, workout). bars: a small weekly chart with a caption (to-dos, calories, sleep, focus).
-type CardData = { badge: string; pct: number; line: string; week: (boolean | null)[]; bars?: { vals: number[]; caption: string }; stats: [typeof Flame, string, string][]; cta: string };
-
-function useCard(opt: Opt): CardData {
-  const { habits, focus, food, gym, profile, recipes, desk, sleep, calm } = useStore();
-  const C = S.cards, k = today(), wk = weekKeys();
-  const future = (d: string) => d > k;
-  const none = wk.map(() => null);
-  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-  switch (opt.id) {
-    case 'habit': {
-      const { d, n } = dayCount(habits);
-      const full = (day: string) => { const c = countsFor(habits, day); return c.n > 0 && c.d >= c.n; };
-      let cur = 0; let day = full(k) ? k : addDays(k, -1);
-      while (cur < 365 && full(day)) { cur++; day = addDays(day, -1); }
-      const best = Math.max(cur, ...habits.habits.filter((h) => !isTask(h)).map((h) => streak(h)), 0);
-      return { badge: n ? `${d}/${n} done` : C.noHabits, pct: n ? d / n : 0, line: C.habitsTag, week: wk.map((x) => (future(x) ? null : full(x))), stats: [[Flame, C.days(cur), C.curStreak], [Trophy, C.days(best), C.bestStreak]], cta: C.cta.habit };
-    }
-    case 'todo': {
-      const all = habits.habits.filter(isTask).map((h) => status(habits, h)).filter((x) => x.due || x.done);
-      const left = all.filter((x) => !x.done).length, done = all.length - left;
-      const up = habits.habits.filter((h) => isTask(h) && h.next > k).length;
-      return { badge: C.leftBadge(left), pct: all.length ? done / all.length : 0, line: C.todoTag, week: none, bars: (() => { const v = wk.map((x) => habits.habits.filter((h) => isTask(h) && fin(h, x)).length); return { vals: v, caption: C.tasksWeek(sum(v)) }; })(), stats: [[ListTodo, String(done), C.doneToday], [BarChart3, String(up), C.upcoming]], cta: C.cta.todo };
-    }
-    case 'study':
-    case 'work': {
-      const fo = focusedToday(focus);
-      const why = ((opt.id === 'study' ? desk.studyFor : desk.workFor) || '').trim();
-      return { badge: `${fo.min} min today`, pct: Math.min(1, fo.min / 120), line: why ? (opt.id === 'study' ? C.studyFor(why) : C.workOn(why)) : opt.id === 'study' ? C.studyTag : C.workTag, week: none, bars: (() => { const v = wk.map((x) => (x === k ? fo.n : focus.hist?.[x]?.n || 0)); return { vals: v, caption: C.sessionsWeek(sum(v)) }; })(), stats: [[Flame, String(fo.n), C.sessions], [BarChart3, `${fo.min}m`, C.focused]], cta: C.cta[opt.id] };
-    }
-    case 'workout': {
-      const wc = weekCount(gym);
-      return { badge: liveNow(gym) ? C.inProgress : `${wc} this week`, pct: Math.min(1, wc / 5), line: C.workoutTag, week: wk.map((x) => (future(x) ? null : gym.hist.some((h) => h.d === x))), stats: [[Flame, `${fmtK(burnOn(gym))}`, C.kcalToday], [Trophy, String(gym.hist.length), C.total]], cta: liveNow(gym) ? C.cta.resume : C.cta.workout };
-    }
-    case 'sleep': {
-      const l = sleep[k] || sleep[addDays(k, -1)];
-      const lm = l ? sleptMin(l.bed, l.wake) : 0;
-      const mins = wk.map((x) => (sleep[x] ? sleptMin(sleep[x].bed, sleep[x].wake) : 0)).filter(Boolean);
-      const avg = mins.length ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length) : 0;
-      return { badge: l ? fmtHM(lm) : C.noSleep, pct: Math.min(1, lm / 480), line: C.sleepTag, week: none, bars: { vals: wk.map((x) => (sleep[x] ? sleptMin(sleep[x].bed, sleep[x].wake) : 0)), caption: avg ? C.sleepAvg(fmtHM(avg)) : C.sleepNoWeek }, stats: [[Moon, avg ? fmtHM(avg) : '—', C.avg], [Trophy, mins.length ? fmtHM(Math.max(...mins)) : '—', C.bestNight]], cta: C.cta.sleep };
-    }
-    case 'pomodoro': {
-      const fo = focusedToday(focus);
-      return { badge: `${fo.min} min today`, pct: Math.min(1, fo.min / 120), line: C.pomodoroTag, week: wk.map((x) => (future(x) ? null : (x === k ? fo.n : focus.hist?.[x]?.n || 0) > 0)), stats: [[Flame, String(fo.n), C.sessions], [BarChart3, `${fo.min}m`, C.focused]], cta: C.cta.pomodoro };
-    }
-    case 'breathe': {
-      const m = calm[k]?.min || 0, run = calmStreak(calm);
-      return { badge: `${m} ${C.calmToday}`, pct: Math.min(1, m / 10), line: C.breatheTag, week: wk.map((x) => (future(x) ? null : !!calm[x]?.min)), stats: [[Flame, String(run), C.calmStreak], [Trophy, `${m}`, C.calmToday]], cta: C.cta.breathe };
-    }
-    case 'meditate': {
-      const m = calm[k]?.min || 0, run = calmStreak(calm);
-      return { badge: `${m} ${C.calmToday}`, pct: Math.min(1, m / 10), line: C.meditateTag, week: wk.map((x) => (future(x) ? null : !!calm[x]?.min)), stats: [[Flame, String(run), C.calmStreak], [Trophy, `${m}`, C.calmToday]], cta: C.cta.meditate };
-    }
-    case 'calories': {
-      const b = balance(food, gym, profile, k), left = b.out - b.eaten;
-      return { badge: `${fmtK(b.eaten)} kcal`, pct: b.out ? Math.min(1, b.eaten / b.out) : 0, line: C.caloriesTag, week: none, stats: [[Flame, fmtK(Math.abs(left)), left >= 0 ? C.left : C.over], [BarChart3, fmtK(b.out), C.target]], cta: C.cta.calories };
-    }
-    default: {
-      const all = [...recipes.add, ...RECIPES.filter((r) => !recipes.del.includes(r.id))];
-      return { badge: `${all.length} recipes`, pct: 1, line: C.cookLine, week: wk.map(() => null), stats: [[Sprout, String(all.filter((r) => r.type === 'veg').length), C.veg], [Flame, String(all.filter((r) => r.type !== 'veg').length), C.nonveg]], cta: C.cta.cook };
-    }
-  }
-}
-
-const TILT = [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1]; // degrees, front to back
-
-// Stacked cards on a native horizontal scroll: the front card fills the width and the next ones sit
-// behind it, edges peeking out on the right; each card's place follows the scroll on the UI thread.
-function Deck({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
-  const { width } = useWindowDimensions();
-  // Seven layers: the front card and six behind it, each 6px right, 4.5px down and a little more tilted.
-  const PEEK = 6, DEPTH = 6, DROP = 4.5;
-  const W = Math.min(width, 560) - 40 - PEEK * DEPTH;
-  const H = Math.round(Math.min(500, W * 1.38));
-  const GAP = 14, I = W + GAP;
-  const x = useRef(new Animated.Value(0)).current;
-  const n = opts.length;
-  return (
-    <View style={{ gap: 18 }}>
-      <Animated.ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        snapToInterval={I}
-        decelerationRate="fast"
-        disableIntervalMomentum
-        style={[styles.deck, { marginVertical: -18 }]}
-        contentContainerStyle={{ paddingLeft: 20, paddingRight: width - 20 - W, gap: GAP, paddingTop: 24, paddingBottom: 34 + DROP * DEPTH }}
-        scrollEventThrottle={16}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
-      >
-        {opts.map((o, i) => {
-          const tx = x.interpolate({ inputRange: [(i - 1) * I, i * I], outputRange: [-(I - PEEK), 0], extrapolateLeft: 'extend', extrapolateRight: 'clamp' });
-          // Depth behind the front card: 0 in front, up to DEPTH behind.
-          // Depth behind the front card: 0 in front, up to DEPTH behind. dIn maps depth 6..0 to the scroll.
-          const dIn = Array.from({ length: DEPTH + 1 }, (_, k) => (i - DEPTH + k) * I);
-          const byDepth = (vals: number[]) => x.interpolate({ inputRange: dIn, outputRange: [...vals].reverse(), extrapolate: 'clamp' });
-          const lvl = (out: [number, number]) => x.interpolate({ inputRange: [(i - DEPTH) * I, i * I], outputRange: out, extrapolate: 'clamp' });
-          const shown = x.interpolate({ inputRange: [(i - DEPTH - 1) * I, (i - DEPTH) * I], outputRange: [0, 1], extrapolate: 'clamp' });
-          const fade = byDepth([1, 0.97, 0.93, 0.89, 0.85, 0.8, 0.75]);
-          return (
-            <Animated.View key={o.id} style={[styles.slot, { width: W, height: H, zIndex: n - i, elevation: n - i, opacity: Animated.multiply(shown, fade), transform: [{ translateX: tx }, { translateY: lvl([DROP * DEPTH, 0]) }, { rotate: x.interpolate({ inputRange: dIn, outputRange: TILT.map((t) => `${t}deg`).reverse(), extrapolate: 'clamp' }) }] }]}>
-              <BigCard opt={o} w={W} onOpen={() => onOpen(o)} />
-              {/* rear cards get darker the further back they sit */}
-              <Animated.View pointerEvents="none" style={[styles.shade, { opacity: byDepth([0, 0.28, 0.36, 0.44, 0.5, 0.56, 0.62]) }]} />
-              {/* the edge colour belongs to the position in the stack: one ring per depth, shown at that depth */}
-              {/* each card's edge is its own colour, brightest at the front */}
-              <Animated.View pointerEvents="none" style={[styles.edge, { borderColor: '#FFFFFF', opacity: byDepth([0.2, 0.15, 0.13, 0.11, 0.1, 0.09, 0.08]) }]} />
-            </Animated.View>
-          );
-        })}
-      </Animated.ScrollView>
-    </View>
-  );
-}
-
-
-// The other home layout: the first card wide, the rest in two columns (a lone last card goes wide too). Each comes in with a short rise.
-function Grid({ opts, onOpen }: { opts: Opt[]; onOpen: (o: Opt) => void }) {
-  return (
-    <View style={styles.grid}>
-      {opts.map((o, i) => <GridCard key={o.id} opt={o} i={i} wide={i === 0 || (i === opts.length - 1 && (opts.length - 1) % 2 === 1)} onOpen={() => onOpen(o)} />)}
-    </View>
-  );
-}
-
-const GridCard = React.memo(function GridCard({ opt, i, wide, onOpen }: { opt: Opt; i: number; wide: boolean; onOpen: () => void }) {
-  const d = useCard(opt);
-  const t = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(t, { toValue: 1, duration: 420, delay: 60 * i, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [t, i]);
-  const anim = { opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] };
-  const pct = Math.max(0.04, Math.min(1, d.pct || 0));
-  const tile = (
-    <View style={[styles.gTile, { boxShadow: `0px 0px 18px 0px ${opt.hi}33` }]}>
-      <opt.Ic size={22} color={opt.hi} strokeWidth={2.1} />
-    </View>
-  );
-  const bar = (
-    <View style={styles.gTrack}><View style={[styles.gFill, { width: `${pct * 100}%`, backgroundColor: opt.hi }]} /></View>
-  );
-  return (
-    <Animated.View style={[wide ? styles.gWideWrap : styles.gHalfWrap, anim]}>
-      <Press onPress={onOpen} to={0.97} style={[styles.gCard, wide && styles.gWide]} accessibilityLabel={`${S.options[opt.id]}, ${d.badge}`}>
-        <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
-          <Defs>
-            <LinearGradient id={`g${opt.id}`} x1="0" y1="0" x2="0.6" y2="1">
-              <Stop offset="0" stopColor="#141416" />
-              <Stop offset="0.55" stopColor="#08080A" />
-              <Stop offset="1" stopColor="#000000" />
-            </LinearGradient>
-            <RadialGradient id={`gh${opt.id}`} cx="100%" cy="0%" r="80%">
-              <Stop offset="0" stopColor={opt.hi} stopOpacity="0.14" />
-              <Stop offset="1" stopColor={opt.hi} stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-          <Rect width="100" height="100" fill={`url(#g${opt.id})`} />
-          <Rect width="100" height="100" fill={`url(#gh${opt.id})`} />
-        </Svg>
-        {wide ? (
-          <>
-            <View style={styles.gRow}>
-              {tile}
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt size={20} font="head" numberOfLines={1}>{S.options[opt.id]}</Txt>
-                <Txt size={13} color={colors.muted} numberOfLines={1}>{d.line}</Txt>
-              </View>
-              <View style={styles.gGo}><ArrowUpRight size={18} color="#000000" strokeWidth={2.4} /></View>
-            </View>
-            <View style={styles.gRow}>
-              <Txt size={13} font="bold" style={{ flexShrink: 0 }}>{d.badge}</Txt>
-              <View style={{ flex: 1 }}>{bar}</View>
-            </View>
-          </>
-        ) : (
-          <>
-            <View style={styles.gTop}>
-              {tile}
-              <ArrowUpRight size={18} color={colors.muted} strokeWidth={2.2} />
-            </View>
-            <View style={{ gap: 3 }}>
-              <Txt size={17} font="head" numberOfLines={1}>{S.options[opt.id]}</Txt>
-              <Txt size={12.5} color={colors.muted} numberOfLines={2}>{d.line}</Txt>
-            </View>
-            <View style={{ gap: 7 }}>
-              <Txt size={12.5} font="bold" numberOfLines={1}>{d.badge}</Txt>
-              {bar}
-            </View>
-          </>
-        )}
-      </Press>
-    </Animated.View>
-  );
-});
-
-const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: number; onOpen: () => void }) {
-  const d = useCard(opt);
-  const ring = Math.round(Math.min(170, w * 0.48)), tile = Math.round(ring * 0.66);
-  // The icon floats gently up and down.
-  const float = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(float, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(float, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [float]);
-  const showWeek = d.week.some((x) => x !== null);
-  return (
-    <View style={styles.big}>
-      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
-        <Defs>
-          {/* deep purple glass, the same on every card: plum at the top into midnight purple */}
-          <LinearGradient id={`base${opt.id}`} x1="0.1" y1="0" x2="0.55" y2="1">
-            <Stop offset="0" stopColor="#0A0A0A" stopOpacity="1" />
-            <Stop offset="0.4" stopColor="#030303" stopOpacity="1" />
-            <Stop offset="1" stopColor="#000000" stopOpacity="1" />
-          </LinearGradient>
-          <RadialGradient id={`tl${opt.id}`} cx="8%" cy="4%" r="55%">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.06" />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-          </RadialGradient>
-          <LinearGradient id={`bot${opt.id}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0.82" stopColor="#8B5CF6" stopOpacity="0" />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0.03" />
-          </LinearGradient>
-          <LinearGradient id={`sheen${opt.id}`} x1="0" y1="0" x2="0.8" y2="0.7">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.035" />
-            <Stop offset="0.3" stopColor="#FFFFFF" stopOpacity="0.025" />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-          </LinearGradient>
-          <RadialGradient id={`glow${opt.id}`} cx="50%" cy="30%" r="55%">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.04" />
-            <Stop offset="1" stopColor="#A78BFA" stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100" height="100" fill={`url(#base${opt.id})`} />
-        <Rect width="100" height="100" fill={`url(#glow${opt.id})`} />
-        <Rect width="100" height="100" fill={`url(#sheen${opt.id})`} />
-        <Rect width="100" height="100" fill={`url(#tl${opt.id})`} />
-        <Rect width="100" height="100" fill={`url(#bot${opt.id})`} />
-        <Path d="M0 88 C 20 80, 38 84, 55 88 S 85 94, 100 84 L 100 100 L 0 100 Z" fill="#FFFFFF" opacity={0.025} />
-        <Path d="M0 93 C 25 86, 50 96, 72 91 S 92 88, 100 92 L 100 100 L 0 100 Z" fill="#000000" opacity={0.35} />
-      </Svg>
-      <View style={styles.cardTop}>
-        <View style={styles.badge}>
-          <opt.Ic size={17} color={opt.hi} strokeWidth={2.4} />
-          <Txt size={15} font="bold">{d.badge}</Txt>
-        </View>
-      </View>
-      <Press onPress={onOpen} to={0.97} style={[styles.ringWrap, { width: ring, height: ring * 0.86 }]} accessibilityLabel={S.options[opt.id]}>
-        <Animated.View style={[{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [5, -7] }) }, { rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }, { width: tile, height: tile, borderRadius: tile * 0.3, boxShadow: `0px 0px 26px 0px ${opt.hi}26` }]}>
-          <View style={[styles.tile, { borderRadius: tile * 0.3, borderColor: 'rgba(255,255,255,0.14)' }]}>
-            <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
-              <Defs>
-                <LinearGradient id={`tile${opt.id}`} x1="0.15" y1="0" x2="0.85" y2="1">
-                  <Stop offset="0" stopColor="#1A1A1A" stopOpacity="1" />
-                  <Stop offset="0.5" stopColor="#0A0A0A" stopOpacity="1" />
-                  <Stop offset="1" stopColor="#000000" stopOpacity="1" />
-                </LinearGradient>
-                <LinearGradient id={`tileHi${opt.id}`} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.08" />
-                  <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0" />
-                </LinearGradient>
-              </Defs>
-              <Rect width="100" height="100" fill={`url(#tile${opt.id})`} />
-              <Rect width="100" height="100" fill={`url(#tileHi${opt.id})`} />
-            </Svg>
-            <opt.Ic size={tile * 0.48} color={opt.hi} strokeWidth={2.1} />
-          </View>
-        </Animated.View>
-      </Press>
-      <View style={{ gap: 4 }}>
-        <Txt size={34} font="head" lh={1.2} numberOfLines={1} adjustsFontSizeToFit>{S.options[opt.id]}</Txt>
-        <Txt size={15} color="rgba(255,255,255,0.72)" numberOfLines={1}>{d.line}</Txt>
-      </View>
-      {showWeek ? (
-        <View style={styles.week}>
-          {d.week.map((v, i) => {
-            const isToday = weekKeys()[i] === today();
-            return (
-              <View key={i} style={styles.day}>
-                <View style={[styles.dayDot, v && { backgroundColor: WHITE, borderColor: WHITE, boxShadow: '0px 0px 10px 0px rgba(255,255,255,0.25)' }, isToday && !v && { borderColor: WHITE, borderWidth: 2 }]}>
-                  {v ? <Icon name="check" size={14} color="#0A0A0A" width={3} /> : null}
-                </View>
-                <Txt size={12.5} font={isToday ? 'bold' : 'medium'} color={isToday ? colors.fg : colors.muted}>{WEEK[(i + 1) % 7]}</Txt>
-              </View>
-            );
-          })}
-        </View>
-      ) : (
-        <View style={styles.pills}>
-          {(() => {
-            const one = d.bars ? { Ic: BarChart3, text: d.bars.caption } : { Ic: d.stats[0][0], text: `${d.stats[0][1]} ${d.stats[0][2]}` };
-            return (
-              <View style={[styles.pill, { borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)' }]}>
-                <one.Ic size={14} color={opt.hi} strokeWidth={2.4} />
-                <Txt size={12.5} font="semibold" color="rgba(255,255,255,0.85)" numberOfLines={1}>{one.text}</Txt>
-              </View>
-            );
-          })()}
-        </View>
-      )}
-      <Press onPress={onOpen} to={0.96} style={styles.cta} accessibilityLabel={d.cta}>
-        {/* the same violet gradient and shine as the add button in the nav */}
-        <Grad radius={99} />
-        <Shine radius={99} alpha={0.5} />
-        <opt.Ic size={19} color={colors.onAccent} strokeWidth={2.4} />
-        <Txt size={16.5} font="bold" color={colors.onAccent}>{d.cta}</Txt>
-        <ArrowRight size={20} color={colors.onAccent} strokeWidth={2.4} />
-      </Press>
-    </View>
-  );
-});
-
 const styles = StyleSheet.create({
-  menuBtn: { position: 'absolute', right: 0, zIndex: 5, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  quick: { flexDirection: 'row', gap: 12 },
-  qTile: { flex: 1, height: 116, padding: 14, justifyContent: 'space-between', borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  qTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  qIc: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  qDone: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  viewRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -8 },
-  toggle: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  toggleBtn: { width: 38, height: 32, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
-  toggleOn: { backgroundColor: '#F5F5F7', boxShadow: '0px 4px 12px -4px rgba(255,255,255,0.35)' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  gWideWrap: { width: '100%' },
-  gHalfWrap: { width: '48.2%' },
-  gCard: { minHeight: 172, padding: 14, gap: 12, justifyContent: 'space-between', borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#000000' },
-  gWide: { minHeight: 0, gap: 16, padding: 16 },
-  gRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  gTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  gTile: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0A0A0B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  gGo: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F7' },
-  gTrack: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
-  gFill: { height: 5, borderRadius: 3 },
-  wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
+  wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
-  deck: { marginHorizontal: -20 },
-  slot: { borderRadius: 38, boxShadow: '0px 12px 24px -14px rgba(0,0,0,0.9)' },
-  shade: { ...StyleSheet.absoluteFillObject, borderRadius: 38, backgroundColor: '#000000' },
-  edge: { ...StyleSheet.absoluteFillObject, borderRadius: 38, borderWidth: 1.5 },
-  big: { flex: 1, padding: 18, gap: 10, borderRadius: 38, overflow: 'hidden', borderWidth: 0, backgroundColor: '#000000', justifyContent: 'space-between' },
-  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  square: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  ringWrap: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
-  tile: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1.2, overflow: 'hidden' },
-  week: { flexDirection: 'row', justifyContent: 'space-between' },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 99, borderWidth: 1, maxWidth: '100%' },
-  bars: { flexDirection: 'row', gap: 8, height: 64 },
-  barCol: { flex: 1, alignItems: 'center', gap: 4 },
-  barTrack: { flex: 1, width: '100%', justifyContent: 'flex-end', borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.05)', overflow: 'hidden' },
-  bar: { width: '100%', borderRadius: 6 },
-  day: { alignItems: 'center', gap: 6 },
-  dayDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(255,255,255,0.03)' },
-  stats: { flexDirection: 'row', gap: 10 },
-  stat: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  statIc: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  cta: { height: 54, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 10px 24px -12px rgba(255,255,255,0.3)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginHorizontal: 10 },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
-  dot: { width: 34, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' },
+  section: { gap: 10 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  cardDone: { backgroundColor: 'rgba(34,197,94,0.08)', borderColor: 'rgba(34,197,94,0.3)' },
+  check: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.28)' },
+  checkOn: { backgroundColor: GREEN, borderColor: GREEN },
+  link: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 99, marginTop: 4 },
 });

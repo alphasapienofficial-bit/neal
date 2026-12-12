@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { CircleCheckBig, Dumbbell, House, Settings, Wind } from 'lucide-react-native';
+import { BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, HeartPulse, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
+import { FocusSummary, HealthSummary } from './Summary';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
 import { TomatoIcon } from './TomatoIcon';
@@ -21,49 +22,64 @@ export function Mark() {
   return <Icon name="spark" size={30} color={colors.white} />;
 }
 
-// Sections in the nav and the pages inside each.
-// food, recipes and sleep are opened from Home and have no nav button of their own.
-export type Group = 'home' | 'habits' | 'workout' | 'pomodoro' | 'meditate' | 'breathe' | 'food' | 'recipes' | 'sleep';
-export const GROUPS: Record<Group, Tab[]> = { home: ['home'], habits: ['habits', 'todo'], workout: ['workout'], pomodoro: ['focus'], meditate: ['meditate'], breathe: ['breathe'], food: ['food'], recipes: ['recipes'], sleep: ['sleep'] };
+// Sections in the nav. GROUPS: every page that belongs to a section (it lights that section's nav button).
+// TAB_ROW: the pages offered as tabs at the top of the section.
+export type Group = 'home' | 'health' | 'productivity';
+export const GROUPS: Record<Group, Tab[]> = {
+  home: ['home', 'habits', 'todo'],
+  health: ['workout', 'breathe', 'meditate', 'food', 'sleep', 'recipes'],
+  productivity: ['study', 'focus'],
+};
+const TAB_ROW: Record<Group, Tab[]> = {
+  home: ['habits', 'todo'],
+  health: ['workout', 'breathe', 'meditate', 'food', 'sleep'],
+  productivity: ['study', 'focus'],
+};
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';
 
-// Top of every page: two round buttons (the mark and the menu), a big title with a quiet line under it,
-// and, inside a section, pills to switch between its pages.
-export function TopBar({ title, sub, tab, onTab }: { title: string; sub?: string; tab: Tab; onTab: (t: Tab) => void }) {
+type IconC = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
+const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
+  habits: { Ic: CircleCheckBig, color: '#4ADE80' },
+  todo: { Ic: ListTodo, color: '#60A5FA' },
+  workout: { Ic: Dumbbell, color: '#FB923C' },
+  breathe: { Ic: Wind, color: '#5EEAD4' },
+  meditate: { Ic: MeditateIcon, color: '#A5B4FC' },
+  food: { Ic: Flame, color: '#FBBF24' },
+  sleep: { Ic: Moon, color: '#22D3EE' },
+  study: { Ic: BookOpen, color: '#F87171' },
+  focus: { Ic: Briefcase, color: '#F87171' },
+};
+
+// Top of every page except Home: the section's summary card (Health and Productivity) or its title,
+// then its pages as a row of small cards; the open one is white.
+export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
-  const pages = GROUPS[groupOf(tab)];
+  const g = groupOf(tab);
+  const row = TAB_ROW[g];
   return (
     <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
-      <View style={styles.topRow}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt size={36} lh={1.2} font="head" spacing={0} numberOfLines={1} adjustsFontSizeToFit>{title}</Txt>
-          {sub ? <Txt size={14.5} color={colors.muted} numberOfLines={1}>{sub}</Txt> : null}
-        </View>
-      </View>
-      {pages.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.segScroll} contentContainerStyle={styles.segs}>
-          {pages.map((p) => {
-            const on = p === tab;
-            return (
-              <Press key={p} to={0.94} onPress={() => onTab(p)} style={[styles.seg, on && styles.segOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                <Txt size={13.5} font={on ? 'bold' : 'semibold'} color={on ? '#0B0816' : colors.muted}>{content.nav[p]}</Txt>
-              </Press>
-            );
-          })}
-        </ScrollView>
-      ) : null}
+      {g === 'health' ? <HealthSummary /> : g === 'productivity' ? <FocusSummary /> : <Txt size={28} font="head">{content.titles[tab]}</Txt>}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
+        {row.map((p) => {
+          const on = p === tab || (p === 'food' && tab === 'recipes');
+          const ic = TAB_ICON[p];
+          return (
+            <Press key={p} to={0.95} onPress={() => onTab(p)} style={[styles.tabCard, on && styles.tabCardOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={content.tabShort[p]}>
+              {ic ? <ic.Ic size={17} color={on ? '#0A0A0A' : ic.color} strokeWidth={2.2} /> : null}
+              <Txt size={13} font="semibold" color={on ? '#0A0A0A' : colors.fg}>{content.tabShort[p]}</Txt>
+            </Press>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
 
 const N = content.navShort;
-const NAV: { id: Group | 'settings'; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>; label: string }[] = [
+const NAV: { id: Group | 'settings'; Ic: IconC; label: string }[] = [
   { id: 'home', Ic: House, label: N.home },
-  { id: 'habits', Ic: CircleCheckBig, label: N.habits },
-  { id: 'workout', Ic: Dumbbell, label: N.workout },
-  { id: 'pomodoro', Ic: TomatoIcon, label: N.pomodoro },
-  { id: 'meditate', Ic: MeditateIcon, label: N.meditate },
-  { id: 'breathe', Ic: Wind, label: N.breathe },
+  { id: 'health', Ic: HeartPulse, label: N.health },
+  { id: 'productivity', Ic: TomatoIcon, label: N.productivity },
   { id: 'settings', Ic: Settings, label: N.settings },
 ];
 
@@ -90,7 +106,7 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
           return (
             <Press key={id} to={0.92} onPress={() => (id === 'settings' ? onSettings() : onGroup(id))} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, on && styles.tabOn]}>
               <Ic size={20} color={on ? '#0A0A0A' : id === 'settings' ? colors.muted : colors.fg} strokeWidth={on ? 2.4 : 2} />
-              <Txt size={12} font={on ? 'semibold' : 'medium'} color={on ? '#0A0A0A' : colors.muted} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.tabLabel}>{label}</Txt>
+              <Txt size={12} font={on ? 'semibold' : 'medium'} color={on ? '#0A0A0A' : colors.muted} numberOfLines={1}>{label}</Txt>
             </Press>
           );
         })}
@@ -124,13 +140,11 @@ export function Backdrop() {
 }
 
 const styles = StyleSheet.create({
-  top: { gap: 16, paddingHorizontal: 20, paddingBottom: 14 },
-  segScroll: { marginHorizontal: -20, flexGrow: 0 },
-  segs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
-  seg: { height: 36, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  segOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  top: { gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
+  tabsScroll: { marginHorizontal: -20, flexGrow: 0 },
+  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
+  tabCard: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  tabCardOn: { backgroundColor: '#F5F5F7', borderColor: '#F5F5F7' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 12, zIndex: 20, elevation: 20 },
   navBar: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 5, borderRadius: 24, backgroundColor: '#0A0A0B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   tab: { flex: 1, height: 50, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2 },

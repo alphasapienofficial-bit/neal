@@ -31,7 +31,7 @@ import { Seg } from './components/ui';
 import { HabitsScreen } from './screens/Habits';
 import { BreatheScreen } from './screens/Breathe';
 import { MeditateScreen } from './screens/Meditate';
-import { HomeScreen, StartAction } from './screens/Home';
+import { HomeScreen } from './screens/Home';
 import { Menu } from './screens/Menu';
 import { WorkoutScreen } from './screens/Workout';
 import { StoreProvider, useStore } from './store';
@@ -62,18 +62,18 @@ function Main() {
   const desk_ = tab === 'study' || tab === 'focus';
   const timerOn = (tab === 'study' && studyView === 'pomo') || (tab === 'focus' && workView === 'timer');
   // The last page open in each section, so the nav returns you there.
-  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', habits: 'habits', workout: 'workout', pomodoro: 'focus', meditate: 'meditate', breathe: 'breathe', food: 'food', recipes: 'recipes', sleep: 'sleep' });
+  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', health: 'workout', productivity: 'study' });
   const done = useCallback(() => setSplash(false), []);
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
   const navSpace = NAV_H + insets.bottom + 12;
-  const title = content.titles[tab];
   const go = (t: Tab) => {
     setTab(t);
     const g = (Object.keys(GROUPS) as Group[]).find((k) => GROUPS[k].includes(t));
     if (g) setLastIn((l) => ({ ...l, [g]: t }));
   };
-  const onGroup = (g: Group) => setTab(lastIn[g]);
+  // Home always opens Home itself; the others return to the page last open in them.
+  const onGroup = (g: Group) => setTab(g === 'home' ? 'home' : lastIn[g]);
 
   // The add button on Habits, To-do and Food. Workout starts from its orb, Focus from its play button.
   const addItem = (task: boolean) => {
@@ -97,20 +97,7 @@ function Main() {
     return { label: task ? content.fab.addTask : content.fab.addHabit, icon: 'plus', run: () => addItem(task) };
   })();
 
-  // Where each Home choice leads.
-  const start = (a: StartAction) => {
-    if (a === 'habit') { go('habits'); setTimeout(() => setAdding('habit'), 1050); }
-    else if (a === 'track') go('habits');
-    else if (a === 'sleep') go('sleep');
-    else if (a === 'meditate') go('meditate');
-    else if (a === 'breathe') go('breathe');
-    else if (a === 'pomodoro') go('focus');
-    else if (a === 'todo') { go('todo'); setTimeout(() => setAdding('task'), 1050); }
-    else if (a === 'workout') go('workout');
-    else if (a === 'calories') go('food');
-    else if (a === 'cook') go('recipes');
-    else go('focus');
-  };
+
 
   // With no nav on Home, the back button on any other tab returns there.
   useBack(() => setTab('home'), ready && tab !== 'home');
@@ -126,12 +113,13 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {tab !== 'home' ? <TopBar title={title} sub={content.subs[tab]} tab={tab} onTab={go} /> : null}
+          {tab !== 'home' ? <TopBar tab={tab} onTab={go} /> : null}
           <Animated.View style={styles.body}>
-            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onGo={start} onMenu={() => setMenu(true)} onRecipes={() => go('recipes')} top={insets.top + 44} bottom={bottom} /></View>
+            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onAddHabit={() => addItem(false)} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('habits')} pointerEvents={pe('habits')} {...ax('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('todo')} pointerEvents={pe('todo')} {...ax('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
-            <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
+            <View style={page('study')} pointerEvents={pe('study')} {...ax('study')}><FocusScreen kind="study" visible={tab === 'study'} bottom={navSpace} ask={tab === 'study' ? focusAsk : 0} /></View>
+            <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen kind="work" visible={tab === 'focus'} bottom={navSpace} ask={tab === 'focus' ? focusAsk : 0} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')} pointerEvents={pe('sleep')} {...ax('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
             <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={bottom} /></View>
@@ -139,7 +127,7 @@ function Main() {
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14} />
+          <FocusPill show={tab !== 'focus' && tab !== 'study'} onOpen={() => go(st.desk.view === 'work' ? 'focus' : 'study')} lift={NAV_H + 14} />
           <BottomNav tab={tab} onGroup={onGroup} onSettings={() => setMenu(true)} add={fab} />
           {addMenu ? (
             <Dialog onClose={() => setAddMenu(false)} eyebrow={content.start.eyebrow} title={content.start.addTitle}>

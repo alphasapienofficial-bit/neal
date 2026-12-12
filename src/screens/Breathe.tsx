@@ -33,14 +33,14 @@ function phaseAt(t: number, p: number[]) {
 }
 
 export function BreatheScreen({ play, bottom }: { play: number; bottom: number }) {
-  const save = useSaveCalm();
+  const save = useSaveCalm('breathe');
   const timer = useCountdown(save);
   const [rhythm, setRhythm] = useState<Rhythm>('calm');
   const [mins, setMins] = useState(5);
   const [custom, setCustom] = useState<string | null>(null);
   const chosen = chosenMins(mins, custom, 120);
   const { height } = useWindowDimensions();
-  const size = Math.min(220, Math.round(height * 0.25));
+  const size = Math.min(190, Math.round(height * 0.21));
 
   // seconds breathed so far, and the phase that puts us in
   const t = timer.started ? timer.total - timer.remain : 0;
