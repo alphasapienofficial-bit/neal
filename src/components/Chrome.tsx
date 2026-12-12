@@ -9,6 +9,7 @@ import { CircleCheckBig, Dumbbell, Flower2, House, Settings, Timer } from 'lucid
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
 import { TomatoIcon } from './TomatoIcon';
+import { MeditateIcon } from './MeditateIcon';
 import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
@@ -60,7 +61,7 @@ const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; 
   { id: 'habits', Ic: CircleCheckBig, label: content.nav.habits },
   { id: 'workout', Ic: Dumbbell, label: content.nav.workout },
   { id: 'pomodoro', Ic: TomatoIcon, label: content.nav.pomodoro },
-  { id: 'meditate', Ic: Flower2, label: content.nav.meditate },
+  { id: 'meditate', Ic: MeditateIcon, label: content.nav.meditate },
 ];
 
 // Big round buttons on their own, the open section in white; the gradient action button sits apart on the right.

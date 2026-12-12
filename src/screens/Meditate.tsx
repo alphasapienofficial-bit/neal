@@ -8,6 +8,7 @@ import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-n
 import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
+import { Question } from '../components/Question';
 import { Obsidian } from '../components/Obsidian';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Chip } from '../components/ui';
@@ -45,6 +46,7 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
   const [pat, setPat] = useState('calm');
   const [len, setLen] = useState(5);
   const [state, setState] = useState<'idle' | 'run' | 'pause'>('idle');
+  const [step, setStep] = useState<'pattern' | 'len' | 'ready'>('pattern'); // questions, then the orb
   const [t, setT] = useState(0); // seconds breathed this session
   const scale = useRef(new Animated.Value(0)).current; // 0 small … 1 full
   const p = PATTERNS[pat];
@@ -66,6 +68,7 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
   };
   const stop = (secs: number) => {
     setState('idle');
+    setStep('pattern');
     setT(0);
     scale.stopAnimation();
     Animated.timing(scale, { toValue: 0, duration: 600, useNativeDriver: true }).start();
@@ -102,34 +105,27 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
 
   return (
     <ScrollView contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-      {state === 'idle' ? (
-        <FadeIn k="setup">
-          <View style={styles.qCard}>
-            <View style={styles.qIc}><Wind size={22} color="#A5B4FC" /></View>
-            <Txt size={24} font="head" lh={1.25}>{T.askBreath}</Txt>
-            <View style={styles.seg}>
-              {Object.keys(PATTERNS).map((x) => (
-                <Press key={x} to={0.95} onPress={() => setPat(x)} style={[styles.segBtn, pat === x && styles.segOn]} accessibilityRole="radio" accessibilityState={{ selected: pat === x }} accessibilityLabel={T.patterns[x]}>
-                  <Txt size={13} font="bold" color={pat === x ? '#0B0B2E' : colors.fg} numberOfLines={1}>{T.patterns[x]}</Txt>
-                </Press>
-              ))}
-            </View>
-            <Txt size={13.5} color={colors.muted}>{T.patternDesc[pat]}</Txt>
-            <View style={styles.chipRow}>
-              {LENGTHS.map((m) => (
-                <Press key={m} to={0.94} onPress={() => setLen(m)} style={[styles.pill, len === m && styles.pillOn]} accessibilityRole="radio" accessibilityState={{ selected: len === m }} accessibilityLabel={T.mins(m)}>
-                  <Txt size={15} font="bold" color={len === m ? '#0B0B2E' : colors.fg}>{`${m}`}<Txt size={11} color={len === m ? '#0B0B2E' : colors.muted}>{' min'}</Txt></Txt>
-                </Press>
-              ))}
-            </View>
-            <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
-              <Grad radius={99} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
-              <Shine radius={99} alpha={0.4} />
-              <Icon name="play" size={18} color="#0B0B2E" />
-              <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
-            </Press>
+      {state === 'idle' && step === 'pattern' ? (
+        <Question key="p" label={T.askBreath} color="#A5B4FC" canNext onNext={() => setStep('len')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+          <View style={styles.seg}>
+            {Object.keys(PATTERNS).map((x) => (
+              <Press key={x} to={0.95} onPress={() => setPat(x)} style={[styles.segBtn, pat === x && styles.segOn]} accessibilityRole="radio" accessibilityState={{ selected: pat === x }} accessibilityLabel={T.patterns[x]}>
+                <Txt size={13} font="bold" color={pat === x ? '#0B0B2E' : colors.fg} numberOfLines={1}>{T.patterns[x]}</Txt>
+              </Press>
+            ))}
           </View>
-        </FadeIn>
+          <Txt size={13.5} color={colors.muted}>{T.patternDesc[pat]}</Txt>
+        </Question>
+      ) : state === 'idle' && step === 'len' ? (
+        <Question key="l" label={T.forHowLong} color="#A5B4FC" canNext onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+          <View style={styles.chipRow}>
+            {LENGTHS.map((m) => (
+              <Press key={m} to={0.94} onPress={() => setLen(m)} style={[styles.pill, len === m && styles.pillOn]} accessibilityRole="radio" accessibilityState={{ selected: len === m }} accessibilityLabel={T.mins(m)}>
+                <Txt size={15} font="bold" color={len === m ? '#0B0B2E' : colors.fg}>{`${m}`}<Txt size={11} color={len === m ? '#0B0B2E' : colors.muted}>{' min'}</Txt></Txt>
+              </Press>
+            ))}
+          </View>
+        </Question>
       ) : (
         <FadeIn k="run">
           <View style={styles.stage}>
@@ -149,12 +145,20 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
               </Svg>
             </Animated.View>
             <View style={styles.mid} pointerEvents="none">
-              <Txt size={22} font="head" color="#FFFFFF" center>{state === 'pause' ? T.paused : PHASE[ph.i]}</Txt>
-              <Txt size={15} font="semibold" color="rgba(255,255,255,0.8)" center>{String(Math.ceil(ph.left))}</Txt>
+              <Txt size={22} font="head" color="#FFFFFF" center>{state === 'idle' ? T.patterns[pat] : state === 'pause' ? T.paused : PHASE[ph.i]}</Txt>
+              {state !== 'idle' ? <Txt size={15} font="semibold" color="rgba(255,255,255,0.8)" center>{String(Math.ceil(ph.left))}</Txt> : null}
             </View>
           </View>
 
           <Txt size={34} font="display" center>{fmtClock(Math.max(0, total - t))}</Txt>
+          {state === 'idle' ? (
+            <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
+              <Grad radius={99} stops={INDIGO_G} />
+              <Shine radius={99} alpha={0.4} />
+              <Icon name="play" size={18} color="#0B0B2E" />
+              <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
+            </Press>
+          ) : (
           <View style={styles.ctl}>
             <Press onPress={() => stop(t)} style={styles.small} accessibilityLabel={T.end}><Icon name="stop" size={18} /></Press>
             <Press onPress={state === 'run' ? pause : resume} buzz to={0.92} style={styles.bigBtn} accessibilityLabel={state === 'run' ? T.pause : T.resume}>
@@ -163,6 +167,7 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
               <Icon name={state === 'run' ? 'pause' : 'play'} size={28} color="#0B0B2E" />
             </Press>
           </View>
+          )}
         </FadeIn>
       )}
     </ScrollView>
@@ -194,11 +199,13 @@ function Ripples({ on }: { on: boolean }) {
 }
 
 const LEN_M = [5, 10, 15, 20, 30, 45];
+const INDIGO_G = ['#C7D2FE', '#818CF8', '#6366F1'];
 
 // The Meditate tab: a simple timer. Start, pause, +1 minute, end. A slow halo turns behind the ring.
 export function MeditateScreen({ play, bottom }: { play: number; bottom: number }) {
   const { calm, setCalm, toast } = useStore();
   const [len, setLen] = useState(10);
+  const [step, setStep] = useState<'len' | 'ready'>('len'); // the question, then the ring
   const [endAt, setEndAt] = useState(0); // running: when it ends
   const [left, setLeft] = useState(0); // paused: seconds left (0 = not started)
   const [total, setTotal] = useState(600);
@@ -226,12 +233,12 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
     setCalm((c) => { const k = today(); c[k] = { min: (c[k]?.min || 0) + min, n: (c[k]?.n || 0) + 1 }; });
     toast(T.saved(min));
   };
-  const end = () => { const done = total - remain; setEndAt(0); setLeft(0); save(done); };
+  const end = () => { const done = total - remain; setEndAt(0); setLeft(0); save(done); setStep('len'); };
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => {
       setNow(Date.now());
-      if (Date.now() >= endAt) { Vibration.vibrate([0, 300, 160, 300]); setEndAt(0); setLeft(0); save(total); }
+      if (Date.now() >= endAt) { Vibration.vibrate([0, 300, 160, 300]); setEndAt(0); setLeft(0); save(total); setStep('len'); }
     }, 500);
     return () => clearInterval(id);
   }, [running, endAt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -253,27 +260,17 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
 
   return (
     <ScrollView contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-      {!started ? (
-        <FadeIn k="setup">
-          <View style={styles.qCard}>
-            <View style={styles.qIc}><Flower2 size={22} color="#A5B4FC" /></View>
-            <Txt size={24} font="head" lh={1.25}>{T.askSit}</Txt>
-            <View style={styles.chipRow}>
-              {LEN_M.map((m) => (
-                <Press key={m} to={0.94} onPress={() => setLen(m)} style={[styles.pill, len === m && styles.pillOn]} accessibilityRole="radio" accessibilityState={{ selected: len === m }} accessibilityLabel={T.mins(m)}>
-                  <Txt size={15} font="bold" color={len === m ? '#0B0B2E' : colors.fg}>{`${m}`}<Txt size={11} color={len === m ? '#0B0B2E' : colors.muted}>{' min'}</Txt></Txt>
-                </Press>
-              ))}
-            </View>
-            <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
-              <Grad radius={99} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
-              <Shine radius={99} alpha={0.4} />
-              <Icon name="play" size={18} color="#0B0B2E" />
-              <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
-            </Press>
-            <Txt size={12.5} color={colors.muted} center>{T.statLine(todayMin, streak)}</Txt>
+      {!started && step === 'len' ? (
+        <Question key="m" label={T.askSit} color="#A5B4FC" canNext onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+          <View style={styles.chipRow}>
+            {LEN_M.map((m) => (
+              <Press key={m} to={0.94} onPress={() => setLen(m)} style={[styles.pill, len === m && styles.pillOn]} accessibilityRole="radio" accessibilityState={{ selected: len === m }} accessibilityLabel={T.mins(m)}>
+                <Txt size={15} font="bold" color={len === m ? '#0B0B2E' : colors.fg}>{`${m}`}<Txt size={11} color={len === m ? '#0B0B2E' : colors.muted}>{' min'}</Txt></Txt>
+              </Press>
+            ))}
           </View>
-        </FadeIn>
+          <Txt size={12.5} color={colors.muted}>{T.statLine(todayMin, streak)}</Txt>
+        </Question>
       ) : (
         <FadeIn k="run">
           <View style={styles.stage}>
@@ -312,15 +309,24 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
             </View>
           </View>
 
+          {!started ? (
+            <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
+              <Grad radius={99} stops={INDIGO_G} />
+              <Shine radius={99} alpha={0.4} />
+              <Icon name="play" size={18} color="#0B0B2E" />
+              <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
+            </Press>
+          ) : (
           <View style={styles.ctl}>
             <Press onPress={end} style={styles.small} accessibilityLabel={T.end}><Icon name="stop" size={18} /></Press>
             <Press onPress={toggle} buzz to={0.92} style={styles.bigBtn} accessibilityLabel={running ? T.pause : T.resume}>
-              <Grad radius={38} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
+              <Grad radius={38} stops={INDIGO_G} />
               <Shine radius={38} alpha={0.4} />
               <Icon name={running ? 'pause' : 'play'} size={28} color="#0B0B2E" />
             </Press>
             <Press onPress={plus} style={styles.small} accessibilityLabel={T.plusMin}><Txt size={14} font="display">+1</Txt></Press>
           </View>
+          )}
         </FadeIn>
       )}
     </ScrollView>
