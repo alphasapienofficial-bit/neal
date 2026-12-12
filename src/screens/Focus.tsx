@@ -1,6 +1,6 @@
 // Pomodoro: a timer with a red start button on top; set the time and the task inside the dial to start.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, FlatList, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { Animated, Keyboard, Easing, FlatList, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Sheet } from '../components/Sheet';
 import { Question } from '../components/Question';
@@ -187,6 +187,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 
   // Arriving at the timer: set the length and let the dial fill up.
   const toTimer = () => {
+    Keyboard.dismiss();
     setFocus((f) => { f.focus = chosen; f.ask = false; setMode(f, 'focus'); });
     setStep('timer');
     setFill(0); fillV.setValue(0);
@@ -214,12 +215,11 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
     <>
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, step !== 'timer' && styles.centreQ, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         {step === 'task' ? (
-          <Question key="task" show={visible} label={F.askTask} color="#F87171" value={desk.what || ''} onChange={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} onNext={() => setStep('time')} nextLabel={F.next} stops={TOMATO} />
+          <Question key="task" show={visible} step={1} steps={2} label={F.askTask} color="#F87171" value={desk.what || ''} onChange={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} onNext={() => setStep('time')} nextLabel={F.next} stops={TOMATO} />
         ) : step === 'time' ? (
-          <Question key="time" show={visible} label={F.chooseTimeQ} color="#F87171" canNext={!!chosen} onNext={toTimer} nextLabel={F.next} stops={TOMATO}>
+          <Question key="time" show={visible} step={2} steps={2} onBack={() => setStep('task')} backLabel={F.changeTask} hint={task} label={F.chooseTimeQ} color="#F87171" canNext={!!chosen} onNext={toTimer} nextLabel={F.next} stops={TOMATO}>
             <View style={{ gap: 12 }}>
               <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#DC2626" onBorder="#F87171" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} />
-              <Press onPress={() => setStep('task')} style={{ alignSelf: 'flex-start' }}><Txt size={13} font="semibold" color={colors.muted}>{F.changeTask}</Txt></Press>
             </View>
           </Question>
         ) : (

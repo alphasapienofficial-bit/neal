@@ -109,18 +109,24 @@ export function BreatheScreen({ play, bottom, visible = true }: { play: number; 
   return (
     <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       {state === 'idle' && step === 'pattern' ? (
-        <Question key="p" show={visible} label={T.askBreath} color="#A5B4FC" canNext onNext={() => setStep('len')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
-          <View style={styles.seg}>
-            {Object.keys(PATTERNS).map((x) => (
-              <Press key={x} to={0.95} onPress={() => setPat(x)} style={[styles.segBtn, pat === x && styles.segOn]} accessibilityRole="radio" accessibilityState={{ selected: pat === x }} accessibilityLabel={T.patterns[x]}>
-                <Txt size={13} font="bold" color={pat === x ? '#0B0B2E' : colors.fg} numberOfLines={1}>{T.patterns[x]}</Txt>
-              </Press>
-            ))}
+        <Question key="p" show={visible} step={1} steps={2} label={T.askBreath} color="#A5B4FC" canNext onNext={() => setStep('len')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+          <View style={{ gap: 10 }}>
+            {Object.keys(PATTERNS).map((x) => {
+              const on = pat === x;
+              return (
+                <Press key={x} to={0.97} onPress={() => setPat(x)} style={[styles.opt, on && styles.optOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={T.patterns[x]}>
+                  <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.radioDot} /> : null}</View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Txt size={16} font="bold" color={colors.fg}>{T.patterns[x]}</Txt>
+                    <Txt size={13} color={on ? '#C7D2FE' : colors.muted}>{T.patternDesc[x]}</Txt>
+                  </View>
+                </Press>
+              );
+            })}
           </View>
-          <Txt size={13.5} color={colors.muted}>{T.patternDesc[pat]}</Txt>
         </Question>
       ) : state === 'idle' && step === 'len' ? (
-        <Question key="l" show={visible} label={T.forHowLong} color="#A5B4FC" canNext={!!chosenMins(mins, custom, 120)} onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+        <Question key="l" show={visible} step={2} steps={2} onBack={() => setStep('pattern')} hint={T.patterns[pat]} label={T.forHowLong} color="#A5B4FC" canNext={!!chosenMins(mins, custom, 120)} onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
           <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#A5B4FC" onBorder="#C7D2FE" onText="#0B0B2E" customLabel={T.custom} customPh={T.customPh} />
         </Question>
       ) : (
@@ -259,9 +265,8 @@ export function MeditateScreen({ play, bottom, visible = true }: { play: number;
   return (
     <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       {!started && step === 'len' ? (
-        <Question key="m" show={visible} label={T.askSit} color="#A5B4FC" canNext={!!chosenMins(mins, custom, 180)} onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+        <Question key="m" show={visible} hint={T.statLine(todayMin, streak)} label={T.askSit} color="#A5B4FC" canNext={!!chosenMins(mins, custom, 180)} onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
           <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#A5B4FC" onBorder="#C7D2FE" onText="#0B0B2E" customLabel={T.custom} customPh={T.customPh} />
-          <Txt size={12.5} color={colors.muted}>{T.statLine(todayMin, streak)}</Txt>
         </Question>
       ) : (
         <FadeIn k="run">
@@ -332,6 +337,11 @@ const styles = StyleSheet.create({
   seg: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)' },
   segBtn: { flex: 1, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: '#A5B4FC' },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  optOn: { backgroundColor: 'rgba(129,140,248,0.16)', borderColor: '#818CF8' },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: '#A5B4FC' },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#A5B4FC' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: { minWidth: 66, height: 42, paddingHorizontal: 14, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   pillOn: { backgroundColor: '#A5B4FC', borderColor: '#C7D2FE' },

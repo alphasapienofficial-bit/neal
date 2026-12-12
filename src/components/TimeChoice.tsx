@@ -1,10 +1,10 @@
 // 5, 10 or 25 minutes, or your own number. Used by the Pomodoro, Meditate and Breathe questions.
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { colors } from '../constants/theme';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { colors, font } from '../constants/theme';
+import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
-import { Field } from './ui';
 
 export const TIME_CHOICES = [5, 10, 25];
 
@@ -29,21 +29,30 @@ export function TimeChoice({ mins, custom, onMins, onCustom, on, onBorder, onTex
         {TIME_CHOICES.map((m) => {
           const sel = custom === null && mins === m;
           return (
-            <Press key={m} to={0.94} onPress={() => { onMins(m); onCustom(null); }} style={[styles.chip, sel && onStyle]} accessibilityRole="radio" accessibilityState={{ selected: sel }} accessibilityLabel={`${m} min`}>
-              <Txt size={14} font="bold" color={sel ? onText : colors.fg}>{`${m}`}<Txt size={11} color={sel ? onText : colors.muted}>{' min'}</Txt></Txt>
+            <Press key={m} to={0.94} onPress={() => { onMins(m); onCustom(null); }} style={[styles.tile, sel && onStyle]} accessibilityRole="radio" accessibilityState={{ selected: sel }} accessibilityLabel={`${m} min`}>
+              <Txt size={26} font="display" color={sel ? onText : colors.fg}>{`${m}`}</Txt>
+              <Txt size={11.5} font="semibold" color={sel ? onText : colors.muted}>min</Txt>
             </Press>
           );
         })}
-        <Press to={0.94} onPress={() => onCustom(custom === null ? '' : null)} style={[styles.chip, custom !== null && onStyle]} accessibilityRole="radio" accessibilityState={{ selected: custom !== null }} accessibilityLabel={customLabel}>
-          <Txt size={13.5} font="bold" color={custom !== null ? onText : colors.fg}>{customLabel}</Txt>
+        <Press to={0.94} onPress={() => onCustom(custom === null ? '' : null)} style={[styles.tile, custom !== null && onStyle]} accessibilityRole="radio" accessibilityState={{ selected: custom !== null }} accessibilityLabel={customLabel}>
+          <Icon name="edit" size={20} color={custom !== null ? onText : colors.fg} />
+          <Txt size={11.5} font="semibold" color={custom !== null ? onText : colors.muted}>{customLabel}</Txt>
         </Press>
       </View>
-      {custom !== null ? <Field value={custom} onChangeText={(x) => onCustom(x.replace(/[^0-9]/g, ''))} keyboardType="number-pad" autoFocus maxLength={3} placeholder={customPh} /> : null}
+      {custom !== null ? (
+        <View style={[styles.line, { borderBottomColor: onBorder }]}>
+          <TextInput value={custom} onChangeText={(x) => onCustom(x.replace(/[^0-9]/g, ''))} keyboardType="number-pad" autoFocus maxLength={3} placeholder={customPh} placeholderTextColor={colors.faint} selectionColor={onBorder} cursorColor={onBorder} maxFontSizeMultiplier={1.3} style={styles.input} accessibilityLabel={customLabel} />
+          <Txt size={15} font="semibold" color={colors.muted}>min</Txt>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8 },
-  chip: { flex: 1, height: 44, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  row: { flexDirection: 'row', gap: 10 },
+  tile: { flex: 1, height: 78, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 2, paddingBottom: 4 },
+  input: { flex: 1, fontFamily: font.semibold, fontSize: 24, color: colors.fg, paddingVertical: 6, paddingHorizontal: 0, includeFontPadding: false },
 });
