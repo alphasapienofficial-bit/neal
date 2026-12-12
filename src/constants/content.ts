@@ -16,7 +16,7 @@ export const content = {
   ],
   app: { name: 'Revybe', eyebrow: 'REVYBE' },
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
-  navShort: { home: 'Home', workout: 'Workout', calm: 'Calm', pomodoro: 'Pomodoro', settings: 'Settings' } as Record<string, string>,
+  navShort: { home: 'Home', workout: 'Workout', calm: 'Calm', pomodoro: 'Pomodoro', track: 'Track', settings: 'Settings' } as Record<string, string>,
   tabShort: { habits: 'Habits', todo: 'To-do', workout: 'Workout', breathe: 'Breathe', meditate: 'Meditate', food: 'Calories', sleep: 'Sleep', study: 'Study', focus: 'Work', recipes: 'Recipes' } as Record<string, string>,
   form: { task: 'Task', duration: 'Duration', rhythm: 'Rhythm' },
   sectionSummary: { health: 'Health today', productivity: 'Focus today', workouts: 'workouts this week', calm: 'calm today', kcal: 'kcal eaten', sleep: 'last night', focused: 'focused', sessions: 'sessions', week: 'this week' },

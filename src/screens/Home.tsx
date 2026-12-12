@@ -5,6 +5,7 @@ import { Dumbbell, Flame, Moon, Wind } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { MenuButton } from '../components/Chrome';
 import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
 import { HabitSheet } from '../components/HabitSheet';
@@ -38,7 +39,7 @@ const APPS: { tab: Tab; name: string; Ic: IconC; tint: string }[] = [
   { tab: 'sleep', name: E.apps.sleep, Ic: Moon, tint: '#22D3EE' },
 ];
 
-export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Tab) => void; onAddHabit: () => void; top: number; bottom: number }) {
+export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen: (t: Tab) => void; onMenu: () => void; onAddHabit: () => void; top: number; bottom: number }) {
   const { habits, setHabits, toast, celebrate, confirm } = useStore();
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dayOpen, setDayOpen] = useState('');
@@ -76,7 +77,10 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
                 <View style={styles.brandDot} />
                 <Txt size={14} font="semibold" spacing={0.04} color="rgba(245,245,247,0.8)">{S.eyebrow}</Txt>
               </View>
-              <View style={styles.datePill}><Txt size={12} font="semibold" color="rgba(245,245,247,0.8)">{nice(k)}</Txt></View>
+              <View style={styles.topRight}>
+                <View style={styles.datePill}><Txt size={12} font="semibold" color="rgba(245,245,247,0.8)">{nice(k)}</Txt></View>
+                <MenuButton onPress={onMenu} />
+              </View>
             </View>
             <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
           </View>
@@ -246,6 +250,7 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#A855F7', boxShadow: '0px 0px 10px 2px rgba(168,85,247,0.7)' },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   datePill: { height: 28, paddingHorizontal: 12, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 46, paddingHorizontal: 16, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 8px 18px -10px rgba(0,0,0,0.9)' },
   head: { gap: 6 },

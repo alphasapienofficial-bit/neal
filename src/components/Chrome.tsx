@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
+import { Activity, BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
 import { TomatoIcon } from './TomatoIcon';
@@ -14,7 +14,7 @@ import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
-export const NAV_H = 108; // nav height plus its gap above the screen edge
+export const NAV_H = 100; // nav height plus its gap above the screen edge
 
 // The Revybe mark: a white spark, like an app glyph.
 export function Mark() {
@@ -23,18 +23,20 @@ export function Mark() {
 
 // Sections in the nav. GROUPS: every page that belongs to a section (it lights that section's nav button).
 // TAB_ROW: the pages offered as tabs at the top of the section.
-export type Group = 'home' | 'workout' | 'calm' | 'pomodoro';
+export type Group = 'home' | 'workout' | 'calm' | 'pomodoro' | 'track';
 export const GROUPS: Record<Group, Tab[]> = {
   home: ['home'],
-  workout: ['workout', 'food', 'sleep', 'recipes'],
+  workout: ['workout'],
   calm: ['meditate', 'breathe'],
   pomodoro: ['focus'],
+  track: ['food', 'sleep', 'recipes'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
   home: [],
-  workout: ['workout', 'food', 'sleep'],
+  workout: [],
   calm: ['meditate', 'breathe'],
   pomodoro: [],
+  track: ['food', 'sleep'],
 };
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';
 
@@ -53,13 +55,16 @@ const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
 
 // Top of every page except Home: the section's name, then its pages as equal tabs across the width;
 // the open one is white.
-export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+export function TopBar({ tab, onTab, onMenu }: { tab: Tab; onTab: (t: Tab) => void; onMenu: () => void }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   const row = TAB_ROW[g];
   return (
     <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
-      <Txt size={28} font="head">{content.navShort[g]}</Txt>
+      <View style={styles.titleRow}>
+        <Txt size={28} font="head" style={{ flex: 1 }}>{content.navShort[g]}</Txt>
+        <MenuButton onPress={onMenu} />
+      </View>
       {row.length ? <View style={styles.tabs}>
         {row.map((p) => {
           const on = p === tab || (p === 'food' && tab === 'recipes');
@@ -79,18 +84,27 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
 }
 
 const N = content.navShort;
-const NAV: { id: Group | 'settings'; Ic: IconC; label: string }[] = [
+const NAV: { id: Group; Ic: IconC; label: string }[] = [
   { id: 'home', Ic: House, label: N.home },
   { id: 'workout', Ic: Dumbbell, label: N.workout },
   { id: 'calm', Ic: MeditateIcon, label: N.calm },
   { id: 'pomodoro', Ic: TomatoIcon, label: N.pomodoro },
-  { id: 'settings', Ic: Settings, label: N.settings },
+  { id: 'track', Ic: Activity, label: N.track },
 ];
 
-// A floating capsule across the bottom. Each section shows its icon and a small label; the open one
-// gets a white pill behind its icon and a bright label. Settings opens the menu. The violet add button
-// floats above the capsule on screens that can add something.
-export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup: (g: Group) => void; onSettings: () => void; add?: { label: string; icon: string; run: () => void } | null }) {
+// The round settings button at the top right of every screen; it opens the menu.
+export function MenuButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Press onPress={onPress} to={0.9} hitSlop={6} style={styles.menuBtn} accessibilityLabel={N.settings}>
+      <Settings size={19} color={colors.fg} strokeWidth={2} />
+    </Press>
+  );
+}
+
+// A floating capsule across the bottom with an icon per section; the open one sits on a white pill.
+// Settings lives at the top right of each screen. The violet add button floats above the capsule on
+// screens that can add something.
+export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void } | null }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   return (
@@ -110,19 +124,18 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
         {NAV.map(({ id, Ic, label }) => {
           const on = id === g;
           return (
-            <Press key={id} to={0.92} onPress={() => (id === 'settings' ? onSettings() : onGroup(id))} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={styles.tab}>
+            <Press key={id} to={0.92} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={styles.tab}>
               <View style={styles.pill}>
                 {/* the white fill is always there and only fades in, so Android draws it round from the start */}
                 <View pointerEvents="none" style={[styles.pillFill, { opacity: on ? 1 : 0 }]} />
-                <Ic size={20} color={on ? '#0A0A0A' : 'rgba(245,245,247,0.75)'} strokeWidth={on ? 2.4 : 2} />
+                <Ic size={22} color={on ? '#0A0A0A' : 'rgba(245,245,247,0.75)'} strokeWidth={on ? 2.4 : 2} />
               </View>
-              <Txt size={12} font={on ? 'semibold' : 'medium'} color={on ? colors.fg : colors.muted} numberOfLines={1}>{label}</Txt>
             </Press>
           );
         })}
       </View>
       {add && add.icon === 'plus' ? (
-        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + 70 + 14 }]}>
+        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + 62 + 14 }]}>
           <Grad radius={30} stops={VIOLET} />
           <Shine radius={30} alpha={0.4} />
           <Icon name="plus" size={28} color="#FFFFFF" width={2.8} />
@@ -152,13 +165,15 @@ export function Backdrop() {
 const styles = StyleSheet.create({
   top: { gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
   tabs: { flexDirection: 'row', gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  menuBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   tabCard: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, paddingHorizontal: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   tabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 15, backgroundColor: '#F5F5F7' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, paddingHorizontal: 16, zIndex: 20, elevation: 20 },
-  navBar: { flexDirection: 'row', alignItems: 'center', height: 70, paddingHorizontal: 6, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.9)' },
+  navBar: { flexDirection: 'row', alignItems: 'center', height: 62, paddingHorizontal: 6, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.9)' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  pill: { width: 52, height: 32, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 16, backgroundColor: '#F5F5F7' },
+  pill: { width: 54, height: 42, borderRadius: 21, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 21, backgroundColor: '#F5F5F7' },
   plusBtn: { position: 'absolute', right: 20, width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 28px 2px rgba(124,58,237,0.55)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(229,229,229,0.43)' },
 });

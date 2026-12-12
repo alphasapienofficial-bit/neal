@@ -62,7 +62,7 @@ function Main() {
   const desk_ = tab === 'study' || tab === 'focus';
   const timerOn = (tab === 'study' && studyView === 'pomo') || (tab === 'focus' && workView === 'timer');
   // The last page open in each section, so the nav returns you there.
-  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', workout: 'workout', calm: 'meditate', pomodoro: 'focus' });
+  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', workout: 'workout', calm: 'meditate', pomodoro: 'focus', track: 'food' });
   const done = useCallback(() => setSplash(false), []);
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
@@ -111,9 +111,9 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {tab !== 'home' ? <TopBar tab={tab} onTab={go} /> : null}
+          {tab !== 'home' ? <TopBar tab={tab} onTab={go} onMenu={() => setMenu(true)} /> : null}
           <Animated.View style={styles.body}>
-            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onAddHabit={() => addItem(false)} top={insets.top + 44} bottom={bottom} /></View>
+            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')} pointerEvents={pe('sleep')} {...ax('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
@@ -123,7 +123,7 @@ function Main() {
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
           <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14} />
-          <BottomNav tab={tab} onGroup={onGroup} onSettings={() => setMenu(true)} add={fab} />
+          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {/* adding a habit: pick a goal, or make one by hand */}
           {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}
           {manual ? <HabitSheet habit={null} task={false} onClose={() => setManual(false)} /> : null}
