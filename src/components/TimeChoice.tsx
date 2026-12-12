@@ -30,7 +30,7 @@ export function TimeChoice({ mins, custom, onMins, onCustom, on, onBorder, onTex
           const sel = custom === null && mins === m;
           return (
             <Press key={m} to={0.94} onPress={() => { onMins(m); onCustom(null); }} style={[styles.tile, sel && onStyle]} accessibilityRole="radio" accessibilityState={{ selected: sel }} accessibilityLabel={`${m} min`}>
-              <Txt size={26} font="display" color={sel ? onText : colors.fg}>{`${m}`}</Txt>
+              <Txt size={22} font="display" color={sel ? onText : colors.fg}>{`${m}`}</Txt>
               <Txt size={11.5} font="semibold" color={sel ? onText : colors.muted}>min</Txt>
             </Press>
           );
@@ -52,7 +52,7 @@ export function TimeChoice({ mins, custom, onMins, onCustom, on, onBorder, onTex
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
-  tile: { flex: 1, height: 78, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  tile: { flex: 1, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 2 },
   input: { flex: 1, height: 48, fontFamily: font.medium, fontSize: 19, color: colors.fg, paddingVertical: 0, paddingHorizontal: 0, textAlignVertical: 'center' },
 });

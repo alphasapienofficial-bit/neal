@@ -29,7 +29,8 @@ import { StudyScreen } from './screens/Study';
 import { NotesScreen } from './screens/Notes';
 import { Seg } from './components/ui';
 import { HabitsScreen } from './screens/Habits';
-import { BreatheScreen, MeditateScreen } from './screens/Meditate';
+import { BreatheScreen } from './screens/Breathe';
+import { MeditateScreen } from './screens/Meditate';
 import { HomeScreen, StartAction } from './screens/Home';
 import { Menu } from './screens/Menu';
 import { WorkoutScreen } from './screens/Workout';
@@ -61,7 +62,7 @@ function Main() {
   const desk_ = tab === 'study' || tab === 'focus';
   const timerOn = (tab === 'study' && studyView === 'pomo') || (tab === 'focus' && workView === 'timer');
   // The last page open in each section, so the nav returns you there.
-  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', habits: 'habits', workout: 'workout', pomodoro: 'focus', meditate: 'meditate', food: 'food', recipes: 'recipes', sleep: 'sleep' });
+  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', habits: 'habits', workout: 'workout', pomodoro: 'focus', meditate: 'meditate', breathe: 'breathe', food: 'food', recipes: 'recipes', sleep: 'sleep' });
   const done = useCallback(() => setSplash(false), []);
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
@@ -102,6 +103,7 @@ function Main() {
     else if (a === 'track') go('habits');
     else if (a === 'sleep') go('sleep');
     else if (a === 'meditate') go('meditate');
+    else if (a === 'breathe') go('breathe');
     else if (a === 'pomodoro') go('focus');
     else if (a === 'todo') { go('todo'); setTimeout(() => setAdding('task'), 1050); }
     else if (a === 'workout') go('workout');
@@ -132,8 +134,8 @@ function Main() {
             <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')} pointerEvents={pe('sleep')} {...ax('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
-            <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen visible={tab === 'meditate'} play={calmPlay} bottom={bottom} /></View>
-            <View style={page('breathe')} pointerEvents={pe('breathe')} {...ax('breathe')}><BreatheScreen visible={tab === 'breathe'} play={breathePlay} bottom={bottom} /></View>
+            <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={bottom} /></View>
+            <View style={page('breathe')} pointerEvents={pe('breathe')} {...ax('breathe')}><BreatheScreen play={breathePlay} bottom={bottom} /></View>
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>

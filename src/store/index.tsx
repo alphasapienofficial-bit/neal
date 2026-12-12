@@ -62,29 +62,40 @@ type Store = {
 
 // The store is shared through a small subscription instead of a context, so a component only redraws when
 // a part of the store it read while drawing changes (ticking a habit no longer redraws every screen).
+// Each component draws from its own snapshot of the store, kept in React state. It moves to the newest
+// store only through that state, so React always knows when what a component read has changed. (Reading
+// the shared store directly while drawing broke React's bookkeeping: a draw React threw away could leave
+// effects believing they had already seen new values, which froze timers.)
 let current: Store | null = null;
 const subs = new Set<() => void>();
 export function useStore(): Store {
-  const [, redraw] = useReducer((x: number) => x + 1, 0);
-  const used = useRef(new Set<string>());
-  const seen = useRef<Store | null>(null);
+  const [snap, setSnap] = useState<Store | null>(current);
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
+  const used = useRef(new Set<string>()); // what the last committed draw read
+  const reading = useRef(new Set<string>()); // filled during the current draw
   const tracking = useRef(true);
   tracking.current = true;
-  used.current = new Set();
-  seen.current = current;
-  useLayoutEffect(() => { tracking.current = false; }); // reads in event handlers are not tracked
+  reading.current = new Set();
+  // Moves to the newest store if anything this component reads has changed.
+  const sync = useRef(() => {});
+  sync.current = () => {
+    const next = current, prev = snapRef.current;
+    if (!next || prev === next) return;
+    for (const k of used.current) if ((prev as any)?.[k] !== (next as any)[k]) { setSnap(next); return; } // eslint-disable-line @typescript-eslint/no-explicit-any
+  };
+  useLayoutEffect(() => {
+    tracking.current = false; // reads in event handlers are not tracked
+    used.current = reading.current;
+    sync.current();
+  });
   useEffect(() => {
-    const check = () => {
-      const prev = seen.current, next = current;
-      if (!prev || !next) return;
-      for (const k of used.current) if ((prev as any)[k] !== (next as any)[k]) { redraw(); return; } // eslint-disable-line @typescript-eslint/no-explicit-any
-      seen.current = next;
-    };
+    const check = () => sync.current();
     subs.add(check);
     return () => { subs.delete(check); };
   }, []);
   return useMemo(() => new Proxy({} as Store, {
-    get: (_, k: string | symbol) => { if (tracking.current) used.current.add(String(k)); return (current as any)?.[k]; }, // eslint-disable-line @typescript-eslint/no-explicit-any
+    get: (_, k: string | symbol) => { if (tracking.current) reading.current.add(String(k)); return ((snapRef.current ?? current) as any)?.[k]; }, // eslint-disable-line @typescript-eslint/no-explicit-any
   }), []);
 }
 

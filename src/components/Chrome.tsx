@@ -1,11 +1,11 @@
 // The top bar, the bottom navigation with its centre action button, and the screen background.
-import React, { useEffect, useRef } from 'react';
-import { Animated, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { CircleCheckBig, Dumbbell, Flower2, House, Settings, Timer } from 'lucide-react-native';
+import { CircleCheckBig, Dumbbell, House, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
 import { TomatoIcon } from './TomatoIcon';
@@ -14,7 +14,7 @@ import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
-export const NAV_H = 110; // nav height plus its gap above the screen edge
+export const NAV_H = 100; // nav height plus its gap above the screen edge
 
 // The Revybe mark: a white spark, like an app glyph.
 export function Mark() {
@@ -23,8 +23,8 @@ export function Mark() {
 
 // Sections in the nav and the pages inside each.
 // food, recipes and sleep are opened from Home and have no nav button of their own.
-export type Group = 'home' | 'habits' | 'workout' | 'pomodoro' | 'meditate' | 'food' | 'recipes' | 'sleep';
-export const GROUPS: Record<Group, Tab[]> = { home: ['home'], habits: ['habits', 'todo'], workout: ['workout'], pomodoro: ['focus'], meditate: ['meditate', 'breathe'], food: ['food'], recipes: ['recipes'], sleep: ['sleep'] };
+export type Group = 'home' | 'habits' | 'workout' | 'pomodoro' | 'meditate' | 'breathe' | 'food' | 'recipes' | 'sleep';
+export const GROUPS: Record<Group, Tab[]> = { home: ['home'], habits: ['habits', 'todo'], workout: ['workout'], pomodoro: ['focus'], meditate: ['meditate'], breathe: ['breathe'], food: ['food'], recipes: ['recipes'], sleep: ['sleep'] };
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';
 
 // Top of every page: two round buttons (the mark and the menu), a big title with a quiet line under it,
@@ -56,27 +56,24 @@ export function TopBar({ title, sub, tab, onTab }: { title: string; sub?: string
   );
 }
 
-const NAV: { id: Group; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>; label: string }[] = [
-  { id: 'home', Ic: House, label: content.nav.home },
-  { id: 'habits', Ic: CircleCheckBig, label: content.nav.habits },
-  { id: 'workout', Ic: Dumbbell, label: content.nav.workout },
-  { id: 'pomodoro', Ic: TomatoIcon, label: content.nav.pomodoro },
-  { id: 'meditate', Ic: MeditateIcon, label: content.nav.meditate },
+const N = content.navShort;
+const NAV: { id: Group | 'settings'; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>; label: string }[] = [
+  { id: 'home', Ic: House, label: N.home },
+  { id: 'habits', Ic: CircleCheckBig, label: N.habits },
+  { id: 'workout', Ic: Dumbbell, label: N.workout },
+  { id: 'pomodoro', Ic: TomatoIcon, label: N.pomodoro },
+  { id: 'meditate', Ic: MeditateIcon, label: N.meditate },
+  { id: 'breathe', Ic: Wind, label: N.breathe },
+  { id: 'settings', Ic: Settings, label: N.settings },
 ];
 
-// Big round buttons on their own, the open section in white; the gradient action button sits apart on the right.
+// One compact bar across the bottom: an icon and a short label per section, the open one lit in white.
+// Settings opens the menu. The violet add button floats above the bar on screens that can add something.
 export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup: (g: Group) => void; onSettings: () => void; add?: { label: string; icon: string; run: () => void } | null }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
-  const { width } = useWindowDimensions();
-  const sz = Math.min(52, Math.floor((width - 40 - 12 - 2 - 5 * 4) / 6));
-  const gi = NAV.findIndex((n) => n.id === g);
-  const slide = useRef(new Animated.Value(Math.max(0, gi) * (sz + 4))).current;
-  useEffect(() => {
-    if (gi >= 0) Animated.spring(slide, { toValue: gi * (sz + 4), useNativeDriver: true, speed: 16, bounciness: 7 }).start();
-  }, [gi, sz, slide]);
   return (
-    <View style={[styles.navWrap, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
+    <View style={[styles.navWrap, { paddingBottom: insets.bottom + 10 }]} pointerEvents="box-none">
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 10 10">
         <Defs>
           <LinearGradient id="navFade" x1="0" y1="0" x2="0" y2="1">
@@ -87,29 +84,19 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
         </Defs>
         <Rect width="10" height="10" fill="url(#navFade)" />
       </Svg>
-      {/* the section buttons sit in one bar; a soft highlight slides to the open one */}
       <View style={styles.navBar}>
-        {/* black glass with a faint graphite top */}
-        <Grad radius={26} stops={['#141414', '#050505', '#000000']} x1={0} y1={0} x2={0.35} y2={1} />
-        <Animated.View pointerEvents="none" style={[styles.navPill, { width: sz, height: sz, borderRadius: sz * 0.36, opacity: gi >= 0 ? 1 : 0, transform: [{ translateX: slide }] }]}>
-          <Grad radius={sz * 0.36} stops={['#FFFFFF', '#D4D4D4', '#A8A8A8']} />
-          <Shine radius={sz * 0.36} alpha={0.45} />
-        </Animated.View>
         {NAV.map(({ id, Ic, label }) => {
           const on = id === g;
           return (
-            <Press key={id} to={0.9} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.36 }]}>
-              <Ic size={23} color={on ? '#0A0A0A' : colors.fg} strokeWidth={on ? 2.4 : 2} />
+            <Press key={id} to={0.92} onPress={() => (id === 'settings' ? onSettings() : onGroup(id))} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, on && styles.tabOn]}>
+              <Ic size={20} color={on ? '#0A0A0A' : id === 'settings' ? colors.muted : colors.fg} strokeWidth={on ? 2.4 : 2} />
+              <Txt size={12} font={on ? 'semibold' : 'medium'} color={on ? '#0A0A0A' : colors.muted} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.tabLabel}>{label}</Txt>
             </Press>
           );
         })}
-        <Press to={0.9} onPress={onSettings} accessibilityLabel={content.nav.settings} style={[styles.tab, { width: sz, height: sz, borderRadius: sz * 0.36 }]}>
-          <Settings size={22} color={colors.muted} strokeWidth={2} />
-        </Press>
       </View>
-      {/* the add button floats just above the bar, on the right; only where there is something to add */}
       {add && add.icon === 'plus' ? (
-        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + sz + 14 + 14 }]}>
+        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 10 + 60 + 14 }]}>
           <Grad radius={30} stops={VIOLET} />
           <Shine radius={30} alpha={0.4} />
           <Icon name="plus" size={28} color="#FFFFFF" width={2.8} />
@@ -144,11 +131,11 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
-  navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', zIndex: 20, elevation: 20 },
-  navBar: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 26, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 14px 34px -10px rgba(3,3,3,0.41)' },
-  navPill: { position: 'absolute', left: 6, top: 6, overflow: 'hidden', boxShadow: '0px 4px 14px -6px rgba(255,255,255,0.35)' },
-  navSep: { width: 1, height: 26, marginHorizontal: 4, backgroundColor: 'rgba(255,255,255,0.1)' },
-  tab: { alignItems: 'center', justifyContent: 'center' },
+  navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 12, zIndex: 20, elevation: 20 },
+  navBar: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 5, borderRadius: 24, backgroundColor: '#0A0A0B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  tab: { flex: 1, height: 50, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2 },
+  tabOn: { backgroundColor: '#F5F5F7' },
+  tabLabel: { maxWidth: '100%' },
   plusBtn: { position: 'absolute', right: 20, width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 28px 2px rgba(124,58,237,0.55)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(229,229,229,0.43)' },
 });

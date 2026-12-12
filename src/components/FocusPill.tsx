@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { fmt, leftOf } from '../helpers/focus';
+import { useTicker } from '../helpers/useTicker';
 import { useStore } from '../store';
 import { Press } from './Press';
 import { TomatoIcon } from './TomatoIcon';
@@ -12,13 +13,8 @@ import { Txt } from './Txt';
 export function FocusPill({ show, onOpen, lift }: { show: boolean; onOpen: () => void; lift: number }) {
   const { focus, desk } = useStore();
   const insets = useSafeAreaInsets();
-  const [, tick] = useState(0);
   const on = show && !!focus.end;
-  useEffect(() => {
-    if (!on) return;
-    const t = setInterval(() => tick((n) => n + 1), 1000);
-    return () => clearInterval(t);
-  }, [on]);
+  useTicker(on, 1000);
   if (!on) return null;
   const isBreak = focus.mode !== 'focus';
   return (

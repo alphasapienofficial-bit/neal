@@ -1,7 +1,7 @@
 // Home: a calm evening scene. A small eyebrow and a big serif greeting with a moon (or sun) over hills,
 // then a stack of big glass cards, one per thing you can do. Each card has its own colour, a progress
 // ring around a glowing icon, this week's days, two stats and a big button. Swipe for the next card.
-import { ArrowRight, ArrowUpRight, BarChart3, Flower2, Menu as MenuIc, Timer, Layers, LayoutGrid, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
+import { ArrowRight, ArrowUpRight, BarChart3, Flower2, Wind, Menu as MenuIc, Timer, Layers, LayoutGrid, BookOpen, Briefcase, ChefHat, Dumbbell, Flame, ListTodo, Moon, Sprout, Sun, Sunrise, Sunset, Trophy } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -12,7 +12,7 @@ import { GradText } from '../components/GradText';
 import { TomatoIcon } from '../components/TomatoIcon';
 import { QuickCalSheet } from '../components/food/QuickCalSheet';
 import { fmtHM, SleepLogDialog, sleptMin } from './Sleep';
-import { calmStreak } from './Meditate';
+import { calmStreak } from '../helpers/calm';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
@@ -31,11 +31,12 @@ type Option = Exclude<StartAction, 'track'>;
 // indicators use these; every card itself is the same deep purple glass.
 type Opt = { id: Option; Ic: typeof Sprout; tint: string; hi: string; deep: string };
 
-// Home's cards: Habits wide on top, Workout and Meditate side by side, then Pomodoro wide.
+// Home's cards: Habits wide on top, then Workout and Meditate, then Breathe and Pomodoro, side by side.
 const OPTS: Opt[] = [
   { id: 'habit', Ic: Sprout, tint: '#4ADE80', hi: '#4ADE80', deep: '#15803D' }, // green
   { id: 'workout', Ic: Dumbbell, tint: '#FDE68A', hi: '#FB923C', deep: '#C2410C' }, // orange
   { id: 'meditate', Ic: Flower2, tint: '#C7D2FE', hi: '#818CF8', deep: '#3730A3' }, // indigo
+  { id: 'breathe', Ic: Wind, tint: '#99F6E4', hi: '#2DD4BF', deep: '#0F766E' }, // teal
   { id: 'pomodoro', Ic: TomatoIcon as unknown as typeof Sprout, tint: '#FCA5A5', hi: '#EF4444', deep: '#991B1B' }, // tomato red
 ];
 const SILVER = '#C0C0C0';
@@ -249,6 +250,10 @@ function useCard(opt: Opt): CardData {
     case 'pomodoro': {
       const fo = focusedToday(focus);
       return { badge: `${fo.min} min today`, pct: Math.min(1, fo.min / 120), line: C.pomodoroTag, week: wk.map((x) => (future(x) ? null : (x === k ? fo.n : focus.hist?.[x]?.n || 0) > 0)), stats: [[Flame, String(fo.n), C.sessions], [BarChart3, `${fo.min}m`, C.focused]], cta: C.cta.pomodoro };
+    }
+    case 'breathe': {
+      const m = calm[k]?.min || 0, run = calmStreak(calm);
+      return { badge: `${m} ${C.calmToday}`, pct: Math.min(1, m / 10), line: C.breatheTag, week: wk.map((x) => (future(x) ? null : !!calm[x]?.min)), stats: [[Flame, String(run), C.calmStreak], [Trophy, `${m}`, C.calmToday]], cta: C.cta.breathe };
     }
     case 'meditate': {
       const m = calm[k]?.min || 0, run = calmStreak(calm);
