@@ -91,14 +91,33 @@ export function Controls({ running, onStop, onToggle, stops, text = '#FFFFFF', e
   );
 }
 
-// ---------- a row of choices, one selected ----------
-export function Segments<T extends string>({ items, value, onChange, on, onText }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void; on: string; onText: string }) {
+// ---------- the setup form ----------
+// A rounded card holding labelled fields, so each screen's form looks the same.
+export function FormCard({ children }: { children: ReactNode }) {
+  return <View style={styles.form}>{children}</View>;
+}
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <View style={styles.segs}>
+    <View style={{ gap: 8 }}>
+      <View style={styles.fieldHead}>
+        <Txt size={13} font="semibold" color={colors.muted}>{label}</Txt>
+        {hint ? <Txt size={12} color={colors.faint} numberOfLines={1} style={{ flexShrink: 1 }}>{hint}</Txt> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+// A capsule with options inside; the chosen one is filled. The fill is its own rounded view, so it stays
+// round while the button underneath animates.
+export function Pills<T extends string | number>({ items, value, onChange, on, onText }: { items: { id: T; label: string }[]; value: T | null; onChange: (v: T) => void; on: string; onText: string }) {
+  return (
+    <View style={styles.track}>
       {items.map((it) => {
         const sel = it.id === value;
         return (
-          <Press key={it.id} to={0.95} onPress={() => onChange(it.id)} style={[styles.seg, sel && { backgroundColor: on, borderColor: on }]} accessibilityRole="radio" accessibilityState={{ selected: sel }} accessibilityLabel={it.label}>
+          <Press key={String(it.id)} to={0.95} onPress={() => onChange(it.id)} style={styles.pill} accessibilityRole="radio" accessibilityState={{ selected: sel }} accessibilityLabel={it.label}>
+            {sel ? <View pointerEvents="none" style={[styles.pillFill, { backgroundColor: on }]} /> : null}
             <Txt size={13} font="semibold" color={sel ? onText : colors.fg} numberOfLines={1}>{it.label}</Txt>
           </Press>
         );
@@ -107,27 +126,19 @@ export function Segments<T extends string>({ items, value, onChange, on, onText 
   );
 }
 
-// A heading for a choice on the screen.
-export function Ask({ children, hint }: { children: string; hint?: string }) {
-  return (
-    <View style={{ gap: 2 }}>
-      <Txt size={17} font="head">{children}</Txt>
-      {hint ? <Txt size={13} color={colors.muted}>{hint}</Txt> : null}
-    </View>
-  );
-}
-
-// A large one-line text box with an underline that lights up in `color` while typing.
-export function LineInput({ value, onChange, placeholder, color, label }: { value: string; onChange: (v: string) => void; placeholder?: string; color: string; label: string }) {
+// A filled text box whose border lights up in `color` while typing; `suffix` sits at its end.
+export function LineInput({ value, onChange, placeholder, color, label, numeric, suffix, autoFocus }: { value: string; onChange: (v: string) => void; placeholder?: string; color: string; label: string; numeric?: boolean; suffix?: string; autoFocus?: boolean }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[styles.line, focused && { borderBottomColor: color }]}>
+    <View style={[styles.inputBox, focused && { borderColor: color }]}>
       <TextInput
         value={value}
-        onChangeText={onChange}
+        onChangeText={(x) => onChange(numeric ? x.replace(/[^0-9]/g, '') : x)}
         placeholder={placeholder}
         placeholderTextColor={colors.faint}
-        maxLength={80}
+        maxLength={numeric ? 3 : 80}
+        keyboardType={numeric ? 'number-pad' : 'default'}
+        autoFocus={autoFocus}
         returnKeyType="done"
         autoCorrect={false}
         onFocus={() => setFocused(true)}
@@ -138,18 +149,22 @@ export function LineInput({ value, onChange, placeholder, color, label }: { valu
         style={styles.input}
         accessibilityLabel={label}
       />
+      {suffix ? <Txt size={14} font="medium" color={colors.muted}>{suffix}</Txt> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  line: { borderBottomWidth: 2, borderBottomColor: 'rgba(255,255,255,0.16)' },
-  input: { height: 48, fontFamily: font.medium, fontSize: 18, color: colors.fg, paddingVertical: 0, paddingHorizontal: 0, textAlignVertical: 'center' },
+  form: { gap: 18, padding: 18, borderRadius: 28, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  fieldHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
+  track: { flexDirection: 'row', padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
+  pill: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99 },
+  inputBox: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 16, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'transparent' },
+  input: { flex: 1, height: 52, fontFamily: font.medium, fontSize: 16, color: colors.fg, paddingVertical: 0, paddingHorizontal: 0, textAlignVertical: 'center' },
   big: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56, borderRadius: 99 },
   ctl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 },
   small: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   smallSpace: { width: 56, height: 56 },
   toggle: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
-  segs: { flexDirection: 'row', gap: 8 },
-  seg: { flex: 1, height: 44, borderRadius: 99, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
 });

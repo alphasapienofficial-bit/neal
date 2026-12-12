@@ -3,7 +3,7 @@
 // own habits as slim cards with a checkbox. Tap a habit's name to edit it.
 import { Dumbbell, Moon, Sun, Sunrise, Sunset, Wind } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
@@ -11,17 +11,19 @@ import { HabitSheet } from '../components/HabitSheet';
 import { Icon } from '../components/Icon';
 import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
+import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { CalmLog, GymData, Habit, Prefs, Tab } from '../constants/types';
-import { greeting, parse, today, WEEK, weekKeys } from '../helpers/dates';
-import { countsFor, isTask, repText, status, toggle } from '../helpers/habits';
+import { greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
+import { countsFor, fin, isTask, repText, status, toggle } from '../helpers/habits';
 import { useStore } from '../store';
 
 const S = content.start;
 const E = content.essentials;
 const GREEN = '#22C55E';
+const HEAD_GRAD = ['#D8B4FE', '#A855F7', '#7C3AED'];
 // The greeting's colours: golden by day, amber at sunset, silver at night.
 const GREET: Record<Time, { ic: string; stops: string[] }> = {
   morning: { ic: '#F5C04A', stops: ['#FDE68A', '#F5C04A', '#C98A1E'] },
@@ -35,7 +37,7 @@ type EssId = 'workout' | 'meditate' | 'breathe';
 const ESSENTIALS: { id: EssId; tab: Tab; tint: string; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }> }[] = [
   { id: 'workout', tab: 'workout', Ic: Dumbbell, tint: '#FB923C' },
   { id: 'meditate', tab: 'meditate', Ic: MeditateIcon, tint: '#A5B4FC' },
-  { id: 'breathe', tab: 'breathe', Ic: Wind, tint: '#5EEAD4' },
+  { id: 'breathe', tab: 'breathe', Ic: Wind, tint: '#60A5FA' },
 ];
 // Done by a session that day: a workout logged, minutes meditated, minutes breathed.
 const fromSession = (id: EssId, day: string, gym: GymData, calm: CalmLog) => {
@@ -55,6 +57,7 @@ const essDone = (id: EssId, day: string, gym: GymData, calm: CalmLog, prefs: Pre
 export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Tab) => void; onAddHabit: () => void; top: number; bottom: number }) {
   const { habits, setHabits, gym, calm, prefs, setPrefs, toast, celebrate, confirm } = useStore();
   const [editing, setEditing] = useState<Habit | null>(null);
+  const [dayOpen, setDayOpen] = useState(''); // the day shown in the week's day sheet
   const g = greeting();
   const k = today();
 
@@ -106,41 +109,30 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
               const future = day > k;
               const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
               const ed = future ? 0 : ESSENTIALS.filter((e) => essDone(e.id, day, gym, calm, prefs)).length;
-              return <Day key={day} day={day} isToday={day === k} future={future} d={c.d + ed} n={c.n + ESSENTIALS.length} />;
+              return <Day key={day} day={day} isToday={day === k} future={future} d={c.d + ed} n={c.n + ESSENTIALS.length} onPress={() => setDayOpen(day)} />;
             })}
           </View>
         </View>
 
         <View style={styles.section}>
-          <Txt size={22} font="head">{E.title}</Txt>
-          <FlatList
-            horizontal
-            data={ESSENTIALS}
-            keyExtractor={(e) => e.id}
-            showsHorizontalScrollIndicator={false}
-            style={styles.essList}
-            contentContainerStyle={styles.essRow}
-            renderItem={({ item: e }) => {
-              const done = essDone(e.id, k, gym, calm, prefs);
-              return (
-                <View style={[styles.ess, done && styles.cardDone]}>
-                  <View style={styles.essTop}>
-                    <Check done={done} label={E.items[e.id]} onPress={() => tickEssential(e.id)} />
-                    <View style={[styles.essIc, { backgroundColor: `${e.tint}1F` }]}><e.Ic size={16} color={e.tint} strokeWidth={2.2} /></View>
-                  </View>
-                  <Txt size={15} font="semibold" numberOfLines={2} color={done ? 'rgba(245,245,247,0.7)' : colors.fg}>{E.items[e.id]}</Txt>
-                  <Press onPress={() => onOpen(e.tab)} to={0.94} style={styles.go} accessibilityLabel={E.start[e.id]}>
-                    <e.Ic size={15} color="#FFFFFF" strokeWidth={2.2} />
-                    <Txt size={13} font="semibold" color="#FFFFFF">{E.start[e.id]}</Txt>
-                  </Press>
-                </View>
-              );
-            }}
-          />
+          <GradText size={22} font="head" trail={E.titleRest} stops={HEAD_GRAD}>{E.titleGrad}</GradText>
+          {ESSENTIALS.map((e) => {
+            const done = essDone(e.id, k, gym, calm, prefs);
+            return (
+              <View key={e.id} style={[styles.card, done && styles.cardDone]}>
+                <Check done={done} label={E.items[e.id]} onPress={() => tickEssential(e.id)} />
+                <Txt size={15} font="semibold" numberOfLines={2} style={{ flex: 1 }} color={done ? 'rgba(245,245,247,0.7)' : colors.fg}>{E.items[e.id]}</Txt>
+                <Press onPress={() => onOpen(e.tab)} to={0.94} style={styles.go} accessibilityLabel={E.start[e.id]}>
+                  <e.Ic size={15} color={e.tint} strokeWidth={2.2} />
+                  <Txt size={13} font="semibold" color="#FFFFFF">{E.start[e.id]}</Txt>
+                </Press>
+              </View>
+            );
+          })}
         </View>
 
         <View style={styles.section}>
-          <Txt size={22} font="head">{E.yours}</Txt>
+          <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD}>{E.yoursGrad}</GradText>
           {mine.length ? mine.map((s) => {
             const off = !s.due && !s.done;
             return (
@@ -161,25 +153,50 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
           </Press>
         </View>
       </ScrollView>
+      {dayOpen ? (
+        <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
+          <View style={{ gap: 8 }}>
+            <Txt size={13} font="semibold" color={colors.muted}>{E.title}</Txt>
+            {ESSENTIALS.map((e) => <DayRow key={e.id} name={E.items[e.id]} done={essDone(e.id, dayOpen, gym, calm, prefs)} />)}
+          </View>
+          <View style={{ gap: 8 }}>
+            <Txt size={13} font="semibold" color={colors.muted}>{E.yours}</Txt>
+            {habits.habits.filter((h) => !isTask(h)).length
+              ? habits.habits.filter((h) => !isTask(h)).map((h) => <DayRow key={h.id} name={h.name} done={fin(h, dayOpen)} />)
+              : <Txt size={13} color={colors.muted}>{E.none}</Txt>}
+          </View>
+        </Sheet>
+      ) : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
+    </View>
+  );
+}
+
+// One line in the day sheet: done or not.
+function DayRow({ name, done }: { name: string; done: boolean }) {
+  return (
+    <View style={styles.dayRow}>
+      <View style={[styles.dot, done && styles.checkOn]}>{done ? <Icon name="check" size={12} color="#FFFFFF" width={3.2} /> : null}</View>
+      <Txt size={14} font="medium" color={done ? colors.fg : colors.muted} style={{ flex: 1 }} numberOfLines={1}>{name}</Txt>
+      <Txt size={12} font="semibold" color={done ? GREEN : colors.faint}>{done ? E.doneWord : E.notDone}</Txt>
     </View>
   );
 }
 
 function Check({ done, disabled, label, onPress }: { done: boolean; disabled?: boolean; label: string; onPress: () => void }) {
   return (
-    <Press onPress={onPress} disabled={disabled} to={0.85} hitSlop={8} style={[styles.check, done && styles.checkOn]} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !!disabled }} accessibilityLabel={label}>
-      {done ? <Icon name="check" size={15} color="#FFFFFF" width={3.2} /> : null}
+    <Press onPress={onPress} disabled={disabled} to={0.85} hitSlop={8} style={[styles.check, done && { borderColor: GREEN }]} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !!disabled }} accessibilityLabel={label}>
+      {done ? <View pointerEvents="none" style={styles.checkFill}><Icon name="check" size={15} color="#FFFFFF" width={3.2} /></View> : null}
     </Press>
   );
 }
 
 // One day of the week: its name and date, and a ring that fills as that day's habits get done.
-function Day({ day, isToday, future, d, n }: { day: string; isToday: boolean; future: boolean; d: number; n: number }) {
+function Day({ day, isToday, future, d, n, onPress }: { day: string; isToday: boolean; future: boolean; d: number; n: number; onPress: () => void }) {
   const full = n > 0 && d >= n, pct = n ? Math.min(1, d / n) : 0;
   const date = parse(day);
   return (
-    <View style={[styles.day, isToday && styles.dayNow, future && { opacity: 0.45 }]}>
+    <Press onPress={onPress} disabled={future} to={0.94} style={[styles.day, isToday && styles.dayNow, future && { opacity: 0.45 }]} accessibilityLabel={E.dayLabel(nice(day), d, n)}>
       <Txt size={12} font="semibold" color={isToday ? colors.fg : colors.muted}>{WEEK[date.getDay()]}</Txt>
       <Txt size={14} font="semibold">{String(date.getDate())}</Txt>
       <Svg width={26} height={26} viewBox="0 0 36 36">
@@ -187,7 +204,7 @@ function Day({ day, isToday, future, d, n }: { day: string; isToday: boolean; fu
         {pct > 0 && !full ? <Circle cx={18} cy={18} r={15} stroke={GREEN} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${pct * 94.2} 94.2`} transform="rotate(-90 18 18)" /> : null}
         {full ? <Path d="m11 18.5 4.5 4.5 9.5-9.5" stroke="#FFFFFF" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
       </Svg>
-    </View>
+    </Press>
   );
 }
 
@@ -257,11 +274,9 @@ const styles = StyleSheet.create({
   cardDone: { backgroundColor: 'rgba(34,197,94,0.08)', borderColor: 'rgba(34,197,94,0.3)' },
   check: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.28)' },
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
-  go: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
-  essList: { marginHorizontal: -20, flexGrow: 0 },
-  essRow: { gap: 10, paddingHorizontal: 20 },
-  ess: { width: 168, gap: 10, padding: 14, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
-  essTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  essIc: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 7, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+  go: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
+  dot: { width: 22, height: 22, borderRadius: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 99, marginTop: 4 },
 });

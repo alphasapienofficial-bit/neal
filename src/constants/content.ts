@@ -18,9 +18,11 @@ export const content = {
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
   navShort: { home: 'Home', health: 'Health', productivity: 'Productivity', settings: 'Settings' } as Record<string, string>,
   tabShort: { habits: 'Habits', todo: 'To-do', workout: 'Workout', breathe: 'Breathe', meditate: 'Meditate', food: 'Calories', sleep: 'Sleep', study: 'Study', focus: 'Work', recipes: 'Recipes' } as Record<string, string>,
+  form: { task: 'Task', duration: 'Duration', rhythm: 'Rhythm' },
   sectionSummary: { health: 'Health today', productivity: 'Focus today', workouts: 'workouts this week', calm: 'calm today', kcal: 'kcal eaten', sleep: 'last night', focused: 'focused', sessions: 'sessions', week: 'this week' },
   essentials: {
-    title: 'Essential habits', yours: 'Your habits', add: 'Add your habits', thisWeek: 'This week', none: 'No habits yet. Add one to see it here.',
+    title: 'Essential habits', yours: 'Your habits', titleGrad: 'Essential', titleRest: ' habits', yoursGrad: 'Your', yoursRest: ' habits', today: 'Today', doneWord: 'Done', notDone: 'Not done',
+    dayLabel: (d: string, x: number, n: number) => `${d}: ${x} of ${n} done`, add: 'Add your habits', thisWeek: 'This week', none: 'No habits yet. Add one to see it here.',
     items: { workout: 'Workout', meditate: 'Meditate for a few minutes', breathe: 'Take a deep breath' } as Record<string, string>,
     start: { workout: 'Start workout', meditate: 'Meditate', breathe: 'Breathe' } as Record<string, string>,
     untickTitle: 'Mark as not done?',

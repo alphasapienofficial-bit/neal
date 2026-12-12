@@ -8,7 +8,7 @@ import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { Ask, BigButton, Controls, LineInput } from '../components/TimerKit';
+import { BigButton, Controls, Field, FormCard, LineInput } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { TomatoIcon } from '../components/TomatoIcon';
 import { Txt } from '../components/Txt';
@@ -189,17 +189,15 @@ export function FocusScreen({ kind, visible, bottom, ask = 0 }: { kind: 'study' 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingBottom: bottom }]}>
       {state === 'setup' ? (
-        <View style={styles.setup}>
-          <View style={{ gap: 6 }}>
-            <Ask>{kind === 'study' ? F.askStudy : F.askWork}</Ask>
+        <FormCard>
+          <Field label={kind === 'study' ? F.askStudy : F.askWork}>
             <LineInput value={task} onChange={setTask} placeholder={kind === 'study' ? F.phStudy : F.phWork} color={RED} label={kind === 'study' ? F.askStudy : F.askWork} />
-          </View>
-          <View style={{ gap: 10 }}>
-            <Ask>{F.chooseTimeQ}</Ask>
-            <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#DC2626" onBorder={RED} onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} />
-          </View>
+          </Field>
+          <Field label={content.form.duration}>
+            <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#EF4444" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} />
+          </Field>
           <BigButton label={F.start} onPress={start} stops={TOMATO} disabled={!task.trim() || !chosen} />
-        </View>
+        </FormCard>
       ) : (
         <>
           <PomodoroBox size={dial} running={running} isBreak={isBreak} frac={state === 'stopped' ? 1 : left / total} secs={state === 'running' ? (total - left) % 60 : undefined}>
@@ -279,7 +277,6 @@ export function FocusScreen({ kind, visible, bottom, ask = 0 }: { kind: 'study' 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 20, justifyContent: 'center', gap: 22 },
-  setup: { gap: 22 },
   device: { alignSelf: 'center', alignItems: 'center', paddingTop: 28 },
   slabWrap: { position: 'absolute', top: 4, alignSelf: 'center' },
   slab: { width: 96, height: 40, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden' },

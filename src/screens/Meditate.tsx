@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Flower2 } from 'lucide-react-native';
-import { Ask, BigButton, Controls, Ring, useCountdown } from '../components/TimerKit';
+import { BigButton, Controls, Field, FormCard, Ring, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
@@ -55,11 +55,12 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
           labels={{ stop: T.end, pause: T.pause, resume: T.resume }}
         />
       ) : (
-        <View style={styles.setup}>
-          <Ask hint={T.statLine(calm[today()]?.min || 0, calmStreak(calm))}>{T.askSit}</Ask>
-          <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onBorder="#C7D2FE" onText={ON_INDIGO} customLabel={T.custom} customPh={T.customPh} />
+        <FormCard>
+          <Field label={content.form.duration} hint={T.statLine(calm[today()]?.min || 0, calmStreak(calm))}>
+            <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onText={ON_INDIGO} customLabel={T.custom} customPh={T.customPh} />
+          </Field>
           <BigButton label={T.start} onPress={start} stops={INDIGO} text={ON_INDIGO} disabled={!chosen} />
-        </View>
+        </FormCard>
       )}
     </KeyboardAvoidingView>
   );
@@ -68,5 +69,4 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 20, gap: 20, justifyContent: 'center' },
   centre: { alignItems: 'center' },
-  setup: { gap: 16 },
 });

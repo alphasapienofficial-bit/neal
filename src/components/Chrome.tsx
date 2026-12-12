@@ -41,7 +41,7 @@ const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
   habits: { Ic: CircleCheckBig, color: '#4ADE80' },
   todo: { Ic: ListTodo, color: '#60A5FA' },
   workout: { Ic: Dumbbell, color: '#FB923C' },
-  breathe: { Ic: Wind, color: '#5EEAD4' },
+  breathe: { Ic: Wind, color: '#60A5FA' },
   meditate: { Ic: MeditateIcon, color: '#A5B4FC' },
   food: { Ic: Flame, color: '#FBBF24' },
   sleep: { Ic: Moon, color: '#22D3EE' },
@@ -62,7 +62,9 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
           const on = p === tab || (p === 'food' && tab === 'recipes');
           const ic = TAB_ICON[p];
           return (
-            <Press key={p} to={0.95} onPress={() => onTab(p)} style={[styles.tabCard, on && styles.tabCardOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={content.tabShort[p]}>
+            <Press key={p} to={0.95} onPress={() => onTab(p)} style={styles.tabCard} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={content.tabShort[p]}>
+              {/* the white fill is its own rounded view, so it stays round while the button animates */}
+              {on ? <View pointerEvents="none" style={styles.tabFill} /> : null}
               {ic ? <ic.Ic size={17} color={on ? '#0A0A0A' : ic.color} strokeWidth={2.2} /> : null}
               <Txt size={13} font="semibold" color={on ? '#0A0A0A' : colors.fg}>{content.tabShort[p]}</Txt>
             </Press>
@@ -146,7 +148,7 @@ const styles = StyleSheet.create({
   tabsScroll: { marginHorizontal: -20, flexGrow: 0 },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
   tabCard: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  tabCardOn: { backgroundColor: '#F5F5F7', borderColor: '#F5F5F7' },
+  tabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 15, backgroundColor: '#F5F5F7' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, paddingHorizontal: 16, zIndex: 20, elevation: 20 },
   navBar: { flexDirection: 'row', alignItems: 'center', height: 70, paddingHorizontal: 6, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.9)' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },

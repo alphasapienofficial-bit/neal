@@ -1,10 +1,10 @@
-// Breathe: an orb that grows as you breathe in and shrinks as you breathe out. Pick a rhythm and a length
+// Breathe (in blue): an orb that grows as you breathe in and shrinks as you breathe out. Pick a rhythm and a length
 // under the orb and press Start. A session of a minute or more is saved to the calm log.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { Ask, BigButton, Controls, Segments, useCountdown } from '../components/TimerKit';
+import { BigButton, Controls, Field, FormCard, Pills, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
@@ -13,9 +13,9 @@ import { useSaveCalm } from '../helpers/calm';
 import { fmtClock } from '../helpers/dates';
 
 const T = content.meditate;
-const TEAL = ['#CCFBF1', '#5EEAD4', '#14B8A6'] as const;
-const ON_TEAL = '#042F2E';
-const ACCENT = '#5EEAD4';
+const BLUE = ['#BFDBFE', '#60A5FA', '#2563EB'] as const;
+const ON_BLUE = '#0A1A3F';
+const ACCENT = '#60A5FA';
 
 // Seconds of each phase: in, hold, out, hold.
 type Rhythm = 'calm' | 'box' | 'relax';
@@ -70,9 +70,9 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
           <Svg width={size} height={size}>
             <Defs>
               <RadialGradient id="breatheOrb" cx="40%" cy="35%" r="70%">
-                <Stop offset="0" stopColor="#F0FDFA" />
-                <Stop offset="0.45" stopColor="#2DD4BF" />
-                <Stop offset="1" stopColor="#134E4A" />
+                <Stop offset="0" stopColor="#EFF6FF" />
+                <Stop offset="0.45" stopColor="#60A5FA" />
+                <Stop offset="1" stopColor="#1E3A8A" />
               </RadialGradient>
             </Defs>
             <Circle cx={size / 2} cy={size / 2} r={size / 2 - 2} fill="url(#breatheOrb)" />
@@ -88,20 +88,17 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
       {timer.started ? <Txt size={40} font="display" center>{fmtClock(timer.remain)}</Txt> : null}
 
       {timer.started ? (
-        <Controls running={timer.running} onStop={timer.stop} onToggle={toggle} stops={TEAL} text={ON_TEAL} labels={{ stop: T.end, pause: T.pause, resume: T.resume }} />
+        <Controls running={timer.running} onStop={timer.stop} onToggle={toggle} stops={BLUE} text={ON_BLUE} labels={{ stop: T.end, pause: T.pause, resume: T.resume }} />
       ) : (
-        <View style={styles.setup}>
-          <View style={{ gap: 10 }}>
-            <Ask>{T.askBreath}</Ask>
-            <Segments items={(Object.keys(RHYTHMS) as Rhythm[]).map((id) => ({ id, label: T.patterns[id] }))} value={rhythm} onChange={setRhythm} on={ACCENT} onText={ON_TEAL} />
-            <Txt size={13} color={colors.muted}>{T.patternDesc[rhythm]}</Txt>
-          </View>
-          <View style={{ gap: 10 }}>
-            <Ask>{T.forHowLong}</Ask>
-            <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onBorder="#99F6E4" onText={ON_TEAL} customLabel={T.custom} customPh={T.customPh} />
-          </View>
-          <BigButton label={T.start} onPress={start} stops={TEAL} text={ON_TEAL} disabled={!chosen} />
-        </View>
+        <FormCard>
+          <Field label={content.form.rhythm} hint={T.patternDesc[rhythm]}>
+            <Pills items={(Object.keys(RHYTHMS) as Rhythm[]).map((id) => ({ id, label: T.patterns[id] }))} value={rhythm} onChange={setRhythm} on={ACCENT} onText={ON_BLUE} />
+          </Field>
+          <Field label={content.form.duration}>
+            <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onText={ON_BLUE} customLabel={T.custom} customPh={T.customPh} />
+          </Field>
+          <BigButton label={T.start} onPress={start} stops={BLUE} text={ON_BLUE} disabled={!chosen} />
+        </FormCard>
       )}
     </KeyboardAvoidingView>
   );
@@ -111,5 +108,4 @@ const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 20, gap: 18, justifyContent: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
   mid: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  setup: { gap: 18 },
 });
