@@ -54,5 +54,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, height: 78, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 2, paddingBottom: 4 },
-  input: { flex: 1, fontFamily: font.semibold, fontSize: 24, color: colors.fg, paddingVertical: 6, paddingHorizontal: 0, includeFontPadding: false },
+  input: { flex: 1, fontFamily: font.semibold, fontSize: 22, color: colors.fg, paddingVertical: 6, paddingHorizontal: 0, includeFontPadding: false },
 });

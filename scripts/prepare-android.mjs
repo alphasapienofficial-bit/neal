@@ -1,5 +1,6 @@
 // Applies Revybe's icon, splash, permissions, fonts, signing and version to the generated android/ project.
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 
 const main = 'android/app/src/main', res = `${main}/res`;
 cpSync('resources/android/res', res, { recursive: true });
@@ -78,7 +79,7 @@ patch('android/gradle/wrapper/gradle-wrapper.properties', (x) => x.replace(/netw
 // Android backs up the app's data to the person's Google account and restores it on a new phone.
 patch(`${main}/AndroidManifest.xml`, (x) => x.replace('android:allowBackup="false"', 'android:allowBackup="true"'));
 
-// Theme fonts: Google Sans for text, Space Mono for titles and numbers, Unbounded kept as a fallback.
+// Theme fonts: Google Sans for text, Playfair Display for headings (below); the others are kept as fallbacks.
 cpSync('resources/fonts', `${main}/assets/fonts`, { recursive: true });
 // Space Mono (SIL Open Font License) is fetched from Google Fonts' repository at build time. If that fails,
 // the build still works: Unbounded stands in under the same names.
@@ -104,6 +105,27 @@ for (const [file, srcs, fallback] of [
     }
   }
   if (!ok) { cpSync(`resources/fonts/${fallback}`, out); console.log('font', file, 'fallback'); }
+}
+
+// Playfair Display SemiBold for headings (SIL Open Font License). Google Fonts ships it as a variable font,
+// which Android would draw at its default weight, so a fixed 600 copy is cut from it with fontTools.
+{
+  const out = `${main}/assets/fonts/PlayfairDisplay600.ttf`;
+  let ok = false;
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf');
+    if (!r.ok) throw new Error(String(r.status));
+    const v = 'android/PlayfairDisplay-VF.ttf';
+    writeFileSync(v, Buffer.from(await r.arrayBuffer()));
+    const sh = (c) => execSync(c, { stdio: 'inherit' });
+    try { sh('python3 -c "import fontTools"'); } catch (e) { sh('python3 -m pip install --quiet --user fonttools || python3 -m pip install --quiet --break-system-packages fonttools'); }
+    sh(`python3 -m fontTools.varLib.instancer "${v}" wght=600 -o "${out}"`);
+    ok = existsSync(out);
+    console.log('font PlayfairDisplay600 cut at 600');
+  } catch (e) {
+    console.log('font PlayfairDisplay600 failed', e.message);
+  }
+  if (!ok) { cpSync(existsSync(`${main}/assets/fonts/SerifHead.ttf`) ? `${main}/assets/fonts/SerifHead.ttf` : 'resources/fonts/GoogleSans600.ttf', out); console.log('font PlayfairDisplay600 fallback'); }
 }
 
 // Signs release builds with the private upload key, which stays out of git.

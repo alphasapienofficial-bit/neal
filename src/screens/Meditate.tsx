@@ -156,7 +156,7 @@ export function BreatheScreen({ play, bottom, visible = true }: { play: number; 
 
           <Txt size={34} font="display" center>{fmtClock(Math.max(0, total - t))}</Txt>
           {state === 'idle' ? (
-            <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
+            <Press onPress={start} instant buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
               <Grad radius={99} stops={INDIGO_G} />
               <Shine radius={99} alpha={0.4} />
               <Icon name="play" size={18} color="#0B0B2E" />
@@ -262,7 +262,7 @@ export function MeditateScreen({ play, bottom, visible = true }: { play: number;
           </View>
 
           {!started ? (
-            <Press onPress={start} buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
+            <Press onPress={start} instant buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
               <Grad radius={99} stops={INDIGO_G} />
               <Shine radius={99} alpha={0.4} />
               <Icon name="play" size={18} color="#0B0B2E" />

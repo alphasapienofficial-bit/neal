@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { font as fonts } from '../constants/theme';
+import { typeFor } from '../helpers/type';
 import { Txt } from './Txt';
 
 type Props = { children: string; size: number; font?: keyof typeof fonts; spacing?: number; lh?: number; stops: readonly string[]; style?: StyleProp<ViewStyle> };
@@ -10,9 +11,9 @@ type Props = { children: string; size: number; font?: keyof typeof fonts; spacin
 export function GradText({ children, size, font = 'bold', spacing, lh = 1.2, stops, style }: Props) {
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const id = useRef('gt' + Math.random().toString(36).slice(2, 9)).current;
-  // the same sizing as Txt
-  const fs = Math.round(size * (size >= 24 ? 0.86 : 0.92) * 2) / 2;
-  const ls = spacing ? spacing * fs : fs >= 20 ? -0.02 * fs : 0;
+  // the same type scale as Txt
+  const t = typeFor(size, font, children), fs = t.fs;
+  const ls = (spacing ?? t.track) * fs;
   return (
     <View style={style} accessible accessibilityLabel={children}>
       <Txt size={size} font={font} spacing={spacing} lh={lh} numberOfLines={1} style={{ opacity: 0 }} onLayout={(e) => setBox(e.nativeEvent.layout)}>{children}</Txt>
@@ -23,7 +24,7 @@ export function GradText({ children, size, font = 'bold', spacing, lh = 1.2, sto
               {stops.map((c, i) => <Stop key={i} offset={stops.length === 1 ? 0 : i / (stops.length - 1)} stopColor={c} />)}
             </LinearGradient>
           </Defs>
-          <SvgText x={0} y={box.height / 2 + fs * 0.36} fill={`url(#${id})`} fontFamily={fonts[font]} fontSize={fs} letterSpacing={ls}>{children}</SvgText>
+          <SvgText x={0} y={box.height / 2 + fs * 0.36} fill={`url(#${id})`} fontFamily={t.family} fontSize={fs} letterSpacing={ls}>{children}</SvgText>
         </Svg>
       ) : null}
     </View>

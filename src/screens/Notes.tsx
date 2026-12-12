@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   box: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID },
   boxOn: { backgroundColor: '#22C55E' },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { flex: 1, height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: colors.fg, fontFamily: font.medium, fontSize: 14.5 },
+  input: { flex: 1, height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: colors.fg, fontFamily: font.medium, fontSize: 14 },
   send: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID },
   actions: { flexDirection: 'row', gap: 10 },
   row: { marginHorizontal: -20 },

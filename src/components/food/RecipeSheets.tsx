@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   ingHead: { paddingTop: 14, paddingBottom: 4 },
   stepRow: { flexDirection: 'row', gap: 12 },
   num: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(240,240,240,0.07)' },
-  step: { fontFamily: font.regular, fontSize: 14.5, lineHeight: 22, color: '#C8C8D2' },
+  step: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: '#C8C8D2' },
   hl: { fontFamily: font.semibold, color: colors.fg },
   note: { padding: 14, borderRadius: 16, backgroundColor: 'rgba(240,240,240,0.05)', borderWidth: 1, borderColor: 'rgba(240,240,240,0.11)' },
 });

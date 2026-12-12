@@ -1,10 +1,9 @@
 // Pomodoro: a timer with a red start button on top; set the time and the task inside the dial to start.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Keyboard, Easing, FlatList, StyleSheet, Vibration, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Animated, Keyboard, Easing, FlatList, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Sheet } from '../components/Sheet';
 import { Question } from '../components/Question';
-import { RING_BREAK, RING_FOCUS, TimerRing } from '../components/TimerRing';
 import { TomatoIcon } from '../components/TomatoIcon';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { StudyScreen } from './Study';
@@ -93,6 +92,33 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const niceDate = (k: string) => { const d = parse(k); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
 
 // A soft light that sweeps across a button, over and over.
+// The pomodoro's face: minute ticks round the edge, a thick red ring that empties as time runs (green on a break).
+function TomatoDial({ size, frac, isBreak }: { size: number; frac: number; isBreak: boolean }) {
+  const c = size / 2, sw = 16, r = c - 22, C = 2 * Math.PI * r;
+  const f = Math.max(0, Math.min(1, frac));
+  const g = isBreak ? ['#A7F3D0', '#34D399', '#059669'] : ['#FECACA', '#F87171', '#DC2626'];
+  const ticks = Array.from({ length: 60 }, (_, i) => {
+    const a = (i / 60) * 2 * Math.PI, long = i % 5 === 0, r1 = c - 4, r2 = c - (long ? 11 : 8);
+    return { x1: c + r1 * Math.sin(a), y1: c - r1 * Math.cos(a), x2: c + r2 * Math.sin(a), y2: c - r2 * Math.cos(a), long };
+  });
+  const id = isBreak ? 'tdB' : 'tdF';
+  return (
+    <Svg width={size} height={size}>
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={g[0]} />
+          <Stop offset="0.5" stopColor={g[1]} />
+          <Stop offset="1" stopColor={g[2]} />
+        </LinearGradient>
+      </Defs>
+      {ticks.map((t, i) => <Line key={i} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke={t.long ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.16)'} strokeWidth={t.long ? 2 : 1.2} strokeLinecap="round" />)}
+      <Circle cx={c} cy={c} r={r} stroke="rgba(255,255,255,0.07)" strokeWidth={sw} fill="none" />
+      <Circle cx={c} cy={c} r={r} stroke={`url(#${id})`} strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={`${f * C} ${C}`} transform={`rotate(-90 ${c} ${c})`} />
+      <Circle cx={c} cy={c} r={r - sw / 2 - 6} fill="#0C0C0E" />
+    </Svg>
+  );
+}
+
 function Sweep() {
   const x = useRef(new Animated.Value(0)).current;
   const [w, setW] = useState(0);
@@ -137,6 +163,9 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const [sheet, setSheet] = useState<'' | 'cards' | 'notes' | 'sessions'>('');
   const [cardAdd, setCardAdd] = useState(0);
   const fillV = useRef(new Animated.Value(0)).current;
+  const slab = useRef(new Animated.Value(isIdle(focus) ? 0 : 1)).current;
+  const { width } = useWindowDimensions();
+  const dial = Math.min(width - 96, 290);
   const task = (desk.what || '').trim();
 
   useEffect(() => {
@@ -167,6 +196,8 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
     const id = fillV.addListener(({ value }) => setFill(value));
     Animated.timing(fillV, { toValue: 1, duration: 1100, delay: 250, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(() => { fillV.removeListener(id); setFill(-1); });
   };
+  // the slab goes down while a session runs and comes back up when it ends
+  useEffect(() => { Animated.spring(slab, { toValue: idle ? 0 : 1, useNativeDriver: true, speed: 16, bounciness: 7 }).start(); }, [idle, slab]);
   const go = () => { setStopped(false); begin(focus.focus); };
   const end = () => { stop(); setStopped(true); };
   const newTask = () => { setStopped(false); setDesk((d) => { d.what = ''; }); setMins(0); setCustom(null); setStep('task'); };
@@ -197,25 +228,34 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
         ) : (
           <>
             {/* the timer */}
-            <TimerRing
-              theme={isBreak ? RING_BREAK : RING_FOCUS}
-              running={run}
-              frac={fill >= 0 ? fill : left / total}
-              time={fmt(fill >= 0 ? Math.round(fill * total) : left)}
-              sub={isBreak ? F.breathe : task}
-              top={isBreak ? <Txt size={11} font="bold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : <TomatoIcon size={22} color="#F87171" />}
-            />
+            {/* the pomodoro: a box with a slab on top that presses down while a session runs */}
+            <View style={styles.device}>
+              <Animated.View style={[styles.topBtnWrap, { transform: [{ translateY: slab.interpolate({ inputRange: [0, 1], outputRange: [0, 12] }) }] }]}>
+                <View style={styles.topBtn} importantForAccessibility="no-hide-descendants">
+                  <Grad radius={16} stops={isBreak ? GRAD_BREAK : TOMATO} />
+                  <Shine radius={16} alpha={0.5} />
+                </View>
+              </Animated.View>
+              <View style={styles.body}>
+                <TomatoDial size={dial} frac={fill >= 0 ? fill : left / total} isBreak={isBreak} />
+                <View style={[styles.center, { paddingHorizontal: dial * 0.2 }]} pointerEvents="none">
+                  {isBreak ? <Txt size={11} font="bold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : <TomatoIcon size={20} color="#F87171" />}
+                  <Txt size={Math.min(48, dial * 0.16)} font="display" spacing={-0.02} color="#FFFFFF">{fmt(fill >= 0 ? Math.round(fill * total) : left)}</Txt>
+                  <Txt size={13} font="medium" color={colors.muted} center numberOfLines={2}>{isBreak ? F.breathe : task}</Txt>
+                </View>
+              </View>
+            </View>
 
             {idle && !isBreak && stopped ? (
               <View key="new" style={{ alignSelf: 'stretch', gap: 12 }}>
-                <Press key="newBtn" onPress={newTask} buzz to={0.94} style={styles.newBtn} accessibilityRole="button" accessibilityLabel={F.newTask}>
+                <Press key="newBtn" onPress={newTask} instant buzz to={0.94} style={styles.newBtn} accessibilityRole="button" accessibilityLabel={F.newTask}>
                   <Icon name="plus" size={20} color="#FFFFFF" width={2.6} />
                   <Txt size={16} font="bold" color="#FFFFFF">{F.newTask}</Txt>
                 </Press>
               </View>
             ) : idle && !isBreak ? (
               <View key="start" style={{ alignSelf: 'stretch', alignItems: 'stretch', gap: 12 }}>
-                <Press onPress={go} buzz to={0.94} style={styles.startBtn} accessibilityLabel={F.start}>
+                <Press onPress={go} instant buzz to={0.94} style={styles.startBtn} accessibilityLabel={F.start}>
                   <Grad radius={99} stops={TOMATO} />
                   <Sweep />
                   <Icon name="play" size={18} color="#FFFFFF" />
@@ -303,10 +343,10 @@ const styles = StyleSheet.create({
   centreQ: { flexGrow: 1, justifyContent: 'center' },
   form: { gap: 14, paddingVertical: 8 },
   countBox: { alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 200 },
-  device: { alignSelf: 'center', alignItems: 'center', paddingTop: 30 },
+  device: { alignSelf: 'center', alignItems: 'center', paddingTop: 28 },
   topBtnWrap: { position: 'absolute', top: 4, alignSelf: 'center' },
   topBtn: { width: 96, height: 40, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 18px -6px rgba(239,68,68,0.8)' },
-  body: { padding: 20, borderRadius: 56, backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 28px 50px -24px rgba(0,0,0,0.95)' },
+  body: { padding: 18, borderRadius: 48, backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 28px 50px -24px rgba(0,0,0,0.95)' },
   box: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   boxTask: { minHeight: 32, borderRadius: 11, paddingHorizontal: 10 },
   newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, paddingHorizontal: 34, borderRadius: 99, backgroundColor: '#DC2626', borderWidth: 1, borderColor: '#F87171' },

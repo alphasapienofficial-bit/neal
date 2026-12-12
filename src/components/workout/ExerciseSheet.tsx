@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   num: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 26, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   pm: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   numMid: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  numIn: { minWidth: 80, textAlign: 'center', fontSize: 34, fontFamily: 'SpaceMono400', color: colors.fg, paddingVertical: 2, includeFontPadding: false },
+  numIn: { minWidth: 80, textAlign: 'center', fontSize: 34, fontFamily: 'GoogleSans600', color: colors.fg, paddingVertical: 2, includeFontPadding: false },
   yt: { flexDirection: 'row', alignItems: 'center', gap: 9, alignSelf: 'flex-start', height: 36, paddingLeft: 6, paddingRight: 13, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   ytIc: { width: 26, height: 20, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FF0033' },
   best: { borderColor: 'rgba(247,247,247,0.2)', backgroundColor: 'rgba(247,247,247,0.04)' },

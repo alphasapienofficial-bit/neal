@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   field: { gap: 8 },
   inputWrap: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, paddingRight: 6 },
   inputFocus: { borderColor: colors.accent, boxShadow: '0px 0px 0px 3px rgba(247,247,247,0.08)' },
-  input: { flex: 1, minHeight: 52, paddingHorizontal: 16, paddingVertical: 12, color: colors.fg, fontFamily: font.medium, fontSize: 14.5 },
+  input: { flex: 1, minHeight: 52, paddingHorizontal: 16, paddingVertical: 12, color: colors.fg, fontFamily: font.medium, fontSize: 14 },
   inputBig: { fontFamily: font.display, fontSize: 20, textAlign: 'center', minHeight: 64 },
   inputMulti: { minHeight: 110, textAlignVertical: 'top' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, padding: 6 },

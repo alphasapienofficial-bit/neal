@@ -41,10 +41,11 @@ export const font = {
   regular: 'GoogleSans400',
   medium: 'GoogleSans500',
   semibold: 'GoogleSans600',
-  bold: 'GoogleSans700',
-  display: 'GoogleSans700', // titles and numbers
-  mono: 'SpaceMono400', // small technical labels
-  head: 'GoogleSans700', // headers: Google Sans bold // big page and card headers (fetched at build time)
+  bold: 'GoogleSans600', // the type system tops out at SemiBold
+  display: 'GoogleSans600', // numbers and titles; big titles switch to the serif (see helpers/type)
+  mono: 'GoogleSans500', // small technical labels
+  head: 'PlayfairDisplay600', // headings: Playfair Display SemiBold
+  serif: 'PlayfairDisplay600',
 } as const;
 
 export const shadow = {

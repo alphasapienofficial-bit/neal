@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, TextStyle, View } from 'react-native';
 import { font as fonts } from '../constants/theme';
+import { typeFor } from '../helpers/type';
 
 type Props = { text: string; color: string; size?: number; font?: keyof typeof fonts; lh?: number; center?: boolean; ms?: number };
 
@@ -13,9 +14,9 @@ export function ShimmerText({ text, color, size = 24, font = 'head', lh = 1.3, c
     l.start();
     return () => l.stop();
   }, [v, ms]);
-  // the same sizing as Txt
-  const fs = Math.round(size * (size >= 24 ? 0.86 : 0.92) * 2) / 2;
-  const base: TextStyle = { fontFamily: fonts[font], fontSize: fs, lineHeight: Math.round(fs * lh), includeFontPadding: false, letterSpacing: fs >= 20 ? -0.02 * fs : 0 };
+  // the same type scale as Txt
+  const t = typeFor(size, font, text);
+  const base: TextStyle = { fontFamily: t.family, fontSize: t.fs, lineHeight: Math.round(t.fs * lh), includeFontPadding: false, letterSpacing: t.track * t.fs };
   const words = text.split(' '), n = words.length;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: center ? 'center' : 'flex-start' }} accessible accessibilityRole="text" accessibilityLabel={text}>

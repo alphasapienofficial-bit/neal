@@ -1,7 +1,7 @@
 // One question at a time on the black page: a big shimmering question, then a large text line
-// (focused once the screen is on view) or your own choices, and a Next button that rises in once there is an answer, and Back under it where there is a step before.
+// (focused once the screen is on view) or your own choices, and a Next button that stays dimmed and off until there is an answer, and Back under it where there is a step before.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Keyboard, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
 import { colors, font } from '../constants/theme';
 import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
@@ -23,13 +23,11 @@ export function Question({ label, color, value, onChange, placeholder, maxLength
   const ok = canNext ?? !!value?.trim();
   const input = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
-  const nextV = useRef(new Animated.Value(ok ? 1 : 0)).current;
   useEffect(() => {
     if (!show) { input.current?.blur(); return; }
     const t = setTimeout(() => input.current?.focus(), 80);
     return () => clearTimeout(t);
   }, [show]);
-  useEffect(() => { Animated.timing(nextV, { toValue: ok ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [ok, nextV]);
   // The keyboard goes away before moving on, so the next screen's buttons don't shift under the finger.
   const next = () => { if (!ok) return; Keyboard.dismiss(); onNext(); };
   const back = () => { Keyboard.dismiss(); onBack?.(); };
@@ -53,8 +51,8 @@ export function Question({ label, color, value, onChange, placeholder, maxLength
         </View>
       )}
 
-      <Animated.View pointerEvents={ok ? 'auto' : 'none'} style={{ opacity: nextV, transform: [{ translateY: nextV.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
-        <Press onPress={next} buzz to={0.96} style={styles.next} accessibilityLabel={nextLabel}>
+      <View style={{ opacity: ok ? 1 : 0.35 }}>
+        <Press onPress={next} disabled={!ok} buzz to={0.96} style={styles.next} accessibilityLabel={nextLabel} accessibilityState={{ disabled: !ok }}>
           <Grad radius={99} stops={stops} />
           <Shine radius={99} alpha={0.4} />
           <Txt size={16} font="bold" color={onText}>{nextLabel}</Txt>
@@ -62,7 +60,7 @@ export function Question({ label, color, value, onChange, placeholder, maxLength
             <Icon name="arrow" size={16} color={onText} width={2.6} />
           </View>
         </Press>
-      </Animated.View>
+      </View>
       {onBack ? (
         <Press onPress={back} to={0.97} style={styles.back} accessibilityLabel={backLabel}>
           <Txt size={15} font="semibold" color={colors.muted}>{backLabel}</Txt>
@@ -76,7 +74,7 @@ const styles = StyleSheet.create({
   wrap: { gap: 26, paddingVertical: 8 },
   back: { height: 52, borderRadius: 99, alignItems: 'center', justifyContent: 'center', marginTop: -14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   line: { borderBottomWidth: 2, borderBottomColor: 'rgba(255,255,255,0.16)', paddingBottom: 6 },
-  input: { fontFamily: font.semibold, fontSize: 24, color: colors.fg, paddingVertical: 6, paddingHorizontal: 0, includeFontPadding: false },
+  input: { fontFamily: font.semibold, fontSize: 22, color: colors.fg, paddingVertical: 6, paddingHorizontal: 0, includeFontPadding: false },
   next: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 58, paddingLeft: 26, paddingRight: 8, borderRadius: 99, overflow: 'hidden' },
   arrow: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
 });
