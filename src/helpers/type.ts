@@ -29,6 +29,6 @@ export function typeFor(size: number, font: FontKey, text?: string) {
   // Headings: the serif for "head", and for bold or display text at section size and up that isn't a number.
   const heavy = font === 'head' || font === 'serif' || font === 'display' || font === 'bold' || font === 'semibold';
   const serif = font === 'head' || font === 'serif' || (heavy && fs >= 22 && size < 36 && !isNumber(text));
-  const family = serif ? fonts.serif : font === 'head' || font === 'serif' ? fonts.semibold : fonts[font];
+  const family = serif ? fonts.serif : fonts[font];
   return { family, fs, lh, track: serif ? -0.005 : track, serif };
 }
