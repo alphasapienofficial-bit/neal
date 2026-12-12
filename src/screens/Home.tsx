@@ -1,9 +1,8 @@
-// Home: a greeting over a small sky picture, then this week's rings (essential habits and your habits
-// together), the three essential habits (workout, meditate, breathe) with a button to start each, and your
-// own habits as slim cards with a checkbox. Tap a habit's name to edit it.
-import { Dumbbell, Moon, Sun, Sunrise, Sunset, Wind } from 'lucide-react-native';
+// Home: a greeting over a small sky picture, then this week's habit rings (tap a day to see it), the essential
+// apps in a sideways row, and your own habits as slim cards with a checkbox. Tap a habit's name to edit it.
+import { Dumbbell, Flame, Moon, Sun, Sunrise, Sunset, Wind } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
@@ -15,9 +14,15 @@ import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
-import { CalmLog, GymData, Habit, Prefs, Tab } from '../constants/types';
-import { greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
+import { Habit, Tab } from '../constants/types';
+import { TomatoIcon } from '../components/TomatoIcon';
+import { focusedToday } from '../helpers/focus';
+import { balance } from '../helpers/food';
+import { weekCount } from '../helpers/gym';
+import { fmtHM, sleptMin } from './Sleep';
+import { fmtK, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
 import { countsFor, fin, isTask, repText, status, toggle } from '../helpers/habits';
+import { calmToday } from '../helpers/calm';
 import { useStore } from '../store';
 
 const S = content.start;
@@ -32,52 +37,36 @@ const GREET: Record<Time, { ic: string; stops: string[] }> = {
   night: { ic: '#C9CDD6', stops: ['#F1F2F5', '#A3A8B4', '#5B606B'] },
 };
 
-// ---------- essential habits ----------
-type EssId = 'workout' | 'meditate' | 'breathe';
-const ESSENTIALS: { id: EssId; tab: Tab; tint: string; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }> }[] = [
-  { id: 'workout', tab: 'workout', Ic: Dumbbell, tint: '#FB923C' },
-  { id: 'meditate', tab: 'meditate', Ic: MeditateIcon, tint: '#A5B4FC' },
-  { id: 'breathe', tab: 'breathe', Ic: Wind, tint: '#60A5FA' },
+// ---------- essential apps ----------
+// The parts of Revybe you use every day, each a card that opens its screen with today's number on it.
+type IconC = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
+const APPS: { tab: Tab; name: string; Ic: IconC; tint: string }[] = [
+  { tab: 'workout', name: E.apps.workout, Ic: Dumbbell, tint: '#FB923C' },
+  { tab: 'meditate', name: E.apps.meditate, Ic: MeditateIcon, tint: '#A5B4FC' },
+  { tab: 'breathe', name: E.apps.breathe, Ic: Wind, tint: '#60A5FA' },
+  { tab: 'focus', name: E.apps.focus, Ic: TomatoIcon, tint: '#F87171' },
+  { tab: 'food', name: E.apps.food, Ic: Flame, tint: '#FBBF24' },
+  { tab: 'sleep', name: E.apps.sleep, Ic: Moon, tint: '#22D3EE' },
 ];
-// Done by a session that day: a workout logged, minutes meditated, minutes breathed.
-const fromSession = (id: EssId, day: string, gym: GymData, calm: CalmLog) => {
-  const c = calm[day];
-  if (id === 'workout') return gym.hist.some((h) => h.d === day);
-  if (id === 'breathe') return (c?.b || 0) > 0;
-  return (c?.min || 0) - (c?.b || 0) > 0;
-};
-// A tick or untick by hand wins over the session; otherwise the session decides.
-const handOf = (prefs: Prefs, day: string): Partial<Record<EssId, boolean>> => {
-  const v = prefs.ess?.[day] as unknown;
-  if (Array.isArray(v)) return Object.fromEntries(v.map((id) => [id, true])); // older saves kept a list
-  return (v as Partial<Record<EssId, boolean>>) || {};
-};
-const essDone = (id: EssId, day: string, gym: GymData, calm: CalmLog, prefs: Prefs) => handOf(prefs, day)[id] ?? fromSession(id, day, gym, calm);
 
 export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Tab) => void; onAddHabit: () => void; top: number; bottom: number }) {
-  const { habits, setHabits, gym, calm, prefs, setPrefs, toast, celebrate, confirm } = useStore();
+  const { habits, setHabits, gym, calm, focus, food, profile, sleep, toast, celebrate, confirm } = useStore();
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dayOpen, setDayOpen] = useState('');
   const [editMode, setEditMode] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
   const g = greeting();
   const k = today();
 
-  const setEss = (id: EssId, done: boolean) => {
-    Vibration.vibrate(20);
-    setPrefs((p) => {
-      const ess = (p.ess || {}) as Record<string, unknown>;
-      const day = { ...handOf(p, k), [id]: done };
-      // keep about two months of hand ticks
-      const keep = Object.keys(ess).sort().slice(-60).filter((d) => d !== k);
-      p.ess = Object.fromEntries([...keep.map((d) => [d, ess[d]]), [k, day]]) as Prefs['ess'];
-    });
-  };
-  const tickEssential = (id: EssId) => {
-    const done = essDone(id, k, gym, calm, prefs);
-    // unticking something a session logged asks first; the session itself stays in its log
-    if (done && fromSession(id, k, gym, calm)) confirm({ title: E.untickTitle, text: E.untickText, ok: E.untickOk, onOk: () => setEss(id, false) });
-    else setEss(id, !done);
-  };
+  // today's number for each app card
+  const calmNow = calmToday(calm), last = sleep[k];
+  const statusOf = (t: Tab) => ({
+    workout: E.status.week(weekCount(gym)),
+    meditate: E.status.min(calmNow.meditated),
+    breathe: E.status.min(calmNow.breathed),
+    focus: E.status.min(focusedToday(focus).min),
+    food: E.status.kcal(fmtK(balance(food, gym, profile, k).eaten)),
+    sleep: last ? fmtHM(sleptMin(last.bed, last.wake)) : E.status.noSleep,
+  } as Record<string, string>)[t];
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
   const removeHabit = (h: Habit) => confirm({
@@ -113,27 +102,32 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
             {weekKeys().map((day) => {
               const future = day > k;
               const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
-              const ed = future ? 0 : ESSENTIALS.filter((e) => essDone(e.id, day, gym, calm, prefs)).length;
-              return <Day key={day} day={day} isToday={day === k} future={future} d={c.d + ed} n={c.n + ESSENTIALS.length} onPress={() => setDayOpen(day)} />;
+              return <Day key={day} day={day} isToday={day === k} future={future} d={c.d} n={c.n} onPress={() => setDayOpen(day)} />;
             })}
           </View>
         </View>
 
         <View style={styles.section}>
-          <GradText size={22} font="head" trail={E.titleRest} stops={HEAD_GRAD}>{E.titleGrad}</GradText>
-          {ESSENTIALS.map((e) => {
-            const done = essDone(e.id, k, gym, calm, prefs);
-            return (
-              <View key={e.id} style={[styles.card, done && styles.cardDone]}>
-                <Check done={done} label={E.items[e.id]} onPress={() => tickEssential(e.id)} />
-                <Txt size={15} font="semibold" numberOfLines={2} style={{ flex: 1 }} color={done ? 'rgba(245,245,247,0.7)' : colors.fg}>{E.items[e.id]}</Txt>
-                <Press onPress={() => onOpen(e.tab)} to={0.94} style={styles.go} accessibilityLabel={E.start[e.id]}>
-                  <e.Ic size={15} color={e.tint} strokeWidth={2.2} />
-                  <Txt size={13} font="semibold" color="#FFFFFF">{E.start[e.id]}</Txt>
-                </Press>
-              </View>
-            );
-          })}
+          <GradText size={22} font="head" trail={E.appsRest} stops={HEAD_GRAD}>{E.appsGrad}</GradText>
+          <FlatList
+            horizontal
+            data={APPS}
+            keyExtractor={(x) => x.tab}
+            showsHorizontalScrollIndicator={false}
+            style={styles.appList}
+            contentContainerStyle={styles.appRow}
+            renderItem={({ item: x }) => (
+              <Press onPress={() => onOpen(x.tab)} to={0.96} style={styles.app} accessibilityLabel={`${x.name}, ${statusOf(x.tab)}`}>
+                <View style={[styles.appIc, { backgroundColor: `${x.tint}1F`, borderColor: `${x.tint}40` }]}>
+                  <x.Ic size={20} color={x.tint} strokeWidth={2.2} />
+                </View>
+                <View style={{ gap: 2 }}>
+                  <Txt size={15} font="semibold" numberOfLines={1}>{x.name}</Txt>
+                  <Txt size={12} color={colors.muted} numberOfLines={1}>{statusOf(x.tab)}</Txt>
+                </View>
+              </Press>
+            )}
+          />
         </View>
 
         <View style={styles.section}>
@@ -184,10 +178,6 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
       </ScrollView>
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
-          <View style={{ gap: 8 }}>
-            <Txt size={13} font="semibold" color={colors.muted}>{E.title}</Txt>
-            {ESSENTIALS.map((e) => <DayRow key={e.id} name={E.items[e.id]} done={essDone(e.id, dayOpen, gym, calm, prefs)} />)}
-          </View>
           <View style={{ gap: 8 }}>
             <Txt size={13} font="semibold" color={colors.muted}>{E.yours}</Txt>
             {habits.habits.filter((h) => !isTask(h)).length
@@ -309,7 +299,10 @@ const styles = StyleSheet.create({
   checkRing: { ...StyleSheet.absoluteFillObject, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)' },
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
   checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
-  go: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  appList: { marginHorizontal: -20, flexGrow: 0 },
+  appRow: { gap: 10, paddingHorizontal: 20 },
+  app: { width: 132, gap: 14, padding: 14, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  appIc: { width: 42, height: 42, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
