@@ -1,0 +1,13 @@
+19:font SerifHead.ttf librebaskerville/LibreBaskerville-Bold.ttf failed 404
+24:ModuleNotFoundError: No module named 'fontTools'
+38:Attempting to fix OTLOffsetOverflowError ('GPOS', 'LookupIndex:', 4, 'SubTableIndex:', None, 'ItemName:', None, 'ItemIndex:', None)
+70:> Task :gradle-plugin:settings-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+71:> Task :gradle-plugin:shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+83:> Task :gradle-plugin:react-native-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+159:> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+362:> Task :react-native-community_datetimepicker:checkKotlinGradlePluginConfigurationErrors SKIPPED
+374:> Task :react-native-edge-to-edge:checkKotlinGradlePluginConfigurationErrors SKIPPED
+379:> Task :react-native-keyboard-controller:checkKotlinGradlePluginConfigurationErrors SKIPPED
+389:> Task :react-native-purchases:checkKotlinGradlePluginConfigurationErrors SKIPPED
+402:> Task :react-native-purchases-ui:checkKotlinGradlePluginConfigurationErrors SKIPPED
+421:> Task :react-native-safe-area-context:checkKotlinGradlePluginConfigurationErrors SKIPPED
