@@ -24,6 +24,7 @@ export function Btn({ label, onPress, kind = 'primary', icon, small, disabled, s
   return (
     <Press
       onPress={disabled ? undefined : onPress}
+      accessibilityLabel={label}
       accessibilityState={{ disabled }}
       style={[
         styles.btn,

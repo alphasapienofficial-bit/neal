@@ -13,6 +13,7 @@ import { Press } from './components/Press';
 import { Txt } from './components/Txt';
 import { colors } from './constants/theme';
 import { FREE_ITEMS, HabitSheet } from './components/HabitSheet';
+import { GoalSheet } from './components/GoalSheet';
 import { Confetti, ConfirmDialog, Toast } from './components/Overlays';
 import { PortalHost } from './components/Portal';
 import { Splash } from './components/Splash';
@@ -28,7 +29,6 @@ import { SleepScreen } from './screens/Sleep';
 import { StudyScreen } from './screens/Study';
 import { NotesScreen } from './screens/Notes';
 import { Seg } from './components/ui';
-import { HabitsScreen } from './screens/Habits';
 import { BreatheScreen } from './screens/Breathe';
 import { MeditateScreen } from './screens/Meditate';
 import { HomeScreen } from './screens/Home';
@@ -44,6 +44,7 @@ function Main() {
   const [splash, setSplash] = useState(true);
   const [tab, setTab] = useState<Tab>('home');
   const [adding, setAdding] = useState<'' | 'habit' | 'task'>('');
+  const [manual, setManual] = useState(false);
   const [menu, setMenu] = useState(false);
   const [menuEdit, setMenuEdit] = useState<Habit | null>(null);
   const [burn, setBurn] = useState(false);
@@ -52,7 +53,6 @@ function Main() {
   const [focusAsk, setFocusAsk] = useState(0);
   const [workoutPlay, setWorkoutPlay] = useState(0);
   const [workoutPlan, setWorkoutPlan] = useState(0);
-  const [addMenu, setAddMenu] = useState(false);
   const [sleepLog, setSleepLog] = useState(0);
   const [calmPlay, setCalmPlay] = useState(0);
   const [breathePlay, setBreathePlay] = useState(0);
@@ -92,9 +92,7 @@ function Main() {
     if (tab === 'meditate') return { label: content.fab.startMeditate, icon: 'play', run: () => setCalmPlay((n) => n + 1) };
     if (tab === 'breathe') return { label: content.fab.startMeditate, icon: 'play', run: () => setBreathePlay((n) => n + 1) };
     if (tab === 'sleep') return { label: content.sleep.logLast, icon: 'plus', run: () => setSleepLog((n) => n + 1) };
-    if (tab !== 'habits' && tab !== 'todo') return null;
-    const task = tab === 'todo';
-    return { label: task ? content.fab.addTask : content.fab.addHabit, icon: 'plus', run: () => addItem(task) };
+    return null;
   })();
 
 
@@ -116,8 +114,6 @@ function Main() {
           {tab !== 'home' ? <TopBar tab={tab} onTab={go} /> : null}
           <Animated.View style={styles.body}>
             <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onAddHabit={() => addItem(false)} top={insets.top + 44} bottom={bottom} /></View>
-            <View style={page('habits')} pointerEvents={pe('habits')} {...ax('habits')}><HabitsScreen task={false} adding={adding} setAdding={setAdding} bottom={bottom} /></View>
-            <View style={page('todo')} pointerEvents={pe('todo')} {...ax('todo')}><HabitsScreen task adding={adding} setAdding={setAdding} bottom={bottom} /></View>
             <View style={page('study')} pointerEvents={pe('study')} {...ax('study')}><FocusScreen kind="study" visible={tab === 'study'} bottom={navSpace} ask={tab === 'study' ? focusAsk : 0} /></View>
             <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen kind="work" visible={tab === 'focus'} bottom={navSpace} ask={tab === 'focus' ? focusAsk : 0} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
@@ -129,26 +125,9 @@ function Main() {
           </Animated.View>
           <FocusPill show={tab !== 'focus' && tab !== 'study'} onOpen={() => go(st.desk.view === 'work' ? 'focus' : 'study')} lift={NAV_H + 14} />
           <BottomNav tab={tab} onGroup={onGroup} onSettings={() => setMenu(true)} add={fab} />
-          {addMenu ? (
-            <Dialog onClose={() => setAddMenu(false)} eyebrow={content.start.eyebrow} title={content.start.addTitle}>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                {([['habit', 'flame'], ['todo', 'check'], ['plan', 'dumbbell'], ['recipe', 'bowl']] as const).map(([k, ic]) => (
-                  <Press key={k} to={0.95} style={appStyles.addTile} onPress={() => {
-                    setAddMenu(false);
-                    setTimeout(() => {
-                      if (k === 'habit') { go('habits'); setTimeout(() => addItem(false), 1050); }
-                      else if (k === 'todo') { go('todo'); setTimeout(() => addItem(true), 1050); }
-                      else if (k === 'plan') { go('workout'); setTimeout(() => setWorkoutPlan((n) => n + 1), 1050); }
-                      else { go('recipes'); setTimeout(() => setRecipeAdd((n) => n + 1), 1050); }
-                    }, 220);
-                  }} accessibilityLabel={content.start.add[k]}>
-                    <View style={appStyles.addIc}><Icon name={ic} size={20} color={({ habit: '#4ADE80', todo: '#60A5FA', plan: '#FB923C' } as Record<string, string>)[k] || '#F87171'} /></View>
-                    <Txt size={14} font="bold">{content.start.add[k]}</Txt>
-                  </Press>
-                ))}
-              </View>
-            </Dialog>
-          ) : null}
+          {/* adding a habit: pick a goal, or make one by hand */}
+          {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}
+          {manual ? <HabitSheet habit={null} task={false} onClose={() => setManual(false)} /> : null}
           {menu ? <Menu onClose={() => setMenu(false)} onEditHabit={setMenuEdit} /> : null}
           {menuEdit ? <HabitSheet key={menuEdit.id} habit={menuEdit} task={isTask(menuEdit)} onClose={() => setMenuEdit(null)} /> : null}
         </>
@@ -172,13 +151,6 @@ export default function App() {
     </KeyboardProvider>
   );
 }
-
-const appStyles = StyleSheet.create({
-  inner: { paddingHorizontal: 20, paddingBottom: 12 },
-  sub: { flex: 1 },
-  addTile: { width: '47%', flexGrow: 1, gap: 10, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  addIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505', borderWidth: 1, borderColor: 'rgba(192,192,192,0.16)' },
-});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },

@@ -22,7 +22,11 @@ export const content = {
   essentials: {
     title: 'Essential habits', yours: 'Your habits', add: 'Add your habits', thisWeek: 'This week', none: 'No habits yet. Add one to see it here.',
     items: { workout: 'Workout', meditate: 'Meditate for a few minutes', breathe: 'Take a deep breath' } as Record<string, string>,
-    auto: 'Logged from your session',
+    start: { workout: 'Start workout', meditate: 'Meditate', breathe: 'Breathe' } as Record<string, string>,
+    untickTitle: 'Mark as not done?',
+    untickText: 'You did a session today. It stays in your log; only this tick comes off.',
+    untickOk: 'Untick',
+    edit: (n: string) => `Edit ${n}`,
     open: (n: string) => `Open ${n}`,
   },
   nav: { settings: 'Settings', home: 'Home', productivity: 'Productivity', health: 'Health', pomodoro: 'Pomodoro', meditateNav: 'Meditate', habits: 'Habits', todo: 'To-do', study: 'Study', focus: 'Work', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', breathe: 'Breathe', food: 'Track Calories', recipes: 'Recipes' } as Record<string, string>,

@@ -1,22 +1,23 @@
-// Home: a greeting over a small sky picture, then this week's habit rings, the three essential habits
-// (workout, meditate, breathe) and your own habits as slim cards: a checkbox first, a link to the page last.
-import { ArrowUpRight, Moon, Sun, Sunrise, Sunset } from 'lucide-react-native';
-import React from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+// Home: a greeting over a small sky picture, then this week's rings (essential habits and your habits
+// together), the three essential habits (workout, meditate, breathe) with a button to start each, and your
+// own habits as slim cards with a checkbox. Tap a habit's name to edit it.
+import { Dumbbell, Moon, Sun, Sunrise, Sunset, Wind } from 'lucide-react-native';
+import React, { useState } from 'react';
+import { FlatList, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
+import { HabitSheet } from '../components/HabitSheet';
 import { Icon } from '../components/Icon';
+import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
-import { Habit, Tab } from '../constants/types';
-import { calmToday } from '../helpers/calm';
-import { greeting, today } from '../helpers/dates';
-import { isTask, repText, status, toggle } from '../helpers/habits';
+import { CalmLog, GymData, Habit, Prefs, Tab } from '../constants/types';
+import { greeting, parse, today, WEEK, weekKeys } from '../helpers/dates';
+import { countsFor, isTask, repText, status, toggle } from '../helpers/habits';
 import { useStore } from '../store';
-import { Week } from './Habits';
 
 const S = content.start;
 const E = content.essentials;
@@ -28,29 +29,50 @@ const GREET: Record<Time, { ic: string; stops: string[] }> = {
   evening: { ic: '#F59E0B', stops: ['#FDE68A', '#F59E0B', '#E06A2C'] },
   night: { ic: '#C9CDD6', stops: ['#F1F2F5', '#A3A8B4', '#5B606B'] },
 };
-const ESSENTIALS: { id: 'workout' | 'meditate' | 'breathe'; tab: Tab }[] = [
-  { id: 'workout', tab: 'workout' },
-  { id: 'meditate', tab: 'meditate' },
-  { id: 'breathe', tab: 'breathe' },
+
+// ---------- essential habits ----------
+type EssId = 'workout' | 'meditate' | 'breathe';
+const ESSENTIALS: { id: EssId; tab: Tab; tint: string; Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }> }[] = [
+  { id: 'workout', tab: 'workout', Ic: Dumbbell, tint: '#FB923C' },
+  { id: 'meditate', tab: 'meditate', Ic: MeditateIcon, tint: '#A5B4FC' },
+  { id: 'breathe', tab: 'breathe', Ic: Wind, tint: '#5EEAD4' },
 ];
+// Done by a session that day: a workout logged, minutes meditated, minutes breathed.
+const fromSession = (id: EssId, day: string, gym: GymData, calm: CalmLog) => {
+  const c = calm[day];
+  if (id === 'workout') return gym.hist.some((h) => h.d === day);
+  if (id === 'breathe') return (c?.b || 0) > 0;
+  return (c?.min || 0) - (c?.b || 0) > 0;
+};
+// A tick or untick by hand wins over the session; otherwise the session decides.
+const handOf = (prefs: Prefs, day: string): Partial<Record<EssId, boolean>> => {
+  const v = prefs.ess?.[day] as unknown;
+  if (Array.isArray(v)) return Object.fromEntries(v.map((id) => [id, true])); // older saves kept a list
+  return (v as Partial<Record<EssId, boolean>>) || {};
+};
+const essDone = (id: EssId, day: string, gym: GymData, calm: CalmLog, prefs: Prefs) => handOf(prefs, day)[id] ?? fromSession(id, day, gym, calm);
 
 export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Tab) => void; onAddHabit: () => void; top: number; bottom: number }) {
-  const { habits, setHabits, gym, calm, prefs, setPrefs, toast, celebrate } = useStore();
+  const { habits, setHabits, gym, calm, prefs, setPrefs, toast, celebrate, confirm } = useStore();
+  const [editing, setEditing] = useState<Habit | null>(null);
   const g = greeting();
   const k = today();
 
-  // Essentials tick themselves from a session today; otherwise they can be ticked by hand.
-  const c = calmToday(calm);
-  const auto = { workout: gym.hist.some((h) => h.d === k), meditate: c.meditated > 0, breathe: c.breathed > 0 };
-  const byHand = prefs.ess?.[k] || [];
-  const tickEssential = (id: 'workout' | 'meditate' | 'breathe') => {
-    if (auto[id]) { toast(E.auto); return; }
+  const setEss = (id: EssId, done: boolean) => {
     Vibration.vibrate(20);
     setPrefs((p) => {
-      const list = new Set(p.ess?.[k] || []);
-      if (list.has(id)) list.delete(id); else list.add(id);
-      p.ess = { [k]: [...list] }; // only today is kept
+      const ess = (p.ess || {}) as Record<string, unknown>;
+      const day = { ...handOf(p, k), [id]: done };
+      // keep about two months of hand ticks
+      const keep = Object.keys(ess).sort().slice(-60).filter((d) => d !== k);
+      p.ess = Object.fromEntries([...keep.map((d) => [d, ess[d]]), [k, day]]) as Prefs['ess'];
     });
+  };
+  const tickEssential = (id: EssId) => {
+    const done = essDone(id, k, gym, calm, prefs);
+    // unticking something a session logged asks first; the session itself stays in its log
+    if (done && fromSession(id, k, gym, calm)) confirm({ title: E.untickTitle, text: E.untickText, ok: E.untickOk, onOk: () => setEss(id, false) });
+    else setEss(id, !done);
   };
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
@@ -79,21 +101,58 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
 
         <View style={styles.section}>
           <Label>{E.thisWeek}</Label>
-          <Week />
+          <View style={styles.week}>
+            {weekKeys().map((day) => {
+              const future = day > k;
+              const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
+              const ed = future ? 0 : ESSENTIALS.filter((e) => essDone(e.id, day, gym, calm, prefs)).length;
+              return <Day key={day} day={day} isToday={day === k} future={future} d={c.d + ed} n={c.n + ESSENTIALS.length} />;
+            })}
+          </View>
         </View>
 
         <View style={styles.section}>
           <Txt size={22} font="head">{E.title}</Txt>
-          {ESSENTIALS.map((e) => (
-            <HabitCard key={e.id} name={E.items[e.id]} done={auto[e.id] || byHand.includes(e.id)} onTick={() => tickEssential(e.id)} onOpen={() => onOpen(e.tab)} />
-          ))}
+          <FlatList
+            horizontal
+            data={ESSENTIALS}
+            keyExtractor={(e) => e.id}
+            showsHorizontalScrollIndicator={false}
+            style={styles.essList}
+            contentContainerStyle={styles.essRow}
+            renderItem={({ item: e }) => {
+              const done = essDone(e.id, k, gym, calm, prefs);
+              return (
+                <View style={[styles.ess, done && styles.cardDone]}>
+                  <View style={styles.essTop}>
+                    <Check done={done} label={E.items[e.id]} onPress={() => tickEssential(e.id)} />
+                    <View style={[styles.essIc, { backgroundColor: `${e.tint}1F` }]}><e.Ic size={16} color={e.tint} strokeWidth={2.2} /></View>
+                  </View>
+                  <Txt size={15} font="semibold" numberOfLines={2} color={done ? 'rgba(245,245,247,0.7)' : colors.fg}>{E.items[e.id]}</Txt>
+                  <Press onPress={() => onOpen(e.tab)} to={0.94} style={styles.go} accessibilityLabel={E.start[e.id]}>
+                    <e.Ic size={15} color="#FFFFFF" strokeWidth={2.2} />
+                    <Txt size={13} font="semibold" color="#FFFFFF">{E.start[e.id]}</Txt>
+                  </Press>
+                </View>
+              );
+            }}
+          />
         </View>
 
         <View style={styles.section}>
           <Txt size={22} font="head">{E.yours}</Txt>
-          {mine.length ? mine.map((s) => (
-            <HabitCard key={s.h.id} name={s.h.name} sub={s.done ? undefined : s.tag || s.when || repText(s.h.rep)} done={s.done} disabled={!s.due && !s.done} onTick={() => tickHabit(s.h)} onOpen={() => onOpen('habits')} />
-          )) : <Txt size={13} color={colors.muted}>{E.none}</Txt>}
+          {mine.length ? mine.map((s) => {
+            const off = !s.due && !s.done;
+            return (
+              <View key={s.h.id} style={[styles.card, s.done && styles.cardDone, off && { opacity: 0.6 }]}>
+                <Check done={s.done} disabled={off} label={s.h.name} onPress={() => tickHabit(s.h)} />
+                <Press onPress={() => setEditing(s.h)} to={0.99} style={{ flex: 1, gap: 1 }} accessibilityLabel={E.edit(s.h.name)}>
+                  <Txt size={15} font="semibold" numberOfLines={1} color={s.done ? 'rgba(245,245,247,0.7)' : colors.fg}>{s.h.name}</Txt>
+                  {!s.done ? <Txt size={12} color={colors.muted} numberOfLines={1}>{s.tag || s.when || repText(s.h.rep)}</Txt> : null}
+                </Press>
+              </View>
+            );
+          }) : <Txt size={13} color={colors.muted}>{E.none}</Txt>}
           <Press onPress={onAddHabit} buzz to={0.97} style={styles.add} accessibilityLabel={E.add}>
             <Grad radius={99} stops={VIOLET} />
             <Shine radius={99} alpha={0.4} />
@@ -102,24 +161,32 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
           </Press>
         </View>
       </ScrollView>
+      {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
     </View>
   );
 }
 
-// A slim habit card: checkbox, name (and a quiet line), and a link to its page.
-function HabitCard({ name, sub, done, disabled, onTick, onOpen }: { name: string; sub?: string; done: boolean; disabled?: boolean; onTick: () => void; onOpen: () => void }) {
+function Check({ done, disabled, label, onPress }: { done: boolean; disabled?: boolean; label: string; onPress: () => void }) {
   return (
-    <View style={[styles.card, done && styles.cardDone, disabled && { opacity: 0.6 }]}>
-      <Press onPress={onTick} disabled={disabled} to={0.85} hitSlop={8} style={[styles.check, done && styles.checkOn]} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !!disabled }} accessibilityLabel={name}>
-        {done ? <Icon name="check" size={15} color="#FFFFFF" width={3.2} /> : null}
-      </Press>
-      <View style={{ flex: 1, gap: 1 }}>
-        <Txt size={15} font="semibold" numberOfLines={1} color={done ? 'rgba(245,245,247,0.7)' : colors.fg}>{name}</Txt>
-        {sub ? <Txt size={12} color={colors.muted} numberOfLines={1}>{sub}</Txt> : null}
-      </View>
-      <Press onPress={onOpen} to={0.9} hitSlop={8} style={styles.link} accessibilityLabel={E.open(name)}>
-        <ArrowUpRight size={18} color={colors.fg} strokeWidth={2.2} />
-      </Press>
+    <Press onPress={onPress} disabled={disabled} to={0.85} hitSlop={8} style={[styles.check, done && styles.checkOn]} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !!disabled }} accessibilityLabel={label}>
+      {done ? <Icon name="check" size={15} color="#FFFFFF" width={3.2} /> : null}
+    </Press>
+  );
+}
+
+// One day of the week: its name and date, and a ring that fills as that day's habits get done.
+function Day({ day, isToday, future, d, n }: { day: string; isToday: boolean; future: boolean; d: number; n: number }) {
+  const full = n > 0 && d >= n, pct = n ? Math.min(1, d / n) : 0;
+  const date = parse(day);
+  return (
+    <View style={[styles.day, isToday && styles.dayNow, future && { opacity: 0.45 }]}>
+      <Txt size={12} font="semibold" color={isToday ? colors.fg : colors.muted}>{WEEK[date.getDay()]}</Txt>
+      <Txt size={14} font="semibold">{String(date.getDate())}</Txt>
+      <Svg width={26} height={26} viewBox="0 0 36 36">
+        <Circle cx={18} cy={18} r={15} stroke="rgba(255,255,255,0.1)" strokeWidth={4} fill={full ? GREEN : 'none'} />
+        {pct > 0 && !full ? <Circle cx={18} cy={18} r={15} stroke={GREEN} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${pct * 94.2} 94.2`} transform="rotate(-90 18 18)" /> : null}
+        {full ? <Path d="m11 18.5 4.5 4.5 9.5-9.5" stroke="#FFFFFF" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      </Svg>
     </View>
   );
 }
@@ -183,10 +250,18 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   section: { gap: 10 },
+  week: { flexDirection: 'row', gap: 6 },
+  day: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  dayNow: { borderColor: 'rgba(255,255,255,0.5)' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   cardDone: { backgroundColor: 'rgba(34,197,94,0.08)', borderColor: 'rgba(34,197,94,0.3)' },
   check: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.28)' },
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
-  link: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  go: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  essList: { marginHorizontal: -20, flexGrow: 0 },
+  essRow: { gap: 10, paddingHorizontal: 20 },
+  ess: { width: 168, gap: 10, padding: 14, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  essTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  essIc: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 99, marginTop: 4 },
 });

@@ -6,7 +6,6 @@ import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
 import { BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, HeartPulse, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
-import { FocusSummary, HealthSummary } from './Summary';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
 import { TomatoIcon } from './TomatoIcon';
@@ -15,7 +14,7 @@ import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
-export const NAV_H = 100; // nav height plus its gap above the screen edge
+export const NAV_H = 108; // nav height plus its gap above the screen edge
 
 // The Revybe mark: a white spark, like an app glyph.
 export function Mark() {
@@ -26,12 +25,12 @@ export function Mark() {
 // TAB_ROW: the pages offered as tabs at the top of the section.
 export type Group = 'home' | 'health' | 'productivity';
 export const GROUPS: Record<Group, Tab[]> = {
-  home: ['home', 'habits', 'todo'],
+  home: ['home'],
   health: ['workout', 'breathe', 'meditate', 'food', 'sleep', 'recipes'],
   productivity: ['study', 'focus'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
-  home: ['habits', 'todo'],
+  home: [],
   health: ['workout', 'breathe', 'meditate', 'food', 'sleep'],
   productivity: ['study', 'focus'],
 };
@@ -50,15 +49,14 @@ const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
   focus: { Ic: Briefcase, color: '#F87171' },
 };
 
-// Top of every page except Home: the section's summary card (Health and Productivity) or its title,
-// then its pages as a row of small cards; the open one is white.
+// Top of every page except Home: the section's name, then its pages as a row of small cards; the open one is white.
 export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   const row = TAB_ROW[g];
   return (
     <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
-      {g === 'health' ? <HealthSummary /> : g === 'productivity' ? <FocusSummary /> : <Txt size={28} font="head">{content.titles[tab]}</Txt>}
+      <Txt size={28} font="head">{content.navShort[g]}</Txt>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
         {row.map((p) => {
           const on = p === tab || (p === 'food' && tab === 'recipes');
@@ -83,36 +81,40 @@ const NAV: { id: Group | 'settings'; Ic: IconC; label: string }[] = [
   { id: 'settings', Ic: Settings, label: N.settings },
 ];
 
-// One compact bar across the bottom: an icon and a short label per section, the open one lit in white.
-// Settings opens the menu. The violet add button floats above the bar on screens that can add something.
+// A floating capsule across the bottom. Each section shows its icon and a small label; the open one
+// gets a white pill behind its icon and a bright label. Settings opens the menu. The violet add button
+// floats above the capsule on screens that can add something.
 export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup: (g: Group) => void; onSettings: () => void; add?: { label: string; icon: string; run: () => void } | null }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   return (
-    <View style={[styles.navWrap, { paddingBottom: insets.bottom + 10 }]} pointerEvents="box-none">
+    <View style={[styles.navWrap, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 10 10">
         <Defs>
           <LinearGradient id="navFade" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#000" stopOpacity="0" />
-            <Stop offset="0.45" stopColor="#000" stopOpacity="0.85" />
+            <Stop offset="0.5" stopColor="#000" stopOpacity="0.8" />
             <Stop offset="1" stopColor="#000" stopOpacity="1" />
           </LinearGradient>
         </Defs>
         <Rect width="10" height="10" fill="url(#navFade)" />
       </Svg>
       <View style={styles.navBar}>
+        <Grad radius={30} stops={['#1A1A1D', '#0D0D0F', '#08080A']} x1={0} y1={0} x2={0} y2={1} />
         {NAV.map(({ id, Ic, label }) => {
           const on = id === g;
           return (
-            <Press key={id} to={0.92} onPress={() => (id === 'settings' ? onSettings() : onGroup(id))} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={[styles.tab, on && styles.tabOn]}>
-              <Ic size={20} color={on ? '#0A0A0A' : id === 'settings' ? colors.muted : colors.fg} strokeWidth={on ? 2.4 : 2} />
-              <Txt size={12} font={on ? 'semibold' : 'medium'} color={on ? '#0A0A0A' : colors.muted} numberOfLines={1}>{label}</Txt>
+            <Press key={id} to={0.92} onPress={() => (id === 'settings' ? onSettings() : onGroup(id))} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={styles.tab}>
+              <View style={[styles.pill, on && styles.pillOn]}>
+                <Ic size={20} color={on ? '#0A0A0A' : 'rgba(245,245,247,0.75)'} strokeWidth={on ? 2.4 : 2} />
+              </View>
+              <Txt size={12} font={on ? 'semibold' : 'medium'} color={on ? colors.fg : colors.muted} numberOfLines={1}>{label}</Txt>
             </Press>
           );
         })}
       </View>
       {add && add.icon === 'plus' ? (
-        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 10 + 60 + 14 }]}>
+        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + 70 + 14 }]}>
           <Grad radius={30} stops={VIOLET} />
           <Shine radius={30} alpha={0.4} />
           <Icon name="plus" size={28} color="#FFFFFF" width={2.8} />
@@ -145,11 +147,11 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
   tabCard: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   tabCardOn: { backgroundColor: '#F5F5F7', borderColor: '#F5F5F7' },
-  navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 30, paddingHorizontal: 12, zIndex: 20, elevation: 20 },
-  navBar: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 5, borderRadius: 24, backgroundColor: '#0A0A0B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  tab: { flex: 1, height: 50, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2 },
-  tabOn: { backgroundColor: '#F5F5F7' },
-  tabLabel: { maxWidth: '100%' },
+  navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, paddingHorizontal: 16, zIndex: 20, elevation: 20 },
+  navBar: { flexDirection: 'row', alignItems: 'center', height: 70, paddingHorizontal: 6, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.9)' },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  pill: { width: 52, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  pillOn: { backgroundColor: '#F5F5F7' },
   plusBtn: { position: 'absolute', right: 20, width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 28px 2px rgba(124,58,237,0.55)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(229,229,229,0.43)' },
 });
