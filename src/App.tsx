@@ -62,7 +62,7 @@ function Main() {
   const desk_ = tab === 'study' || tab === 'focus';
   const timerOn = (tab === 'study' && studyView === 'pomo') || (tab === 'focus' && workView === 'timer');
   // The last page open in each section, so the nav returns you there.
-  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', health: 'workout', productivity: 'focus' });
+  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', workout: 'workout', calm: 'meditate', pomodoro: 'focus' });
   const done = useCallback(() => setSplash(false), []);
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav

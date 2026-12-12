@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, HeartPulse, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
+import { BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
 import { TomatoIcon } from './TomatoIcon';
@@ -23,16 +23,18 @@ export function Mark() {
 
 // Sections in the nav. GROUPS: every page that belongs to a section (it lights that section's nav button).
 // TAB_ROW: the pages offered as tabs at the top of the section.
-export type Group = 'home' | 'health' | 'productivity';
+export type Group = 'home' | 'workout' | 'calm' | 'pomodoro';
 export const GROUPS: Record<Group, Tab[]> = {
   home: ['home'],
-  health: ['workout', 'breathe', 'meditate', 'food', 'sleep', 'recipes'],
-  productivity: ['focus'],
+  workout: ['workout', 'food', 'sleep', 'recipes'],
+  calm: ['meditate', 'breathe'],
+  pomodoro: ['focus'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
   home: [],
-  health: ['workout', 'breathe', 'meditate', 'food', 'sleep'],
-  productivity: [],
+  workout: ['workout', 'food', 'sleep'],
+  calm: ['meditate', 'breathe'],
+  pomodoro: [],
 };
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';
 
@@ -49,7 +51,8 @@ const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
   focus: { Ic: Briefcase, color: '#F87171' },
 };
 
-// Top of every page except Home: the section's name, then its pages as a row of small cards; the open one is white.
+// Top of every page except Home: the section's name, then its pages as equal tabs across the width;
+// the open one is white.
 export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
@@ -57,7 +60,7 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   return (
     <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
       <Txt size={28} font="head">{content.navShort[g]}</Txt>
-      {row.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
+      {row.length ? <View style={styles.tabs}>
         {row.map((p) => {
           const on = p === tab || (p === 'food' && tab === 'recipes');
           const ic = TAB_ICON[p];
@@ -70,7 +73,7 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
             </Press>
           );
         })}
-      </ScrollView> : null}
+      </View> : null}
     </View>
   );
 }
@@ -78,8 +81,9 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
 const N = content.navShort;
 const NAV: { id: Group | 'settings'; Ic: IconC; label: string }[] = [
   { id: 'home', Ic: House, label: N.home },
-  { id: 'health', Ic: HeartPulse, label: N.health },
-  { id: 'productivity', Ic: TomatoIcon, label: N.productivity },
+  { id: 'workout', Ic: Dumbbell, label: N.workout },
+  { id: 'calm', Ic: MeditateIcon, label: N.calm },
+  { id: 'pomodoro', Ic: TomatoIcon, label: N.pomodoro },
   { id: 'settings', Ic: Settings, label: N.settings },
 ];
 
@@ -147,9 +151,8 @@ export function Backdrop() {
 
 const styles = StyleSheet.create({
   top: { gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
-  tabsScroll: { marginHorizontal: -20, flexGrow: 0 },
-  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
-  tabCard: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  tabs: { flexDirection: 'row', gap: 8 },
+  tabCard: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, paddingHorizontal: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   tabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 15, backgroundColor: '#F5F5F7' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, paddingHorizontal: 16, zIndex: 20, elevation: 20 },
   navBar: { flexDirection: 'row', alignItems: 'center', height: 70, paddingHorizontal: 6, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.9)' },

@@ -1,4 +1,4 @@
-// Home: a hero panel (greeting over a small sky picture, and the essential apps as a sideways row of chips),
+// Home: a hero panel (Revybe and the date, a time-of-day greeting, and the apps as a sideways row of black chips),
 // then this week's habit rings (tap a day to see it) and your own habits as slim cards with a checkbox.
 // Tap a habit's name to edit it.
 import { Dumbbell, Flame, Moon, Wind } from 'lucide-react-native';
@@ -42,7 +42,8 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
   const { habits, setHabits, toast, celebrate, confirm } = useStore();
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dayOpen, setDayOpen] = useState('');
-  const [editMode, setEditMode] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
+  const [editMode, setEditMode] = useState(false);
+  const [heroH, setHeroH] = useState(0); // shows a remove button on each of your habits // the day shown in the week's day sheet
   const g = greeting();
   const greetWords = content.greet[g].split(' '); // "Good" plain, "morning" in the gradient
   const k = today();
@@ -67,15 +68,20 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         {/* the hero: greeting and essential apps on a deep panel whose bottom corners curve in */}
-        <View style={[styles.hero, { paddingTop: top }]}>
-          <Grad stops={['#0E0A16', '#070609', '#030303']} x1={0} y1={0} x2={0} y2={1} />
-          <Scene time={g} top={top} />
+        <View style={[styles.hero, { paddingTop: top }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
+          <Glow height={heroH || 600} />
           <View style={styles.head}>
-            <Txt size={14} font="semibold" spacing={0.04} color={colors.muted}>{S.eyebrow}</Txt>
+            <View style={styles.heroTop}>
+              <View style={styles.brand}>
+                <View style={styles.brandDot} />
+                <Txt size={14} font="semibold" spacing={0.04} color="rgba(245,245,247,0.8)">{S.eyebrow}</Txt>
+              </View>
+              <View style={styles.datePill}><Txt size={12} font="semibold" color="rgba(245,245,247,0.8)">{nice(k)}</Txt></View>
+            </View>
             <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
           </View>
           <View style={styles.section}>
-            <GradText size={22} font="head" trail={E.appsRest} stops={HEAD_GRAD}>{E.appsGrad}</GradText>
+            <Txt size={13} font="semibold" color="rgba(245,245,247,0.7)">{E.appsHead}</Txt>
             <FlatList
               horizontal
               data={APPS}
@@ -85,9 +91,7 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
               contentContainerStyle={styles.appRow}
               renderItem={({ item: x }) => (
                 <Press onPress={() => onOpen(x.tab)} to={0.95} style={styles.chip} accessibilityLabel={x.name}>
-                  <View style={[styles.chipIc, { backgroundColor: `${x.tint}26` }]}>
-                    <x.Ic size={16} color={x.tint} strokeWidth={2.2} />
-                  </View>
+                  <x.Ic size={17} color={x.tint} strokeWidth={2.2} />
                   <Txt size={14} font="semibold" numberOfLines={1}>{x.name}</Txt>
                 </Press>
               )}
@@ -207,65 +211,43 @@ function Day({ day, isToday, future, d, n, onPress }: { day: string; isToday: bo
   );
 }
 
-// The picture behind the greeting, by time of day: a rising sun in the morning, a high sun with clouds in
-// the afternoon, a low moon in a dusky sky in the evening, and a moon with stars at night, over hills.
-type Time = 'morning' | 'afternoon' | 'evening' | 'night';
-const SKY: Record<Time, { sky: string; orbA: string; orbB: string; halo: string; hill: string; front: string; cy: number }> = {
-  morning: { sky: '#8A8A8A', orbA: '#FFFFFF', orbB: '#CFCFCF', halo: '#E5E5E5', hill: '#2E2E2E', front: '#0A0A0A', cy: 92 },
-  afternoon: { sky: '#8A8A8A', orbA: '#FFFFFF', orbB: '#D6D6D6', halo: '#EDEDED', hill: '#2A2A2A', front: '#0A0A0A', cy: 48 },
-  evening: { sky: '#6E6E6E', orbA: '#F5F5F5', orbB: '#BDBDBD', halo: '#DADADA', hill: '#262626', front: '#080808', cy: 80 },
-  night: { sky: '#5A5A5A', orbA: '#FFFFFF', orbB: '#BFBFBF', halo: '#E8E8E8', hill: '#232323', front: '#060606', cy: 58 },
-};
-function Scene({ time, top }: { time: Time; top: number }) {
+// The hero's light: a violet glow from the top right and a faint blue one from the left, on near-black.
+function Glow({ height }: { height: number }) {
   const { width } = useWindowDimensions();
-  const w = width, h = top + 230, c = SKY[time], ox = w * 0.84, oy = top + c.cy;
-  const day = time === 'morning' || time === 'afternoon';
-  const stars = [[0.55, 18], [0.62, 70], [0.7, 30], [0.76, 110], [0.93, 20], [0.97, 84], [0.6, 128]];
   return (
-    <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
+    <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
-        <RadialGradient id="sky" cx="82%" cy="30%" r="70%">
-          <Stop offset="0" stopColor={c.sky} stopOpacity={0.22} />
-          <Stop offset="1" stopColor={c.sky} stopOpacity="0" />
+        <RadialGradient id="heroV" cx="88%" cy="6%" r="70%">
+          <Stop offset="0" stopColor="#A855F7" stopOpacity="0.42" />
+          <Stop offset="0.45" stopColor="#7C3AED" stopOpacity="0.12" />
+          <Stop offset="1" stopColor="#7C3AED" stopOpacity="0" />
         </RadialGradient>
-        <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={c.halo} stopOpacity="0.6" />
-          <Stop offset="1" stopColor={c.halo} stopOpacity="0" />
+        <RadialGradient id="heroB" cx="0%" cy="70%" r="60%">
+          <Stop offset="0" stopColor="#3B82F6" stopOpacity="0.16" />
+          <Stop offset="1" stopColor="#3B82F6" stopOpacity="0" />
         </RadialGradient>
-        <RadialGradient id="orb" cx="40%" cy="38%" r="65%">
-          <Stop offset="0" stopColor={c.orbA} />
-          <Stop offset="1" stopColor={c.orbB} />
-        </RadialGradient>
-        <LinearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={c.hill} stopOpacity="0.9" />
-          <Stop offset="1" stopColor={c.front} stopOpacity="0" />
+        <LinearGradient id="heroEdge" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
+          <Stop offset="0.5" stopColor="#C4B5FD" stopOpacity="0.5" />
+          <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </LinearGradient>
       </Defs>
-      <Rect width={w} height={h} fill="url(#sky)" />
-      {!day ? stars.map(([x, y], i) => <Circle key={i} cx={w * x} cy={top + y} r={i % 3 ? 1.2 : 1.8} fill="#FFFFFF" opacity={time === 'night' ? 0.8 : 0.45} />) : null}
-      <Circle cx={ox} cy={oy} r={day ? 90 : 78} fill="url(#halo)" />
-      {day ? Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2;
-        return <Path key={i} d={`M ${ox + Math.cos(a) * 46} ${oy + Math.sin(a) * 46} L ${ox + Math.cos(a) * 58} ${oy + Math.sin(a) * 58}`} stroke={c.orbB} strokeWidth={3} strokeLinecap="round" opacity={0.7} />;
-      }) : null}
-      <Circle cx={ox} cy={oy} r={36} fill="url(#orb)" />
-      {!day ? <><Circle cx={ox - 10} cy={oy - 10} r={6} fill={c.orbB} opacity={0.5} /><Circle cx={ox + 12} cy={oy + 10} r={8} fill={c.orbB} opacity={0.4} /><Circle cx={ox + 6} cy={oy - 16} r={3.5} fill={c.orbB} opacity={0.45} /></> : null}
-      {time === 'afternoon' ? <Path d={`M ${w * 0.6} ${top + 96} q 10 -18 28 -10 q 10 -16 28 -4 q 18 -2 18 14 z`} fill="#E5E5E5" opacity={0.55} /> : null}
-      {time === 'morning' ? <Path d={`M ${w * 0.56} ${top + 60} q 8 -14 22 -8 q 8 -12 22 -3 q 14 -1 14 11 z`} fill="#E5E5E5" opacity={0.5} /> : null}
-      <Path d={`M ${w * 0.45} ${top + 190} L ${w * 0.66} ${top + 122} L ${w * 0.78} ${top + 150} L ${w * 0.92} ${top + 104} L ${w} ${top + 130} L ${w} ${h} L ${w * 0.45} ${h} Z`} fill="url(#hill)" />
-      {[0.86, 0.9, 0.95, 0.99].map((x, i) => {
-        const bx = w * x, by = top + 152 + i * 6, hh = 46 + (i % 2) * 18;
-        return <Path key={x} d={`M ${bx} ${by - hh} L ${bx - 9} ${by} L ${bx + 9} ${by} Z`} fill={c.front} opacity={0.9} />;
-      })}
+      <Rect width={width} height={height} fill="#050506" />
+      <Rect width={width} height={height} fill="url(#heroV)" />
+      <Rect width={width} height={height} fill="url(#heroB)" />
+      <Rect x={width * 0.15} y={height - 1.5} width={width * 0.7} height={1.5} fill="url(#heroEdge)" />
     </Svg>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 24, gap: 24, overflow: 'hidden', borderBottomLeftRadius: 36, borderBottomRightRadius: 36, borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(168,85,247,0.12)' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 6, paddingRight: 14, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  chipIc: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 26, gap: 26, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#050506' },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#A855F7', boxShadow: '0px 0px 10px 2px rgba(168,85,247,0.7)' },
+  datePill: { height: 28, paddingHorizontal: 12, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 46, paddingHorizontal: 16, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 8px 18px -10px rgba(0,0,0,0.9)' },
   head: { gap: 6 },
   section: { gap: 10 },
   week: { flexDirection: 'row', gap: 6 },
@@ -278,7 +260,7 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
   checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   appList: { marginHorizontal: -20, flexGrow: 0 },
-  appRow: { gap: 8, paddingHorizontal: 20 },
+  appRow: { gap: 10, paddingHorizontal: 20 },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
