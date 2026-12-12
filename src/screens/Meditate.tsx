@@ -218,7 +218,7 @@ export function MeditateScreen({ play, bottom, visible = true }: ScreenProps) {
       if (Date.now() >= endAt) { Vibration.vibrate([0, 300, 160, 300]); setEndAt(0); setLeft(0); save(total); }
     }, 500);
     return () => clearInterval(id);
-  }, [running, endAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [running, endAt, total]); // eslint-disable-line react-hooks/exhaustive-deps
   // the nav's play button: opens setup when idle, otherwise pauses or resumes
   useEffect(() => { if (!play) return; if (!started) setSetup(true); else if (running) pause(); else resume(); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
 

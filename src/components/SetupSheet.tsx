@@ -83,6 +83,8 @@ export function LineInput({ value, onChange, placeholder, color, autoFocus, maxL
         autoFocus={autoFocus}
         maxLength={maxLength}
         returnKeyType="done"
+        autoCorrect={false}
+        autoCapitalize="sentences"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         selectionColor={color}
@@ -98,7 +100,7 @@ export function LineInput({ value, onChange, placeholder, color, autoFocus, maxL
 const styles = StyleSheet.create({
   body: { gap: 28, paddingTop: 4 },
   ask: { gap: 14 },
-  line: { borderBottomWidth: 2, borderBottomColor: 'rgba(255,255,255,0.16)', paddingBottom: 4 },
-  input: { fontFamily: font.medium, fontSize: 20, color: colors.fg, paddingVertical: 6, paddingHorizontal: 0, includeFontPadding: false },
+  line: { borderBottomWidth: 2, borderBottomColor: 'rgba(255,255,255,0.16)' },
+  input: { height: 48, fontFamily: font.medium, fontSize: 19, color: colors.fg, paddingVertical: 0, paddingHorizontal: 0, textAlignVertical: 'center' },
   start: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56, borderRadius: 99, overflow: 'hidden' },
 });

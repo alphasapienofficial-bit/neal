@@ -52,7 +52,6 @@ export function useFocusActions() {
     setFocus((f) => { logSession(f, task, focusedSoFar(f)); f.ask = false; setMode(f, 'focus'); });
     cancelFocusEnd();
   }, [setFocus, task]);
-  // Start over: a fresh pomodoro and a fresh set of four.
   // Skip: a pomodoro ends early (its minutes are kept) and asks about a break; a break ends.
   const skip = useCallback(() => {
     setFocus((f) => { logSession(f, task, focusedSoFar(f)); finish(f, false); });
@@ -68,10 +67,10 @@ export function useFocusActions() {
   const check = useCallback(() => {
     if (!focus.end || leftOf(focus) > 0) return;
     const wasFocus = focus.mode === 'focus';
-    setFocus((f) => { finish(f, true, task); });
+    setFocus((f) => { if (f.end && leftOf(f) <= 0) finish(f, true, task); }); // guarded: the tick may run twice
     Vibration.vibrate([0, 200, 100, 200]);
     if (!wasFocus) toast(F.breakOver);
-  }, [focus, setFocus, toast, run, task]);
+  }, [focus, setFocus, toast, task]);
   // Start a focus of m minutes right away.
   const begin = useCallback((m: number) => {
     const end = Date.now() + m * 60000;
@@ -154,9 +153,10 @@ function RedButton({ label, icon, onPress }: { label: string; icon: 'play' | 'pl
 }
 
 export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
-  const { focus, desk, setDesk, setFocus } = useStore();
+  const { focus, desk, setDesk } = useStore();
   const { check, toggle, stop, skip, startBreak, noBreak, begin } = useFocusActions();
   const [, setNow] = useState(0);
+  const [draft, setDraft] = useState(desk.what || ''); // the task as typed in the sheet; saved when the session starts
   const [mins, setMins] = useState(25);
   const [custom, setCustom] = useState<string | null>(null);
   const [stopped, setStopped] = useState(false); // after Stop the main button says New task
@@ -181,12 +181,12 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   // Leaving the tab with nothing running starts over. Going to the background is not leaving.
   const wasVisible = useRef(visible);
   useEffect(() => {
-    if (wasVisible.current && !visible && isIdle(focus) && focus.mode === 'focus') { setDesk((d) => { d.what = ''; }); setStopped(false); }
+    if (wasVisible.current && !visible && isIdle(focus) && focus.mode === 'focus') { setDesk((d) => { d.what = ''; }); setDraft(''); setStopped(false); }
     wasVisible.current = visible;
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const openSetup = () => { if (stopped) setDesk((d) => { d.what = ''; }); setStopped(false); setSetup(true); };
-  const startFromSheet = () => { setStopped(false); begin(chosen); };
+  const openSetup = () => { setDraft(stopped ? '' : desk.what || ''); setStopped(false); setSetup(true); };
+  const startFromSheet = () => { const t = draft.trim(); setDesk((d) => { d.what = t; }); setStopped(false); begin(chosen); };
   const end = () => { stop(); setStopped(true); };
   // the nav's play button: setup when idle, otherwise pause or resume
   useEffect(() => { if (ask && visible) (isIdle(focus) ? openSetup() : toggle()); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -239,9 +239,9 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
       </View>
 
       {setup ? (
-        <SetupSheet onClose={() => setSetup(false)} onStart={startFromSheet} canStart={!!task && !!chosen} startLabel={F.start} stops={TOMATO} onText="#FFFFFF">
+        <SetupSheet onClose={() => setSetup(false)} onStart={startFromSheet} canStart={!!draft.trim() && !!chosen} startLabel={F.start} stops={TOMATO} onText="#FFFFFF">
           <Ask label={F.askTask} color={RED}>
-            <LineInput value={desk.what || ''} onChange={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} color={RED} autoFocus={!task} label={F.askTask} />
+            <LineInput value={draft} onChange={setDraft} placeholder={F.taskPh} color={RED} autoFocus label={F.askTask} />
           </Ask>
           <Ask label={F.chooseTimeQ} color={RED}>
             <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#DC2626" onBorder={RED} onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} />
