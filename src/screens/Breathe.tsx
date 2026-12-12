@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import { StartOrb, StartPanel, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, Pills, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
@@ -57,10 +58,12 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
     if (ph.i === 0 || ph.i === 2) Animated.timing(scale, { toValue: ph.i === 0 ? 1 : 0, duration: ph.left * 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }).start();
   });
 
-  const start = () => { if (chosen) { scale.setValue(0); timer.start(chosen * 60); } };
+  const flow = useStartFlow();
+  const orbSize = Math.min(300, Math.round(height * 0.4));
+  const start = () => { if (chosen) { flow.done(); scale.setValue(0); timer.start(chosen * 60); } };
   const toggle = () => (timer.running ? timer.pause() : timer.resume());
   // the nav's play button
-  useEffect(() => { if (play) (timer.started ? toggle() : start()); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (play) (timer.started ? toggle() : flow.open()); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const orb = scale.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
   return (
@@ -90,16 +93,21 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
           <Controls running={timer.running} onStop={timer.stop} onToggle={toggle} stops={BLUE} text={ON_BLUE} labels={{ stop: T.end, pause: T.pause, resume: T.resume }} />
         </>
       ) : (
-        <FormCard>
-          <Field label={content.form.rhythm} hint={T.patternDesc[rhythm]}>
-            <Pills items={(Object.keys(RHYTHMS) as Rhythm[]).map((id) => ({ id, label: T.patterns[id] }))} value={rhythm} onChange={setRhythm} on={ACCENT} onText={ON_BLUE} />
-          </Field>
-          <Field label={content.form.duration}>
-            <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onText={ON_BLUE} customLabel={T.custom} customPh={T.customPh} />
-          </Field>
-          <BigButton label={T.start} onPress={start} stops={BLUE} text={ON_BLUE} disabled={!chosen} />
-        </FormCard>
+        <StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} sub={content.workout.tap} onPress={flow.open} stops={BLUE} />
       )}
+      {flow.shown ? (
+        <StartPanel flip={flow.flip} onClose={flow.close} eyebrow={content.fab.startBreathe} title={T.askBreath}>
+          <FormCard>
+            <Field label={content.form.rhythm} hint={T.patternDesc[rhythm]}>
+              <Pills items={(Object.keys(RHYTHMS) as Rhythm[]).map((id) => ({ id, label: T.patterns[id] }))} value={rhythm} onChange={setRhythm} on={ACCENT} onText={ON_BLUE} />
+            </Field>
+            <Field label={content.form.duration}>
+              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onText={ON_BLUE} customLabel={T.custom} customPh={T.customPh} />
+            </Field>
+            <BigButton label={T.start} onPress={start} stops={BLUE} text={ON_BLUE} disabled={!chosen} />
+          </FormCard>
+        </StartPanel>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Flower2 } from 'lucide-react-native';
+import { StartOrb, StartPanel, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, Ring, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
@@ -28,10 +29,12 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
   const { height } = useWindowDimensions();
   const size = Math.min(260, Math.round(height * 0.34));
 
-  const start = () => { if (chosen) timer.start(chosen * 60); };
+  const flow = useStartFlow();
+  const orbSize = Math.min(300, Math.round(height * 0.4));
+  const start = () => { if (chosen) { flow.done(); timer.start(chosen * 60); } };
   const toggle = () => (timer.running ? timer.pause() : timer.resume());
   // the nav's play button
-  useEffect(() => { if (play) (timer.started ? toggle() : start()); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (play) (timer.started ? toggle() : flow.open()); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingBottom: bottom }]}>
@@ -55,13 +58,18 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
           />
         </>
       ) : (
-        <FormCard>
-          <Field label={content.form.duration} hint={T.statLine(calm[today()]?.min || 0, calmStreak(calm))}>
-            <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onText={ON_INDIGO} customLabel={T.custom} customPh={T.customPh} />
-          </Field>
-          <BigButton label={T.start} onPress={start} stops={INDIGO} text={ON_INDIGO} disabled={!chosen} />
-        </FormCard>
+        <StartOrb size={orbSize} flip={flow.flip} title={content.fab.startMeditate} sub={content.workout.tap} onPress={flow.open} stops={INDIGO} />
       )}
+      {flow.shown ? (
+        <StartPanel flip={flow.flip} onClose={flow.close} eyebrow={content.fab.startMeditate} title={T.askSit}>
+          <FormCard>
+            <Field label={content.form.duration} hint={T.statLine(calm[today()]?.min || 0, calmStreak(calm))}>
+              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onText={ON_INDIGO} customLabel={T.custom} customPh={T.customPh} />
+            </Field>
+            <BigButton label={T.start} onPress={start} stops={INDIGO} text={ON_INDIGO} disabled={!chosen} />
+          </FormCard>
+        </StartPanel>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

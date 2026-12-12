@@ -8,6 +8,7 @@ import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
+import { StartOrb, StartPanel, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, LineInput } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { TomatoIcon } from '../components/TomatoIcon';
@@ -83,15 +84,15 @@ export function useFocusActions() {
 }
 
 // ---------- the Pomodoro screen ----------
-// Three states, all on one plain view:
-//   setup   — the task and the length, then Start
+// Two states:
+//   setup   — the start orb; it flips into a panel asking for the task and the length
 //   running — the pomodoro box (a slab on top that presses down, a ticked ring inside) with Stop, Pause, Skip
-//   stopped — the box with a New task button
 // A break runs in the same box in green. Flash cards, Sessions and Notes open in sheets from the chips.
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const niceDate = (k: string) => { const d = parse(k); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
 const RED = '#F87171';
+const W_TAP = content.workout.tap;
 
 // The box: a slab on top that presses down while a session runs, and a dial with minute ticks round the edge,
 // a thick ring that empties as time runs, and the time, task and a seconds dot inside.
@@ -143,7 +144,6 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const [task, setTask] = useState(''); // typed in setup; saved to the store on Start
   const [mins, setMins] = useState(25);
   const [custom, setCustom] = useState<string | null>(null);
-  const [stopped, setStopped] = useState(false);
   const [sheet, setSheet] = useState<'' | 'cards' | 'notes' | 'sessions'>('');
   const [cardAdd, setCardAdd] = useState(0);
   const { width, height } = useWindowDimensions();
@@ -152,26 +152,27 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left, 1);
   const chosen = chosenMins(mins, custom);
   const dial = Math.min(width - 96, 280, Math.round(height * 0.33));
-  const state: 'setup' | 'running' | 'stopped' = !idle || isBreak || focus.ask ? 'running' : stopped ? 'stopped' : 'setup';
+  const state: 'setup' | 'running' = !idle || isBreak || focus.ask ? 'running' : 'setup';
+  const flow = useStartFlow();
+  const orb = Math.min(width * 0.72, Math.round(height * 0.4), 300);
 
   // redraw twice a second while a phase runs; after each draw, end the phase if its time is up
   useTicker(running);
   useEffect(() => { check(); });
   // leaving the tab with nothing running starts over (going to the background is not leaving)
   useEffect(() => {
-    if (!visible && isIdle(focus) && focus.mode === 'focus') { setStopped(false); setTask(''); }
+    if (!visible && isIdle(focus) && focus.mode === 'focus') setTask('');
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = () => {
     if (!task.trim() || !chosen) return;
     setDesk((d) => { d.what = task.trim(); });
-    setStopped(false);
+    flow.done();
     begin(chosen);
   };
-  const end = () => { stop(); setStopped(true); };
-  const newTask = () => { setTask(''); setStopped(false); };
+  const end = () => { stop(); setTask(''); };
   // the nav's play button: start from setup, otherwise pause or resume
-  useEffect(() => { if (ask && visible) (state === 'setup' ? start() : state === 'running' ? toggle() : newTask()); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ask && visible) (state === 'setup' ? flow.open() : toggle()); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const todayKey = todayK();
   const days = Object.keys(focus.log || {}).sort().reverse().slice(0, 30).map((d) => {
@@ -188,27 +189,15 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingBottom: bottom }]}>
       {state === 'setup' ? (
-        <FormCard>
-          <Field label={F.askTask}>
-            <LineInput value={task} onChange={setTask} placeholder={F.taskPh} color={RED} label={F.askTask} />
-          </Field>
-          <Field label={content.form.duration}>
-            <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#EF4444" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} />
-          </Field>
-          <BigButton label={F.start} onPress={start} stops={TOMATO} disabled={!task.trim() || !chosen} />
-        </FormCard>
+        <StartOrb size={orb} flip={flow.flip} title={content.fab.startFocus} sub={W_TAP} onPress={flow.open} stops={TOMATO} />
       ) : (
         <>
-          <PomodoroBox size={dial} running={running} isBreak={isBreak} frac={state === 'stopped' ? 1 : left / total} secs={state === 'running' ? (total - left) % 60 : undefined}>
+          <PomodoroBox size={dial} running={running} isBreak={isBreak} frac={left / total} secs={(total - left) % 60}>
             {isBreak ? <Txt size={12} font="semibold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : <TomatoIcon size={20} color={RED} />}
             <Txt size={44} font="display" color="#FFFFFF">{fmt(left)}</Txt>
             <Txt size={13} font="medium" color={colors.muted} center numberOfLines={2}>{isBreak ? F.breathe : (desk.what || '').trim() || F.untitled}</Txt>
           </PomodoroBox>
-          {state === 'stopped' ? (
-            <BigButton label={F.newTask} icon="plus" onPress={newTask} stops={TOMATO} />
-          ) : (
-            <Controls running={running} onStop={end} onToggle={toggle} stops={isBreak ? GRAD_BREAK : TOMATO} extra={{ label: F.skip, icon: 'skip', onPress: skip }} labels={{ stop: F.stop, pause: F.pause, resume: F.resume }} />
-          )}
+          <Controls running={running} onStop={end} onToggle={toggle} stops={isBreak ? GRAD_BREAK : TOMATO} extra={{ label: F.skip, icon: 'skip', onPress: skip }} labels={{ stop: F.stop, pause: F.pause, resume: F.resume }} />
         </>
       )}
 
@@ -221,6 +210,19 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
         ))}
       </View>
 
+      {flow.shown ? (
+        <StartPanel flip={flow.flip} onClose={flow.close} eyebrow={content.fab.startFocus} title={F.askTask}>
+          <FormCard>
+            <Field label={F.taskLabel}>
+              <LineInput value={task} onChange={setTask} placeholder={F.taskPh} color={RED} label={F.askTask} />
+            </Field>
+            <Field label={content.form.duration}>
+              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#EF4444" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} />
+            </Field>
+            <BigButton label={F.start} onPress={start} stops={TOMATO} disabled={!task.trim() || !chosen} />
+          </FormCard>
+        </StartPanel>
+      ) : null}
       {visible && focus.ask ? (
         <Sheet onClose={noBreak} footer={<Btn label={F.skipBreak} kind="text" onPress={noBreak} />}>
           <View style={styles.doneHead}>

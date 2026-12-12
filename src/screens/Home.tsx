@@ -215,30 +215,25 @@ function Day({ day, isToday, future, d, n, onPress }: { day: string; isToday: bo
   );
 }
 
-// The hero's light: a violet glow from the top right and a faint blue one from the left, on near-black.
+// The hero's light: a soft white glow from the top right on black, and a thin lit edge along the bottom.
 function Glow({ height }: { height: number }) {
   const { width } = useWindowDimensions();
   return (
     <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
-        <RadialGradient id="heroV" cx="88%" cy="6%" r="70%">
-          <Stop offset="0" stopColor="#A855F7" stopOpacity="0.42" />
-          <Stop offset="0.45" stopColor="#7C3AED" stopOpacity="0.12" />
-          <Stop offset="1" stopColor="#7C3AED" stopOpacity="0" />
-        </RadialGradient>
-        <RadialGradient id="heroB" cx="0%" cy="70%" r="60%">
-          <Stop offset="0" stopColor="#3B82F6" stopOpacity="0.16" />
-          <Stop offset="1" stopColor="#3B82F6" stopOpacity="0" />
+        <RadialGradient id="heroV" cx="88%" cy="4%" r="70%">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.16" />
+          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.04" />
+          <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </RadialGradient>
         <LinearGradient id="heroEdge" x1="0" y1="0" x2="1" y2="0">
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
-          <Stop offset="0.5" stopColor="#C4B5FD" stopOpacity="0.5" />
+          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.35" />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </LinearGradient>
       </Defs>
-      <Rect width={width} height={height} fill="#050506" />
+      <Rect width={width} height={height} fill="#000000" />
       <Rect width={width} height={height} fill="url(#heroV)" />
-      <Rect width={width} height={height} fill="url(#heroB)" />
       <Rect x={width * 0.15} y={height - 1.5} width={width * 0.7} height={1.5} fill="url(#heroEdge)" />
     </Svg>
   );
@@ -246,10 +241,10 @@ function Glow({ height }: { height: number }) {
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 26, gap: 26, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#050506' },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 26, gap: 26, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#000000', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.08)' },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#A855F7', boxShadow: '0px 0px 10px 2px rgba(168,85,247,0.7)' },
+  brandDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', boxShadow: '0px 0px 10px 2px rgba(255,255,255,0.5)' },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   datePill: { height: 28, paddingHorizontal: 12, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 46, paddingHorizontal: 16, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 8px 18px -10px rgba(0,0,0,0.9)' },

@@ -1,0 +1,94 @@
+// The start flow shared by Workout, Pomodoro, Meditate and Breathe: a big black orb ("Start …, Tap to begin")
+// that flips round into a full-screen panel asking how you want to begin. The panel holds whatever choices
+// the screen needs; when one of them starts the session, call `done()` and the panel is gone at once.
+import React, { ReactNode, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import { colors } from '../constants/theme';
+import { Glow, Grad, Shine } from './Grad';
+import { Icon } from './Icon';
+import { Portal } from './Portal';
+import { Press } from './Press';
+import { Label, Txt } from './Txt';
+import { useBack } from './useBack';
+
+// open() flips the orb away and the panel in; close() flips back; done() drops the panel straight away.
+export function useStartFlow() {
+  const [shown, setShown] = useState(false);
+  const flip = useRef(new Animated.Value(0)).current;
+  const open = () => {
+    setShown(true);
+    flip.setValue(0);
+    Animated.timing(flip, { toValue: 1, duration: 520, easing: Easing.bezier(0.3, 0.7, 0.2, 1), useNativeDriver: true }).start();
+  };
+  const close = () => Animated.timing(flip, { toValue: 0, duration: 380, easing: Easing.in(Easing.ease), useNativeDriver: true }).start(() => setShown(false));
+  const done = () => { setShown(false); flip.setValue(0); };
+  return { shown, flip, open, close, done };
+}
+
+// The orb. `stops` colours the round play button in the middle.
+export function StartOrb({ size, flip, title, sub, onPress, stops }: { size: number; flip: Animated.Value; title: string; sub: string; onPress: () => void; stops?: readonly string[] }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>
+      <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
+        <Press onPress={onPress} to={0.95} style={[styles.orb, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={title}>
+          <Grad radius={size / 2} stops={['#2A2A33', '#141418', '#070709', '#000000']} x1={0.15} y1={0} x2={0.85} y2={1} />
+          <Shine radius={size / 2} alpha={0.28} />
+          <Svg pointerEvents="none" width={size} height={size} style={StyleSheet.absoluteFill}>
+            <Defs>
+              <LinearGradient id="startRim" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
+                <Stop offset="0.45" stopColor="#F7F7F7" stopOpacity={0.35} />
+                <Stop offset="1" stopColor="#E5E5E5" stopOpacity={0.05} />
+              </LinearGradient>
+            </Defs>
+            <Circle cx={size / 2} cy={size / 2} r={size / 2 - 1.5} stroke="url(#startRim)" strokeWidth={2} fill="none" />
+          </Svg>
+          <View style={styles.orbIc}>
+            <Grad radius={34} stops={stops} />
+            <Icon name="play" size={28} color={stops ? '#FFFFFF' : colors.onAccent} />
+          </View>
+          <Txt size={22} font="display" spacing={-0.02} center>{title}</Txt>
+          <Txt size={13} color={colors.muted} center numberOfLines={1}>{sub}</Txt>
+        </Press>
+      </Animated.View>
+    </View>
+  );
+}
+
+// The full-screen panel: a close button, a small eyebrow, the question, then the screen's own choices.
+export function StartPanel({ flip, onClose, eyebrow, title, children }: { flip: Animated.Value; onClose: () => void; eyebrow: string; title: string; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  useBack(onClose);
+  return (
+    <Portal>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.panel, {
+        opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [0, 0, 1, 1] }),
+        transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-90deg', '-90deg', '0deg'] }) }],
+      }]}>
+        <View style={[StyleSheet.absoluteFill, { height: 420 }]}><Glow spots={[{ x: 50, y: 0, r: 70, color: '#DFDFDF', a: 0.35 }]} /></View>
+        <Press onPress={onClose} style={[styles.close, { top: insets.top + 12 }]} accessibilityLabel="Close">
+          <Icon name="close" size={22} color={colors.fg} width={2.4} />
+        </Press>
+        <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" style={{ marginTop: insets.top + 76 }} contentContainerStyle={[styles.inner, { paddingBottom: insets.bottom + 76 }]} showsVerticalScrollIndicator={false}>
+          <View style={styles.head}>
+            <Label color={colors.accentSoft}>{eyebrow}</Label>
+            <Txt size={26} font="head" center>{title}</Txt>
+          </View>
+          {children}
+        </KeyboardAwareScrollView>
+      </Animated.View>
+    </Portal>
+  );
+}
+
+const styles = StyleSheet.create({
+  orb: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24, boxShadow: '0px 28px 60px -22px rgba(0,0,0,0.95)' },
+  orbIc: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: '0px 12px 30px -8px rgba(229,229,229,0.43)' },
+  panel: { backgroundColor: '#030305', zIndex: 42, elevation: 42 },
+  inner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 12 },
+  head: { alignItems: 'center', gap: 4, marginBottom: 8 },
+  close: { position: 'absolute', alignSelf: 'center', zIndex: 2, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
+});

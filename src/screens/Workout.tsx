@@ -6,9 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { Glow, Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
-import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
+import { StartOrb, StartPanel, useStartFlow } from '../components/StartFlow';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Card, Chip, ProTag } from '../components/ui';
 import { useBack } from '../components/useBack';
@@ -95,28 +95,13 @@ function ProgressSheet({ onClose }: { onClose: () => void }) {
 // The full-screen start options. It flips in from the orb.
 function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animated.Value; onClose: () => void; onQuick: () => void; onPlan: (id: string, day: number) => void; onBuild: (id: string | null) => void }) {
   const { gym, pro, openPro } = useStore();
-  const insets = useSafeAreaInsets();
   const [plans, setPlans] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [pday, setPday] = useState(0);
   const gate = () => { if (pro) return true; openPro(W.proWhy); return false; };
   const act = stored(gym, gym.active);
-  useBack(onClose);
   return (
-    <Portal>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.start, {
-        opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [0, 0, 1, 1] }),
-        transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-90deg', '-90deg', '0deg'] }) }],
-      }]}>
-        <View style={[StyleSheet.absoluteFill, { height: 420 }]}><Glow spots={[{ x: 50, y: 0, r: 70, color: '#DFDFDF', a: 0.35 }]} /></View>
-        <Press onPress={onClose} style={[styles.closeC, { top: insets.top + 12 }]} accessibilityLabel="Close">
-          <Icon name="close" size={22} color={colors.fg} width={2.4} />
-        </Press>
-        <ScrollView style={{ marginTop: insets.top + 76 }} contentContainerStyle={[styles.startInner, { paddingBottom: insets.bottom + 76 }]} showsVerticalScrollIndicator={false}>
-          <View style={{ alignItems: 'center', gap: 4, marginBottom: 8 }}>
-            <Label color={colors.accentSoft}>{W.eyebrow}</Label>
-            <Txt size={26} font="display" center spacing={-0.02}>{W.how}</Txt>
-          </View>
+    <StartPanel flip={flip} onClose={onClose} eyebrow={W.eyebrow} title={W.how}>
           {act ? (
             <Card onPress={() => gate() && onPlan(act.id, act.next || 0)} style={styles.resume}>
               <View style={styles.rsIc}><Grad radius={22} /><Icon name="play" size={16} color={colors.onAccent} /></View>
@@ -175,29 +160,19 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
               <Press onPress={() => onBuild(null)} style={styles.dash}><Txt size={14.5} font="bold" color={colors.accentSoft}>{W.createPlan}</Txt></Press>
             </View>
           ) : null}
-        </ScrollView>
-      </Animated.View>
-    </Portal>
+    </StartPanel>
   );
 }
 
 export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play: number; plan?: number; burn: boolean; setBurn: (b: boolean) => void; bottom: number }) {
   const { gym, setGym } = useStore();
   const { width, height } = useWindowDimensions();
-  const [start, setStart] = useState(false);
   const [progress, setProgress] = useState(false);
   const [running, setRunning] = useState(false);
   const [builder, setBuilder] = useState<{ id: string | null } | null>(null);
-  const flip = useRef(new Animated.Value(0)).current;
-
-  const open = () => {
-    setStart(true);
-    flip.setValue(0);
-    Animated.timing(flip, { toValue: 1, duration: 520, easing: Easing.bezier(0.3, 0.7, 0.2, 1), useNativeDriver: true }).start();
-  };
-  const close = (after?: () => void) => Animated.timing(flip, { toValue: 0, duration: 380, easing: Easing.in(Easing.ease), useNativeDriver: true }).start(() => { setStart(false); after?.(); });
+  const flow = useStartFlow();
   // Starting a workout always begins a fresh one; an unfinished one from today is replaced.
-  const quick = () => { setGym((g) => { archiveLive(g); g.quick = []; g.live = newLive({ quick: true }); }); setRunning(true); setStart(false); flip.setValue(0); };
+  const quick = () => { setGym((g) => { archiveLive(g); g.quick = []; g.live = newLive({ quick: true }); }); setRunning(true); flow.done(); };
   const startPlan = (id: string, day: number) => {
     setGym((g) => {
       if (!stored(g, id)) { const p = getPlan(g, id); if (p) g.plans.push(p); }
@@ -206,9 +181,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
       g.live = newLive({ pid: id, day });
     });
     setRunning(true);
-   
-    setStart(false);
-    flip.setValue(0);
+    flow.done();
   };
 
   // Past midnight, yesterday's unfinished workout moves to history.
@@ -217,7 +190,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
   // The nav's play button: first opens the options, then starts a Quick workout.
   useEffect(() => {
     if (!play || running) return;
-    if (start) quick(); else open();
+    if (flow.shown) quick(); else flow.open();
   }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Home's + → Workout plan opens the plan builder.
@@ -240,27 +213,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
   return (
     <>
       <View style={[styles.wrap, { paddingBottom: bottom }]}>
-        <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-          <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
-            <Press onPress={open} to={0.95} style={[styles.orb, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={content.fab.startWorkout}>
-              <Grad radius={size / 2} stops={['#2A2A33', '#141418', '#070709', '#000000']} x1={0.15} y1={0} x2={0.85} y2={1} />
-              <Shine radius={size / 2} alpha={0.28} />
-              <Svg pointerEvents="none" width={size} height={size} style={StyleSheet.absoluteFill}>
-                <Defs>
-                  <LinearGradient id="orbRim" x1="0" y1="0" x2="1" y2="1">
-                    <Stop offset="0" stopColor={'#FFFFFF'} stopOpacity={0.9} />
-                    <Stop offset="0.45" stopColor={'#F7F7F7'} stopOpacity={0.35} />
-                    <Stop offset="1" stopColor={'#E5E5E5'} stopOpacity={0.05} />
-                  </LinearGradient>
-                </Defs>
-                <Circle cx={size / 2} cy={size / 2} r={size / 2 - 1.5} stroke="url(#orbRim)" strokeWidth={2} fill="none" />
-              </Svg>
-              <View style={styles.orbIc}><Grad radius={34} /><Icon name="play" size={28} color={colors.onAccent} /></View>
-              <Txt size={22} font="display" spacing={-0.02}>{content.fab.startWorkout}</Txt>
-              <Txt size={13} color={colors.muted}>{act ? W.next(act.days[act.next || 0]?.name || '') : W.tap}</Txt>
-            </Press>
-          </Animated.View>
-        </View>
+        <StartOrb size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={flow.open} />
         {live && !running ? (
           <Press onPress={() => setRunning(true)} to={0.96} buzz style={styles.resumeBtn} accessibilityLabel={W.resume}>
             <View style={styles.resumeIc}><Grad radius={17} /><Icon name="play" size={14} color={colors.onAccent} /></View>
@@ -286,7 +239,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
         {last ? <Txt size={12} color={colors.faint}>{`${W.lastWorkout} · ${last.label} · ${shortDate(last.d)}`}</Txt> : null}
       </View>
 
-      {start ? <StartScreen flip={flip} onClose={() => close()} onQuick={quick} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} /> : null}
+      {flow.shown ? <StartScreen flip={flow.flip} onClose={flow.close} onQuick={quick} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} /> : null}
       {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
       {burn ? <BurnSheet onClose={() => setBurn(false)} /> : null}
       {builder ? <PlanBuilder id={builder.id} onClose={() => setBuilder(null)} onSaved={() => {}} /> : null}

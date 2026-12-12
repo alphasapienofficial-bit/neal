@@ -144,7 +144,7 @@ export const content = {
       work: 'Set a focus timer and get deep work done.',
     },
   },
-  fab: { addHabit: 'Add habit', addTask: 'Add task', addRecipe: 'Add recipe', addFood: 'Add food', start: 'Start', pause: 'Pause', startWorkout: 'Start workout', startFocus: 'Start focus', startMeditate: 'Start meditating' },
+  fab: { addHabit: 'Add habit', addTask: 'Add task', addRecipe: 'Add recipe', addFood: 'Add food', start: 'Start', pause: 'Pause', startWorkout: 'Start workout', startFocus: 'Start focus', startMeditate: 'Start meditation', startBreathe: 'Start breath work' },
 
   hero: {
     habitsDone: (d: number, n: number) => (n ? `${d} of ${n} habits done` : 'No habits due today'),
