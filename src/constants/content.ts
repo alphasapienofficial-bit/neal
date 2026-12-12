@@ -334,6 +334,9 @@ export const content = {
   home: {
     logSleep: 'Log sleep',
     logCalories: 'Log calories',
+    lastNight: 'Slept last night',
+    eatenToday: 'Eaten today',
+    tapToLog: 'Tap to log',
     settings: 'Settings',
   },
   quickFood: {

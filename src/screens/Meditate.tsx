@@ -1,28 +1,31 @@
-// Meditate has two tabs. Meditate: a quiet timer with a glowing ring, lengths to pick, and your minutes,
-// streak and week. Breathe: an orb that grows as you breathe in and shrinks as you breathe out.
-// A finished (or ended) session of at least a minute is saved to the same log.
+// The Meditate group has two tabs.
+//   Meditate: a quiet timer with a glowing ring. Start opens a sheet to pick the length.
+//   Breathe:  an orb that grows as you breathe in and shrinks as you breathe out. Start opens a sheet to
+//             pick the rhythm and the length.
+// Both screens are plain views (no scroll view), so a tap is never taken by a scroll. A finished or
+// ended session of at least a minute is saved to the same log.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Vibration, View } from 'react-native';
-import { Flower2, Wind } from 'lucide-react-native';
-import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
+import { Flower2 } from 'lucide-react-native';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
-import { Question } from '../components/Question';
+import { Ask, SetupSheet, useSetupSheet } from '../components/SetupSheet';
 import { RING_CALM, TimerRing } from '../components/TimerRing';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { Obsidian } from '../components/Obsidian';
-import { Label, Txt } from '../components/Txt';
-import { Btn, Chip } from '../components/ui';
+import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { CalmLog } from '../constants/types';
-import { addDays, fmtClock, parse, today, WEEK, weekKeys } from '../helpers/dates';
+import { addDays, fmtClock, today } from '../helpers/dates';
 import { useStore } from '../store';
 
 const T = content.meditate;
-const INDIGO = '#818CF8';
+const INDIGO_G = ['#C7D2FE', '#818CF8', '#6366F1'] as const;
+const ON_INDIGO = '#0B0B2E';
+const ACCENT = '#A5B4FC';
+
 // in, hold, out, hold (seconds)
 const PATTERNS: Record<string, [number, number, number, number]> = { calm: [4, 0, 6, 0], box: [4, 4, 4, 4], relax: [4, 7, 8, 0] };
 const PHASE = [T.breatheIn, T.hold, T.breatheOut, T.hold];
@@ -43,19 +46,34 @@ export function calmStreak(calm: CalmLog) {
   return n;
 }
 
-export function BreatheScreen({ play, bottom, visible = true }: { play: number; bottom: number; visible?: boolean }) {
-  const { calm, setCalm, toast } = useStore();
+// Adds a session to the calm log and says so.
+function useSaveCalm() {
+  const { setCalm, toast } = useStore();
+  return (secs: number) => {
+    const min = Math.floor(secs / 60);
+    if (min < 1) return;
+    setCalm((c) => { const k = today(); c[k] = { min: (c[k]?.min || 0) + min, n: (c[k]?.n || 0) + 1 }; });
+    toast(T.saved(min));
+  };
+}
+
+type ScreenProps = { play: number; bottom: number; visible?: boolean };
+
+// ---------- Breathe ----------
+
+export function BreatheScreen({ play, bottom, visible = true }: ScreenProps) {
+  const save = useSaveCalm();
   const [pat, setPat] = useState('calm');
   const [mins, setMins] = useState(5);
   const [custom, setCustom] = useState<string | null>(null);
-  const len = chosenMins(mins, custom, 120) || mins;
   const [state, setState] = useState<'idle' | 'run' | 'pause'>('idle');
-  const [step, setStep] = useState<'pattern' | 'len' | 'ready'>('pattern'); // questions, then the orb
   const [t, setT] = useState(0); // seconds breathed this session
+  const [setup, setSetup] = useSetupSheet(visible, state === 'idle');
   const scale = useRef(new Animated.Value(0)).current; // 0 small … 1 full
+  const chosen = chosenMins(mins, custom, 120);
+  const total = (chosen || mins) * 60;
   const p = PATTERNS[pat];
   const ph = phaseAt(t, p);
-  const total = len * 60;
 
   // Moves the orb for the phase we are in, over the seconds left in it.
   const animate = (i: number, secs: number) => {
@@ -63,23 +81,18 @@ export function BreatheScreen({ play, bottom, visible = true }: { play: number; 
     if (i === 0) Animated.timing(scale, { toValue: 1, duration: secs * 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }).start();
     else if (i === 2) Animated.timing(scale, { toValue: 0, duration: secs * 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }).start();
   };
-
-  const save = (secs: number) => {
-    const min = Math.floor(secs / 60);
-    if (min < 1) return;
-    setCalm((c) => { const k = today(); c[k] = { min: (c[k]?.min || 0) + min, n: (c[k]?.n || 0) + 1 }; });
-    toast(T.saved(min));
-  };
   const stop = (secs: number) => {
     setState('idle');
-    setStep('pattern');
     setT(0);
     scale.stopAnimation();
     Animated.timing(scale, { toValue: 0, duration: 600, useNativeDriver: true }).start();
     save(secs);
   };
+  const start = () => { setT(0); scale.setValue(0); setState('run'); };
+  const pause = () => { scale.stopAnimation(); setState('pause'); };
+  const resume = () => { animate(ph.i, ph.left); setState('run'); };
 
-  // one tick a second while running
+  // one tick a second while running; each new phase moves the orb
   useEffect(() => {
     if (state !== 'run') return;
     const id = setInterval(() => setT((x) => x + 1), 1000);
@@ -92,96 +105,69 @@ export function BreatheScreen({ play, bottom, visible = true }: { play: number; 
     const was = t ? phaseAt(t - 1, p) : null;
     if (!was || was.i !== now.i) { animate(now.i, now.left); if (t) Vibration.vibrate(18); }
   }, [t, state]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the nav's play button: opens setup when idle, otherwise pauses or resumes
+  useEffect(() => { if (!play) return; if (state === 'idle') setSetup(true); else if (state === 'run') pause(); else resume(); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const start = () => { setT(0); scale.setValue(0); setState('run'); };
-  const pause = () => { scale.stopAnimation(); setState('pause'); };
-  const resume = () => { animate(ph.i, ph.left); setState('run'); };
-  // the nav's play button starts, pauses or resumes
-  useEffect(() => { if (!play) return; if (state === 'idle') start(); else if (state === 'run') pause(); else resume(); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const k = today(), wk = weekKeys();
-  const todayMin = calm[k]?.min || 0;
-  const weekMin = wk.reduce((a, d) => a + (calm[d]?.min || 0), 0);
-  const weekN = wk.reduce((a, d) => a + (calm[d]?.n || 0), 0);
-  const streak = calmStreak(calm);
   const orbScale = scale.interpolate({ inputRange: [0, 1], outputRange: [0.62, 1] });
   const haloScale = scale.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.18] });
 
   return (
-    <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-      {state === 'idle' && step === 'pattern' ? (
-        <Question key="p" show={visible} label={T.askBreath} color="#A5B4FC" canNext onNext={() => setStep('len')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
-          <View style={{ gap: 10 }}>
-            {Object.keys(PATTERNS).map((x) => {
-              const on = pat === x;
-              return (
-                <Press key={x} to={0.97} onPress={() => setPat(x)} style={[styles.opt, on && styles.optOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={T.patterns[x]}>
-                  <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.radioDot} /> : null}</View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Txt size={16} font="bold" color={colors.fg}>{T.patterns[x]}</Txt>
-                    <Txt size={13} color={on ? '#C7D2FE' : colors.muted}>{T.patternDesc[x]}</Txt>
-                  </View>
-                </Press>
-              );
-            })}
-          </View>
-        </Question>
-      ) : state === 'idle' && step === 'len' ? (
-        <Question key="l" show={visible} onBack={() => setStep('pattern')} hint={T.patterns[pat]} label={T.forHowLong} color="#A5B4FC" canNext={!!chosenMins(mins, custom, 120)} onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
-          <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#A5B4FC" onBorder="#C7D2FE" onText="#0B0B2E" customLabel={T.custom} customPh={T.customPh} />
-        </Question>
+    <View style={[styles.screen, { paddingBottom: bottom }]}>
+      <View style={styles.stage}>
+        <Ripples on={state === 'run'} />
+        <Animated.View style={[styles.halo, { opacity: scale.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.6] }), transform: [{ scale: haloScale }] }]} />
+        <Animated.View style={{ transform: [{ scale: orbScale }] }}>
+          <Svg width={240} height={240}>
+            <Defs>
+              <RadialGradient id="orb" cx="40%" cy="35%" r="70%">
+                <Stop offset="0" stopColor="#E0E7FF" />
+                <Stop offset="0.45" stopColor="#818CF8" />
+                <Stop offset="1" stopColor="#312E81" />
+              </RadialGradient>
+            </Defs>
+            <Circle cx={120} cy={120} r={118} fill="url(#orb)" />
+            <Circle cx={120} cy={120} r={117} stroke="rgba(255,255,255,0.35)" strokeWidth={1.2} fill="none" />
+          </Svg>
+        </Animated.View>
+        <View style={styles.mid} pointerEvents="none">
+          <Txt size={22} font="head" color="#FFFFFF" center>{state === 'idle' ? T.patterns[pat] : state === 'pause' ? T.paused : PHASE[ph.i]}</Txt>
+          {state !== 'idle' ? <Txt size={15} font="semibold" color="rgba(255,255,255,0.8)" center>{String(Math.ceil(ph.left))}</Txt> : null}
+        </View>
+      </View>
+
+      <Txt size={40} font="display" center>{fmtClock(Math.max(0, total - t))}</Txt>
+
+      {state === 'idle' ? (
+        <StartButton label={T.start} onPress={() => setSetup(true)} />
       ) : (
-        <FadeIn k="run">
-          <View style={styles.stage}>
-            <Ripples on={state === 'run'} />
-            <Animated.View style={[styles.halo, { opacity: scale.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.6] }), transform: [{ scale: haloScale }] }]} />
-            <Animated.View style={{ transform: [{ scale: orbScale }] }}>
-              <Svg width={240} height={240}>
-                <Defs>
-                  <RadialGradient id="orb" cx="40%" cy="35%" r="70%">
-                    <Stop offset="0" stopColor="#E0E7FF" />
-                    <Stop offset="0.45" stopColor="#818CF8" />
-                    <Stop offset="1" stopColor="#312E81" />
-                  </RadialGradient>
-                </Defs>
-                <Circle cx={120} cy={120} r={118} fill="url(#orb)" />
-                <Circle cx={120} cy={120} r={117} stroke="rgba(255,255,255,0.35)" strokeWidth={1.2} fill="none" />
-              </Svg>
-            </Animated.View>
-            <View style={styles.mid} pointerEvents="none">
-              <Txt size={22} font="head" color="#FFFFFF" center>{state === 'idle' ? T.patterns[pat] : state === 'pause' ? T.paused : PHASE[ph.i]}</Txt>
-              {state !== 'idle' ? <Txt size={15} font="semibold" color="rgba(255,255,255,0.8)" center>{String(Math.ceil(ph.left))}</Txt> : null}
-            </View>
-          </View>
-
-          <Txt size={34} font="display" center>{fmtClock(Math.max(0, total - t))}</Txt>
-          {state === 'idle' ? (
-            <Press onPress={start} instant buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
-              <Grad radius={99} stops={INDIGO_G} />
-              <Shine radius={99} alpha={0.4} />
-              <Icon name="play" size={18} color="#0B0B2E" />
-              <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
-            </Press>
-          ) : (
-          <View style={styles.ctl}>
-            <Press onPress={() => stop(t)} style={styles.small} accessibilityLabel={T.end}><Icon name="stop" size={18} /></Press>
-            <Press onPress={state === 'run' ? pause : resume} buzz to={0.92} style={styles.bigBtn} accessibilityLabel={state === 'run' ? T.pause : T.resume}>
-              <Grad radius={38} stops={['#C7D2FE', '#818CF8', '#6366F1']} />
-              <Shine radius={38} alpha={0.4} />
-              <Icon name={state === 'run' ? 'pause' : 'play'} size={28} color="#0B0B2E" />
-            </Press>
-          </View>
-          )}
-        </FadeIn>
+        <Controls running={state === 'run'} onEnd={() => stop(t)} onToggle={state === 'run' ? pause : resume} />
       )}
-    </KeyboardAwareScrollView>
-  );
-}
 
-function FadeIn({ children, k }: { children: React.ReactNode; k: string }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => { v.setValue(0); Animated.timing(v, { toValue: 1, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [k, v]);
-  return <Animated.View style={{ gap: 18, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>{children}</Animated.View>;
+      {setup ? (
+        <SetupSheet onClose={() => setSetup(false)} onStart={start} canStart={!!chosen} startLabel={T.start} stops={INDIGO_G} onText={ON_INDIGO}>
+          <Ask label={T.askBreath} color={ACCENT}>
+            <View style={{ gap: 10 }}>
+              {Object.keys(PATTERNS).map((x) => {
+                const on = pat === x;
+                return (
+                  <Press key={x} to={0.97} onPress={() => setPat(x)} style={[styles.opt, on && styles.optOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={T.patterns[x]}>
+                    <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.radioDot} /> : null}</View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Txt size={15} font="semibold">{T.patterns[x]}</Txt>
+                      <Txt size={13} color={on ? '#C7D2FE' : colors.muted}>{T.patternDesc[x]}</Txt>
+                    </View>
+                  </Press>
+                );
+              })}
+            </View>
+          </Ask>
+          <Ask label={T.forHowLong} color={ACCENT}>
+            <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onBorder="#C7D2FE" onText={ON_INDIGO} customLabel={T.custom} customPh={T.customPh} />
+          </Ask>
+        </SetupSheet>
+      ) : null}
+    </View>
+  );
 }
 
 // Soft rings drifting out from the middle while a session runs.
@@ -202,125 +188,109 @@ function Ripples({ on }: { on: boolean }) {
   );
 }
 
-const INDIGO_G = ['#C7D2FE', '#818CF8', '#6366F1'];
+// ---------- Meditate ----------
 
-// The Meditate tab: a simple timer. Start, pause, +1 minute, end. A slow halo turns behind the ring.
-export function MeditateScreen({ play, bottom, visible = true }: { play: number; bottom: number; visible?: boolean }) {
-  const { calm, setCalm, toast } = useStore();
+export function MeditateScreen({ play, bottom, visible = true }: ScreenProps) {
+  const { calm } = useStore();
+  const save = useSaveCalm();
   const [mins, setMins] = useState(10);
   const [custom, setCustom] = useState<string | null>(null);
-  const len = chosenMins(mins, custom, 180) || mins;
-  const [step, setStep] = useState<'len' | 'ready'>('len'); // the question, then the ring
   const [endAt, setEndAt] = useState(0); // running: when it ends
   const [left, setLeft] = useState(0); // paused: seconds left (0 = not started)
   const [total, setTotal] = useState(600);
   const [, setNow] = useState(0);
   const running = !!endAt, started = running || left > 0;
-  const remain = running ? Math.max(0, Math.round((endAt - Date.now()) / 1000)) : started ? left : len * 60;
+  const [setup, setSetup] = useSetupSheet(visible, !started);
+  const chosen = chosenMins(mins, custom, 180);
+  const remain = running ? Math.max(0, Math.round((endAt - Date.now()) / 1000)) : started ? left : (chosen || mins) * 60;
 
+  const start = () => { const m = chosen || mins; setTotal(m * 60); setEndAt(Date.now() + m * 60000); setLeft(0); };
+  const pause = () => { setLeft(remain); setEndAt(0); };
+  const resume = () => { setEndAt(Date.now() + left * 1000); };
+  const end = () => { const done = total - remain; setEndAt(0); setLeft(0); save(done); };
+  const plus = () => { setTotal((x) => x + 60); if (running) setEndAt((e) => e + 60000); else setLeft((l) => l + 60); };
 
-  const save = (secs: number) => {
-    const min = Math.floor(secs / 60);
-    if (min < 1) return;
-    setCalm((c) => { const k = today(); c[k] = { min: (c[k]?.min || 0) + min, n: (c[k]?.n || 0) + 1 }; });
-    toast(T.saved(min));
-  };
-  const end = () => { const done = total - remain; setEndAt(0); setLeft(0); save(done); setStep('len'); };
+  // ticks twice a second while running and finishes on time
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => {
       setNow(Date.now());
-      if (Date.now() >= endAt) { Vibration.vibrate([0, 300, 160, 300]); setEndAt(0); setLeft(0); save(total); setStep('len'); }
+      if (Date.now() >= endAt) { Vibration.vibrate([0, 300, 160, 300]); setEndAt(0); setLeft(0); save(total); }
     }, 500);
     return () => clearInterval(id);
   }, [running, endAt]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const start = () => { setTotal(len * 60); setEndAt(Date.now() + len * 60000); setLeft(0); };
-  const pause = () => { setLeft(remain); setEndAt(0); };
-  const resume = () => { setEndAt(Date.now() + left * 1000); };
-  const plus = () => { setTotal((t) => t + 60); if (running) setEndAt((e) => e + 60000); else setLeft((l) => l + 60); };
-  const toggle = () => (!started ? start() : running ? pause() : resume());
-  useEffect(() => { if (play) toggle(); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const k = today(), wk = weekKeys();
-  const todayMin = calm[k]?.min || 0;
-  const weekMin = wk.reduce((a, d) => a + (calm[d]?.min || 0), 0);
-  const weekN = wk.reduce((a, d) => a + (calm[d]?.n || 0), 0);
-  const streak = calmStreak(calm);
-  const frac = started ? remain / total : 1;
+  // the nav's play button: opens setup when idle, otherwise pauses or resumes
+  useEffect(() => { if (!play) return; if (!started) setSetup(true); else if (running) pause(); else resume(); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-      {!started && step === 'len' ? (
-        <Question key="m" show={visible} hint={T.statLine(todayMin, streak)} label={T.askSit} color="#A5B4FC" canNext={!!chosenMins(mins, custom, 180)} onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
-          <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#A5B4FC" onBorder="#C7D2FE" onText="#0B0B2E" customLabel={T.custom} customPh={T.customPh} />
-        </Question>
-      ) : (
-        <FadeIn k="run">
-          <View style={styles.stage}>
-            <TimerRing theme={RING_CALM} running={running} frac={frac} time={fmtClock(remain)} sub={!started ? T.sitStill : running ? T.letGo : T.paused} top={<Flower2 size={22} color="#A5B4FC" />} />
-          </View>
+    <View style={[styles.screen, { paddingBottom: bottom }]}>
+      <TimerRing
+        theme={RING_CALM}
+        running={running}
+        frac={started ? remain / total : 1}
+        time={fmtClock(remain)}
+        sub={!started ? T.sitStill : running ? T.letGo : T.paused}
+        top={<Flower2 size={22} color={ACCENT} />}
+      />
 
-          {!started ? (
-            <Press onPress={start} instant buzz to={0.94} style={styles.go} accessibilityLabel={T.start}>
-              <Grad radius={99} stops={INDIGO_G} />
-              <Shine radius={99} alpha={0.4} />
-              <Icon name="play" size={18} color="#0B0B2E" />
-              <Txt size={16} font="bold" color="#0B0B2E">{T.start}</Txt>
-            </Press>
-          ) : (
-          <View style={styles.ctl}>
-            <Press onPress={end} style={styles.small} accessibilityLabel={T.end}><Icon name="stop" size={18} /></Press>
-            <Press onPress={toggle} buzz to={0.92} style={styles.bigBtn} accessibilityLabel={running ? T.pause : T.resume}>
-              <Grad radius={38} stops={INDIGO_G} />
-              <Shine radius={38} alpha={0.4} />
-              <Icon name={running ? 'pause' : 'play'} size={28} color="#0B0B2E" />
-            </Press>
-            <Press onPress={plus} style={styles.small} accessibilityLabel={T.plusMin}><Txt size={14} font="display">+1</Txt></Press>
-          </View>
-          )}
-        </FadeIn>
+      {!started ? (
+        <StartButton label={T.start} onPress={() => setSetup(true)} />
+      ) : (
+        <Controls running={running} onEnd={end} onToggle={running ? pause : resume} onPlus={plus} />
       )}
-    </KeyboardAwareScrollView>
+
+      {setup ? (
+        <SetupSheet onClose={() => setSetup(false)} onStart={start} canStart={!!chosen} startLabel={T.start} stops={INDIGO_G} onText={ON_INDIGO}>
+          <Ask label={T.askSit} color={ACCENT} hint={T.statLine(calm[today()]?.min || 0, calmStreak(calm))}>
+            <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onBorder="#C7D2FE" onText={ON_INDIGO} customLabel={T.custom} customPh={T.customPh} />
+          </Ask>
+        </SetupSheet>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------- shared controls ----------
+
+function StartButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} buzz to={0.95} style={styles.go} accessibilityLabel={label}>
+      <Grad radius={99} stops={INDIGO_G} />
+      <Shine radius={99} alpha={0.4} />
+      <Icon name="play" size={18} color={ON_INDIGO} />
+      <Txt size={16} font="semibold" color={ON_INDIGO}>{label}</Txt>
+    </Press>
+  );
+}
+
+function Controls({ running, onEnd, onToggle, onPlus }: { running: boolean; onEnd: () => void; onToggle: () => void; onPlus?: () => void }) {
+  return (
+    <View style={styles.ctl}>
+      <Press onPress={onEnd} style={styles.small} accessibilityLabel={T.end}><Icon name="stop" size={18} /></Press>
+      <Press onPress={onToggle} buzz to={0.92} style={styles.bigBtn} accessibilityLabel={running ? T.pause : T.resume}>
+        <Grad radius={39} stops={INDIGO_G} />
+        <Shine radius={39} alpha={0.4} />
+        <Icon name={running ? 'pause' : 'play'} size={28} color={ON_INDIGO} />
+      </Press>
+      {onPlus ? <Press onPress={onPlus} style={styles.small} accessibilityLabel={T.plusMin}><Txt size={14} font="semibold">+1</Txt></Press> : <View style={styles.smallSpace} />}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  centre: { flexGrow: 1, justifyContent: 'center' },
-  qCard: { gap: 18, padding: 22, borderRadius: 28, backgroundColor: 'rgba(11,11,13,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 20px 40px -20px rgba(0,0,0,0.9)' },
-  qIc: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(129,140,248,0.12)', borderWidth: 1, borderColor: 'rgba(165,180,252,0.3)' },
-  seg: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)' },
-  segBtn: { flex: 1, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: '#A5B4FC' },
-  opt: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  optOn: { backgroundColor: 'rgba(129,140,248,0.16)', borderColor: '#818CF8' },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: '#A5B4FC' },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#A5B4FC' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { minWidth: 66, height: 42, paddingHorizontal: 14, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  pillOn: { backgroundColor: '#A5B4FC', borderColor: '#C7D2FE' },
-  lenGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  lenBox: { width: '30%', flexGrow: 1, height: 80, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  lenOn: { backgroundColor: '#A5B4FC', borderColor: '#C7D2FE' },
+  screen: { flex: 1, paddingHorizontal: 20, justifyContent: 'center', gap: 22 },
+  stage: { height: 300, alignItems: 'center', justifyContent: 'center' },
+  halo: { position: 'absolute', width: 280, height: 280, borderRadius: 140, backgroundColor: 'rgba(129,140,248,0.18)', borderWidth: 1, borderColor: 'rgba(165,180,252,0.35)', boxShadow: '0px 0px 60px 10px rgba(129,140,248,0.33)' },
   ripple: { position: 'absolute', width: 250, height: 250, borderRadius: 125, borderWidth: 1.5, borderColor: 'rgba(165,180,252,0.6)' },
-  halo2: { position: 'absolute', width: 300, height: 300 },
-  lens: { gap: 8, paddingHorizontal: 2 },
-  go: { alignSelf: 'stretch', justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingLeft: 26, paddingRight: 32, borderRadius: 99, boxShadow: '0px 12px 30px -10px rgba(129,140,248,0.8)' },
+  mid: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  go: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, borderRadius: 99, boxShadow: '0px 12px 30px -10px rgba(129,140,248,0.8)' },
   ctl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 },
   small: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  smallSpace: { width: 56, height: 56 },
   bigBtn: { width: 78, height: 78, borderRadius: 39, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 12px 30px -10px rgba(129,140,248,0.8)' },
-  wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 18 },
-  stage: { height: 300, alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute', width: 280, height: 280, borderRadius: 140, backgroundColor: 'rgba(129,140,248,0.18)', borderWidth: 1, borderColor: 'rgba(165,180,252,0.35)', boxShadow: `0px 0px 60px 10px ${INDIGO}55` },
-  mid: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  acts: { flexDirection: 'row', gap: 10 },
-  stats: { flexDirection: 'row', gap: 10 },
-  stat: { flex: 1, gap: 6, padding: 14, borderRadius: 20, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
-  weekBox: { gap: 14, padding: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
-  weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  week: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  col: { flex: 1, alignItems: 'center', gap: 8 },
-  track: { width: '100%', maxWidth: 26, height: 80, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)', justifyContent: 'flex-end', overflow: 'hidden' },
-  bar: { width: '100%', borderRadius: 8, backgroundColor: INDIGO },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  optOn: { backgroundColor: 'rgba(129,140,248,0.16)', borderColor: '#818CF8' },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: ACCENT },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: ACCENT },
 });

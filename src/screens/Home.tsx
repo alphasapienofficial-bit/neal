@@ -77,11 +77,13 @@ export function HomeScreen({ onGo, onMenu, onRecipes, top, bottom }: { onGo: (a:
             {g === 'morning' ? <Sunrise size={22} color={GREET[g].ic} /> : g === 'afternoon' ? <Sun size={22} color={GREET[g].ic} /> : g === 'evening' ? <Sunset size={22} color={GREET[g].ic} /> : <Moon size={22} color={GREET[g].ic} fill={GREET[g].ic} />}
             <GradText size={13.5} font="bold" spacing={0.26} stops={GREET[g].stops}>{content.greet[g].toUpperCase()}</GradText>
           </View>
-          <View style={styles.heyRow}>
-            <Txt size={40} font="head" spacing={-0.02} lh={1.2}>{S.hey.split(' ')[0] + ' '}</Txt>
-            <GradText size={40} font="head" spacing={-0.02} lh={1.2} stops={['#D8B4FE', '#A855F7', '#7C3AED']}>{S.hey.split(' ').slice(1).join(' ')}</GradText>
-          </View>
+          <GradText size={32} font="head" lh={1.2} lead={S.hey.split(' ')[0] + ' '} stops={['#D8B4FE', '#A855F7', '#7C3AED']}>{S.hey.split(' ').slice(1).join(' ')}</GradText>
           <Txt size={16} color="#8E8E93">{S.ask}</Txt>
+        </Animated.View>
+        {/* quick logs: two tiles that open a sheet right here */}
+        <Animated.View style={[styles.quick, rise(14)]}>
+          <QuickTile Ic={Moon} tint="#22D3EE" title={content.home.logSleep} value={slept ? fmtHM(slept) : ''} sub={slept ? content.home.lastNight : content.home.tapToLog} onPress={() => setSheet('sleep')} />
+          <QuickTile Ic={Flame} tint="#FBBF24" title={content.home.logCalories} value={eatenK ? `${fmtK(eatenK)} kcal` : ''} sub={eatenK ? content.home.eatenToday : content.home.tapToLog} onPress={() => setSheet('cal')} />
         </Animated.View>
         <Animated.View style={[styles.viewRow, rise(16)]}>
           <View style={styles.toggle}>
@@ -98,21 +100,37 @@ export function HomeScreen({ onGo, onMenu, onRecipes, top, bottom }: { onGo: (a:
         <Animated.View style={rise(20)}>
           {view === 'grid' ? <Grid opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} /> : <Deck opts={OPTS} onOpen={(o) => onGo(idOf(o.id))} />}
         </Animated.View>
-        {/* quick logs: small chips that open a sheet right here */}
-        <Animated.View style={[styles.quick, rise(24)]}>
-          <Press to={0.95} onPress={() => setSheet('sleep')} style={styles.qChip} accessibilityLabel={content.home.logSleep}>
-            <View style={styles.qIc}><Moon size={16} color="#22D3EE" fill="#22D3EE" /></View>
-            <Txt size={14} font="bold" numberOfLines={1}>{slept ? fmtHM(slept) : content.home.logSleep}</Txt>
-          </Press>
-          <Press to={0.95} onPress={() => setSheet('cal')} style={styles.qChip} accessibilityLabel={content.home.logCalories}>
-            <View style={styles.qIc}><Flame size={16} color="#FBBF24" /></View>
-            <Txt size={14} font="bold" numberOfLines={1}>{eatenK ? `${fmtK(eatenK)} kcal` : content.home.logCalories}</Txt>
-          </Press>
-        </Animated.View>
       </ScrollView>
       {sheet === 'sleep' ? <SleepLogDialog onClose={() => setSheet('')} /> : null}
       {sheet === 'cal' ? <QuickCalSheet onClose={() => setSheet('')} onRecipes={onRecipes} /> : null}
     </View>
+  );
+}
+
+// A quick-log tile: a tinted icon, a serif title and what was logged (or a nudge to log it).
+function QuickTile({ Ic, tint, title, value, sub, onPress }: { Ic: typeof Moon; tint: string; title: string; value: string; sub: string; onPress: () => void }) {
+  return (
+    <Press to={0.96} onPress={onPress} style={styles.qTile} accessibilityLabel={value ? `${title}, ${value}` : title}>
+      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
+        <Defs>
+          <RadialGradient id={`q${tint.slice(1)}`} cx="0%" cy="0%" r="95%">
+            <Stop offset="0" stopColor={tint} stopOpacity="0.16" />
+            <Stop offset="1" stopColor={tint} stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Rect width="100" height="100" fill={`url(#q${tint.slice(1)})`} />
+      </Svg>
+      <View style={styles.qTop}>
+        <View style={[styles.qIc, { backgroundColor: `${tint}1F`, borderColor: `${tint}55` }]}>
+          <Ic size={17} color={tint} fill={Ic === Moon ? tint : 'none'} />
+        </View>
+        {value ? <View style={[styles.qDone, { backgroundColor: tint }]}><Icon name="check" size={11} color="#000000" width={3.2} /></View> : <ArrowUpRight size={18} color={colors.muted} strokeWidth={2.2} />}
+      </View>
+      <View style={{ gap: 2 }}>
+        <Txt size={17} font="head" numberOfLines={1}>{value || title}</Txt>
+        <Txt size={12} color={value ? tint : colors.muted} numberOfLines={1}>{sub}</Txt>
+      </View>
+    </Press>
   );
 }
 
@@ -499,9 +517,11 @@ const BigCard = React.memo(function BigCard({ opt, w, onOpen }: { opt: Opt; w: n
 
 const styles = StyleSheet.create({
   menuBtn: { position: 'absolute', right: 0, zIndex: 5, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  quick: { flexDirection: 'row', gap: 10 },
-  qChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 50, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  qIc: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  quick: { flexDirection: 'row', gap: 12 },
+  qTile: { flex: 1, height: 116, padding: 14, justifyContent: 'space-between', borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  qTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  qIc: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  qDone: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   viewRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -8 },
   toggle: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   toggleBtn: { width: 38, height: 32, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
@@ -517,7 +537,6 @@ const styles = StyleSheet.create({
   gGo: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F7' },
   gTrack: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   gFill: { height: 5, borderRadius: 3 },
-  heyRow: { flexDirection: 'row', alignItems: 'center' },
   wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
