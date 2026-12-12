@@ -5,7 +5,11 @@ import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 import { RELEASE_BUILD } from '../constants/buildType';
 import { OFFERING_ID, PRO_ENTITLEMENT, REVENUECAT_KEY } from '../constants/purchases';
 
-const hasPro = (info: CustomerInfo) => !!info.entitlements.active[PRO_ENTITLEMENT];
+// Pro is this app's only paid tier, so any active entitlement or subscription counts as Pro. Looking only
+// for one entitlement name meant a purchase whose product was attached under another name (as can happen
+// in the Test Store) unlocked Pro for a moment and then the next update from RevenueCat took it away.
+const hasPro = (info: CustomerInfo) =>
+  !!info.entitlements.active[PRO_ENTITLEMENT] || Object.keys(info.entitlements.active).length > 0 || info.activeSubscriptions.length > 0;
 let started = false;
 
 // Runs once at startup. `onChange` gets true or false each time Pro changes.

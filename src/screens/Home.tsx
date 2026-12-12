@@ -1,5 +1,6 @@
-// Home: a greeting over a small sky picture, then this week's habit rings (tap a day to see it), the essential
-// apps in a sideways row, and your own habits as slim cards with a checkbox. Tap a habit's name to edit it.
+// Home: a hero panel (greeting over a small sky picture, and the essential apps as a sideways row of chips),
+// then this week's habit rings (tap a day to see it) and your own habits as slim cards with a checkbox.
+// Tap a habit's name to edit it.
 import { Dumbbell, Flame, Moon, Sun, Sunrise, Sunset, Wind } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
@@ -11,18 +12,13 @@ import { Icon } from '../components/Icon';
 import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { Label, Txt } from '../components/Txt';
+import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Habit, Tab } from '../constants/types';
 import { TomatoIcon } from '../components/TomatoIcon';
-import { focusedToday } from '../helpers/focus';
-import { balance } from '../helpers/food';
-import { weekCount } from '../helpers/gym';
-import { fmtHM, sleptMin } from './Sleep';
-import { fmtK, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
+import { greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
 import { countsFor, fin, isTask, repText, status, toggle } from '../helpers/habits';
-import { calmToday } from '../helpers/calm';
 import { useStore } from '../store';
 
 const S = content.start;
@@ -50,23 +46,12 @@ const APPS: { tab: Tab; name: string; Ic: IconC; tint: string }[] = [
 ];
 
 export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Tab) => void; onAddHabit: () => void; top: number; bottom: number }) {
-  const { habits, setHabits, gym, calm, focus, food, profile, sleep, toast, celebrate, confirm } = useStore();
+  const { habits, setHabits, toast, celebrate, confirm } = useStore();
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dayOpen, setDayOpen] = useState('');
   const [editMode, setEditMode] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
   const g = greeting();
   const k = today();
-
-  // today's number for each app card
-  const calmNow = calmToday(calm), last = sleep[k];
-  const statusOf = (t: Tab) => ({
-    workout: E.status.week(weekCount(gym)),
-    meditate: E.status.min(calmNow.meditated),
-    breathe: E.status.min(calmNow.breathed),
-    focus: E.status.min(focusedToday(focus).min),
-    food: E.status.kcal(fmtK(balance(food, gym, profile, k).eaten)),
-    sleep: last ? fmtHM(sleptMin(last.bed, last.wake)) : E.status.noSleep,
-  } as Record<string, string>)[t];
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
   const removeHabit = (h: Habit) => confirm({
@@ -86,18 +71,41 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
 
   return (
     <View style={{ flex: 1 }}>
-      <Scene time={g} top={top} />
-      <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: top, paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-        <View style={styles.head}>
-          <View style={styles.eyebrow}>
-            {g === 'morning' ? <Sunrise size={22} color={GREET[g].ic} /> : g === 'afternoon' ? <Sun size={22} color={GREET[g].ic} /> : g === 'evening' ? <Sunset size={22} color={GREET[g].ic} /> : <Moon size={22} color={GREET[g].ic} fill={GREET[g].ic} />}
-            <GradText size={13} font="semibold" spacing={0.26} stops={GREET[g].stops}>{content.greet[g].toUpperCase()}</GradText>
+      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+        {/* the hero: greeting and essential apps on a deep panel whose bottom corners curve in */}
+        <View style={[styles.hero, { paddingTop: top }]}>
+          <Grad stops={['#1C1530', '#110D1E', '#0A0A0C']} x1={0} y1={0} x2={0} y2={1} />
+          <Scene time={g} top={top} />
+          <View style={styles.head}>
+            <View style={styles.eyebrow}>
+              {g === 'morning' ? <Sunrise size={22} color={GREET[g].ic} /> : g === 'afternoon' ? <Sun size={22} color={GREET[g].ic} /> : g === 'evening' ? <Sunset size={22} color={GREET[g].ic} /> : <Moon size={22} color={GREET[g].ic} fill={GREET[g].ic} />}
+              <GradText size={13} font="semibold" spacing={0.26} stops={GREET[g].stops}>{content.greet[g].toUpperCase()}</GradText>
+            </View>
+            <GradText size={32} font="head" lh={1.2} lead={S.hey.split(' ')[0] + ' '} stops={HEAD_GRAD}>{S.hey.split(' ').slice(1).join(' ')}</GradText>
           </View>
-          <GradText size={32} font="head" lh={1.2} lead={S.hey.split(' ')[0] + ' '} stops={['#D8B4FE', '#A855F7', '#7C3AED']}>{S.hey.split(' ').slice(1).join(' ')}</GradText>
+          <View style={styles.section}>
+            <GradText size={22} font="head" trail={E.appsRest} stops={HEAD_GRAD}>{E.appsGrad}</GradText>
+            <FlatList
+              horizontal
+              data={APPS}
+              keyExtractor={(x) => x.tab}
+              showsHorizontalScrollIndicator={false}
+              style={styles.appList}
+              contentContainerStyle={styles.appRow}
+              renderItem={({ item: x }) => (
+                <Press onPress={() => onOpen(x.tab)} to={0.95} style={styles.chip} accessibilityLabel={x.name}>
+                  <View style={[styles.chipIc, { backgroundColor: `${x.tint}26` }]}>
+                    <x.Ic size={16} color={x.tint} strokeWidth={2.2} />
+                  </View>
+                  <Txt size={14} font="semibold" numberOfLines={1}>{x.name}</Txt>
+                </Press>
+              )}
+            />
+          </View>
         </View>
 
         <View style={styles.section}>
-          <Label>{E.thisWeek}</Label>
+          <GradText size={22} font="head" trail={E.weekRest} stops={HEAD_GRAD}>{E.weekGrad}</GradText>
           <View style={styles.week}>
             {weekKeys().map((day) => {
               const future = day > k;
@@ -105,29 +113,6 @@ export function HomeScreen({ onOpen, onAddHabit, top, bottom }: { onOpen: (t: Ta
               return <Day key={day} day={day} isToday={day === k} future={future} d={c.d} n={c.n} onPress={() => setDayOpen(day)} />;
             })}
           </View>
-        </View>
-
-        <View style={styles.section}>
-          <GradText size={22} font="head" trail={E.appsRest} stops={HEAD_GRAD}>{E.appsGrad}</GradText>
-          <FlatList
-            horizontal
-            data={APPS}
-            keyExtractor={(x) => x.tab}
-            showsHorizontalScrollIndicator={false}
-            style={styles.appList}
-            contentContainerStyle={styles.appRow}
-            renderItem={({ item: x }) => (
-              <Press onPress={() => onOpen(x.tab)} to={0.96} style={styles.app} accessibilityLabel={`${x.name}, ${statusOf(x.tab)}`}>
-                <View style={[styles.appIc, { backgroundColor: `${x.tint}1F`, borderColor: `${x.tint}40` }]}>
-                  <x.Ic size={20} color={x.tint} strokeWidth={2.2} />
-                </View>
-                <View style={{ gap: 2 }}>
-                  <Txt size={15} font="semibold" numberOfLines={1}>{x.name}</Txt>
-                  <Txt size={12} color={colors.muted} numberOfLines={1}>{statusOf(x.tab)}</Txt>
-                </View>
-              </Press>
-            )}
-          />
         </View>
 
         <View style={styles.section}>
@@ -287,6 +272,9 @@ function Scene({ time, top }: { time: Time; top: number }) {
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 24, gap: 24, overflow: 'hidden', borderBottomLeftRadius: 36, borderBottomRightRadius: 36, borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(168,85,247,0.18)' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 6, paddingRight: 14, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  chipIc: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   head: { gap: 6 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   section: { gap: 10 },
@@ -300,9 +288,7 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
   checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   appList: { marginHorizontal: -20, flexGrow: 0 },
-  appRow: { gap: 10, paddingHorizontal: 20 },
-  app: { width: 132, gap: 14, padding: 14, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
-  appIc: { width: 42, height: 42, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  appRow: { gap: 8, paddingHorizontal: 20 },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

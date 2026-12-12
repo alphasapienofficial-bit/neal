@@ -21,7 +21,7 @@ export const content = {
   form: { task: 'Task', duration: 'Duration', rhythm: 'Rhythm' },
   sectionSummary: { health: 'Health today', productivity: 'Focus today', workouts: 'workouts this week', calm: 'calm today', kcal: 'kcal eaten', sleep: 'last night', focused: 'focused', sessions: 'sessions', week: 'this week' },
   essentials: {
-    appsGrad: 'Essential', appsRest: ' apps',
+    appsGrad: 'Essential', appsRest: ' apps', weekGrad: 'This', weekRest: ' week',
     apps: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breathe', focus: 'Pomodoro', food: 'Track Calories', sleep: 'Track Sleep' } as Record<string, string>,
     status: { week: (n: number) => `${n} this week`, min: (n: number) => `${n} min today`, kcal: (k: string) => `${k} kcal today`, noSleep: 'Not logged' },
     title: 'Essential habits', yours: 'Your habits', titleGrad: 'Essential', titleRest: ' habits', yoursGrad: 'Your', yoursRest: ' habits', today: 'Today', doneWord: 'Done', notDone: 'Not done',

@@ -95,7 +95,11 @@ export function useStore(): Store {
     return () => { subs.delete(check); };
   }, []);
   return useMemo(() => new Proxy({} as Store, {
-    get: (_, k: string | symbol) => { if (tracking.current) reading.current.add(String(k)); return ((snapRef.current ?? current) as any)?.[k]; }, // eslint-disable-line @typescript-eslint/no-explicit-any
+    // while drawing: this component's snapshot; anywhere else (taps, timers): the newest store
+    get: (_, k: string | symbol) => {
+      if (tracking.current) { reading.current.add(String(k)); return ((snapRef.current ?? current) as any)?.[k]; } // eslint-disable-line @typescript-eslint/no-explicit-any
+      return (current as any)?.[k]; // eslint-disable-line @typescript-eslint/no-explicit-any
+    },
   }), []);
 }
 
