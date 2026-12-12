@@ -245,16 +245,14 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
             </View>
 
             {idle && !isBreak && stopped ? (
-              <View style={{ alignItems: 'center', gap: 12 }}>
-                <Press onPress={newTask} buzz to={0.94} style={styles.startBtn} accessibilityLabel={F.newTask}>
-                  <Grad radius={99} stops={TOMATO} />
-                  <Sweep />
-                  <Icon name="plus" size={18} color="#FFFFFF" />
+              <View key="new" style={{ alignItems: 'center', gap: 12 }}>
+                <Press key="newBtn" onPress={newTask} buzz to={0.94} style={styles.newBtn} accessibilityRole="button" accessibilityLabel={F.newTask}>
+                  <Icon name="plus" size={20} color="#FFFFFF" width={2.6} />
                   <Txt size={16} font="bold" color="#FFFFFF">{F.newTask}</Txt>
                 </Press>
               </View>
             ) : idle && !isBreak ? (
-              <View style={{ alignItems: 'center', gap: 12 }}>
+              <View key="start" style={{ alignItems: 'center', gap: 12 }}>
                 <Press onPress={go} buzz to={0.94} style={styles.startBtn} accessibilityLabel={F.start}>
                   <Grad radius={99} stops={TOMATO} />
                   <Sweep />
@@ -264,7 +262,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
                 <Press onPress={() => setStep('task')}><Txt size={13} font="semibold" color={colors.muted}>{F.newTask}</Txt></Press>
               </View>
             ) : (
-              <View style={styles.ctl}>
+              <View key="ctl" style={styles.ctl}>
                 <Press onPress={end} style={styles.small} accessibilityLabel={F.stop}><Icon name="stop" size={18} /></Press>
                 <Press onPress={toggle} buzz to={0.94} style={styles.big} accessibilityLabel={run ? F.pause : F.resume}>
                   <Grad radius={36} stops={isBreak ? GRAD_BREAK : TOMATO} />
@@ -349,6 +347,7 @@ const styles = StyleSheet.create({
   body: { padding: 20, borderRadius: 56, backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 28px 50px -24px rgba(0,0,0,0.95)' },
   box: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   boxTask: { minHeight: 32, borderRadius: 11, paddingHorizontal: 10 },
+  newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, minWidth: 200, paddingHorizontal: 34, borderRadius: 99, backgroundColor: '#DC2626', borderWidth: 1, borderColor: '#F87171' },
   startBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, paddingHorizontal: 34, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 16px 30px -10px rgba(239,68,68,0.75)' },
   setBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 99, justifyContent: 'center' },
   taskBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
