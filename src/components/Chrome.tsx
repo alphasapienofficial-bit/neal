@@ -64,7 +64,7 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
           return (
             <Press key={p} to={0.95} onPress={() => onTab(p)} style={styles.tabCard} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={content.tabShort[p]}>
               {/* the white fill is its own rounded view, so it stays round while the button animates */}
-              {on ? <View pointerEvents="none" style={styles.tabFill} /> : null}
+              <View pointerEvents="none" style={[styles.tabFill, { opacity: on ? 1 : 0 }]} />
               {ic ? <ic.Ic size={17} color={on ? '#0A0A0A' : ic.color} strokeWidth={2.2} /> : null}
               <Txt size={13} font="semibold" color={on ? '#0A0A0A' : colors.fg}>{content.tabShort[p]}</Txt>
             </Press>
@@ -107,7 +107,9 @@ export function BottomNav({ tab, onGroup, onSettings, add }: { tab: Tab; onGroup
           const on = id === g;
           return (
             <Press key={id} to={0.92} onPress={() => (id === 'settings' ? onSettings() : onGroup(id))} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={styles.tab}>
-              <View style={[styles.pill, on && styles.pillOn]}>
+              <View style={styles.pill}>
+                {/* the white fill is always there and only fades in, so Android draws it round from the start */}
+                <View pointerEvents="none" style={[styles.pillFill, { opacity: on ? 1 : 0 }]} />
                 <Ic size={20} color={on ? '#0A0A0A' : 'rgba(245,245,247,0.75)'} strokeWidth={on ? 2.4 : 2} />
               </View>
               <Txt size={12} font={on ? 'semibold' : 'medium'} color={on ? colors.fg : colors.muted} numberOfLines={1}>{label}</Txt>
@@ -147,13 +149,13 @@ const styles = StyleSheet.create({
   top: { gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
   tabsScroll: { marginHorizontal: -20, flexGrow: 0 },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
-  tabCard: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  tabCard: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   tabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 15, backgroundColor: '#F5F5F7' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, paddingHorizontal: 16, zIndex: 20, elevation: 20 },
   navBar: { flexDirection: 'row', alignItems: 'center', height: 70, paddingHorizontal: 6, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.9)' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  pill: { width: 52, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  pillOn: { backgroundColor: '#F5F5F7' },
+  pill: { width: 52, height: 32, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 16, backgroundColor: '#F5F5F7' },
   plusBtn: { position: 'absolute', right: 20, width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 28px 2px rgba(124,58,237,0.55)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(229,229,229,0.43)' },
 });

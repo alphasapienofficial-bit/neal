@@ -117,7 +117,7 @@ export function Pills<T extends string | number>({ items, value, onChange, on, o
         const sel = it.id === value;
         return (
           <Press key={String(it.id)} to={0.95} onPress={() => onChange(it.id)} style={styles.pill} accessibilityRole="radio" accessibilityState={{ selected: sel }} accessibilityLabel={it.label}>
-            {sel ? <View pointerEvents="none" style={[styles.pillFill, { backgroundColor: on }]} /> : null}
+            <View pointerEvents="none" style={[styles.pillFill, { backgroundColor: on, opacity: sel ? 1 : 0 }]} />
             <Txt size={13} font="semibold" color={sel ? onText : colors.fg} numberOfLines={1}>{it.label}</Txt>
           </Press>
         );
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   form: { gap: 18, padding: 18, borderRadius: 28, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   fieldHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
   track: { flexDirection: 'row', padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
-  pill: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  pill: { flex: 1, height: 40, borderRadius: 99, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99 },
   inputBox: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 16, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'transparent' },
   input: { flex: 1, height: 52, fontFamily: font.medium, fontSize: 16, color: colors.fg, paddingVertical: 0, paddingHorizontal: 0, textAlignVertical: 'center' },
