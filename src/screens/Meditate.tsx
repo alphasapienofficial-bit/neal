@@ -9,6 +9,7 @@ import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Question } from '../components/Question';
+import { RING_CALM, TimerRing } from '../components/TimerRing';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Obsidian } from '../components/Obsidian';
@@ -109,7 +110,7 @@ export function BreatheScreen({ play, bottom, visible = true }: { play: number; 
   return (
     <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       {state === 'idle' && step === 'pattern' ? (
-        <Question key="p" show={visible} step={1} steps={2} label={T.askBreath} color="#A5B4FC" canNext onNext={() => setStep('len')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+        <Question key="p" show={visible} label={T.askBreath} color="#A5B4FC" canNext onNext={() => setStep('len')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
           <View style={{ gap: 10 }}>
             {Object.keys(PATTERNS).map((x) => {
               const on = pat === x;
@@ -126,7 +127,7 @@ export function BreatheScreen({ play, bottom, visible = true }: { play: number; 
           </View>
         </Question>
       ) : state === 'idle' && step === 'len' ? (
-        <Question key="l" show={visible} step={2} steps={2} onBack={() => setStep('pattern')} hint={T.patterns[pat]} label={T.forHowLong} color="#A5B4FC" canNext={!!chosenMins(mins, custom, 120)} onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+        <Question key="l" show={visible} onBack={() => setStep('pattern')} hint={T.patterns[pat]} label={T.forHowLong} color="#A5B4FC" canNext={!!chosenMins(mins, custom, 120)} onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
           <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#A5B4FC" onBorder="#C7D2FE" onText="#0B0B2E" customLabel={T.custom} customPh={T.customPh} />
         </Question>
       ) : (
@@ -214,22 +215,9 @@ export function MeditateScreen({ play, bottom, visible = true }: { play: number;
   const [left, setLeft] = useState(0); // paused: seconds left (0 = not started)
   const [total, setTotal] = useState(600);
   const [, setNow] = useState(0);
-  const spin = useRef(new Animated.Value(0)).current;
-  const glow = useRef(new Animated.Value(0)).current;
   const running = !!endAt, started = running || left > 0;
   const remain = running ? Math.max(0, Math.round((endAt - Date.now()) / 1000)) : started ? left : len * 60;
 
-  useEffect(() => {
-    const l = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 24000, easing: Easing.linear, useNativeDriver: true }));
-    l.start();
-    return () => l.stop();
-  }, [spin]);
-  useEffect(() => {
-    if (!running) { glow.stopAnimation(); Animated.timing(glow, { toValue: 0, duration: 500, useNativeDriver: true }).start(); return; }
-    const l = Animated.loop(Animated.sequence([Animated.timing(glow, { toValue: 1, duration: 3000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }), Animated.timing(glow, { toValue: 0, duration: 3000, easing: Easing.inOut(Easing.sin), useNativeDriver: true })]));
-    l.start();
-    return () => l.stop();
-  }, [running, glow]);
 
   const save = (secs: number) => {
     const min = Math.floor(secs / 60);
@@ -259,7 +247,6 @@ export function MeditateScreen({ play, bottom, visible = true }: { play: number;
   const weekMin = wk.reduce((a, d) => a + (calm[d]?.min || 0), 0);
   const weekN = wk.reduce((a, d) => a + (calm[d]?.n || 0), 0);
   const streak = calmStreak(calm);
-  const R = 112, C = 2 * Math.PI * R;
   const frac = started ? remain / total : 1;
 
   return (
@@ -271,39 +258,7 @@ export function MeditateScreen({ play, bottom, visible = true }: { play: number;
       ) : (
         <FadeIn k="run">
           <View style={styles.stage}>
-            <Animated.View pointerEvents="none" style={[styles.halo2, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.75] }), transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
-              <Svg width={300} height={300}>
-                <Defs>
-                  <RadialGradient id="hA" cx="30%" cy="30%" r="55%">
-                    <Stop offset="0" stopColor="#818CF8" stopOpacity="0.55" />
-                    <Stop offset="1" stopColor="#818CF8" stopOpacity="0" />
-                  </RadialGradient>
-                  <RadialGradient id="hB" cx="72%" cy="70%" r="55%">
-                    <Stop offset="0" stopColor="#C084FC" stopOpacity="0.45" />
-                    <Stop offset="1" stopColor="#C084FC" stopOpacity="0" />
-                  </RadialGradient>
-                </Defs>
-                <Circle cx={150} cy={150} r={150} fill="url(#hA)" />
-                <Circle cx={150} cy={150} r={150} fill="url(#hB)" />
-              </Svg>
-            </Animated.View>
-            <Svg width={260} height={260}>
-              <Defs>
-                <LinearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-                  <Stop offset="0" stopColor="#E0E7FF" />
-                  <Stop offset="0.5" stopColor="#818CF8" />
-                  <Stop offset="1" stopColor="#A855F7" />
-                </LinearGradient>
-              </Defs>
-              <Circle cx={130} cy={130} r={R + 8} fill="#07060D" />
-              <Circle cx={130} cy={130} r={R} stroke="rgba(255,255,255,0.07)" strokeWidth={8} fill="none" />
-              <Circle cx={130} cy={130} r={R} stroke="url(#ring)" strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${frac * C} ${C}`} transform="rotate(-90 130 130)" />
-            </Svg>
-            <View style={styles.mid} pointerEvents="none">
-              <Flower2 size={22} color="#A5B4FC" />
-              <Txt size={46} font="display" spacing={-0.03} color="#FFFFFF">{fmtClock(remain)}</Txt>
-              <Txt size={13} color={colors.muted}>{!started ? T.sitStill : running ? T.letGo : T.paused}</Txt>
-            </View>
+            <TimerRing theme={RING_CALM} running={running} frac={frac} time={fmtClock(remain)} sub={!started ? T.sitStill : running ? T.letGo : T.paused} top={<Flower2 size={22} color="#A5B4FC" />} />
           </View>
 
           {!started ? (

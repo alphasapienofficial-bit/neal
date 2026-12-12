@@ -1,9 +1,11 @@
 // Pomodoro: a timer with a red start button on top; set the time and the task inside the dial to start.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Keyboard, Easing, FlatList, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { Animated, Keyboard, Easing, FlatList, StyleSheet, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Sheet } from '../components/Sheet';
 import { Question } from '../components/Question';
+import { RING_BREAK, RING_FOCUS, TimerRing } from '../components/TimerRing';
+import { TomatoIcon } from '../components/TomatoIcon';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { StudyScreen } from './Study';
 import { NotesScreen } from './Notes';
@@ -119,37 +121,11 @@ function Sweep() {
   );
 }
 
-// The dial: a solid red sector for the time left (green on a break) over a grey disc, with a dark face.
-function Dial({ size, frac, isBreak }: { size: number; frac: number; isBreak: boolean }) {
-  const f = Math.max(0, Math.min(1, frac)), R = 112, cx = 120, cy = 120;
-  const a = f * 2 * Math.PI, x = cx + R * Math.sin(a), y = cy - R * Math.cos(a);
-  const wedge = f >= 0.9999 ? null : `M${cx} ${cy} L${cx} ${cy - R} A${R} ${R} 0 ${a > Math.PI ? 1 : 0} 1 ${x} ${y} Z`;
-  return (
-    <Svg width={size} height={size} viewBox="0 0 240 240">
-      <Defs>
-        <RadialGradient id="face" cx="50%" cy="40%" r="60%">
-          <Stop offset="0" stopColor="#1B1D22" />
-          <Stop offset="1" stopColor="#0A0B0D" />
-        </RadialGradient>
-        <LinearGradient id="sector" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={isBreak ? '#6EE7B7' : '#F87171'} />
-          <Stop offset="1" stopColor={isBreak ? '#059669' : '#DC2626'} />
-        </LinearGradient>
-      </Defs>
-      <Circle cx={cx} cy={cy} r={R + 6} fill="#060608" />
-      <Circle cx={cx} cy={cy} r={R} fill="#2A2B30" />
-      {f > 0 ? (wedge ? <Path d={wedge} fill="url(#sector)" /> : <Circle cx={cx} cy={cy} r={R} fill="url(#sector)" />) : null}
-      <Circle cx={cx} cy={cy} r={97} fill="url(#face)" stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
-    </Svg>
-  );
-}
-
 // Pomodoro as a little timer: a dial in a rounded body with a red button on top. Inside the dial you set
 // the time and the task; the red button only works once both are set. Tap it to start or pause.
 export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
   const { focus, desk, setDesk, setFocus } = useStore();
   const { check, toggle, stop, skip, startBreak, noBreak, begin } = useFocusActions();
-  const { width, height } = useWindowDimensions();
   const [, setNow] = useState(0);
   const idleNow = isIdle(focus);
   // task question, then time question, then the timer
@@ -161,7 +137,6 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const [sheet, setSheet] = useState<'' | 'cards' | 'notes' | 'sessions'>('');
   const [cardAdd, setCardAdd] = useState(0);
   const fillV = useRef(new Animated.Value(0)).current;
-  const slab = useRef(new Animated.Value(idleNow ? 0 : 1)).current;
   const task = (desk.what || '').trim();
 
   useEffect(() => {
@@ -182,8 +157,6 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const isBreak = focus.mode !== 'focus';
   const chosen = chosenMins(mins, custom);
 
-  // the top slab is pressed down while a session is on, and comes back up when it ends
-  useEffect(() => { Animated.spring(slab, { toValue: idle ? 0 : 1, useNativeDriver: true, speed: 18, bounciness: 6 }).start(); }, [idle, slab]);
 
   // Arriving at the timer: set the length and let the dial fill up.
   const toTimer = () => {
@@ -198,7 +171,6 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const end = () => { stop(); setStopped(true); };
   const newTask = () => { setStopped(false); setDesk((d) => { d.what = ''; }); setMins(0); setCustom(null); setStep('task'); };
 
-  const size = Math.min(width - 72, 340, height * 0.46);
   const todayKey = todayK();
   const days = Object.keys(focus.log || {}).sort().reverse().slice(0, 30).map((d) => {
     const byTask: { t: string; mins: number[] }[] = [];
@@ -213,11 +185,11 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 
   return (
     <>
-      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, step !== 'timer' && styles.centreQ, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, styles.centreQ, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         {step === 'task' ? (
-          <Question key="task" show={visible} step={1} steps={2} label={F.askTask} color="#F87171" value={desk.what || ''} onChange={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} onNext={() => setStep('time')} nextLabel={F.next} stops={TOMATO} />
+          <Question key="task" show={visible} label={F.askTask} color="#F87171" value={desk.what || ''} onChange={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} onNext={() => setStep('time')} nextLabel={F.next} stops={TOMATO} />
         ) : step === 'time' ? (
-          <Question key="time" show={visible} step={2} steps={2} onBack={() => setStep('task')} backLabel={F.changeTask} hint={task} label={F.chooseTimeQ} color="#F87171" canNext={!!chosen} onNext={toTimer} nextLabel={F.next} stops={TOMATO}>
+          <Question key="time" show={visible} onBack={() => setStep('task')} hint={task} label={F.chooseTimeQ} color="#F87171" canNext={!!chosen} onNext={toTimer} nextLabel={F.next} stops={TOMATO}>
             <View style={{ gap: 12 }}>
               <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#DC2626" onBorder="#F87171" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} />
             </View>
@@ -225,48 +197,38 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
         ) : (
           <>
             {/* the timer */}
-            <View style={styles.device}>
-              <Animated.View style={[styles.topBtnWrap, { transform: [{ translateY: slab.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }) }] }]}>
-                <View style={styles.topBtn} importantForAccessibility="no-hide-descendants">
-                  <Grad radius={16} stops={TOMATO} />
-                  <Shine radius={16} alpha={0.5} />
-                </View>
-              </Animated.View>
-              <View style={styles.body}>
-                <View style={{ width: size, height: size }}>
-                  <Dial size={size} frac={fill >= 0 ? fill : left / total} isBreak={isBreak} />
-                  <View style={[styles.center, { paddingHorizontal: size * 0.2 }]}>
-                    {isBreak ? <Txt size={11} font="bold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : null}
-                    <Txt size={Math.min(52, size * 0.17)} font="display" spacing={-0.03} color="#FFFFFF">{fmt(fill >= 0 ? Math.round(fill * total) : left)}</Txt>
-                    <Txt size={14} font="bold" color="rgba(255,255,255,0.8)" center numberOfLines={2}>{isBreak ? F.breathe : task}</Txt>
-                  </View>
-                </View>
-              </View>
-            </View>
+            <TimerRing
+              theme={isBreak ? RING_BREAK : RING_FOCUS}
+              running={run}
+              frac={fill >= 0 ? fill : left / total}
+              time={fmt(fill >= 0 ? Math.round(fill * total) : left)}
+              sub={isBreak ? F.breathe : task}
+              top={isBreak ? <Txt size={11} font="bold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : <TomatoIcon size={22} color="#F87171" />}
+            />
 
             {idle && !isBreak && stopped ? (
-              <View key="new" style={{ alignItems: 'center', gap: 12 }}>
+              <View key="new" style={{ alignSelf: 'stretch', gap: 12 }}>
                 <Press key="newBtn" onPress={newTask} buzz to={0.94} style={styles.newBtn} accessibilityRole="button" accessibilityLabel={F.newTask}>
                   <Icon name="plus" size={20} color="#FFFFFF" width={2.6} />
                   <Txt size={16} font="bold" color="#FFFFFF">{F.newTask}</Txt>
                 </Press>
               </View>
             ) : idle && !isBreak ? (
-              <View key="start" style={{ alignItems: 'center', gap: 12 }}>
+              <View key="start" style={{ alignSelf: 'stretch', alignItems: 'stretch', gap: 12 }}>
                 <Press onPress={go} buzz to={0.94} style={styles.startBtn} accessibilityLabel={F.start}>
                   <Grad radius={99} stops={TOMATO} />
                   <Sweep />
                   <Icon name="play" size={18} color="#FFFFFF" />
                   <Txt size={16} font="bold" color="#FFFFFF">{F.start}</Txt>
                 </Press>
-                <Press onPress={() => setStep('task')}><Txt size={13} font="semibold" color={colors.muted}>{F.newTask}</Txt></Press>
+                <Press onPress={() => setStep('task')} style={{ alignSelf: 'center' }}><Txt size={13} font="semibold" color={colors.muted}>{F.newTask}</Txt></Press>
               </View>
             ) : (
               <View key="ctl" style={styles.ctl}>
                 <Press onPress={end} style={styles.small} accessibilityLabel={F.stop}><Icon name="stop" size={18} /></Press>
                 <Press onPress={toggle} buzz to={0.94} style={styles.big} accessibilityLabel={run ? F.pause : F.resume}>
-                  <Grad radius={36} stops={isBreak ? GRAD_BREAK : TOMATO} />
-                  <Shine radius={36} alpha={0.45} />
+                  <Grad radius={39} stops={isBreak ? GRAD_BREAK : TOMATO} />
+                  <Shine radius={39} alpha={0.45} />
                   <Icon name={run ? 'pause' : 'play'} size={26} color="#FFFFFF" />
                 </Press>
                 <Press onPress={skip} style={styles.small} accessibilityLabel={F.skip}><Icon name="skip" size={18} /></Press>
@@ -347,7 +309,7 @@ const styles = StyleSheet.create({
   body: { padding: 20, borderRadius: 56, backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 28px 50px -24px rgba(0,0,0,0.95)' },
   box: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   boxTask: { minHeight: 32, borderRadius: 11, paddingHorizontal: 10 },
-  newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, minWidth: 200, paddingHorizontal: 34, borderRadius: 99, backgroundColor: '#DC2626', borderWidth: 1, borderColor: '#F87171' },
+  newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, paddingHorizontal: 34, borderRadius: 99, backgroundColor: '#DC2626', borderWidth: 1, borderColor: '#F87171' },
   startBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, paddingHorizontal: 34, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 16px 30px -10px rgba(239,68,68,0.75)' },
   setBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 99, justifyContent: 'center' },
   taskBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
@@ -373,7 +335,7 @@ const styles = StyleSheet.create({
   customRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ctl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 },
   small: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  big: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 14px 34px -10px rgba(239,68,68,0.7)' },
+  big: { width: 78, height: 78, borderRadius: 39, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 14px 34px -10px rgba(239,68,68,0.7)' },
   tools: { flexDirection: 'row', gap: 10 },
   tool: { flex: 1, gap: 4, padding: 14, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   toolIc: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginBottom: 6 },
