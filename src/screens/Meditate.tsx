@@ -2,13 +2,15 @@
 // streak and week. Breathe: an orb that grows as you breathe in and shrinks as you breathe out.
 // A finished (or ended) session of at least a minute is saved to the same log.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Vibration, View } from 'react-native';
 import { Flower2, Wind } from 'lucide-react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
 import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Question } from '../components/Question';
+import { chosenMins, TimeChoice } from '../components/TimeChoice';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Obsidian } from '../components/Obsidian';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Chip } from '../components/ui';
@@ -22,7 +24,6 @@ const T = content.meditate;
 const INDIGO = '#818CF8';
 // in, hold, out, hold (seconds)
 const PATTERNS: Record<string, [number, number, number, number]> = { calm: [4, 0, 6, 0], box: [4, 4, 4, 4], relax: [4, 7, 8, 0] };
-const LENGTHS = [3, 5, 10, 15, 20];
 const PHASE = [T.breatheIn, T.hold, T.breatheOut, T.hold];
 
 function phaseAt(t: number, p: number[]) {
@@ -41,10 +42,12 @@ export function calmStreak(calm: CalmLog) {
   return n;
 }
 
-export function BreatheScreen({ play, bottom }: { play: number; bottom: number }) {
+export function BreatheScreen({ play, bottom, visible = true }: { play: number; bottom: number; visible?: boolean }) {
   const { calm, setCalm, toast } = useStore();
   const [pat, setPat] = useState('calm');
-  const [len, setLen] = useState(5);
+  const [mins, setMins] = useState(5);
+  const [custom, setCustom] = useState<string | null>(null);
+  const len = chosenMins(mins, custom, 120) || mins;
   const [state, setState] = useState<'idle' | 'run' | 'pause'>('idle');
   const [step, setStep] = useState<'pattern' | 'len' | 'ready'>('pattern'); // questions, then the orb
   const [t, setT] = useState(0); // seconds breathed this session
@@ -104,9 +107,9 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
   const haloScale = scale.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.18] });
 
   return (
-    <ScrollView contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+    <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       {state === 'idle' && step === 'pattern' ? (
-        <Question key="p" label={T.askBreath} color="#A5B4FC" canNext onNext={() => setStep('len')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+        <Question key="p" show={visible} label={T.askBreath} color="#A5B4FC" canNext onNext={() => setStep('len')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
           <View style={styles.seg}>
             {Object.keys(PATTERNS).map((x) => (
               <Press key={x} to={0.95} onPress={() => setPat(x)} style={[styles.segBtn, pat === x && styles.segOn]} accessibilityRole="radio" accessibilityState={{ selected: pat === x }} accessibilityLabel={T.patterns[x]}>
@@ -117,14 +120,8 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
           <Txt size={13.5} color={colors.muted}>{T.patternDesc[pat]}</Txt>
         </Question>
       ) : state === 'idle' && step === 'len' ? (
-        <Question key="l" label={T.forHowLong} color="#A5B4FC" canNext onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
-          <View style={styles.chipRow}>
-            {LENGTHS.map((m) => (
-              <Press key={m} to={0.94} onPress={() => setLen(m)} style={[styles.pill, len === m && styles.pillOn]} accessibilityRole="radio" accessibilityState={{ selected: len === m }} accessibilityLabel={T.mins(m)}>
-                <Txt size={15} font="bold" color={len === m ? '#0B0B2E' : colors.fg}>{`${m}`}<Txt size={11} color={len === m ? '#0B0B2E' : colors.muted}>{' min'}</Txt></Txt>
-              </Press>
-            ))}
-          </View>
+        <Question key="l" show={visible} label={T.forHowLong} color="#A5B4FC" canNext={!!chosenMins(mins, custom, 120)} onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+          <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#A5B4FC" onBorder="#C7D2FE" onText="#0B0B2E" customLabel={T.custom} customPh={T.customPh} />
         </Question>
       ) : (
         <FadeIn k="run">
@@ -170,7 +167,7 @@ export function BreatheScreen({ play, bottom }: { play: number; bottom: number }
           )}
         </FadeIn>
       )}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
@@ -198,13 +195,14 @@ function Ripples({ on }: { on: boolean }) {
   );
 }
 
-const LEN_M = [5, 10, 15, 20, 30, 45];
 const INDIGO_G = ['#C7D2FE', '#818CF8', '#6366F1'];
 
 // The Meditate tab: a simple timer. Start, pause, +1 minute, end. A slow halo turns behind the ring.
-export function MeditateScreen({ play, bottom }: { play: number; bottom: number }) {
+export function MeditateScreen({ play, bottom, visible = true }: { play: number; bottom: number; visible?: boolean }) {
   const { calm, setCalm, toast } = useStore();
-  const [len, setLen] = useState(10);
+  const [mins, setMins] = useState(10);
+  const [custom, setCustom] = useState<string | null>(null);
+  const len = chosenMins(mins, custom, 180) || mins;
   const [step, setStep] = useState<'len' | 'ready'>('len'); // the question, then the ring
   const [endAt, setEndAt] = useState(0); // running: when it ends
   const [left, setLeft] = useState(0); // paused: seconds left (0 = not started)
@@ -259,16 +257,10 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
   const frac = started ? remain / total : 1;
 
   return (
-    <ScrollView contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+    <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, styles.centre, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       {!started && step === 'len' ? (
-        <Question key="m" label={T.askSit} color="#A5B4FC" canNext onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
-          <View style={styles.chipRow}>
-            {LEN_M.map((m) => (
-              <Press key={m} to={0.94} onPress={() => setLen(m)} style={[styles.pill, len === m && styles.pillOn]} accessibilityRole="radio" accessibilityState={{ selected: len === m }} accessibilityLabel={T.mins(m)}>
-                <Txt size={15} font="bold" color={len === m ? '#0B0B2E' : colors.fg}>{`${m}`}<Txt size={11} color={len === m ? '#0B0B2E' : colors.muted}>{' min'}</Txt></Txt>
-              </Press>
-            ))}
-          </View>
+        <Question key="m" show={visible} label={T.askSit} color="#A5B4FC" canNext={!!chosenMins(mins, custom, 180)} onNext={() => setStep('ready')} nextLabel={T.next} stops={INDIGO_G} onText="#0B0B2E">
+          <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#A5B4FC" onBorder="#C7D2FE" onText="#0B0B2E" customLabel={T.custom} customPh={T.customPh} />
           <Txt size={12.5} color={colors.muted}>{T.statLine(todayMin, streak)}</Txt>
         </Question>
       ) : (
@@ -329,7 +321,7 @@ export function MeditateScreen({ play, bottom }: { play: number; bottom: number 
           )}
         </FadeIn>
       )}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

@@ -4,6 +4,7 @@ import { Animated, Easing, FlatList, StyleSheet, useWindowDimensions, Vibration,
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Sheet } from '../components/Sheet';
 import { Question } from '../components/Question';
+import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { StudyScreen } from './Study';
 import { NotesScreen } from './Notes';
 import { askToNotify, cancelFocusEnd, canNotify, scheduleFocusEnd } from '../api/notifications';
@@ -11,7 +12,7 @@ import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
-import { Btn, Field } from '../components/ui';
+import { Btn } from '../components/ui';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { content } from '../constants/content';
 import { colors, GRAD_BREAK } from '../constants/theme';
@@ -155,6 +156,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const [step, setStep] = useState<'task' | 'time' | 'timer'>(idleNow ? 'task' : 'timer');
   const [mins, setMins] = useState(0);
   const [custom, setCustom] = useState<string | null>(null);
+  const [stopped, setStopped] = useState(false); // after Stop, the main button offers a new task
   const [fill, setFill] = useState(-1); // 0..1 while the dial fills up on arrival
   const [sheet, setSheet] = useState<'' | 'cards' | 'notes' | 'sessions'>('');
   const [cardAdd, setCardAdd] = useState(0);
@@ -172,14 +174,13 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   // Leaving the tab starts over (unless a timer is going). Going to the background is not leaving.
   const wasVisible = useRef(visible);
   useEffect(() => {
-    if (wasVisible.current && !visible && isIdle(focus) && focus.mode === 'focus') { setDesk((d) => { d.what = ''; }); setMins(0); setCustom(null); setStep('task'); }
+    if (wasVisible.current && !visible && isIdle(focus) && focus.mode === 'focus') { setDesk((d) => { d.what = ''; }); setMins(0); setCustom(null); setStopped(false); setStep('task'); }
     wasVisible.current = visible;
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = !!focus.end, idle = isIdle(focus), left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left);
   const isBreak = focus.mode !== 'focus';
-  const customN = custom !== null ? Math.round(Number(custom)) : 0;
-  const chosen = custom !== null ? (customN >= 1 && customN <= 180 ? customN : 0) : mins;
+  const chosen = chosenMins(mins, custom);
 
   // the top slab is pressed down while a session is on, and comes back up when it ends
   useEffect(() => { Animated.spring(slab, { toValue: idle ? 0 : 1, useNativeDriver: true, speed: 18, bounciness: 6 }).start(); }, [idle, slab]);
@@ -192,8 +193,9 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
     const id = fillV.addListener(({ value }) => setFill(value));
     Animated.timing(fillV, { toValue: 1, duration: 1100, delay: 250, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(() => { fillV.removeListener(id); setFill(-1); });
   };
-  const go = () => begin(focus.focus);
-  const end = () => stop();
+  const go = () => { setStopped(false); begin(focus.focus); };
+  const end = () => { stop(); setStopped(true); };
+  const newTask = () => { setStopped(false); setDesk((d) => { d.what = ''; }); setMins(0); setCustom(null); setStep('task'); };
 
   const size = Math.min(width - 72, 340, height * 0.46);
   const todayKey = todayK();
@@ -212,21 +214,11 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
     <>
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, step !== 'timer' && styles.centreQ, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         {step === 'task' ? (
-          <Question key="task" label={F.askTask} color="#F87171" value={desk.what || ''} onChange={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} onNext={() => setStep('time')} nextLabel={F.next} stops={TOMATO} />
+          <Question key="task" show={visible} label={F.askTask} color="#F87171" value={desk.what || ''} onChange={(x) => setDesk((d) => { d.what = x; })} placeholder={F.taskPh} onNext={() => setStep('time')} nextLabel={F.next} stops={TOMATO} />
         ) : step === 'time' ? (
-          <Question key="time" label={F.chooseTimeQ} color="#F87171" canNext={!!chosen} onNext={toTimer} nextLabel={F.next} stops={TOMATO}>
+          <Question key="time" show={visible} label={F.chooseTimeQ} color="#F87171" canNext={!!chosen} onNext={toTimer} nextLabel={F.next} stops={TOMATO}>
             <View style={{ gap: 12 }}>
-              <View style={styles.timeChips}>
-                {[5, 10, 25].map((m) => (
-                  <Press key={m} to={0.94} onPress={() => { setMins(m); setCustom(null); }} style={[styles.tChip, custom === null && mins === m && styles.tChipOn]} accessibilityRole="radio" accessibilityState={{ selected: custom === null && mins === m }} accessibilityLabel={F.minN(m)}>
-                    <Txt size={14} font="bold" color={custom === null && mins === m ? '#FFFFFF' : colors.fg}>{`${m}`}<Txt size={11} color={custom === null && mins === m ? '#FFFFFF' : colors.muted}>{' min'}</Txt></Txt>
-                  </Press>
-                ))}
-                <Press to={0.94} onPress={() => setCustom(custom === null ? '' : null)} style={[styles.tChip, custom !== null && styles.tChipOn]} accessibilityLabel={F.custom}>
-                  <Txt size={13.5} font="bold" color={custom !== null ? '#FFFFFF' : colors.fg}>{F.custom}</Txt>
-                </Press>
-              </View>
-              {custom !== null ? <Field value={custom} onChangeText={(x) => setCustom(x.replace(/[^0-9]/g, ''))} keyboardType="number-pad" autoFocus maxLength={3} placeholder={F.customPh} /> : null}
+              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#DC2626" onBorder="#F87171" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} />
               <Press onPress={() => setStep('task')} style={{ alignSelf: 'flex-start' }}><Txt size={13} font="semibold" color={colors.muted}>{F.changeTask}</Txt></Press>
             </View>
           </Question>
@@ -252,7 +244,16 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
               </View>
             </View>
 
-            {idle && !isBreak ? (
+            {idle && !isBreak && stopped ? (
+              <View style={{ alignItems: 'center', gap: 12 }}>
+                <Press onPress={newTask} buzz to={0.94} style={styles.startBtn} accessibilityLabel={F.newTask}>
+                  <Grad radius={99} stops={TOMATO} />
+                  <Sweep />
+                  <Icon name="plus" size={18} color="#FFFFFF" />
+                  <Txt size={16} font="bold" color="#FFFFFF">{F.newTask}</Txt>
+                </Press>
+              </View>
+            ) : idle && !isBreak ? (
               <View style={{ alignItems: 'center', gap: 12 }}>
                 <Press onPress={go} buzz to={0.94} style={styles.startBtn} accessibilityLabel={F.start}>
                   <Grad radius={99} stops={TOMATO} />
@@ -341,9 +342,6 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 const styles = StyleSheet.create({
   centreQ: { flexGrow: 1, justifyContent: 'center' },
   form: { gap: 14, paddingVertical: 8 },
-  timeChips: { flexDirection: 'row', gap: 8 },
-  tChip: { flex: 1, height: 44, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  tChipOn: { backgroundColor: '#DC2626', borderColor: '#F87171' },
   countBox: { alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 200 },
   device: { alignSelf: 'center', alignItems: 'center', paddingTop: 30 },
   topBtnWrap: { position: 'absolute', top: 4, alignSelf: 'center' },

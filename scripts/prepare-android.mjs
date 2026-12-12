@@ -18,7 +18,7 @@ patch(`${main}/AndroidManifest.xml`, (x) => x.replace('<application', `<uses-per
 
     <application`));
 
-// The purple flame, as a vector, for the launch screen and the notification icon.
+// The purple flame, as a vector, for the notification icon.
 const FLAME = 'M12 3c.6 3.3 5.7 5.8 5.7 11.1A5.7 5.7 0 0 1 6.3 14c0-2.4 1.2-3.9 2.4-5.1.2 1.8 1 3 2.2 3.4C10.5 9 11 5.4 12 3z';
 mkdirSync(`${res}/drawable`, { recursive: true });
 writeFileSync(`${res}/drawable/splash_icon.xml`, `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="24" android:viewportHeight="24">
@@ -34,8 +34,11 @@ writeFileSync(`${res}/drawable/ic_stat_revybe.xml`, `<vector xmlns:android="http
 writeFileSync(`${res}/drawable/launch.xml`, `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><color android:color="#000000" /></item>
-    <item android:drawable="@drawable/splash_icon" android:gravity="center" android:width="160dp" android:height="160dp" />
 </layer-list>
+`);
+// Android's own launch screen stays plain black with no icon, so the app's animated splash is the only one seen.
+writeFileSync(`${res}/drawable/splash_blank.xml`, `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#00000000" /><size android:width="1dp" android:height="1dp" /></shape>
 `);
 const theme = (extra) => `<resources>
     <style name="AppTheme" parent="Theme.EdgeToEdge">
@@ -50,7 +53,8 @@ writeFileSync(`${res}/values/styles.xml`, theme(''));
 mkdirSync(`${res}/values-v31`, { recursive: true });
 writeFileSync(`${res}/values-v31/styles.xml`, theme(`
         <item name="android:windowSplashScreenBackground">#000000</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>`));
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>`));
 
 patch('android/gradle.properties', (x) => x.replace(/reactNativeArchitectures=.*/, 'reactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64'));
 // Room for saved data: AsyncStorage's database is capped at 6 MB by default.

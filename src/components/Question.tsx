@@ -1,7 +1,7 @@
 // One question at a time: a shimmering label, then a text box (focused straight away) or your own choices,
 // and a Next button that rises in once there is an answer.
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, TextInput } from 'react-native';
 import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
 import { Press } from './Press';
@@ -14,19 +14,28 @@ type Props = {
   value?: string; onChange?: (v: string) => void; placeholder?: string; maxLength?: number;
   children?: React.ReactNode; canNext?: boolean;
   onNext: () => void; nextLabel?: string; stops?: readonly string[]; onText?: string;
+  show?: boolean; // the screen is on view: fades the card in each time, and only then focuses the text box
 };
 
-export function Question({ label, color, value, onChange, placeholder, maxLength = 80, children, canNext, onNext, nextLabel = 'Next', stops, onText = '#FFFFFF' }: Props) {
+export function Question({ label, color, value, onChange, placeholder, maxLength = 80, children, canNext, onNext, nextLabel = 'Next', stops, onText = '#FFFFFF', show = true }: Props) {
+  const input = useRef<TextInput>(null);
   const ok = canNext ?? !!value?.trim();
   const inV = useRef(new Animated.Value(0)).current;
   const nextV = useRef(new Animated.Value(ok ? 1 : 0)).current;
-  useEffect(() => { Animated.timing(inV, { toValue: 1, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [inV]);
+  useEffect(() => {
+    if (!show) { inV.setValue(0); input.current?.blur(); return; }
+    inV.setValue(0);
+    const a = Animated.timing(inV, { toValue: 1, duration: 700, delay: 60, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true });
+    a.start();
+    const t = setTimeout(() => input.current?.focus(), 420); // after the card has mostly settled
+    return () => { a.stop(); clearTimeout(t); };
+  }, [show, inV]);
   useEffect(() => { Animated.timing(nextV, { toValue: ok ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [ok, nextV]);
   return (
-    <Animated.View style={[styles.card, { opacity: inV, transform: [{ translateY: inV.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }]}>
+    <Animated.View style={[styles.card, { opacity: inV, transform: [{ translateY: inV.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: inV.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}>
       <ShimmerText text={label} color={color} />
       {children ?? (
-        <Field value={value || ''} onChangeText={onChange} placeholder={placeholder} maxLength={maxLength} autoFocus returnKeyType="next" onSubmitEditing={() => ok && onNext()} accessibilityLabel={label} />
+        <Field ref={input} value={value || ''} onChangeText={onChange} placeholder={placeholder} maxLength={maxLength} returnKeyType="next" onSubmitEditing={() => ok && onNext()} accessibilityLabel={label} />
       )}
       <Animated.View pointerEvents={ok ? 'auto' : 'none'} style={{ opacity: nextV, transform: [{ translateY: nextV.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         <Press onPress={onNext} buzz to={0.95} style={styles.next} accessibilityLabel={nextLabel}>
