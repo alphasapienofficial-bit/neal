@@ -129,8 +129,8 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom + 60 }]} showsVerticalScrollIndicator={false}>
-        {/* the hero card from the top of the screen down to curved bottom corners: Revybe, the greeting,
-            "Start with one habit" and your habits as small chips you can tick */}
+        {/* the hero: brand, greeting and the apps. With no habits yet it is a card in the middle of the screen
+            with an add button; once there is one it slides up and sits at the top with curved bottom corners. */}
         <View style={[styles.hero, { paddingTop: top }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
           <Glow height={heroH || 600} />
           <View style={styles.head}>
@@ -139,28 +139,21 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
               <MenuButton onPress={onMenu} />
             </View>
             <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
-            <Txt size={14} color={colors.muted} style={{ marginTop: 2 }}>{E.emptyLine}</Txt>
           </View>
-          {/* your habits as small chips: tick, number and name */}
-          <FlatList
-            horizontal
-            data={mine}
-            keyExtractor={(s) => s.h.id}
-            showsHorizontalScrollIndicator={false}
-            style={styles.chipList}
-            contentContainerStyle={styles.chipRow}
-            renderItem={({ item: s, index }) => {
-              const off = !s.due && !s.done;
-              return (
-                <Press onPress={() => tickHabit(s.h)} disabled={off} to={0.94} style={[styles.hChip, off && { opacity: 0.5 }]} accessibilityRole="checkbox" accessibilityState={{ checked: s.done, disabled: off }} accessibilityLabel={s.h.name}>
-                  <View pointerEvents="none" style={[styles.hChipFill, { opacity: s.done ? 1 : 0 }]} />
-                  <View style={[styles.hBox, s.done && styles.hBoxOn]}>{s.done ? <Icon name="check" size={11} color="#FFFFFF" width={3.4} /> : null}</View>
-                  <Txt size={12} font="semibold" color={colors.faint}>{index + 1}</Txt>
-                  <Txt size={13} font="semibold" numberOfLines={1} color={s.done ? 'rgba(245,245,247,0.75)' : colors.fg} style={{ maxWidth: 150 }}>{s.h.name}</Txt>
-                </Press>
-              );
-            }}
-          />
+          {/* this week: one pill per day with a ring that fills as that day's habits get done; tap a day to see it */}
+          <View style={styles.section}>
+            <View style={styles.weekHead}>
+              <Label>{E.thisWeek}</Label>
+              <Txt size={12} font="semibold" color={colors.muted}>{E.todayCount(todayC.d, todayC.n)}</Txt>
+            </View>
+            <View style={styles.week}>
+              {weekKeys().map((day) => {
+                const future = day > k;
+                const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
+                return <Day key={day} day={day} isToday={day === k} future={future} d={c.d} n={c.n} onPress={() => setDayOpen(day)} />;
+              })}
+            </View>
+          </View>
         </View>
 
         <View style={styles.section}>
@@ -174,21 +167,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
                 <Icon name="plus" size={20} color="#FFFFFF" width={2.8} />
               </Press>
             </View>
-          {/* this week: one pill per day with a ring that fills as that day's habits get done; tap a day to see it */}
-          <View style={styles.weekBox}>
-            <View style={styles.weekHead}>
-              <Label>{E.thisWeek}</Label>
-              <Txt size={12} font="semibold" color={colors.muted}>{E.todayCount(todayC.d, todayC.n)}</Txt>
-            </View>
-            <View style={styles.week}>
-              {weekKeys().map((day) => {
-                const future = day > k;
-                const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
-                return <Day key={day} day={day} isToday={day === k} future={future} d={c.d} n={c.n} onPress={() => setDayOpen(day)} />;
-              })}
-            </View>
-          </View>
-
 
             {mine.map((s) => {
               const off = !s.due && !s.done;
@@ -404,7 +382,7 @@ function Glow({ height }: { height: number }) {
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </LinearGradient>
       </Defs>
-      <Rect width={width} height={height} fill="#0B0B0E" />
+      <Rect width={width} height={height} fill="#000000" />
       <Rect width={width} height={height} fill="url(#heroV)" />
       <Rect x={width * 0.15} y={height - 1.5} width={width * 0.7} height={1.5} fill="url(#heroEdge)" />
     </Svg>
@@ -413,7 +391,7 @@ function Glow({ height }: { height: number }) {
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 22, gap: 18, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#000000', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.08)' },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 26, gap: 26, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#000000', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.08)' },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', boxShadow: '0px 0px 10px 2px rgba(255,255,255,0.5)' },
@@ -422,13 +400,6 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 46, paddingHorizontal: 16, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 8px 18px -10px rgba(0,0,0,0.9)' },
   head: { gap: 6 },
   section: { gap: 10 },
-  weekBox: { gap: 10, padding: 12, borderRadius: 24, backgroundColor: '#0A0A0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
-  chipList: { marginHorizontal: -20, flexGrow: 0 },
-  chipRow: { gap: 8, paddingHorizontal: 20 },
-  hChip: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingLeft: 8, paddingRight: 14, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  hChipFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: 'rgba(34,197,94,0.14)' },
-  hBox: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)' },
-  hBoxOn: { backgroundColor: GREEN, borderColor: GREEN },
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   dayNow: { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.45)' },
