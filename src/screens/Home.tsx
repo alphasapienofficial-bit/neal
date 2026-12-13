@@ -20,8 +20,8 @@ import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Habit, Tab } from '../constants/types';
 import { TomatoIcon } from '../components/TomatoIcon';
-import { clock, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
-import { countsFor, fin, isTask, repText, status, toggle } from '../helpers/habits';
+import { addDays, clock, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
+import { countsFor, fin, isTask, repText, status, streak, toggle } from '../helpers/habits';
 import { useStore } from '../store';
 
 const S = content.start;
@@ -140,11 +140,11 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
             </View>
             <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
           </View>
+          <TodayCard d={todayC.d} n={todayC.n} />
           {/* this week: one pill per day with a ring that fills as that day's habits get done; tap a day to see it */}
           <View style={styles.section}>
             <View style={styles.weekHead}>
               <Label>{E.thisWeek}</Label>
-              <Txt size={12} font="semibold" color={colors.muted}>{E.todayCount(todayC.d, todayC.n)}</Txt>
             </View>
             <View style={styles.week}>
               {weekKeys().map((day) => {
@@ -168,18 +168,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
               </Press>
             </View>
 
-            {mine.map((s) => {
-              const off = !s.due && !s.done;
-              return (
-                <View key={s.h.id} style={[styles.card, s.done && styles.cardDone, off && { opacity: 0.6 }]}>
-                  <Check done={s.done} disabled={off} label={s.h.name} onPress={() => tickHabit(s.h)} />
-                  <Press onPress={() => setEditing(s.h)} to={0.99} style={{ flex: 1, gap: 1 }} accessibilityLabel={E.edit(s.h.name)}>
-                    <Txt size={15} font="semibold" numberOfLines={1} color={s.done ? 'rgba(245,245,247,0.7)' : colors.fg}>{s.h.name}</Txt>
-                    {!s.done ? <Txt size={12} color={colors.muted} numberOfLines={1}>{s.tag || s.when || repText(s.h.rep)}</Txt> : null}
-                  </Press>
-                </View>
-              );
-            })}
+            {mine.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[i % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
           </View>
       </ScrollView>
       {dayOpen ? (
@@ -319,6 +308,80 @@ function Shimmer() {
   );
 }
 
+// Today at a glance: a ring that fills as today's habits get done, the count and a short nudge.
+function TodayCard({ d, n }: { d: number; n: number }) {
+  const pct = n ? Math.min(1, d / n) : 0, full = n > 0 && d >= n;
+  const fill = useRef(new Animated.Value(pct)).current;
+  const [shown, setShown] = useState(pct);
+  useEffect(() => {
+    const id = fill.addListener(({ value }) => setShown(value));
+    Animated.spring(fill, { toValue: pct, useNativeDriver: false, speed: 10, bounciness: 6 }).start();
+    return () => fill.removeListener(id);
+  }, [pct, fill]);
+  const C = 2 * Math.PI * 26;
+  return (
+    <View style={styles.today}>
+      <View style={styles.ringBox}>
+        <Svg width={64} height={64} viewBox="0 0 64 64">
+          <Defs>
+            <LinearGradient id="todayRing" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#86EFAC" />
+              <Stop offset="1" stopColor={GREEN} />
+            </LinearGradient>
+          </Defs>
+          <Circle cx={32} cy={32} r={26} stroke="rgba(255,255,255,0.08)" strokeWidth={7} fill="none" />
+          {shown > 0.005 ? <Circle cx={32} cy={32} r={26} stroke="url(#todayRing)" strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={`${Math.max(0, shown) * C} ${C}`} transform="rotate(-90 32 32)" /> : null}
+        </Svg>
+        <View style={styles.ringMid} pointerEvents="none">
+          {full ? <Icon name="check" size={22} color={GREEN} width={3.2} /> : <Txt size={15} font="semibold">{`${d}/${n}`}</Txt>}
+        </View>
+      </View>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Txt size={12} font="semibold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{E.today.toUpperCase()}</Txt>
+        <Txt size={17} font="semibold">{E.todayOf(d, n)}</Txt>
+        <Txt size={13} color={full ? GREEN : colors.muted}>{E.todayNudge(d, n)}</Txt>
+      </View>
+    </View>
+  );
+}
+
+// One habit: a colour of its own, a big round tick, its name and time, the last seven days as a trail of
+// dots (today last) and, for daily habits, the streak.
+const TINTS = ['#A78BFA', '#60A5FA', '#F472B6', '#FBBF24', '#34D399', '#FB923C'];
+function HabitCard({ s, tint, onTick, onEdit }: { s: ReturnType<typeof status>; tint: string; onTick: () => void; onEdit: () => void }) {
+  const off = !s.due && !s.done;
+  const k = today();
+  const days = [6, 5, 4, 3, 2, 1, 0].map((n) => addDays(k, -n));
+  const run = streak(s.h);
+  const sub = s.tag || s.when || repText(s.h.rep);
+  return (
+    <View style={[styles.card, s.done && styles.cardDone, off && { opacity: 0.6 }]}>
+      <View pointerEvents="none" style={[styles.cardBar, { backgroundColor: s.done ? GREEN : tint }]} />
+      <Press onPress={onEdit} to={0.99} style={{ flex: 1, gap: 8 }} accessibilityLabel={E.edit(s.h.name)}>
+        <View style={{ gap: 2 }}>
+          <Txt size={16} font="semibold" numberOfLines={1} color={s.done ? 'rgba(245,245,247,0.7)' : colors.fg}>{s.h.name}</Txt>
+          <View style={styles.subRow}>
+            <Txt size={12} color={s.tag ? '#FBBF24' : colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>{sub}</Txt>
+            {run > 1 ? (
+              <View style={styles.streak} accessibilityLabel={E.streakDays(run)}>
+                <Flame size={11} color="#FB923C" strokeWidth={2.6} />
+                <Txt size={11} font="semibold" color="#FDBA74">{String(run)}</Txt>
+              </View>
+            ) : null}
+          </View>
+        </View>
+        <View style={styles.trail} accessibilityLabel={E.last7}>
+          {days.map((d) => {
+            const done = fin(s.h, d), now = d === k;
+            return <View key={d} style={[styles.trailDot, done && { backgroundColor: s.done && now ? GREEN : tint, borderColor: 'transparent' }, now && !done && { borderColor: 'rgba(255,255,255,0.45)' }]} />;
+          })}
+        </View>
+      </Press>
+      <Check done={s.done} disabled={off} label={s.h.name} onPress={onTick} />
+    </View>
+  );
+}
+
 // One line in the day sheet: done or not.
 function DayRow({ name, done }: { name: string; done: boolean }) {
   return (
@@ -404,7 +467,15 @@ const styles = StyleSheet.create({
   day: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   dayNow: { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.45)' },
   weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 26, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  today: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 14, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  ringBox: { width: 64, height: 64 },
+  ringMid: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  cardBar: { position: 'absolute', left: 0, top: 18, bottom: 18, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+  subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
+  trail: { flexDirection: 'row', gap: 5 },
+  trailDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, paddingLeft: 20, paddingRight: 16, paddingVertical: 14, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   cardDone: { backgroundColor: 'rgba(34,197,94,0.08)', borderColor: 'rgba(34,197,94,0.3)' },
   check: { width: 34, height: 34 },
   checkRing: { ...StyleSheet.absoluteFillObject, borderRadius: 17, borderWidth: 2, borderColor: 'rgba(255,255,255,0.28)' },
