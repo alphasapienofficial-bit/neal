@@ -93,10 +93,10 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
   // Explore apps: a chip just above the nav that opens a sheet of the apps (on Home with or without habits)
   const exploreChip = (
     <>
-      <Press onPress={() => setExplore(true)} to={0.95} style={[styles.explore, { bottom: bottom - 18 }]} accessibilityLabel={E.explore}>
+      <Press onPress={() => setExplore(true)} to={0.95} style={[styles.explore, { bottom: bottom - 34 }]} accessibilityLabel={E.explore}>
         <Grad radius={99} stops={['#1E1E24', '#111115', '#0A0A0C']} x1={0} y1={0} x2={1} y2={1} />
         <View style={styles.exploreIcons}>
-          {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: `${x.tint}33` }]}><x.Ic size={13} color={x.tint} strokeWidth={2.4} /></View>)}
+          {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: `${x.tint}33` }]}><x.Ic size={12} color={x.tint} strokeWidth={2.4} /></View>)}
         </View>
         <ExploreLabel />
       </Press>
@@ -262,10 +262,10 @@ function ExploreLabel() {
     <>
       <View style={styles.exploreLabel}>
         <Animated.View style={{ opacity: op, transform: [{ translateY: y }] }}>
-          <Txt size={14} font="semibold" numberOfLines={1}>{label}</Txt>
+          <Txt size={13} font="semibold" numberOfLines={1}>{label}</Txt>
         </Animated.View>
       </View>
-      <Animated.View style={[styles.exploreGo, { transform: [{ translateX: nudge }] }]}><Icon name="chev" size={14} color="#0A0A0A" width={2.6} /></Animated.View>
+      <Animated.View style={[styles.exploreGo, { transform: [{ translateX: nudge }] }]}><Icon name="chev" size={13} color="#0A0A0A" width={2.6} /></Animated.View>
     </>
   );
 }
@@ -414,11 +414,11 @@ const styles = StyleSheet.create({
   appRow: { gap: 10, paddingHorizontal: 20 },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
   emptyTop: { position: 'absolute', right: 20, zIndex: 2 },
-  explore: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingLeft: 8, paddingRight: 7, borderRadius: 99, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 14px 30px -12px rgba(0,0,0,0.95)' },
-  exploreLabel: { minWidth: 92, height: 22, overflow: 'hidden', justifyContent: 'center' },
-  exploreGo: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F7' },
+  explore: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingLeft: 6, paddingRight: 5, borderRadius: 99, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 12px 26px -12px rgba(0,0,0,0.95)' },
+  exploreLabel: { minWidth: 84, height: 20, overflow: 'hidden', justifyContent: 'center' },
+  exploreGo: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F7' },
   exploreIcons: { flexDirection: 'row' },
-  exploreDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginRight: -8, borderWidth: 2, borderColor: '#141418' },
+  exploreDot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginRight: -8, borderWidth: 2, borderColor: '#141418' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   gridCard: { width: '48%', flexGrow: 1, gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   gridIc: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
