@@ -8,7 +8,7 @@ import { Glow, Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { LastLine, StartOrb, StartPanel, useStartFlow } from '../components/StartFlow';
+import { LastLine, StageRow, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Card, Chip, ProTag } from '../components/ui';
 import { useBack } from '../components/useBack';
@@ -202,7 +202,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
   const act = stored(gym, gym.active);
   const burnt = burnOn(gym, today());
   const trained = weekKeys().filter((x) => trainedOn(gym, x)).length;
-  const size = Math.min(width * 0.74, height * 0.4, 320);
+  const size = startOrbSize(width, height);
   const last = gym.hist[0];
   // An unfinished workout from today, offered under the orb.
   const live = liveNow(gym);
@@ -212,32 +212,40 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
 
   return (
     <>
-      <View style={[styles.wrap, { paddingBottom: bottom }]}>
-        <StartOrb size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={flow.open} />
-        {live && !running ? (
-          <Press onPress={() => setRunning(true)} to={0.96} buzz style={styles.resumeBtn} accessibilityLabel={W.resume}>
-            <View style={styles.resumeIc}><Grad radius={17} /><Icon name="play" size={14} color={colors.onAccent} /></View>
-            <View style={{ flexShrink: 1 }}>
-              <Txt size={14} font="bold">{W.resume}</Txt>
-              <Txt size={12} color={colors.muted} numberOfLines={1}>{W.resumeSub(liveLabel, liveDone, liveItems.length)}</Txt>
-            </View>
-            <Icon name="chev" size={15} color={colors.muted} />
-          </Press>
-        ) : null}
-        <View style={styles.pills}>
-          <Press onPress={() => setProgress(true)} style={styles.pill} accessibilityLabel={W.progress}>
-            <Icon name="dumbbell" size={15} color={colors.accentSoft} />
-            <Txt size={13} font="bold">{W.progress}</Txt>
-            <View style={styles.pillN}><Txt size={11} font="bold" color={colors.onAccent}>{`${trained}/7`}</Txt></View>
-          </Press>
-          <Press onPress={() => setBurn(true)} style={styles.pill} accessibilityLabel={W.burnTitle}>
-            <Icon name="flame" size={15} color={colors.accentSoft} />
-            <Txt size={13} font="bold">{`${fmtK(burnt)} kcal`}</Txt>
-            <Icon name="plus" size={13} color={colors.muted} width={2.4} />
-          </Press>
-        </View>
-        <LastLine text={last ? `${W.lastWorkout} · ${last.label} · ${shortDate(last.d)}` : content.lastLine.noWorkout} />
-      </View>
+      <StartStage
+        size={size}
+        bottom={bottom}
+        object={
+          <StartOrb size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={flow.open} />
+        }
+        below={
+          <>
+            {live && !running ? (
+              <Press onPress={() => setRunning(true)} to={0.96} buzz style={styles.resumeBtn} accessibilityLabel={W.resume}>
+                <View style={styles.resumeIc}><Grad radius={17} /><Icon name="play" size={14} color={colors.onAccent} /></View>
+                <View style={{ flexShrink: 1 }}>
+                  <Txt size={14} font="bold">{W.resume}</Txt>
+                  <Txt size={12} color={colors.muted} numberOfLines={1}>{W.resumeSub(liveLabel, liveDone, liveItems.length)}</Txt>
+                </View>
+                <Icon name="chev" size={15} color={colors.muted} />
+              </Press>
+            ) : null}
+            <StageRow>
+              <Press onPress={() => setProgress(true)} style={styles.pill} accessibilityLabel={W.progress}>
+                <Icon name="dumbbell" size={15} color={colors.accentSoft} />
+                <Txt size={13} font="bold">{W.progress}</Txt>
+                <View style={styles.pillN}><Txt size={11} font="bold" color={colors.onAccent}>{`${trained}/7`}</Txt></View>
+              </Press>
+              <Press onPress={() => setBurn(true)} style={styles.pill} accessibilityLabel={W.burnTitle}>
+                <Icon name="flame" size={15} color={colors.accentSoft} />
+                <Txt size={13} font="bold">{`${fmtK(burnt)} kcal`}</Txt>
+                <Icon name="plus" size={13} color={colors.muted} width={2.4} />
+              </Press>
+            </StageRow>
+            <LastLine text={last ? `${W.lastWorkout} · ${last.label} · ${shortDate(last.d)}` : content.lastLine.noWorkout} />
+          </>
+        }
+      />
 
       {flow.shown ? <StartScreen flip={flow.flip} onClose={flow.close} onQuick={quick} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} /> : null}
       {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}

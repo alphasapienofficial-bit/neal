@@ -128,7 +128,30 @@ export function SlideTabs<T extends string>({ items, active, visible, onTab }: {
 }
 
 const slide = StyleSheet.create({
-  track: { flexDirection: 'row', height: 44, padding: 4, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginTop: 14 },
+  track: { flexDirection: 'row', height: 44, padding: 4, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   pill: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: 99, backgroundColor: '#F5F5F7' },
   tab: { height: 34, alignItems: 'center', justifyContent: 'center' },
+});
+
+// The layout every orb screen uses, idle or running: the object (start orb, pomodoro box, ring, breathing
+// disc) at the given size, and a fixed-height area under it. The pair is centred in the screen, so with the
+// same size and the same area the object sits at exactly the same place on every screen.
+export const BELOW_H = 136;
+export function StartStage({ size, bottom, object, below }: { size: number; bottom: number; object: ReactNode; below: ReactNode }) {
+  return (
+    <View style={[stage.wrap, { paddingBottom: bottom }]}>
+      <View style={{ width: '100%', height: size, alignItems: 'center', justifyContent: 'center' }}>{object}</View>
+      <View style={stage.below}>{below}</View>
+    </View>
+  );
+}
+// A row of small buttons under the object (Workout's pills, Pomodoro's chips, the Calm tabs).
+export function StageRow({ children }: { children: ReactNode }) {
+  return <View style={stage.row}>{children}</View>;
+}
+
+const stage = StyleSheet.create({
+  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 16 },
+  below: { height: BELOW_H, width: '100%', alignItems: 'center', gap: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 44 },
 });

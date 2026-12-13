@@ -2,8 +2,7 @@
 // shrinks as you breathe out. A session of a minute or more is saved to the calm log.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { LastLine, SlideTabs, StartOrb, StartPanel, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { LastLine, SlideTabs, StageRow, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { Grad } from '../components/Grad';
 import { Tab } from '../constants/types';
 import { CALM_TABS } from './Meditate';
@@ -45,7 +44,6 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
   const [custom, setCustom] = useState<string | null>(null);
   const chosen = chosenMins(mins, custom, 120);
   const { width, height } = useWindowDimensions();
-  const size = Math.min(250, Math.round(height * 0.32));
 
   // seconds breathed so far, and the phase that puts us in
   const t = timer.started ? timer.total - timer.remain : 0;
@@ -72,29 +70,43 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
 
   const orb = scale.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] });
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingBottom: bottom }]}>
+    <View style={styles.screen}>
       {timer.started ? (
-        <View style={styles.stage}>
-          {/* a calm blue disc that grows on the breath in and shrinks on the breath out, inside a thin ring */}
-          <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-            <View style={[styles.ring, { width: size, height: size, borderRadius: size / 2 }]} />
-            <Animated.View style={[styles.disc, { width: size - 16, height: size - 16, borderRadius: (size - 16) / 2, transform: [{ scale: orb }] }]}>
-              <Grad radius={(size - 16) / 2} stops={BLUE} x1={0.2} y1={0} x2={0.8} y2={1} />
-            </Animated.View>
-            <View style={styles.mid} pointerEvents="none">
-              <Txt size={22} font="head" color="#FFFFFF" center>{timer.running ? PHASE[ph.i] : T.paused}</Txt>
-              {timer.running ? <Txt size={17} font="semibold" color="rgba(255,255,255,0.9)">{String(ph.left)}</Txt> : null}
+        <StartStage
+          size={orbSize}
+          bottom={bottom}
+          object={
+            // a calm blue disc that grows on the breath in and shrinks on the breath out, inside a thin ring
+            <View style={{ width: orbSize, height: orbSize, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={[styles.ring, { width: orbSize, height: orbSize, borderRadius: orbSize / 2 }]} />
+              <Animated.View style={[styles.disc, { width: orbSize - 16, height: orbSize - 16, borderRadius: (orbSize - 16) / 2, transform: [{ scale: orb }] }]}>
+                <Grad radius={(orbSize - 16) / 2} stops={BLUE} x1={0.2} y1={0} x2={0.8} y2={1} />
+              </Animated.View>
+              <View style={styles.mid} pointerEvents="none">
+                <Txt size={22} font="head" color="#FFFFFF" center>{timer.running ? PHASE[ph.i] : T.paused}</Txt>
+                {timer.running ? <Txt size={17} font="semibold" color="rgba(255,255,255,0.9)">{String(ph.left)}</Txt> : null}
+              </View>
             </View>
-          </View>
-          <Txt size={40} font="display" center>{fmtClock(timer.remain)}</Txt>
-          <Controls running={timer.running} onStop={timer.stop} onToggle={toggle} stops={BLUE} text={ON_BLUE} labels={{ stop: T.end, pause: T.pause, resume: T.resume }} />
-        </View>
+          }
+          below={
+            <>
+              <Txt size={28} font="display" center>{fmtClock(timer.remain)}</Txt>
+              <Controls running={timer.running} onStop={timer.stop} onToggle={toggle} stops={BLUE} text={ON_BLUE} labels={{ stop: T.end, pause: T.pause, resume: T.resume }} />
+            </>
+          }
+        />
       ) : (
-        <View style={[styles.stage, { gap: 14 }]}>
-          <StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} sub={content.workout.tap} onPress={flow.open} stops={BLUE} />
-          <SlideTabs items={CALM_TABS} active="breathe" visible={visible} onTab={onTab} />
-          <LastLine text={lastB ? content.lastLine.breathe(lastB.m, shortDate(lastB.d)) : content.lastLine.noBreathe} />
-        </View>
+        <StartStage
+          size={orbSize}
+          bottom={bottom}
+          object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} sub={content.workout.tap} onPress={flow.open} stops={BLUE} />}
+          below={
+            <>
+              <StageRow><SlideTabs items={CALM_TABS} active="breathe" visible={visible} onTab={onTab} /></StageRow>
+              <LastLine text={lastB ? content.lastLine.breathe(lastB.m, shortDate(lastB.d)) : content.lastLine.noBreathe} />
+            </>
+          }
+        />
       )}
       {flow.shown ? (
         <StartPanel flip={flow.flip} onClose={flow.close} eyebrow={content.fab.startBreathe} title={T.askBreath}>
@@ -109,13 +121,12 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
           </FormCard>
         </StartPanel>
       ) : null}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 20 },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
+  screen: { flex: 1 },
   ring: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(96,165,250,0.35)' },
   disc: { overflow: 'hidden', boxShadow: '0px 0px 50px 6px rgba(59,130,246,0.35)' },
   mid: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 2 },

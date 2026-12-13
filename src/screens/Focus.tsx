@@ -1,14 +1,13 @@
 // Pomodoro: the timer actions (shared with the nav's play button and the focus pill) and the screen.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Svg, { Circle, Defs, Line, LinearGradient, Stop } from 'react-native-svg';
 import { askToNotify, cancelFocusEnd, canNotify, scheduleFocusEnd } from '../api/notifications';
 import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { LastLine, StartOrb, StartPanel, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { LastLine, StageRow, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, LineInput } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { TomatoIcon } from '../components/TomatoIcon';
@@ -151,7 +150,6 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const idle = isIdle(focus), isBreak = focus.mode !== 'focus', running = !!focus.end;
   const left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left, 1);
   const chosen = chosenMins(mins, custom);
-  const dial = Math.min(width - 96, 280, Math.round(height * 0.34));
   const state: 'setup' | 'running' = !idle || isBreak || focus.ask ? 'running' : 'setup';
   const flow = useStartFlow();
   // the last focus session, for the line under the orb
@@ -190,32 +188,52 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   }).filter((x) => x.byTask.length);
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingBottom: bottom }]}>
-      {/* everything sits in the middle of the screen, the orb at the same height as Workout's */}
-      <View style={[styles.stage, state === 'setup' && { gap: 14 }]}>
+    <View style={styles.screen}>
       {state === 'setup' ? (
-        <StartOrb size={orb} flip={flow.flip} title={content.fab.startFocus} sub={W_TAP} onPress={flow.open} stops={TOMATO} />
+        <StartStage
+          size={orb}
+          bottom={bottom}
+          object={<StartOrb size={orb} flip={flow.flip} title={content.fab.startFocus} sub={W_TAP} onPress={flow.open} stops={TOMATO} />}
+          below={
+            <>
+              <StageRow>
+                {([['cards', 'doc', F.toolCards, '#60A5FA'], ['sessions', 'cal', F.sessions, RED], ['notes', 'edit', F.toolNotes, '#FBBF24']] as const).map(([k, ic, t, c]) => (
+                  <Press key={k} to={0.95} onPress={() => setSheet(k)} style={styles.chip} accessibilityLabel={t}>
+                    <Icon name={ic} size={16} color={c} />
+                    <Txt size={13} font="semibold">{t}</Txt>
+                  </Press>
+                ))}
+              </StageRow>
+              <LastLine text={lastF ? content.lastLine.focus(lastF.t || F.untitled, shortDate(lastF.d)) : content.lastLine.noFocus} />
+            </>
+          }
+        />
       ) : (
-        <>
-          <PomodoroBox size={dial} running={running} isBreak={isBreak} frac={left / total} secs={(total - left) % 60}>
-            {isBreak ? <Txt size={12} font="semibold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : <TomatoIcon size={20} color={RED} />}
-            <Txt size={44} font="display" color="#FFFFFF">{fmt(left)}</Txt>
-            <Txt size={13} font="medium" color={colors.muted} center numberOfLines={2}>{isBreak ? F.breathe : (desk.what || '').trim() || F.untitled}</Txt>
-          </PomodoroBox>
-          <Controls running={running} onStop={end} onToggle={toggle} stops={isBreak ? GRAD_BREAK : TOMATO} extra={{ label: F.skip, icon: 'skip', onPress: skip }} labels={{ stop: F.stop, pause: F.pause, resume: F.resume }} />
-        </>
+        <StartStage
+          size={orb}
+          bottom={bottom}
+          object={
+            <PomodoroBox size={orb - 64} running={running} isBreak={isBreak} frac={left / total} secs={(total - left) % 60}>
+              {isBreak ? <Txt size={12} font="semibold" spacing={0.12} color="#6EE7B7">{(focus.mode === 'short' ? F.short : F.long).toUpperCase()}</Txt> : <TomatoIcon size={20} color={RED} />}
+              <Txt size={44} font="display" color="#FFFFFF">{fmt(left)}</Txt>
+              <Txt size={13} font="medium" color={colors.muted} center numberOfLines={2}>{isBreak ? F.breathe : (desk.what || '').trim() || F.untitled}</Txt>
+            </PomodoroBox>
+          }
+          below={
+            <>
+              <Controls running={running} onStop={end} onToggle={toggle} stops={isBreak ? GRAD_BREAK : TOMATO} extra={{ label: F.skip, icon: 'skip', onPress: skip }} labels={{ stop: F.stop, pause: F.pause, resume: F.resume }} />
+              <StageRow>
+                {([['cards', 'doc', F.toolCards, '#60A5FA'], ['sessions', 'cal', F.sessions, RED], ['notes', 'edit', F.toolNotes, '#FBBF24']] as const).map(([k, ic, t, c]) => (
+                  <Press key={k} to={0.95} onPress={() => setSheet(k)} style={styles.chip} accessibilityLabel={t}>
+                    <Icon name={ic} size={16} color={c} />
+                    <Txt size={13} font="semibold">{t}</Txt>
+                  </Press>
+                ))}
+              </StageRow>
+            </>
+          }
+        />
       )}
-
-      <View style={[styles.chips, state === 'setup' && { marginTop: 14 }]}>
-        {([['cards', 'doc', F.toolCards, '#60A5FA'], ['sessions', 'cal', F.sessions, RED], ['notes', 'edit', F.toolNotes, '#FBBF24']] as const).map(([k, ic, t, c]) => (
-          <Press key={k} to={0.95} onPress={() => setSheet(k)} style={styles.chip} accessibilityLabel={t}>
-            <Icon name={ic} size={16} color={c} />
-            <Txt size={13} font="semibold">{t}</Txt>
-          </Press>
-        ))}
-      </View>
-      {state === 'setup' ? <LastLine text={lastF ? content.lastLine.focus(lastF.t || F.untitled, shortDate(lastF.d)) : content.lastLine.noFocus} /> : null}
-      </View>
 
       {flow.shown ? (
         <StartPanel flip={flow.flip} onClose={flow.close} eyebrow={content.fab.startFocus} title={F.askTask}>
@@ -279,20 +297,18 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
           <NotesScreen bottom={0} embedded />
         </Sheet>
       ) : null}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 20 },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
+  screen: { flex: 1 },
   device: { alignSelf: 'center', alignItems: 'center', paddingTop: 28 },
   slabWrap: { position: 'absolute', top: 4, alignSelf: 'center' },
   slab: { width: 96, height: 40, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden' },
   body: { padding: 18, borderRadius: 48, backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   face: { alignItems: 'center', gap: 6 },
-  chips: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 13, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 13, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   doneHead: { alignItems: 'center', gap: 8, paddingTop: 6 },
   doneIc: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   brk: { flexDirection: 'row', gap: 10 },
