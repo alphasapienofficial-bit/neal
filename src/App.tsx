@@ -122,7 +122,7 @@ function Main() {
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14} />
+          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + (tab === 'home' ? 70 : 14)} />
           <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {/* adding a habit: pick a goal, or make one by hand */}
           {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}

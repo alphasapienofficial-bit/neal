@@ -1,4 +1,4 @@
-// The type scale. Headings are Playfair Display SemiBold; everything else is Google Sans 400/500/600.
+// The type scale. Headings and numbers are Unbounded SemiBold; everything else is Google Sans 400/500/600.
 // Sizes written in the code snap to the nearest step: 32 hero, 28 screen title, 22 section heading,
 // 17 card title, 14 body, 13 secondary, 12 caption. Big timer numbers (36 and up) keep their own size.
 import { font as fonts } from '../constants/theme';
@@ -26,9 +26,12 @@ export function typeFor(size: number, font: FontKey, text?: string) {
   let fs: number, lh: number, track: number;
   if (size >= 36) { fs = Math.round(size * 0.86); lh = 1.1; track = -0.02; }
   else { const s = STEPS.find(([min]) => size >= min)!; [, fs, lh, track] = s; }
-  // Headings: the serif for "head", and for bold or display text at section size and up that isn't a number.
+  // Unbounded for headings ("head", and bold or display text at section size and up) and for numbers set in
+  // a heavy weight; Google Sans for everything else. Unbounded is wide, so it is set a step smaller.
   const heavy = font === 'head' || font === 'serif' || font === 'display' || font === 'bold' || font === 'semibold';
-  const serif = font === 'head' || font === 'serif' || (heavy && fs >= 22 && size < 36 && !isNumber(text));
-  const family = serif ? fonts.serif : fonts[font];
-  return { family, fs, lh, track: serif ? -0.005 : track, serif };
+  const num = isNumber(text);
+  const display = font === 'head' || font === 'serif' || (heavy && (num || fs >= 22));
+  if (display) { fs = Math.round(fs * 0.86); track = -0.01; }
+  const family = display ? fonts.serif : fonts[font];
+  return { family, fs, lh, track, serif: display };
 }

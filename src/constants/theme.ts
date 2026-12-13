@@ -42,10 +42,10 @@ export const font = {
   medium: 'GoogleSans500',
   semibold: 'GoogleSans600',
   bold: 'GoogleSans600', // the type system tops out at SemiBold
-  display: 'GoogleSans600', // numbers and titles; big titles switch to the serif (see helpers/type)
+  display: 'GoogleSans600', // numbers and titles; headings and numbers switch to Unbounded (see helpers/type)
   mono: 'GoogleSans500', // small technical labels
-  head: 'PlayfairDisplay600', // headings: Playfair Display SemiBold
-  serif: 'PlayfairDisplay600',
+  head: 'Unbounded600', // headings and numbers: Unbounded SemiBold
+  serif: 'Unbounded600',
 } as const;
 
 export const shadow = {
