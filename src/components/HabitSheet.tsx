@@ -9,7 +9,6 @@ import { Habit } from '../constants/types';
 import { addDays, clock, key, nice, parse, pad, today, uid } from '../helpers/dates';
 import { isTask } from '../helpers/habits';
 import { useStore } from '../store';
-import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
 import { Press } from './Press';
 import { Sheet } from './Sheet';
@@ -24,13 +23,15 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
   const isT = habit ? isTask(habit) : task;
   const word = isT ? 'task' : 'habit';
   const [name, setName] = useState(habit?.name || '');
-  const [time, setTime] = useState(habit ? habit.time : isT ? '' : '09:00');
+  const [time, setTime] = useState(habit ? habit.time : ''); // no reminder until one is set
   const [rep, setRep] = useState(habit ? habit.rep : isT ? 'once' : '1d');
   const [date, setDate] = useState(habit && habit.next > today() ? habit.next : today());
   const [err, setErr] = useState('');
   const [pick, setPick] = useState(-1);
+  const [repOpen, setRepOpen] = useState(false); // the Repeat dropdown
   const [iosPicker, setIosPicker] = useState<'' | 'time' | 'date'>('');
   const input = useRef<TextInput>(null);
+  const repLabel = (content.reps.find(([, r]) => r === rep) || content.reps[0])[0];
 
   const pickTime = () => {
     const d = new Date();
@@ -99,38 +100,44 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
             <View style={{ gap: 8 }}>
               <Label>{S.picks}</Label>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
-                {/* your own habit first, then the ready-made ones */}
-                <Press to={0.94} onPress={() => { setPick(-1); setName(''); setErr(''); input.current?.focus(); }} style={styles.own} accessibilityLabel={S.ownHabit}>
-                  <Grad radius={99} stops={VIOLET} />
-                  <Shine radius={99} alpha={0.35} />
-                  <Icon name="plus" size={14} color="#FFFFFF" width={3} />
-                  <Txt size={13} font="bold" color="#FFFFFF">{S.ownHabit}</Txt>
-                </Press>
-                <View style={styles.divider} />
                 {content.picks.map((p, i) => (
-                  <Chip key={p.n} small label={p.n} on={pick === i} onPress={() => { setPick(i); setName(p.n); setTime(p.t); setRep(p.r); setErr(''); }} />
+                  <Chip key={p.n} small label={p.n} on={pick === i} onPress={() => { setPick(i); setName(p.n); setRep(p.r); setErr(''); }} />
                 ))}
               </ScrollView>
             </View>
           ) : null}
+          {/* a reminder time (none until set) and, for habits, how often it repeats, side by side */}
           <View style={{ gap: 8 }}>
-            <Label>{S.remindAt}</Label>
+            <Label>{isT ? S.remindAt : S.remindRepeat}</Label>
             <View style={styles.row}>
-              <Press onPress={pickTime} style={[styles.timeBtn, !!time && styles.timeOn]} accessibilityLabel={S.remindAt}>
-                <Icon name="bell" size={18} color={time ? colors.accentSoft : colors.muted} />
-                <Txt size={17} font={time ? 'display' : 'medium'} color={time ? colors.fg : colors.muted}>{time ? clock(time) : S.setTime}</Txt>
+              <Press onPress={pickTime} style={[styles.choice, !!time && styles.choiceOn]} accessibilityLabel={time ? `${S.remindAt} ${clock(time)}` : S.setTime}>
+                <Icon name="bell" size={17} color={time ? colors.accentSoft : colors.muted} />
+                <Txt size={14} font="semibold" color={time ? colors.fg : colors.muted} numberOfLines={1} style={{ flex: 1 }}>{time ? clock(time) : S.setTime}</Txt>
+                {time ? (
+                  <Press onPress={() => setTime('')} hitSlop={10} to={0.85} accessibilityLabel={S.noTime}>
+                    <Icon name="close" size={15} color={colors.muted} width={2.4} />
+                  </Press>
+                ) : null}
               </Press>
-              {time ? <Chip small label={S.noTime} onPress={() => setTime('')} /> : null}
+              {!isT ? (
+                <Press onPress={() => setRepOpen(!repOpen)} style={[styles.choice, repOpen && styles.choiceOn]} accessibilityLabel={`${S.repeat}: ${repLabel}`}>
+                  <Icon name="repeat" size={17} color={colors.accentSoft} />
+                  <Txt size={14} font="semibold" numberOfLines={1} style={{ flex: 1 }}>{repLabel}</Txt>
+                  <Icon name={repOpen ? 'chevUp' : 'chevDown'} size={16} color={colors.muted} width={2.4} />
+                </Press>
+              ) : null}
             </View>
-          </View>
-          {!isT ? (
-            <View style={{ gap: 8 }}>
-              <Label>{S.repeat}</Label>
-              <View style={styles.wrap}>
-                {content.reps.map(([l, r]) => <Chip key={r} small label={l} on={rep === r} onPress={() => setRep(r)} />)}
+            {repOpen && !isT ? (
+              <View style={styles.menu}>
+                {content.reps.map(([l, r]) => (
+                  <Press key={r} onPress={() => { setRep(r); setRepOpen(false); }} style={styles.menuRow} accessibilityRole="radio" accessibilityState={{ selected: rep === r }} accessibilityLabel={l}>
+                    <Txt size={14} font={rep === r ? 'semibold' : 'medium'} color={rep === r ? colors.fg : 'rgba(245,245,247,0.75)'} style={{ flex: 1 }}>{l}</Txt>
+                    {rep === r ? <Icon name="check" size={15} color={colors.accentSoft} width={3} /> : null}
+                  </Press>
+                ))}
               </View>
-            </View>
-          ) : null}
+            ) : null}
+          </View>
           {rep !== '1d' ? (
             <View style={{ gap: 8 }}>
               <Label>{isT ? S.date : S.nextReminder}</Label>
@@ -156,10 +163,11 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
 }
 
 const styles = StyleSheet.create({
-  own: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 99, overflow: 'hidden', boxShadow: '0px 0px 14px 0px rgba(124,58,237,0.45)' },
-  divider: { width: 1, height: 24, alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.18)', marginHorizontal: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  choice: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  choiceOn: { borderColor: 'rgba(247,247,247,0.28)' },
+  menu: { borderRadius: 16, overflow: 'hidden', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  menuRow: { flexDirection: 'row', alignItems: 'center', height: 46, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.line },
   timeBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 54, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, alignSelf: 'flex-start', minWidth: 170 },
   timeOn: { borderColor: 'rgba(247,247,247,0.2)' },
 });

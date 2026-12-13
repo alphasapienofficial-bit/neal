@@ -13,12 +13,13 @@ import { Icon } from '../components/Icon';
 import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
+import { Btn } from '../components/ui';
 import { Label, Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Habit, Tab } from '../constants/types';
 import { TomatoIcon } from '../components/TomatoIcon';
-import { greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
+import { clock, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
 import { countsFor, fin, isTask, repText, status, toggle } from '../helpers/habits';
 import { useStore } from '../store';
 
@@ -44,7 +45,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
   const { habits, setHabits, toast, celebrate, confirm } = useStore();
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dayOpen, setDayOpen] = useState('');
-  const [editMode, setEditMode] = useState(false);
+  const [editMode, setEditMode] = useState(false); // the Edit habits sheet
   const [heroH, setHeroH] = useState(0);
   const [explore, setExplore] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
   const g = greeting();
@@ -64,6 +65,10 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
   const removeHabit = (h: Habit) => confirm({
     title: E.removeTitle(h.name), text: E.removeText, ok: E.removeOk, danger: true,
     onOk: () => setHabits((d) => { d.habits = d.habits.filter((x) => x.id !== h.id); }),
+  });
+  const removeAll = () => confirm({
+    title: E.removeAllTitle, text: E.removeAllText, ok: E.removeAll, danger: true,
+    onOk: () => { setHabits((d) => { d.habits = d.habits.filter((x) => isTask(x)); }); setEditMode(false); },
   });
   const tickHabit = (h: Habit) => {
     Vibration.vibrate(20);
@@ -146,9 +151,8 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
         <View style={styles.section}>
             <View style={styles.headRow}>
               <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
-              <Press onPress={() => setEditMode(!editMode)} to={0.9} style={styles.square} accessibilityLabel={editMode ? E.doneEditing : E.editHabits}>
-                <View pointerEvents="none" style={[styles.squareFill, { opacity: editMode ? 1 : 0 }]} />
-                <Icon name={editMode ? 'check' : 'edit'} size={18} color={editMode ? '#0A0A0A' : colors.fg} width={2.4} />
+              <Press onPress={() => setEditMode(true)} to={0.9} style={styles.square} accessibilityLabel={E.editHabits}>
+                <Icon name="edit" size={18} color={colors.fg} width={2.4} />
               </Press>
               <Press onPress={onAddHabit} buzz to={0.9} style={styles.square} accessibilityLabel={E.add}>
                 <Grad radius={14} stops={VIOLET} />
@@ -159,17 +163,12 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
             {mine.map((s) => {
               const off = !s.due && !s.done;
               return (
-                <View key={s.h.id} style={[styles.card, s.done && styles.cardDone, off && !editMode && { opacity: 0.6 }]}>
-                  {editMode ? null : <Check done={s.done} disabled={off} label={s.h.name} onPress={() => tickHabit(s.h)} />}
+                <View key={s.h.id} style={[styles.card, s.done && styles.cardDone, off && { opacity: 0.6 }]}>
+                  <Check done={s.done} disabled={off} label={s.h.name} onPress={() => tickHabit(s.h)} />
                   <Press onPress={() => setEditing(s.h)} to={0.99} style={{ flex: 1, gap: 1 }} accessibilityLabel={E.edit(s.h.name)}>
                     <Txt size={15} font="semibold" numberOfLines={1} color={s.done ? 'rgba(245,245,247,0.7)' : colors.fg}>{s.h.name}</Txt>
                     {!s.done ? <Txt size={12} color={colors.muted} numberOfLines={1}>{s.tag || s.when || repText(s.h.rep)}</Txt> : null}
                   </Press>
-                  {editMode ? (
-                    <Press onPress={() => removeHabit(s.h)} to={0.9} style={styles.remove} accessibilityLabel={E.remove(s.h.name)}>
-                      <Icon name="trash" size={17} color="#F87171" />
-                    </Press>
-                  ) : null}
                 </View>
               );
             })}
@@ -186,6 +185,22 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
         </Sheet>
       ) : null}
       {exploreChip}
+      {editMode ? (
+        <Sheet tall onClose={() => setEditMode(false)} title={E.editHabits} footer={<Btn label={E.removeAll} kind="danger" icon="trash" onPress={removeAll} />}>
+          <View style={{ gap: 8 }}>
+            {habits.habits.filter((h) => !isTask(h)).map((h) => (
+              <View key={h.id} style={styles.editRow}>
+                <Press onPress={() => setEditing(h)} to={0.98} style={{ flex: 1, gap: 2 }} accessibilityLabel={E.edit(h.name)}>
+                  <Txt size={15} font="semibold" numberOfLines={1}>{h.name}</Txt>
+                  <Txt size={12} color={colors.muted} numberOfLines={1}>{[h.time ? clock(h.time) : '', repText(h.rep)].filter(Boolean).join(' · ')}</Txt>
+                </Press>
+                <Press onPress={() => setEditing(h)} to={0.9} style={styles.editBtn} accessibilityLabel={E.edit(h.name)}><Icon name="edit" size={16} color={colors.fg} /></Press>
+                <Press onPress={() => removeHabit(h)} to={0.9} style={styles.remove} accessibilityLabel={E.remove(h.name)}><Icon name="trash" size={16} color="#F87171" /></Press>
+              </View>
+            ))}
+          </View>
+        </Sheet>
+      ) : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
     </View>
   );
@@ -348,6 +363,8 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   square: { width: 40, height: 40, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   squareFill: { ...StyleSheet.absoluteFillObject, backgroundColor: '#F5F5F7' },
+  editRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  editBtn: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
   remove: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(248,113,113,0.12)' },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 99, marginTop: 4 },
 });

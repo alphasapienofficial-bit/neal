@@ -92,11 +92,11 @@ const NAV: { id: Group; Ic: IconC; label: string }[] = [
   { id: 'track', Ic: BarChart3, label: N.track },
 ];
 
-// The round settings button at the top right of every screen; it opens the menu.
+// The round menu button (two lines) at the top right of every screen; it opens the settings menu.
 export function MenuButton({ onPress }: { onPress: () => void }) {
   return (
     <Press onPress={onPress} to={0.9} hitSlop={6} style={styles.menuBtn} accessibilityLabel={N.settings}>
-      <Settings size={19} color={colors.fg} strokeWidth={2} />
+      <Icon name="menu" size={20} color={colors.fg} width={2.2} />
     </Press>
   );
 }

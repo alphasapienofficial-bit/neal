@@ -27,7 +27,8 @@ function Shimmer({ children }: { children: React.ReactNode }) {
     return () => l.stop();
   }, [x]);
   return (
-    <View style={{ alignSelf: 'flex-start', overflow: 'hidden' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    // a rounded pill, so the light is clipped to curved edges
+    <View style={{ alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {children}
       {w ? (
         <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: 70, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-80, w + 10] }) }, { skewX: '-18deg' }] }}>

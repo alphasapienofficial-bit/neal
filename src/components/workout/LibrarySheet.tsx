@@ -1,4 +1,5 @@
 // Pick exercises from the library, for a workout in progress or for a plan day being built.
+// You can also add your own exercise by name, or add what you searched for when nothing matches.
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
@@ -17,12 +18,35 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
   const [seg, setSeg] = useState<'w' | 'c'>('w');
   const [part, setPart] = useState('All');
   const [q, setQ] = useState('');
+  const [own, setOwn] = useState<string | null>(null); // your own exercise's name while adding one
+  // adds an exercise that is not in the library, as weights or cardio by the open tab
+  const addOwn = (n: string) => {
+    const name = n.trim();
+    if (!name) return;
+    onAdd({ name, kind: seg === 'c' ? 'c' : 'r' });
+    setOwn(null);
+    setQ('');
+  };
   const filt = (p: string) => LIB.filter((x) => (seg === 'c' ? x.part === 'Cardio' : x.part !== 'Cardio' && (p === 'All' || x.part === p)) && (!q || x.name.toLowerCase().includes(q.trim().toLowerCase())));
   const list = useMemo(() => filt(part), [seg, part, q]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Sheet tall onClose={onClose} eyebrow={L.adding(target)} title={L.title} footer={(close) => <Btn label={L.done} onPress={close} />}>
       <Seg<'w' | 'c'> value={seg} onChange={(v) => { setSeg(v); setPart('All'); }} items={[{ id: 'w', label: L.weights }, { id: 'c', label: L.cardio }]} />
       <Field placeholder={L.search} value={q} onChangeText={setQ} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
+      {own === null ? (
+        <Press onPress={() => setOwn('')} to={0.97} style={styles.own} accessibilityLabel={L.ownAdd}>
+          <View style={styles.ownIc}><Icon name="plus" size={14} color={colors.onAccent} width={3} /></View>
+          <Txt size={14} font="semibold">{L.ownAdd}</Txt>
+        </Press>
+      ) : (
+        <View style={styles.ownForm}>
+          <Field placeholder={seg === 'c' ? L.ownPhCardio : L.ownPh} value={own} onChangeText={setOwn} autoFocus returnKeyType="done" onSubmitEditing={() => addOwn(own)} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Btn label={L.ownSave} small onPress={() => addOwn(own)} style={{ flex: 1 }} />
+            <Btn label={L.cancel} small kind="ghost" onPress={() => setOwn(null)} style={{ flex: 1 }} />
+          </View>
+        </View>
+      )}
       {seg === 'w' ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
           {PARTS.map((p) => <Chip key={p} small label={p} count={filt(p).length} on={p === part} onPress={() => setPart(p)} />)}
@@ -44,7 +68,12 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
               </Press>
             </View>
           );
-        }) : <Txt size={14} color={colors.muted} style={{ padding: 14 }}>{L.none}</Txt>}
+        }) : (
+          <View style={{ padding: 14, gap: 10 }}>
+            <Txt size={14} color={colors.muted}>{L.none}</Txt>
+            {q.trim() ? <Btn label={L.ownFromSearch(q.trim())} small icon="plus" onPress={() => addOwn(q)} style={{ alignSelf: 'flex-start' }} /> : null}
+          </View>
+        )}
       </View>
     </Sheet>
   );
@@ -55,4 +84,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.line },
   add: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.accent },
   added: { backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  own: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 46, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, borderStyle: 'dashed' },
+  ownIc: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  ownForm: { gap: 10, padding: 12, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
 });
