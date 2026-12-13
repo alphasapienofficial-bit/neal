@@ -8,7 +8,7 @@ import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { StartOrb, StartPanel, useStartFlow } from '../components/StartFlow';
+import { StartOrb, StartPanel, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, LineInput } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { TomatoIcon } from '../components/TomatoIcon';
@@ -151,10 +151,10 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const idle = isIdle(focus), isBreak = focus.mode !== 'focus', running = !!focus.end;
   const left = leftOf(focus), total = Math.max(minsOf(focus, focus.mode) * 60, left, 1);
   const chosen = chosenMins(mins, custom);
-  const dial = Math.min(width - 96, 280, Math.round(height * 0.33));
+  const dial = Math.min(width - 96, 280, Math.round(height * 0.34));
   const state: 'setup' | 'running' = !idle || isBreak || focus.ask ? 'running' : 'setup';
   const flow = useStartFlow();
-  const orb = Math.min(width * 0.72, Math.round(height * 0.4), 300);
+  const orb = startOrbSize(width, height);
 
   // redraw twice a second while a phase runs; after each draw, end the phase if its time is up
   useTicker(running);
@@ -188,6 +188,8 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingBottom: bottom }]}>
+      {/* everything sits in the middle of the screen, the orb at the same height as Workout's */}
+      <View style={styles.stage}>
       {state === 'setup' ? (
         <StartOrb size={orb} flip={flow.flip} title={content.fab.startFocus} sub={W_TAP} onPress={flow.open} stops={TOMATO} />
       ) : (
@@ -208,6 +210,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
             <Txt size={13} font="semibold">{t}</Txt>
           </Press>
         ))}
+      </View>
       </View>
 
       {flow.shown ? (
@@ -277,13 +280,14 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 20, paddingTop: 6, gap: 22 },
+  screen: { flex: 1, paddingHorizontal: 20 },
+  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
   device: { alignSelf: 'center', alignItems: 'center', paddingTop: 28 },
   slabWrap: { position: 'absolute', top: 4, alignSelf: 'center' },
   slab: { width: 96, height: 40, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden' },
   body: { padding: 18, borderRadius: 48, backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   face: { alignItems: 'center', gap: 6 },
-  chips: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  chips: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 13, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   doneHead: { alignItems: 'center', gap: 8, paddingTop: 6 },
   doneIc: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },

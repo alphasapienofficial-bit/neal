@@ -34,7 +34,7 @@ export const GROUPS: Record<Group, Tab[]> = {
 const TAB_ROW: Record<Group, Tab[]> = {
   home: [],
   workout: [],
-  calm: ['meditate', 'breathe'],
+  calm: [], // Meditate and Breathe switch with the sliding tabs under their orb
   pomodoro: [],
   track: ['food', 'sleep'],
 };

@@ -92,3 +92,38 @@ const styles = StyleSheet.create({
   head: { alignItems: 'center', gap: 4, marginBottom: 8 },
   close: { position: 'absolute', alignSelf: 'center', zIndex: 2, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
 });
+
+// The orb's size, the same on every screen that starts with one.
+export const startOrbSize = (width: number, height: number) => Math.min(width * 0.74, height * 0.4, 320);
+
+// Two short tabs with a white pill that slides to the open one. Each screen draws its own copy, so when a
+// screen comes into view the pill slides over from the other tab.
+export function SlideTabs<T extends string>({ items, active, visible, onTab }: { items: { id: T; label: string }[]; active: T; visible: boolean; onTab: (id: T) => void }) {
+  const W = 104;
+  const idx = Math.max(0, items.findIndex((x) => x.id === active));
+  const x = useRef(new Animated.Value(idx * W)).current;
+  React.useEffect(() => {
+    if (!visible) return;
+    x.setValue((idx === 0 ? 1 : 0) * W);
+    Animated.spring(x, { toValue: idx * W, useNativeDriver: true, speed: 18, bounciness: 6 }).start();
+  }, [visible, idx, x]);
+  return (
+    <View style={[slide.track, { width: W * items.length + 8 }]}>
+      <Animated.View pointerEvents="none" style={[slide.pill, { width: W, transform: [{ translateX: x }] }]} />
+      {items.map((it) => {
+        const on = it.id === active;
+        return (
+          <Press key={it.id} to={0.95} onPress={() => onTab(it.id)} style={[slide.tab, { width: W }]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={it.label}>
+            <Txt size={13} font="semibold" color={on ? '#0A0A0A' : colors.fg}>{it.label}</Txt>
+          </Press>
+        );
+      })}
+    </View>
+  );
+}
+
+const slide = StyleSheet.create({
+  track: { flexDirection: 'row', height: 44, padding: 4, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginTop: 14 },
+  pill: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: 99, backgroundColor: '#F5F5F7' },
+  tab: { height: 34, alignItems: 'center', justifyContent: 'center' },
+});
