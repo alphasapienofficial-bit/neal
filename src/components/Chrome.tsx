@@ -120,7 +120,7 @@ export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group)
         <Rect width="10" height="10" fill="url(#navFade)" />
       </Svg>
       <View style={styles.navBar}>
-        <Grad radius={30} stops={['#1A1A1D', '#0D0D0F', '#08080A']} x1={0} y1={0} x2={0} y2={1} />
+        <Grad radius={29} stops={['#1C1C20', '#0E0E11', '#08080A']} x1={0} y1={0} x2={0} y2={1} />
         {NAV.map(({ id, Ic, label }) => {
           const on = id === g;
           return (
@@ -135,7 +135,7 @@ export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group)
         })}
       </View>
       {add && add.icon === 'plus' ? (
-        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + 62 + 14 }]}>
+        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + 58 + 14 }]}>
           <Grad radius={30} stops={VIOLET} />
           <Shine radius={30} alpha={0.4} />
           <Icon name="plus" size={28} color="#FFFFFF" width={2.8} />
@@ -169,11 +169,11 @@ const styles = StyleSheet.create({
   menuBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   tabCard: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, paddingHorizontal: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   tabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 15, backgroundColor: '#F5F5F7' },
-  navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, paddingHorizontal: 16, zIndex: 20, elevation: 20 },
-  navBar: { flexDirection: 'row', alignItems: 'center', height: 62, paddingHorizontal: 6, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.9)' },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  pill: { width: 54, height: 42, borderRadius: 21, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 21, backgroundColor: '#F5F5F7' },
+  navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, alignItems: 'center', zIndex: 20, elevation: 20 },
+  navBar: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 58, paddingHorizontal: 6, borderRadius: 29, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.95)' },
+  tab: { width: 56, height: 46, alignItems: 'center', justifyContent: 'center' },
+  pill: { width: 50, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 20, backgroundColor: '#F5F5F7' },
   plusBtn: { position: 'absolute', right: 20, width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 28px 2px rgba(124,58,237,0.55)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(229,229,229,0.43)' },
 });

@@ -26,6 +26,7 @@ const S = content.start;
 const E = content.essentials;
 const GREEN = '#22C55E';
 const HEAD_GRAD = ['#D8B4FE', '#A855F7', '#7C3AED'];
+const GOLD = ['#FDE68A', '#F5C04A', '#C98A1E'];
 
 // ---------- essential apps ----------
 // The parts of Revybe you use every day, each a card that opens its screen with today's number on it.
@@ -44,7 +45,8 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dayOpen, setDayOpen] = useState('');
   const [editMode, setEditMode] = useState(false);
-  const [heroH, setHeroH] = useState(0); // shows a remove button on each of your habits // the day shown in the week's day sheet
+  const [heroH, setHeroH] = useState(0);
+  const [explore, setExplore] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
   const g = greeting();
   const greetWords = content.greet[g].split(' '); // "Good" plain, "morning" in the gradient
   const k = today();
@@ -74,12 +76,41 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
     if (res.party) celebrate();
   };
 
+  if (empty) {
+    // No habits yet: Revybe in gold, the greeting and an add button in the middle of the screen,
+    // the settings button at the top right and an Explore apps chip just above the nav.
+    return (
+      <View style={{ flex: 1 }}>
+        <View style={[styles.emptyTop, { top: top - 34 }]}><MenuButton onPress={onMenu} /></View>
+        <View style={[styles.emptyWrap, { paddingTop: top, paddingBottom: bottom + 56 }]}>
+          <GradText size={14} font="semibold" spacing={0.3} stops={GOLD}>{S.eyebrow.toUpperCase()}</GradText>
+          <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
+          <Txt size={14} color={colors.muted} center>{E.emptyLine}</Txt>
+          <Press onPress={onAddHabit} buzz to={0.96} style={styles.addSmall} accessibilityLabel={E.add}>
+            <Grad radius={99} stops={['#6D28D9', '#4C1D95', '#2E1065']} x1={0} y1={0} x2={1} y2={1} />
+            <Shimmer />
+            <Icon name="plus" size={16} color="#FFFFFF" width={2.6} />
+            <Txt size={14} font="semibold" color="#FFFFFF">{E.add}</Txt>
+          </Press>
+        </View>
+        <Press onPress={() => setExplore(true)} to={0.95} style={[styles.explore, { bottom: bottom - 18 }]} accessibilityLabel={E.explore}>
+          <View style={styles.exploreIcons}>
+            {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: `${x.tint}2E` }]}><x.Ic size={13} color={x.tint} strokeWidth={2.4} /></View>)}
+          </View>
+          <Txt size={14} font="semibold">{E.explore}</Txt>
+          <Icon name="chev" size={15} color={colors.muted} />
+        </Press>
+        {explore ? <ExploreSheet onClose={() => setExplore(false)} onOpen={onOpen} /> : null}
+      </View>
+    );
+  }
+
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={[styles.wrap, empty ? styles.wrapEmpty : null, { paddingBottom: bottom }, empty ? { paddingTop: top } : null]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
         {/* the hero: brand, greeting and the apps. With no habits yet it is a card in the middle of the screen
             with an add button; once there is one it slides up and sits at the top with curved bottom corners. */}
-        <View style={[styles.hero, empty ? styles.heroCard : { paddingTop: top }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
+        <View style={[styles.hero, { paddingTop: top }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
           <Glow height={heroH || 600} />
           <View style={styles.head}>
             <View style={styles.heroTop}>
@@ -101,8 +132,8 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
               data={APPS}
               keyExtractor={(x) => x.tab}
               showsHorizontalScrollIndicator={false}
-              style={empty ? styles.appListCard : styles.appList}
-              contentContainerStyle={empty ? styles.appRowCard : styles.appRow}
+              style={styles.appList}
+              contentContainerStyle={styles.appRow}
               renderItem={({ item: x }) => (
                 <Press onPress={() => onOpen(x.tab)} to={0.95} style={styles.chip} accessibilityLabel={x.name}>
                   <x.Ic size={17} color={x.tint} strokeWidth={2.2} />
@@ -111,18 +142,9 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
               )}
             />
           </View>
-          {empty ? (
-            <Press onPress={onAddHabit} buzz to={0.96} style={styles.addSmall} accessibilityLabel={E.add}>
-              <Grad radius={99} stops={['#6D28D9', '#4C1D95', '#2E1065']} x1={0} y1={0} x2={1} y2={1} />
-              <Shimmer />
-              <Icon name="plus" size={16} color="#FFFFFF" width={2.6} />
-              <Txt size={14} font="semibold" color="#FFFFFF">{E.add}</Txt>
-            </Press>
-          ) : null}
         </View>
 
-        {!empty ? (
-          <View style={styles.section}>
+        <View style={styles.section}>
             <View style={styles.headRow}>
               <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
               <Press onPress={() => setEditMode(!editMode)} to={0.9} style={styles.square} accessibilityLabel={editMode ? E.doneEditing : E.editHabits}>
@@ -168,7 +190,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
               );
             })}
           </View>
-        ) : null}
       </ScrollView>
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
@@ -182,6 +203,27 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
       ) : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
     </View>
+  );
+}
+
+// The apps, as a grid of cards in a sheet.
+function ExploreSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (t: Tab) => void }) {
+  return (
+    <Sheet onClose={onClose} title={E.explore}>
+      {(close: () => void) => (
+        <View style={styles.grid}>
+          {APPS.map((x) => (
+            <Press key={x.tab} to={0.96} onPress={() => { close(); onOpen(x.tab); }} style={styles.gridCard} accessibilityLabel={x.name}>
+              <View style={[styles.gridIc, { backgroundColor: `${x.tint}22`, borderColor: `${x.tint}44` }]}><x.Ic size={22} color={x.tint} strokeWidth={2.2} /></View>
+              <View style={{ gap: 2 }}>
+                <Txt size={15} font="semibold" numberOfLines={1}>{x.name}</Txt>
+                <Txt size={12} color={colors.muted} numberOfLines={2}>{E.appDesc[x.tab]}</Txt>
+              </View>
+            </Press>
+          ))}
+        </View>
+      )}
+    </Sheet>
   );
 }
 
@@ -225,13 +267,18 @@ function DayRow({ name, done }: { name: string; done: boolean }) {
 }
 
 function Check({ done, disabled, label, onPress }: { done: boolean; disabled?: boolean; label: string; onPress: () => void }) {
+  // the green circle pops in with a little bounce when ticked
+  const pop = useRef(new Animated.Value(done ? 1 : 0)).current;
+  useEffect(() => {
+    if (done) { pop.setValue(0.4); Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 14 }).start(); }
+    else Animated.timing(pop, { toValue: 0, duration: 160, useNativeDriver: true }).start();
+  }, [done, pop]);
   return (
     <Press onPress={onPress} disabled={disabled} to={0.85} hitSlop={8} style={styles.check} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !!disabled }} accessibilityLabel={label}>
-      {/* an empty ring, and a full green circle with a tick that fades in over it when done */}
       <View pointerEvents="none" style={styles.checkRing} />
-      <View pointerEvents="none" style={[styles.checkFill, { opacity: done ? 1 : 0 }]}>
-        <Icon name="check" size={15} color="#FFFFFF" width={3.2} />
-      </View>
+      <Animated.View pointerEvents="none" style={[styles.checkFill, { opacity: pop.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ scale: pop }] }]}>
+        <Icon name="check" size={17} color="#FFFFFF" width={3.4} />
+      </Animated.View>
     </Press>
   );
 }
@@ -295,19 +342,23 @@ const styles = StyleSheet.create({
   dayRing: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   weekCard: { gap: 10, paddingVertical: 14, paddingHorizontal: 10, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 26, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   cardDone: { backgroundColor: 'rgba(34,197,94,0.08)', borderColor: 'rgba(34,197,94,0.3)' },
-  check: { width: 28, height: 28 },
-  checkRing: { ...StyleSheet.absoluteFillObject, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)' },
+  check: { width: 34, height: 34 },
+  checkRing: { ...StyleSheet.absoluteFillObject, borderRadius: 17, borderWidth: 2, borderColor: 'rgba(255,255,255,0.28)' },
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
-  checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+  checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 17, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 14px -4px rgba(34,197,94,0.8)' },
   appList: { marginHorizontal: -20, flexGrow: 0 },
   appRow: { gap: 10, paddingHorizontal: 20 },
-  appListCard: { marginHorizontal: -18, flexGrow: 0 },
-  appRowCard: { gap: 10, paddingHorizontal: 18 },
-  wrapEmpty: { justifyContent: 'center' },
-  heroCard: { marginHorizontal: 0, paddingTop: 18, paddingHorizontal: 18, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, borderTopWidth: 1 },
-  addSmall: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 99, overflow: 'hidden', marginTop: -8 },
+  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
+  emptyTop: { position: 'absolute', right: 20, zIndex: 2 },
+  explore: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingLeft: 8, paddingRight: 16, borderRadius: 99, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 12px 28px -12px rgba(0,0,0,0.9)' },
+  exploreIcons: { flexDirection: 'row' },
+  exploreDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginRight: -8, borderWidth: 2, borderColor: '#0D0D10' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  gridCard: { width: '48%', flexGrow: 1, gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  gridIc: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  addSmall: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 99, overflow: 'hidden', marginTop: 10 },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
