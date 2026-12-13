@@ -98,8 +98,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
         <View style={styles.exploreIcons}>
           {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: `${x.tint}33` }]}><x.Ic size={13} color={x.tint} strokeWidth={2.4} /></View>)}
         </View>
-        <Txt size={14} font="semibold">{E.explore}</Txt>
-        <View style={styles.exploreGo}><Icon name="chev" size={14} color="#0A0A0A" width={2.6} /></View>
+        <ExploreLabel />
       </Press>
       {explore ? <ExploreSheet onClose={() => setExplore(false)} onOpen={onOpen} /> : null}
     </>
@@ -219,6 +218,55 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
       ) : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
     </View>
+  );
+}
+
+// The Explore chip's label and arrow. Every 30 seconds (and once soon after opening) Workout, Meditate
+// and Pomodoro drop in from the top one after another, then "Explore apps" comes back and the arrow nudges.
+const TEASE = [E.apps.workout, E.apps.meditate, E.apps.focus];
+function ExploreLabel() {
+  const [label, setLabel] = useState(E.explore);
+  const y = useRef(new Animated.Value(0)).current, op = useRef(new Animated.Value(1)).current, nudge = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    let alive = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const wait = (ms: number) => new Promise<void>((r) => { timers.push(setTimeout(r, ms)); });
+    const run = (a: Animated.CompositeAnimation) => new Promise<void>((r) => a.start(() => r()));
+    const swap = async (next: string) => {
+      await run(Animated.parallel([
+        Animated.timing(op, { toValue: 0, duration: 160, useNativeDriver: true }),
+        Animated.timing(y, { toValue: 10, duration: 160, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      ]));
+      if (!alive) return;
+      setLabel(next);
+      y.setValue(-12);
+      await run(Animated.parallel([
+        Animated.timing(op, { toValue: 1, duration: 220, useNativeDriver: true }),
+        Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 8 }),
+      ]));
+    };
+    const play = async () => {
+      for (const w of TEASE) { if (!alive) return; await swap(w); await wait(750); }
+      if (!alive) return;
+      await swap(E.explore);
+      await run(Animated.sequence([0, 1, 2].flatMap(() => [
+        Animated.timing(nudge, { toValue: 5, duration: 140, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(nudge, { toValue: 0, duration: 160, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      ])));
+    };
+    timers.push(setTimeout(play, 2500));
+    const every = setInterval(play, 30000);
+    return () => { alive = false; timers.forEach(clearTimeout); clearInterval(every); };
+  }, [y, op, nudge]);
+  return (
+    <>
+      <View style={styles.exploreLabel}>
+        <Animated.View style={{ opacity: op, transform: [{ translateY: y }] }}>
+          <Txt size={14} font="semibold" numberOfLines={1}>{label}</Txt>
+        </Animated.View>
+      </View>
+      <Animated.View style={[styles.exploreGo, { transform: [{ translateX: nudge }] }]}><Icon name="chev" size={14} color="#0A0A0A" width={2.6} /></Animated.View>
+    </>
   );
 }
 
@@ -367,6 +415,7 @@ const styles = StyleSheet.create({
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
   emptyTop: { position: 'absolute', right: 20, zIndex: 2 },
   explore: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingLeft: 8, paddingRight: 7, borderRadius: 99, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 14px 30px -12px rgba(0,0,0,0.95)' },
+  exploreLabel: { minWidth: 92, height: 22, overflow: 'hidden', justifyContent: 'center' },
   exploreGo: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F7' },
   exploreIcons: { flexDirection: 'row' },
   exploreDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginRight: -8, borderWidth: 2, borderColor: '#141418' },
