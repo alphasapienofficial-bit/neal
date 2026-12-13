@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { Activity, BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
+import { BarChart3, BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
 import { TomatoIcon } from './TomatoIcon';
@@ -89,7 +89,7 @@ const NAV: { id: Group; Ic: IconC; label: string }[] = [
   { id: 'workout', Ic: Dumbbell, label: N.workout },
   { id: 'calm', Ic: MeditateIcon, label: N.calm },
   { id: 'pomodoro', Ic: TomatoIcon, label: N.pomodoro },
-  { id: 'track', Ic: Activity, label: N.track },
+  { id: 'track', Ic: BarChart3, label: N.track },
 ];
 
 // The round settings button at the top right of every screen; it opens the menu.
