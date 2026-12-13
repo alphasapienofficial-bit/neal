@@ -14,7 +14,7 @@ const ICONS: Record<string, { d?: string[]; fill?: boolean; draw?: (c: string, w
   chevDown: { d: ['m6 9 6 6 6-6'] },
   chevUp: { d: ['m6 15 6-6 6 6'] },
   repeat: { d: ['m17 2 3 3-3 3', 'M3 11V9a4 4 0 0 1 4-4h13', 'm7 22-3-3 3-3', 'M21 13v2a4 4 0 0 1-4 4H4'] },
-  menu: { d: ['M4 8h16', 'M9 16h11'] },
+  menu2: { d: ['M4 8h16', 'M9 16h11'] },
   back: { d: ['m15 5-7 7 7 7'] },
   up: { d: ['m6 14 6-6 6 6'] },
   down: { d: ['m6 10 6 6 6-6'] },

@@ -96,7 +96,7 @@ const NAV: { id: Group; Ic: IconC; label: string }[] = [
 export function MenuButton({ onPress }: { onPress: () => void }) {
   return (
     <Press onPress={onPress} to={0.9} hitSlop={6} style={styles.menuBtn} accessibilityLabel={N.settings}>
-      <Icon name="menu" size={20} color={colors.fg} width={2.2} />
+      <Icon name="menu2" size={20} color={colors.fg} width={2.2} />
     </Press>
   );
 }
