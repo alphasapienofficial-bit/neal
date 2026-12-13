@@ -13,7 +13,7 @@ import { Icon } from '../components/Icon';
 import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { Txt } from '../components/Txt';
+import { Label, Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Habit, Tab } from '../constants/types';
@@ -104,17 +104,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
         </View>
 
         <View style={styles.section}>
-          <GradText size={22} font="head" trail={E.weekRest} stops={HEAD_GRAD}>{E.weekGrad}</GradText>
-          <View style={styles.week}>
-            {weekKeys().map((day) => {
-              const future = day > k;
-              const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
-              return <Day key={day} day={day} isToday={day === k} future={future} d={c.d} n={c.n} onPress={() => setDayOpen(day)} />;
-            })}
-          </View>
-        </View>
-
-        <View style={styles.section}>
           <View style={styles.headRow}>
             <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
             {mine.length ? (
@@ -159,6 +148,18 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
             </>
           ) : null}
         </View>
+        {mine.length ? (
+        <View style={styles.section}>
+          <Label>{E.thisWeek}</Label>
+          <View style={styles.week}>
+            {weekKeys().map((day) => {
+              const future = day > k;
+              const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
+              return <Day key={day} day={day} isToday={day === k} future={future} d={c.d} n={c.n} onPress={() => setDayOpen(day)} />;
+            })}
+          </View>
+        </View>
+        ) : null}
       </ScrollView>
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
@@ -204,9 +205,9 @@ function Day({ day, isToday, future, d, n, onPress }: { day: string; isToday: bo
   const date = parse(day);
   return (
     <Press onPress={onPress} disabled={future} to={0.94} style={[styles.day, isToday && styles.dayNow, future && { opacity: 0.45 }]} accessibilityLabel={E.dayLabel(nice(day), d, n)}>
-      <Txt size={12} font="semibold" color={isToday ? colors.fg : colors.muted}>{WEEK[date.getDay()]}</Txt>
-      <Txt size={14} font="semibold">{String(date.getDate())}</Txt>
-      <Svg width={26} height={26} viewBox="0 0 36 36">
+      <Txt size={12} font="semibold" color={isToday ? colors.fg : colors.muted}>{WEEK[date.getDay()].slice(0, 1)}</Txt>
+      <Txt size={13} font="semibold">{String(date.getDate())}</Txt>
+      <Svg width={20} height={20} viewBox="0 0 36 36">
         <Circle cx={18} cy={18} r={15} stroke="rgba(255,255,255,0.1)" strokeWidth={4} fill={full ? GREEN : 'none'} />
         {pct > 0 && !full ? <Circle cx={18} cy={18} r={15} stroke={GREEN} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${pct * 94.2} 94.2`} transform="rotate(-90 18 18)" /> : null}
         {full ? <Path d="m11 18.5 4.5 4.5 9.5-9.5" stroke="#FFFFFF" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
@@ -250,9 +251,9 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 46, paddingHorizontal: 16, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 8px 18px -10px rgba(0,0,0,0.9)' },
   head: { gap: 6 },
   section: { gap: 10 },
-  week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  dayNow: { borderColor: 'rgba(255,255,255,0.5)' },
+  week: { flexDirection: 'row', gap: 5 },
+  day: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 8, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  dayNow: { backgroundColor: '#17171B', borderColor: 'rgba(255,255,255,0.4)' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   cardDone: { backgroundColor: 'rgba(34,197,94,0.08)', borderColor: 'rgba(34,197,94,0.3)' },
   check: { width: 28, height: 28 },
