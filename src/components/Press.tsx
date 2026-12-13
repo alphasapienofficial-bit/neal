@@ -8,7 +8,7 @@ type Props = Omit<PressableProps, 'style'> & { to?: number; style?: StyleProp<Vi
 
 // A button that dips a little under the finger.
 // instant: acts the moment the finger lands, so a scroll view or a moving layout can't swallow the tap.
-export function Press({ to = 0.96, style, buzz, instant, onPress, ...rest }: Props) {
+export function Press({ to = 0.96, style, buzz, instant, onPress, onPressIn, onPressOut, ...rest }: Props) {
   const scale = useRef(new Animated.Value(1)).current;
   const go = (toValue: number) => Animated.timing(scale, { toValue, duration: 150, easing: spring, useNativeDriver: true }).start();
   return (
@@ -16,9 +16,10 @@ export function Press({ to = 0.96, style, buzz, instant, onPress, ...rest }: Pro
       accessibilityRole="button"
       onPressIn={(e) => {
         go(to);
+        onPressIn?.(e);
         if (instant) { if (buzz) Vibration.vibrate(12); onPress?.(e); }
       }}
-      onPressOut={() => go(1)}
+      onPressOut={(e) => { go(1); onPressOut?.(e); }}
       onPress={(e) => {
         if (instant) return;
         if (buzz) Vibration.vibrate(12);

@@ -12,6 +12,7 @@ import { HabitSheet } from '../components/HabitSheet';
 import { Icon } from '../components/Icon';
 import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
+import { DragList } from '../components/DragList';
 import { Sheet } from '../components/Sheet';
 import { Btn } from '../components/ui';
 import { Label, Txt } from '../components/Txt';
@@ -46,6 +47,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dayOpen, setDayOpen] = useState('');
   const [editMode, setEditMode] = useState(false); // the Edit habits sheet
+  const [dragging, setDragging] = useState(false); // a habit is held in that sheet
   const [heroH, setHeroH] = useState(0);
   const [explore, setExplore] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
   const g = greeting();
@@ -65,6 +67,13 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
   const removeHabit = (h: Habit) => confirm({
     title: E.removeTitle(h.name), text: E.removeText, ok: E.removeOk, danger: true,
     onOk: () => setHabits((d) => { d.habits = d.habits.filter((x) => x.id !== h.id); }),
+  });
+  // moves one of your habits from one place in the list to another (to-dos keep their own order after them)
+  const moveHabit = (from: number, to: number) => setHabits((d) => {
+    const mineList = d.habits.filter((h) => !isTask(h)), rest = d.habits.filter((h) => isTask(h));
+    const [x] = mineList.splice(from, 1);
+    mineList.splice(to, 0, x);
+    d.habits = [...mineList, ...rest];
   });
   const removeAll = () => confirm({
     title: E.removeAllTitle, text: E.removeAllText, ok: E.removeAll, danger: true,
@@ -186,19 +195,26 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
       ) : null}
       {exploreChip}
       {editMode ? (
-        <Sheet tall onClose={() => setEditMode(false)} title={E.editHabits} footer={<Btn label={E.removeAll} kind="danger" icon="trash" onPress={removeAll} />}>
-          <View style={{ gap: 8 }}>
-            {habits.habits.filter((h) => !isTask(h)).map((h) => (
-              <View key={h.id} style={styles.editRow}>
-                <Press onPress={() => setEditing(h)} to={0.98} style={{ flex: 1, gap: 2 }} accessibilityLabel={E.edit(h.name)}>
+        <Sheet tall lockScroll={dragging} onClose={() => setEditMode(false)} title={E.editHabits} footer={<Btn label={E.removeAll} kind="danger" icon="trash" onPress={removeAll} />}>
+          <Txt size={13} color={colors.muted}>{E.reorderHint}</Txt>
+          <DragList
+            items={habits.habits.filter((h) => !isTask(h))}
+            keyOf={(h) => h.id}
+            rowH={72}
+            onDrag={setDragging}
+            onReorder={moveHabit}
+            renderRow={(h, { lift, lifted, drop }) => (
+              <Press onLongPress={lift} delayLongPress={220} onPressOut={drop} onPress={() => setEditing(h)} to={0.99} style={[styles.editRow, lifted && styles.editRowLifted]} accessibilityLabel={E.edit(h.name)} accessibilityHint={E.reorderHint}>
+                <Icon name="grip" size={18} color={lifted ? colors.fg : colors.faint} />
+                <View style={{ flex: 1, gap: 2 }}>
                   <Txt size={15} font="semibold" numberOfLines={1}>{h.name}</Txt>
                   <Txt size={12} color={colors.muted} numberOfLines={1}>{[h.time ? clock(h.time) : '', repText(h.rep)].filter(Boolean).join(' · ')}</Txt>
-                </Press>
+                </View>
                 <Press onPress={() => setEditing(h)} to={0.9} style={styles.editBtn} accessibilityLabel={E.edit(h.name)}><Icon name="edit" size={16} color={colors.fg} /></Press>
                 <Press onPress={() => removeHabit(h)} to={0.9} style={styles.remove} accessibilityLabel={E.remove(h.name)}><Icon name="trash" size={16} color="#F87171" /></Press>
-              </View>
-            ))}
-          </View>
+              </Press>
+            )}
+          />
         </Sheet>
       ) : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
@@ -363,7 +379,8 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   square: { width: 40, height: 40, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#141417', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   squareFill: { ...StyleSheet.absoluteFillObject, backgroundColor: '#F5F5F7' },
-  editRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  editRowLifted: { backgroundColor: '#18181D', borderColor: 'rgba(255,255,255,0.3)', boxShadow: '0px 14px 30px -10px rgba(0,0,0,0.9)' },
+  editRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   editBtn: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
   remove: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(248,113,113,0.12)' },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 99, marginTop: 4 },
