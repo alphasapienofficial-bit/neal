@@ -93,6 +93,11 @@ const styles = StyleSheet.create({
   close: { position: 'absolute', alignSelf: 'center', zIndex: 2, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
 });
 
+// The quiet line under the orb about the last session (Workout has one too), so every orb sits at the same height.
+export function LastLine({ text }: { text: string }) {
+  return <Txt size={12} color={colors.faint} numberOfLines={1}>{text}</Txt>;
+}
+
 // The orb's size, the same on every screen that starts with one.
 export const startOrbSize = (width: number, height: number) => Math.min(width * 0.74, height * 0.4, 320);
 

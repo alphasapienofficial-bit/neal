@@ -20,6 +20,12 @@ export const content = {
   tabShort: { habits: 'Habits', todo: 'To-do', workout: 'Workout', breathe: 'Breathe', meditate: 'Meditate', food: 'Calories', sleep: 'Sleep', study: 'Study', focus: 'Work', recipes: 'Recipes' } as Record<string, string>,
   form: { task: 'Task', duration: 'Duration', rhythm: 'Rhythm' },
   calmTabs: { meditate: 'Meditate', breathe: 'Breathe' },
+  lastLine: {
+    focus: (t: string, d: string) => `Last focus · ${t} · ${d}`,
+    meditate: (m: number, d: string) => `Last meditation · ${m} min · ${d}`,
+    breathe: (m: number, d: string) => `Last breath work · ${m} min · ${d}`,
+    noWorkout: 'No workouts yet', noFocus: 'No focus sessions yet', noMeditate: 'No meditation yet', noBreathe: 'No breath work yet',
+  },
   sectionSummary: { health: 'Health today', productivity: 'Focus today', workouts: 'workouts this week', calm: 'calm today', kcal: 'kcal eaten', sleep: 'last night', focused: 'focused', sessions: 'sessions', week: 'this week' },
   essentials: {
     appsGrad: 'Essential', appsRest: ' apps', appsHead: 'What will you work on today?', weekGrad: 'This', weekRest: ' week',

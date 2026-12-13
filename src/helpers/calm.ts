@@ -30,3 +30,12 @@ export const calmToday = (calm: CalmLog) => {
   const d = calm[today()];
   return { meditated: Math.max(0, (d?.min || 0) - (d?.b || 0)), breathed: d?.b || 0 };
 };
+
+// The latest day with meditation (or breath work) in the log, and its minutes.
+export function lastCalm(calm: CalmLog, kind: 'meditate' | 'breathe') {
+  for (const d of Object.keys(calm).sort().reverse()) {
+    const x = calm[d], m = kind === 'breathe' ? x?.b || 0 : (x?.min || 0) - (x?.b || 0);
+    if (m > 0) return { d, m };
+  }
+  return null;
+}

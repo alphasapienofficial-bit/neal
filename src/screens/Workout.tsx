@@ -8,7 +8,7 @@ import { Glow, Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { StartOrb, StartPanel, useStartFlow } from '../components/StartFlow';
+import { LastLine, StartOrb, StartPanel, useStartFlow } from '../components/StartFlow';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Card, Chip, ProTag } from '../components/ui';
 import { useBack } from '../components/useBack';
@@ -236,7 +236,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
             <Icon name="plus" size={13} color={colors.muted} width={2.4} />
           </Press>
         </View>
-        {last ? <Txt size={12} color={colors.faint}>{`${W.lastWorkout} · ${last.label} · ${shortDate(last.d)}`}</Txt> : null}
+        <LastLine text={last ? `${W.lastWorkout} · ${last.label} · ${shortDate(last.d)}` : content.lastLine.noWorkout} />
       </View>
 
       {flow.shown ? <StartScreen flip={flow.flip} onClose={flow.close} onQuick={quick} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} /> : null}

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { SlideTabs, StartOrb, StartPanel, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { LastLine, SlideTabs, StartOrb, StartPanel, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { Grad } from '../components/Grad';
 import { Tab } from '../constants/types';
 import { CALM_TABS } from './Meditate';
@@ -12,8 +12,9 @@ import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
-import { useSaveCalm } from '../helpers/calm';
-import { fmtClock } from '../helpers/dates';
+import { lastCalm, useSaveCalm } from '../helpers/calm';
+import { fmtClock, shortDate } from '../helpers/dates';
+import { useStore } from '../store';
 
 const T = content.meditate;
 const BLUE = ['#BFDBFE', '#60A5FA', '#2563EB'] as const;
@@ -36,6 +37,7 @@ function phaseAt(t: number, p: number[]) {
 }
 
 export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; bottom: number; visible: boolean; onTab: (t: Tab) => void }) {
+  const { calm } = useStore();
   const save = useSaveCalm('breathe');
   const timer = useCountdown(save);
   const [rhythm, setRhythm] = useState<Rhythm>('calm');
@@ -61,6 +63,7 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
   });
 
   const flow = useStartFlow();
+  const lastB = lastCalm(calm, 'breathe');
   const orbSize = startOrbSize(width, height);
   const start = () => { if (chosen) { flow.done(); scale.setValue(0); timer.start(chosen * 60); } };
   const toggle = () => (timer.running ? timer.pause() : timer.resume());
@@ -90,6 +93,7 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
         <View style={[styles.stage, { gap: 14 }]}>
           <StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} sub={content.workout.tap} onPress={flow.open} stops={BLUE} />
           <SlideTabs items={CALM_TABS} active="breathe" visible={visible} onTab={onTab} />
+          <LastLine text={lastB ? content.lastLine.breathe(lastB.m, shortDate(lastB.d)) : content.lastLine.noBreathe} />
         </View>
       )}
       {flow.shown ? (

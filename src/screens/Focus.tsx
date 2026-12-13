@@ -8,7 +8,7 @@ import { Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { StartOrb, StartPanel, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { LastLine, StartOrb, StartPanel, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, LineInput } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { TomatoIcon } from '../components/TomatoIcon';
@@ -17,7 +17,7 @@ import { Btn } from '../components/ui';
 import { content } from '../constants/content';
 import { colors, GRAD_BREAK } from '../constants/theme';
 import { FocusData } from '../constants/types';
-import { parse, today as todayK } from '../helpers/dates';
+import { parse, shortDate, today as todayK } from '../helpers/dates';
 import { finish, focusedSoFar, fmt, leftOf, logSession, minsOf, setMode } from '../helpers/focus';
 import { useTicker } from '../helpers/useTicker';
 import { useStore } from '../store';
@@ -154,6 +154,9 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   const dial = Math.min(width - 96, 280, Math.round(height * 0.34));
   const state: 'setup' | 'running' = !idle || isBreak || focus.ask ? 'running' : 'setup';
   const flow = useStartFlow();
+  // the last focus session, for the line under the orb
+  const lastDay = Object.keys(focus.log || {}).filter((d) => focus.log?.[d]?.length).sort().pop();
+  const lastF = lastDay ? { d: lastDay, t: focus.log![lastDay]!.slice(-1)[0].t } : null;
   const orb = startOrbSize(width, height);
 
   // redraw twice a second while a phase runs; after each draw, end the phase if its time is up
@@ -189,7 +192,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingBottom: bottom }]}>
       {/* everything sits in the middle of the screen, the orb at the same height as Workout's */}
-      <View style={styles.stage}>
+      <View style={[styles.stage, state === 'setup' && { gap: 14 }]}>
       {state === 'setup' ? (
         <StartOrb size={orb} flip={flow.flip} title={content.fab.startFocus} sub={W_TAP} onPress={flow.open} stops={TOMATO} />
       ) : (
@@ -203,7 +206,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
         </>
       )}
 
-      <View style={styles.chips}>
+      <View style={[styles.chips, state === 'setup' && { marginTop: 14 }]}>
         {([['cards', 'doc', F.toolCards, '#60A5FA'], ['sessions', 'cal', F.sessions, RED], ['notes', 'edit', F.toolNotes, '#FBBF24']] as const).map(([k, ic, t, c]) => (
           <Press key={k} to={0.95} onPress={() => setSheet(k)} style={styles.chip} accessibilityLabel={t}>
             <Icon name={ic} size={16} color={c} />
@@ -211,6 +214,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
           </Press>
         ))}
       </View>
+      {state === 'setup' ? <LastLine text={lastF ? content.lastLine.focus(lastF.t || F.untitled, shortDate(lastF.d)) : content.lastLine.noFocus} /> : null}
       </View>
 
       {flow.shown ? (

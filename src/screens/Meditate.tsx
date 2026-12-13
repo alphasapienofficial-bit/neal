@@ -4,14 +4,14 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Flower2 } from 'lucide-react-native';
-import { SlideTabs, StartOrb, StartPanel, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { LastLine, SlideTabs, StartOrb, StartPanel, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, Ring, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
-import { calmStreak, useSaveCalm } from '../helpers/calm';
-import { fmtClock, today } from '../helpers/dates';
+import { calmStreak, lastCalm, useSaveCalm } from '../helpers/calm';
+import { fmtClock, shortDate, today } from '../helpers/dates';
 import { useStore } from '../store';
 import { Tab } from '../constants/types';
 
@@ -34,6 +34,7 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
   const size = Math.min(260, Math.round(height * 0.34));
 
   const flow = useStartFlow();
+  const last = lastCalm(calm, 'meditate');
   const orbSize = startOrbSize(width, height);
   const start = () => { if (chosen) { flow.done(); timer.start(chosen * 60); } };
   const toggle = () => (timer.running ? timer.pause() : timer.resume());
@@ -65,6 +66,7 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
         <View style={[styles.stage, { gap: 14 }]}>
           <StartOrb size={orbSize} flip={flow.flip} title={content.fab.startMeditate} sub={content.workout.tap} onPress={flow.open} stops={INDIGO} />
           <SlideTabs items={CALM_TABS} active="meditate" visible={visible} onTab={onTab} />
+          <LastLine text={last ? content.lastLine.meditate(last.m, shortDate(last.d)) : content.lastLine.noMeditate} />
         </View>
       )}
       {flow.shown ? (
