@@ -50,7 +50,7 @@ export const content = {
     startLabel: { workout: 'Start a workout', meditate: 'Start meditating', breathe: 'Start breath work', focus: 'Start a focus session' } as Record<string, string>,
     exploreHead: 'Explore apps', weekOf: (x: string) => `${x} this week`,
     wkWork: (n: number) => `${n} of 3 sessions`, wkMin: (n: number, g: number) => `${n} of ${g} min`, wkFocus: (n: number) => `${n} of 10 rounds`, wkDays: (n: number) => `${n} of 7 days logged`, wkNights: (n: number) => `${n} of 7 nights`, wkKcal: (a: string, b: string) => `${a} of ${b} kcal`,
-    legendAll: 'All habits done', legendWork: 'Workout', legendCalm: 'Meditated', thisWeekHead: 'This week',
+    legendAll: 'All done', legendWork: 'Workout', legendCalm: 'Meditated', thisWeekHead: 'This week',
     habitsHead: 'Habits', appRun: (n: number) => `${n} day streak`, appToday: 'Done today', appStart: 'Start a streak', appSetTarget: 'Set a target', weekDone: (d: number, n: number) => `${d} of ${n} today`,
     editHabits: 'Edit habits', reorderHint: 'Hold a habit, then drag to reorder. Tap to edit.', removeAll: 'Remove all habits', removeAllTitle: 'Remove all habits?', removeAllText: 'Every habit and its history will be removed. This cannot be undone.', doneEditing: 'Done', remove: (n: string) => `Remove ${n}`, removeTitle: (n: string) => `Remove ${n}?`, removeText: 'Its history goes with it.', removeOk: 'Remove',
     untickTitle: 'Mark as not done?',

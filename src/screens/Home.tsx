@@ -181,7 +181,11 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
             <View style={styles.weekCard}>
               <View style={styles.weekHead}>
                 <Label>{E.thisWeekHead}</Label>
-                <Txt size={12} font="semibold" color={colors.muted}>{E.todayCount(todayC.d, todayC.n)}</Txt>
+                <View style={styles.legend}>
+                  <View style={styles.legendItem}><View style={styles.legendTick}><Icon name="check" size={7} color="#FFFFFF" width={4} /></View><Txt size={11} color={colors.muted}>{E.legendAll}</Txt></View>
+                  <View style={styles.legendItem}><View style={[styles.mark, { backgroundColor: MARK.work }]} /><Txt size={11} color={colors.muted}>{E.legendWork}</Txt></View>
+                  <View style={styles.legendItem}><View style={[styles.mark, { backgroundColor: MARK.calm }]} /><Txt size={11} color={colors.muted}>{E.legendCalm}</Txt></View>
+                </View>
               </View>
               <View style={styles.week}>
                 {weekKeys().map((day) => {
@@ -189,11 +193,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
                   const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
                   return <Day key={day} day={day} isToday={day === k} future={future} d={c.d} n={c.n} work={!future && essDone('workout', day)} calm={!future && essDone('meditate', day)} onPress={() => setDayOpen(day)} />;
                 })}
-              </View>
-              <View style={styles.legend}>
-                <View style={styles.legendItem}><View style={[styles.legendTick]}><Icon name="check" size={8} color="#FFFFFF" width={4} /></View><Txt size={11} color={colors.muted}>{E.legendAll}</Txt></View>
-                <View style={styles.legendItem}><View style={[styles.mark, { backgroundColor: MARK.work }]} /><Txt size={11} color={colors.muted}>{E.legendWork}</Txt></View>
-                <View style={styles.legendItem}><View style={[styles.mark, { backgroundColor: MARK.calm }]} /><Txt size={11} color={colors.muted}>{E.legendCalm}</Txt></View>
               </View>
             </View>
 
@@ -303,15 +302,16 @@ function AppCards({ onOpen }: { onOpen: (t: Tab) => void }) {
         const p = Math.max(0, Math.min(1, pct));
         return (
           <Press onPress={() => onOpen(a.tab)} to={0.96} style={styles.appCard} accessibilityLabel={`${a.name}, ${E.weekOf(text)}`}>
-            <View style={styles.appTop}>
-              <View style={[styles.appIc, { backgroundColor: `${a.tint}22` }]}><a.Ic size={17} color={a.tint} strokeWidth={2.3} /></View>
-              <Icon name="chev" size={13} color={colors.faint} width={2.6} />
+            <View style={[styles.appIc, { backgroundColor: `${a.tint}22` }]}><a.Ic size={15} color={a.tint} strokeWidth={2.3} /></View>
+            <View style={{ width: 118, gap: 5 }}>
+              <View style={styles.appTop}>
+                <Txt size={13} font="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{a.name.replace('Track ', '')}</Txt>
+                <Txt size={11} font="semibold" color={p > 0 ? a.tint : colors.faint}>{`${Math.round(p * 100)}%`}</Txt>
+              </View>
+              <View style={styles.bar}>
+                <View style={[styles.barFill, { width: `${p * 100}%`, backgroundColor: a.tint }]} />
+              </View>
             </View>
-            <Txt size={14} font="semibold" numberOfLines={1}>{a.name}</Txt>
-            <View style={styles.bar}>
-              <View style={[styles.barFill, { width: `${p * 100}%`, backgroundColor: a.tint }]} />
-            </View>
-            <Txt size={11} numberOfLines={1} color={p > 0 ? colors.fg : colors.faint}>{E.weekOf(text)}</Txt>
           </Press>
         );
       }}
@@ -419,16 +419,16 @@ function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string;
   const date = parse(day);
   return (
     <Press onPress={onPress} disabled={future} to={0.94} style={[styles.day, isToday && styles.dayNow, future && { opacity: 0.45 }]} accessibilityLabel={E.dayLabel(nice(day), d, n)}>
-      <Txt size={12} font="medium" color={isToday ? colors.fg : colors.muted}>{WEEK[date.getDay()]}</Txt>
-      <Txt size={14} font="semibold">{String(date.getDate())}</Txt>
-      <Svg width={24} height={24} viewBox="0 0 36 36">
-        <Circle cx={18} cy={18} r={15} stroke="rgba(255,255,255,0.1)" strokeWidth={4} fill={full ? GREEN : 'none'} />
+      <Txt size={11} font="semibold" color={isToday ? '#0A0A0A' : colors.faint}>{WEEK[date.getDay()].slice(0, 1)}</Txt>
+      <Txt size={15} font="semibold" color={isToday ? '#0A0A0A' : colors.fg}>{String(date.getDate())}</Txt>
+      <Svg width={20} height={20} viewBox="0 0 36 36">
+        <Circle cx={18} cy={18} r={15} stroke={isToday ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.1)'} strokeWidth={4} fill={full ? GREEN : 'none'} />
         {pct > 0 && !full ? <Circle cx={18} cy={18} r={15} stroke={GREEN} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${pct * 94.2} 94.2`} transform="rotate(-90 18 18)" /> : null}
         {full ? <Path d="m11 18.5 4.5 4.5 9.5-9.5" stroke="#FFFFFF" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
       </Svg>
       <View style={styles.marks}>
-        <View style={[styles.mark, { backgroundColor: work ? MARK.work : 'rgba(255,255,255,0.08)' }]} />
-        <View style={[styles.mark, { backgroundColor: calm ? MARK.calm : 'rgba(255,255,255,0.08)' }]} />
+        <View style={[styles.mark, { backgroundColor: work ? MARK.work : isToday ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.08)' }]} />
+        <View style={[styles.mark, { backgroundColor: calm ? MARK.calm : isToday ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.08)' }]} />
       </View>
     </Press>
   );
@@ -471,9 +471,9 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   go: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingLeft: 14, paddingRight: 10, borderRadius: 99, backgroundColor: '#F5F5F7' },
   week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  dayNow: { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.45)' },
-  weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
+  day: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 10, paddingBottom: 9, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.04)' },
+  dayNow: { backgroundColor: '#F5F5F7' },
+  weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sumIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(216,180,254,0.12)', marginRight: 2 },
   maintRow: { flexDirection: 'row', alignItems: 'center', height: 40, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.04)' },
@@ -486,18 +486,18 @@ const styles = StyleSheet.create({
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
   appList: { marginHorizontal: -20, flexGrow: 0 },
-  appRow: { gap: 10, paddingHorizontal: 20 },
-  appCard: { width: 150, gap: 8, padding: 12, borderRadius: 20, backgroundColor: 'rgba(12,12,15,0.9)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  appTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  bar: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)' },
-  barFill: { height: 6, borderRadius: 3 },
+  appRow: { gap: 8, paddingHorizontal: 20 },
+  appCard: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 54, paddingLeft: 8, paddingRight: 16, borderRadius: 99, backgroundColor: 'rgba(14,14,18,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  appTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  bar: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)' },
+  barFill: { height: 4, borderRadius: 2 },
   marks: { flexDirection: 'row', gap: 3 },
   mark: { width: 6, height: 6, borderRadius: 3 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14, rowGap: 6 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  legendTick: { width: 12, height: 12, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
-  appIc: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  weekCard: { gap: 12, padding: 14, borderRadius: 24, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legendTick: { width: 11, height: 11, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+  appIc: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  weekCard: { gap: 12 },
   essCard: { minHeight: 64, gap: 12 },
   essIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   progChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(34,197,94,0.1)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.3)' },
