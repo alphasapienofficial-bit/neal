@@ -76,6 +76,7 @@ function Main() {
   const onGroup = (g: Group) => setTab(g === 'home' ? 'home' : lastIn[g]);
 
   // The add button on Habits, To-do and Food. Workout starts from its orb, Focus from its play button.
+  const [habitAsk, setHabitAsk] = useState(0); // the nav's habits button: add one, or choose add or edit
   const addItem = (task: boolean) => {
     const count = st.habits.habits.filter((h) => isTask(h) === task).length;
     if (!st.pro && count >= FREE_ITEMS) openPro(task ? content.pro.taskLimit : content.pro.habitLimit);
@@ -113,7 +114,7 @@ function Main() {
         <>
           {tab !== 'home' ? <TopBar tab={tab} onTab={go} onMenu={() => setMenu(true)} /> : null}
           <Animated.View style={styles.body}>
-            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} top={insets.top + 44} bottom={bottom} /></View>
+            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} habitAsk={habitAsk} top={insets.top + 44} bottom={bottom} /></View>
             <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')} pointerEvents={pe('sleep')} {...ax('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
@@ -122,8 +123,8 @@ function Main() {
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + (tab === 'home' ? 70 : 14)} />
-          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
+          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14} />
+          <BottomNav tab={tab} onGroup={onGroup} add={fab} onHabit={() => { go('home'); setHabitAsk((n) => n + 1); }} />
           {/* adding a habit: pick a goal, or make one by hand */}
           {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}
           {manual ? <HabitSheet habit={null} task={false} onClose={() => setManual(false)} /> : null}

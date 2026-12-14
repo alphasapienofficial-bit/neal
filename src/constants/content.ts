@@ -48,7 +48,8 @@ export const content = {
     items: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breath Work', focus: 'Focus Session' } as Record<string, string>,
     start: { workout: 'Start', meditate: 'Start', breathe: 'Start', focus: 'Start' } as Record<string, string>,
     startLabel: { workout: 'Start a workout', meditate: 'Start meditating', breathe: 'Start breath work', focus: 'Start a focus session' } as Record<string, string>,
-    exploreHead: 'Explore apps', weekOf: (x: string) => `${x} this week`,
+    exploreHead: 'Explore', exploreSub: 'Jump into an app', chooseTitle: 'Your habits', chooseAdd: 'Add a habit', chooseAddSub: 'Start something new to track', chooseEdit: 'Edit habits', chooseEditSub: 'Rename, reorder or remove',
+    legendHabits: 'Habits', weekOf: (x: string) => `${x} this week`,
     wkWork: (n: number) => `${n} of 3 sessions`, wkMin: (n: number, g: number) => `${n} of ${g} min`, wkFocus: (n: number) => `${n} of 10 rounds`, wkDays: (n: number) => `${n} of 7 days logged`, wkNights: (n: number) => `${n} of 7 nights`, wkKcal: (a: string, b: string) => `${a} of ${b} kcal`,
     legendAll: 'All done', legendWork: 'Workout', legendCalm: 'Meditated', thisWeekHead: 'This week',
     habitsHead: 'Habits', appRun: (n: number) => `${n} day streak`, appToday: 'Done today', appStart: 'Start a streak', appSetTarget: 'Set a target', weekDone: (d: number, n: number) => `${d} of ${n} today`,
@@ -59,7 +60,7 @@ export const content = {
     edit: (n: string) => `Edit ${n}`,
     open: (n: string) => `Open ${n}`,
   },
-  nav: { settings: 'Settings', home: 'Home', productivity: 'Productivity', health: 'Health', pomodoro: 'Pomodoro', meditateNav: 'Meditate', habits: 'Habits', todo: 'To-do', study: 'Study', focus: 'Work', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', breathe: 'Breathe', food: 'Track Calories', recipes: 'Recipes' } as Record<string, string>,
+  nav: { habit: 'Add or edit habits', settings: 'Settings', home: 'Home', productivity: 'Productivity', health: 'Health', pomodoro: 'Pomodoro', meditateNav: 'Meditate', habits: 'Habits', todo: 'To-do', study: 'Study', focus: 'Work', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', breathe: 'Breathe', food: 'Track Calories', recipes: 'Recipes' } as Record<string, string>,
   subs: { habits: 'Small things, every day', todo: 'What needs doing today', study: 'Pomodoro and flashcards', focus: 'One task, zero distractions', workout: 'Train and track progress', sleep: 'Rest and recover', meditate: 'Sit, settle, be still', breathe: 'Guided breathing', food: 'Log what you eat today', recipes: 'Cook something good, or add your own' } as Record<string, string>,
   titles: { home: '', habits: 'Habits', todo: 'Habits', study: 'Productivity', focus: 'Productivity', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', breathe: 'Breathe', food: 'Track Calories', recipes: 'Healthy Recipes' },
   start: {
