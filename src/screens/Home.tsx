@@ -1,6 +1,5 @@
-// Home: a hero panel (Revybe and the date, a time-of-day greeting, and the apps as a sideways row of black chips),
-// then this week's habit rings (tap a day to see it) and your own habits as slim cards with a checkbox.
-// Tap a habit's name to edit it.
+// Home: a hero (Revybe, the greeting and the apps as chips with their streaks), then Habits: this week's day
+// pills, the essential habits (workout, meditate, breath work, focus) and your own habits.
 import { Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
@@ -20,7 +19,7 @@ import { Btn } from '../components/ui';
 import { Label, Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
-import { Habit, Tab } from '../constants/types';
+import { CalmLog, FocusData, GymData, Habit, Prefs, Tab } from '../constants/types';
 import { TomatoIcon } from '../components/TomatoIcon';
 import { addDays, clock, fmtK, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
 import { countsFor, fin, isTask, repText, status, streak, toggle } from '../helpers/habits';
@@ -45,12 +44,58 @@ const APPS: { tab: Tab; name: string; Ic: IconC; tint: string }[] = [
   { tab: 'sleep', name: E.apps.sleep, Ic: Moon, tint: '#22D3EE' },
 ];
 
+// ---------- essential habits ----------
+type EssId = 'workout' | 'meditate' | 'breathe' | 'focus';
+const ESSENTIALS: { id: EssId; tab: Tab; tint: string; Ic: IconC }[] = [
+  { id: 'workout', tab: 'workout', Ic: Dumbbell, tint: '#FB923C' },
+  { id: 'meditate', tab: 'meditate', Ic: MeditateIcon, tint: '#A5B4FC' },
+  { id: 'breathe', tab: 'breathe', Ic: Wind, tint: '#60A5FA' },
+  { id: 'focus', tab: 'focus', Ic: TomatoIcon, tint: '#F87171' },
+];
+const focusOn = (focus: FocusData, day: string) => (focus.hist?.[day]?.n || 0) > 0 || (focus.day?.d === day && focus.day.n > 0);
+// Done by a session that day: a workout logged, minutes meditated or breathed, a focus round finished.
+const fromSession = (id: EssId, day: string, gym: GymData, calm: CalmLog, focus: FocusData) => {
+  const c = calm[day];
+  if (id === 'workout') return gym.hist.some((h) => h.d === day);
+  if (id === 'breathe') return (c?.b || 0) > 0;
+  if (id === 'focus') return focusOn(focus, day);
+  return (c?.min || 0) - (c?.b || 0) > 0;
+};
+// A tick or untick by hand wins over the session; otherwise the session decides.
+const handOf = (prefs: Prefs, day: string): Partial<Record<EssId, boolean>> => {
+  const v = prefs.ess?.[day] as unknown;
+  if (Array.isArray(v)) return Object.fromEntries(v.map((id) => [id, true])); // older saves kept a list
+  return (v as Partial<Record<EssId, boolean>>) || {};
+};
+// days in a row something happened, up to today (today counts once it has happened)
+const runOf = (has: (day: string) => boolean) => {
+  let day = today(), n = 0;
+  if (!has(day)) day = addDays(day, -1);
+  while (n < 366 && has(day)) { n++; day = addDays(day, -1); }
+  return n;
+};
+
 export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen: (t: Tab) => void; onMenu: () => void; onAddHabit: () => void; top: number; bottom: number }) {
-  const { habits, setHabits, toast, celebrate, confirm } = useStore();
+  const { habits, setHabits, toast, celebrate, confirm, gym, calm, focus, prefs, setPrefs } = useStore();
+  const essDone = (id: EssId, day: string) => handOf(prefs, day)[id] ?? fromSession(id, day, gym, calm, focus);
+  const setEss = (id: EssId, done: boolean) => {
+    Vibration.vibrate(20);
+    setPrefs((p) => {
+      const ess = (p.ess || {}) as Record<string, unknown>;
+      const day = { ...handOf(p, k), [id]: done };
+      const keep = Object.keys(ess).sort().slice(-60).filter((d) => d !== k); // about two months of hand ticks
+      p.ess = Object.fromEntries([...keep.map((d) => [d, ess[d]]), [k, day]]) as Prefs['ess'];
+    });
+  };
+  // unticking something a session logged asks first; the session itself stays in its log
+  const tickEssential = (id: EssId) => {
+    const done = essDone(id, k);
+    if (done && fromSession(id, k, gym, calm, focus)) confirm({ title: E.untickTitle, text: E.untickText, ok: E.untickOk, onOk: () => setEss(id, false) });
+    else setEss(id, !done);
+  };
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dayOpen, setDayOpen] = useState('');
   const [editMode, setEditMode] = useState(false); // the Edit habits sheet
-  const [progress, setProgress] = useState(false); // the Progress sheet
   const [dragging, setDragging] = useState(false); // a habit is held in that sheet
   const [heroH, setHeroH] = useState(0);
   const [explore, setExplore] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
@@ -144,16 +189,50 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
             </View>
             <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
           </View>
-          <SummaryCard d={todayC.d} n={todayC.n} />
+          <AppChips onOpen={onOpen} />
+        </View>
+
+        <View style={[styles.section, { gap: 14 }]}>
+        <GradText size={22} font="head" stops={HEAD_GRAD}>{E.habitsHead}</GradText>
+
+        {/* this week: one pill per day, counting the essential habits and yours */}
+        <View style={styles.weekCard}>
+          <View style={styles.weekHead}>
+            <Label>{E.thisWeek}</Label>
+            <Txt size={12} font="semibold" color={colors.muted}>{E.weekDone(todayC.d + ESSENTIALS.filter((e) => essDone(e.id, k)).length, todayC.n + ESSENTIALS.length)}</Txt>
+          </View>
+          <View style={styles.week}>
+            {weekKeys().map((day) => {
+              const future = day > k;
+              const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
+              const ed = future ? 0 : ESSENTIALS.filter((e) => essDone(e.id, day)).length;
+              return <Day key={day} day={day} isToday={day === k} future={future} d={c.d + ed} n={c.n + ESSENTIALS.length} onPress={() => setDayOpen(day)} />;
+            })}
+          </View>
+        </View>
+        </View>
+
+        <View style={styles.section}>
+          <GradText size={17} font="semibold" trail={E.titleRest} stops={HEAD_GRAD}>{E.titleGrad}</GradText>
+          {ESSENTIALS.map((e) => {
+            const done = essDone(e.id, k);
+            return (
+              <View key={e.id} style={[styles.card, styles.essCard, done && styles.cardDone]}>
+                <Check done={done} label={E.items[e.id]} onPress={() => tickEssential(e.id)} />
+                <View style={[styles.essIc, { backgroundColor: `${e.tint}1F` }]}><e.Ic size={16} color={e.tint} strokeWidth={2.3} /></View>
+                <Txt size={15} font="semibold" numberOfLines={1} style={{ flex: 1 }} color={done ? 'rgba(245,245,247,0.7)' : colors.fg}>{E.items[e.id]}</Txt>
+                <Press onPress={() => onOpen(e.tab)} to={0.94} style={styles.go} accessibilityLabel={E.startLabel[e.id]}>
+                  <Txt size={13} font="semibold" color="#0A0A0A">{E.start[e.id]}</Txt>
+                  <Icon name="chev" size={12} color="#0A0A0A" width={2.8} />
+                </Press>
+              </View>
+            );
+          })}
         </View>
 
         <View style={styles.section}>
             <View style={styles.headRow}>
-              <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
-              <Press onPress={() => setProgress(true)} to={0.94} style={styles.progChip} accessibilityLabel={E.progress}>
-                <TrendingUp size={16} color="#86EFAC" strokeWidth={2.4} />
-                <Txt size={13} font="semibold">{E.progress}</Txt>
-              </Press>
+              <GradText size={17} font="semibold" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
               <Press onPress={() => setEditMode(true)} to={0.9} style={styles.square} accessibilityLabel={E.editHabits}>
                 <Icon name="edit" size={18} color={colors.fg} width={2.4} />
               </Press>
@@ -169,7 +248,9 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
           <View style={{ gap: 8 }}>
-            <Txt size={13} font="semibold" color={colors.muted}>{E.yours}</Txt>
+            <Txt size={13} font="semibold" color={colors.muted}>{E.title}</Txt>
+            {ESSENTIALS.map((e) => <DayRow key={e.id} name={E.items[e.id]} done={essDone(e.id, dayOpen)} />)}
+            <Txt size={13} font="semibold" color={colors.muted} style={{ marginTop: 8 }}>{E.yours}</Txt>
             {habits.habits.filter((h) => !isTask(h)).length
               ? habits.habits.filter((h) => !isTask(h)).map((h) => <DayRow key={h.id} name={h.name} done={fin(h, dayOpen)} />)
               : <Txt size={13} color={colors.muted}>{E.none}</Txt>}
@@ -200,7 +281,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
           />
         </Sheet>
       ) : null}
-      {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
     </View>
   );
@@ -304,73 +384,46 @@ function Shimmer() {
   );
 }
 
-// This week at a glance: three rings (workouts toward 3, meditation toward 35 minutes, habits done out of
-// those due), each with its icon inside and this week's number underneath, plus the habit streak.
-const BADGE = { work: '#FB923C', calm: '#A5B4FC', cal: '#FBBF24' };
-function SummaryCard({ d, n }: { d: number; n: number }) {
-  const { gym, calm, habits, food, profile } = useStore();
-  // calories: no target yet → ask for maintenance first (or work it out), then the target slider
+// The apps as chips in the hero, two to a row: icon, name and the streak (days in a row you used it).
+// Track Calories without a target asks for one first: maintenance, then the target.
+function AppChips({ onOpen }: { onOpen: (t: Tab) => void }) {
+  const { gym, calm, focus, food, sleep, profile } = useStore();
   const [step, setStep] = useState<'' | 'maint' | 'wizard' | 'goal'>('');
   const next = useRef<'' | 'maint' | 'wizard' | 'goal'>('');
-  const closed = (from: typeof step) => { const n = next.current; next.current = ''; setStep((s) => (s === from ? n : s)); };
-  const goal = profile.goalKcal || 0;
-  const k = today(), from = addDays(k, -6);
-  const workouts = gym.hist.filter((h) => h.d >= from && h.d <= k).length;
-  let calmMin = 0, eaten = 0;
-  for (let i = 0; i < 7; i++) {
-    const day = addDays(k, -i), x = calm[day];
-    if (x) calmMin += Math.max(0, (x.min || 0) - (x.b || 0));
-    eaten += eatenOn(food, day);
-  }
-  // days in a row with all habits done, counting today only once it is complete
-  let day = n > 0 && d >= n ? k : addDays(k, -1), run = 0;
-  for (let i = 0; i < 365; i++) { const c = countsFor(habits, day); if (!(c.n > 0 && c.d >= c.n)) break; run++; day = addDays(day, -1); }
+  const closed = (from: typeof step) => { const n = next.current; next.current = ''; setStep((x) => (x === from ? n : x)); };
+  const has: Record<string, (d: string) => boolean> = {
+    workout: (d) => gym.hist.some((h) => h.d === d),
+    meditate: (d) => ((calm[d]?.min || 0) - (calm[d]?.b || 0)) > 0,
+    breathe: (d) => (calm[d]?.b || 0) > 0,
+    focus: (d) => focusOn(focus, d),
+    food: (d) => eatenOn(food, d) > 0,
+    sleep: (d) => !!sleep[d],
+  };
+  const k = today();
   return (
-    <View style={styles.today}>
-      <View style={styles.sumHead}>
-        <View style={styles.sumIc}><Sparkles size={15} color="#D8B4FE" strokeWidth={2.4} /></View>
-        <View style={{ flex: 1 }}>
-          <GradText size={15} font="semibold" stops={['#F3E8FF', '#D8B4FE', '#C4B5FD']}>{E.summary}</GradText>
-          <Txt size={12} color={colors.muted}>{E.sumSub}</Txt>
-        </View>
-        {run > 0 ? (
-          <View style={styles.streak} accessibilityLabel={E.streakDays(run)}>
-            <Flame size={12} color="#FB923C" strokeWidth={2.6} />
-            <Txt size={12} font="semibold" color="#FDBA74">{E.streakDays(run)}</Txt>
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.rings}>
-        <Ring3 pct={workouts / 3} tint={BADGE.work} label={E.apps.workout} value={E.sumWork(workouts)}><Dumbbell size={20} color={BADGE.work} strokeWidth={2.4} /></Ring3>
-        <Ring3 pct={calmMin / 35} tint={BADGE.calm} label={E.apps.meditate} value={E.sumCalm(calmMin)}><MeditateIcon size={20} color={BADGE.calm} strokeWidth={2.2} /></Ring3>
-        {goal ? (
-          <Ring3 pct={eaten / (goal * 7)} tint={BADGE.cal} label={E.sumCalLabel} value={eaten ? E.sumCal(fmtK(eaten)) : E.sumWork(0)} onPress={() => setStep('goal')}><Flame size={20} color={BADGE.cal} strokeWidth={2.4} /></Ring3>
-        ) : (
-          <Ring3 pct={0} tint={BADGE.cal} label={E.sumCalLabel} value={E.sumCalSet} muted onPress={() => setStep('maint')}><Icon name="plus" size={20} color={BADGE.cal} width={2.8} /></Ring3>
-        )}
-      </View>
+    <View style={styles.apps}>
+      {APPS.map((a) => {
+        const run = runOf(has[a.tab]);
+        const needTarget = a.tab === 'food' && !profile.goalKcal;
+        const info = needTarget ? E.appSetTarget : run > 1 ? E.appRun(run) : has[a.tab](k) ? E.appToday : E.appStart;
+        const hot = !needTarget && run > 1;
+        return (
+          <Press key={a.tab} onPress={() => (needTarget ? setStep('maint') : onOpen(a.tab))} to={0.95} style={styles.appChip} accessibilityLabel={`${a.name}, ${info}`}>
+            <View style={[styles.appIc, { backgroundColor: `${a.tint}22` }]}><a.Ic size={17} color={a.tint} strokeWidth={2.3} /></View>
+            <View style={{ flex: 1, gap: 1 }}>
+              <Txt size={14} font="semibold" numberOfLines={1}>{a.name.replace('Track ', '')}</Txt>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                {hot ? <Flame size={11} color="#FB923C" strokeWidth={2.6} /> : needTarget ? <Icon name="plus" size={11} color="#C4B5FD" width={3} /> : null}
+                <Txt size={12} numberOfLines={1} color={hot ? '#FDBA74' : needTarget ? '#C4B5FD' : colors.muted}>{info}</Txt>
+              </View>
+            </View>
+          </Press>
+        );
+      })}
       {step === 'maint' ? <MaintSheet onClose={() => closed('maint')} onCalc={() => setStep('wizard')} onSaved={() => { next.current = 'goal'; }} /> : null}
       {step === 'wizard' ? <MaintWizard onClose={() => closed('wizard')} onSaved={() => { next.current = 'goal'; }} /> : null}
       {step === 'goal' ? <GoalSheet onClose={() => closed('goal')} onMaint={() => { next.current = 'maint'; }} /> : null}
     </View>
-  );
-}
-
-// A ring that fills toward a goal, its icon inside, the name and this week's number below.
-function Ring3({ pct, tint, label, value, muted, onPress, children }: { pct: number; tint: string; label: string; value: string; muted?: boolean; onPress?: () => void; children: React.ReactNode }) {
-  const p = Math.max(0, Math.min(1, pct)), C = 2 * Math.PI * 23;
-  return (
-    <Press onPress={onPress} disabled={!onPress} to={0.94} style={styles.ring3} accessibilityLabel={`${label}: ${value}`}>
-      <View style={styles.ring3Box}>
-        <Svg width={56} height={56} viewBox="0 0 56 56" style={StyleSheet.absoluteFill}>
-          <Circle cx={28} cy={28} r={23} stroke={`${tint}24`} strokeWidth={5} fill={`${tint}${p >= 1 ? '22' : '0D'}`} />
-          {p > 0 ? <Circle cx={28} cy={28} r={23} stroke={tint} strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={`${p * C} ${C}`} transform="rotate(-90 28 28)" /> : null}
-        </Svg>
-        {children}
-      </View>
-      <Txt size={13} font="semibold" numberOfLines={1}>{label}</Txt>
-      <Txt size={12} color={muted ? colors.muted : value === E.sumWork(0) ? colors.faint : tint} numberOfLines={1}>{value}</Txt>
-    </Press>
   );
 }
 
@@ -396,7 +449,7 @@ function GoalSheet({ onClose, onMaint }: { onClose: () => void; onMaint: () => v
             <Txt size={13} color={colors.muted} style={{ flex: 1 }}>{E.goalMaint(fmtK(burn.kcal))}</Txt>
             <Txt size={13} font="semibold" color="#C4B5FD">{E.goalMaintChange}</Txt>
           </Press>
-          <Slider value={v} min={1200} max={4000} step={50} onChange={setV} onDrag={setDrag} tint={BADGE.cal} label={E.goalSlider} />
+          <Slider value={v} min={1200} max={4000} step={50} onChange={setV} onDrag={setDrag} tint="#FBBF24" label={E.goalSlider} />
           <View style={styles.goalBox}>
             <Txt size={13} font="semibold" color={colors.muted}>{E.goalWeek(fmtK(v * 7))}</Txt>
             <Txt size={17} font="semibold" color={tone}>{result}</Txt>
@@ -466,68 +519,6 @@ function Check({ done, disabled, label, onPress }: { done: boolean; disabled?: b
   );
 }
 
-// Progress: this week as day pills (tap one to see how it went), then each habit's month as a calendar of
-// blocks, green where it was done.
-function ProgressSheet({ onClose }: { onClose: () => void }) {
-  const { habits } = useStore();
-  const k = today();
-  const [sel, setSel] = useState(k);
-  const c = countsFor(habits, sel);
-  const list = habits.habits.filter((h) => !isTask(h));
-  const now = parse(k), y = now.getFullYear(), m = now.getMonth();
-  const monthName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  return (
-    <Sheet tall onClose={onClose} title={E.progressTitle}>
-      <View style={{ gap: 10 }}>
-        <Label>{E.thisWeek}</Label>
-        <View style={styles.week}>
-          {weekKeys().map((day) => {
-            const future = day > k;
-            const cc = future ? { d: 0, n: 0 } : countsFor(habits, day);
-            return <Day key={day} day={day} isToday={day === sel} future={future} d={cc.d} n={cc.n} onPress={() => setSel(day)} />;
-          })}
-        </View>
-        <Txt size={13} color={colors.muted} center>{E.dayLine(sel === k ? E.today : nice(sel), c.d, c.n)}</Txt>
-      </View>
-      <View style={{ gap: 10, marginTop: 8 }}>
-        <Label>{E.thisMonth(monthName)}</Label>
-        {list.length ? list.map((h) => <MonthBlocks key={h.id} h={h} y={y} m={m} k={k} />) : <Txt size={13} color={colors.muted}>{E.noHabitsYet}</Txt>}
-      </View>
-    </Sheet>
-  );
-}
-
-// One habit's month: a 7-column calendar of small blocks, filled green on the days it was done.
-function MonthBlocks({ h, y, m, k }: { h: Habit; y: number; m: number; k: string }) {
-  const days = new Date(y, m + 1, 0).getDate();
-  const lead = (new Date(y, m, 1).getDay() + 6) % 7; // weeks start on Monday
-  const key = (d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  let done = 0, past = 0;
-  for (let d = 1; d <= days; d++) { const kk = key(d); if (kk <= k) { past++; if (fin(h, kk)) done++; } }
-  const cells: (number | 0)[] = [...Array(lead).fill(0), ...Array.from({ length: days }, (_, i) => i + 1)];
-  while (cells.length % 7) cells.push(0);
-  const rows = Array.from({ length: cells.length / 7 }, (_, r) => cells.slice(r * 7, r * 7 + 7));
-  return (
-    <View style={styles.month}>
-      <View style={styles.monthHead}>
-        <Txt size={15} font="semibold" numberOfLines={1} style={{ flex: 1 }}>{h.name}</Txt>
-        <Txt size={12} font="semibold" color={done ? GREEN : colors.muted}>{E.monthDone(done, past)}</Txt>
-      </View>
-      <View style={{ gap: 4 }}>
-        {rows.map((r, ri) => (
-          <View key={ri} style={styles.mRow}>
-            {r.map((d, ci) => {
-              if (!d) return <View key={ci} style={styles.mCell} />;
-              const kk = key(d), ok = kk <= k && fin(h, kk), isNow = kk === k, future = kk > k;
-              return <View key={ci} style={[styles.mCell, styles.mBlock, ok && styles.mOn, isNow && !ok && styles.mNow, future && { opacity: 0.35 }]} />;
-            })}
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 // One day of the week as a rounded pill: its name, its date and a ring that fills as the day's habits get
 // done (green with a tick when all are done). Today has a brighter edge.
 function Day({ day, isToday, future, d, n, onPress }: { day: string; isToday: boolean; future: boolean; d: number; n: number; onPress: () => void }) {
@@ -581,6 +572,7 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 46, paddingHorizontal: 16, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 8px 18px -10px rgba(0,0,0,0.9)' },
   head: { gap: 6 },
   section: { gap: 10 },
+  go: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingLeft: 14, paddingRight: 10, borderRadius: 99, backgroundColor: '#F5F5F7' },
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   dayNow: { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.45)' },
@@ -596,6 +588,12 @@ const styles = StyleSheet.create({
   cardBar: { position: 'absolute', left: 0, top: 18, bottom: 18, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
+  apps: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  appChip: { width: '48.5%', flexGrow: 1, flexBasis: '45%', flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingHorizontal: 10, borderRadius: 18, backgroundColor: 'rgba(10,10,12,0.85)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  appIc: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  weekCard: { gap: 12, padding: 14, borderRadius: 24, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  essCard: { minHeight: 64, gap: 12 },
+  essIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   progChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(34,197,94,0.1)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.3)' },
   month: { gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   monthHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
