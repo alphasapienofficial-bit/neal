@@ -1,7 +1,7 @@
 // Home: a hero panel (Revybe and the date, a time-of-day greeting, and the apps as a sideways row of black chips),
 // then this week's habit rings (tap a day to see it) and your own habits as slim cards with a checkbox.
 // Tap a habit's name to edit it.
-import { Dumbbell, Flame, Moon, Wind } from 'lucide-react-native';
+import { Dumbbell, Flame, Moon, Sparkles, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -323,9 +323,30 @@ function SummaryCard({ d, n }: { d: number; n: number }) {
   for (let i = 0; i < 365; i++) { const c = countsFor(habits, day); if (!(c.n > 0 && c.d >= c.n)) break; run++; day = addDays(day, -1); }
   return (
     <View style={styles.today}>
-      <Txt size={12} font="semibold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{E.summary.toUpperCase()}</Txt>
+      <View style={styles.sumHead}>
+        <View style={styles.sumIc}><Sparkles size={15} color="#D8B4FE" strokeWidth={2.4} /></View>
+        <GradText size={15} font="semibold" stops={['#F3E8FF', '#D8B4FE', '#C4B5FD']} style={{ flex: 1 }}>{E.summary}</GradText>
+        {/* three small rings: workouts (3 a week), meditation (35 min a week) and today's habits */}
+        <Dot pct={week.length / 3} tint={BADGE.work} label={E.apps.workout}><Dumbbell size={13} color={BADGE.work} strokeWidth={2.6} /></Dot>
+        <Dot pct={calmMin / 35} tint={BADGE.calm} label={E.apps.meditate}><MeditateIcon size={13} color={BADGE.calm} strokeWidth={2.4} /></Dot>
+        <Dot pct={n ? d / n : 0} tint={BADGE.today} label={E.yours}><Icon name="check" size={13} color={BADGE.today} width={3} /></Dot>
+      </View>
       <ProseLine parts={[...E.sumWork(week.length, workMin), ...E.sumCalm(calmMin)]} />
       <ProseLine parts={E.sumStreak(run, d, n)} />
+    </View>
+  );
+}
+
+// A small ring that fills toward a goal, with an icon in the middle.
+function Dot({ pct, tint, label, children }: { pct: number; tint: string; label: string; children: React.ReactNode }) {
+  const p = Math.max(0, Math.min(1, pct)), C = 2 * Math.PI * 15;
+  return (
+    <View style={styles.dot38} accessibilityLabel={`${label}: ${Math.round(p * 100)}%`}>
+      <Svg width={38} height={38} viewBox="0 0 38 38" style={StyleSheet.absoluteFill}>
+        <Circle cx={19} cy={19} r={15} stroke={`${tint}26`} strokeWidth={3.5} fill={p >= 1 ? `${tint}22` : 'none'} />
+        {p > 0 ? <Circle cx={19} cy={19} r={15} stroke={tint} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`${p * C} ${C}`} transform="rotate(-90 19 19)" /> : null}
+      </Svg>
+      {children}
     </View>
   );
 }
@@ -335,7 +356,7 @@ function ProseLine({ parts }: { parts: Prose }) {
   return (
     <View style={styles.prose}>
       {parts.flatMap((p, i) => typeof p === 'string'
-        ? p.split(' ').filter(Boolean).map((w, j) => <Txt key={`${i}-${j}`} size={15} font="medium" color="rgba(245,245,247,0.86)">{w}</Txt>)
+        ? p.split(' ').filter(Boolean).map((w, j) => <Txt key={`${i}-${j}`} size={14} font="medium" color="rgba(245,245,247,0.86)">{w}</Txt>)
         : [(
           <View key={i} style={[styles.badge, { backgroundColor: `${BADGE[p.k]}22`, borderColor: `${BADGE[p.k]}55` }]}>
             {p.k === 'streak' ? <Flame size={12} color={BADGE[p.k]} strokeWidth={2.6} /> : p.k === 'work' ? <Dumbbell size={12} color={BADGE[p.k]} strokeWidth={2.6} /> : p.k === 'calm' ? <MeditateIcon size={12} color={BADGE[p.k]} /> : <Icon name="check" size={12} color={BADGE[p.k]} width={3} />}
@@ -468,9 +489,12 @@ const styles = StyleSheet.create({
   day: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   dayNow: { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.45)' },
   weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
-  prose: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5, rowGap: 6 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 26, paddingHorizontal: 9, borderRadius: 99, borderWidth: 1 },
-  today: { gap: 10, padding: 16, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  prose: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4, rowGap: 4 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 24, paddingHorizontal: 8, borderRadius: 99, borderWidth: 1 },
+  sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sumIc: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(216,180,254,0.12)', marginRight: 2 },
+  dot38: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  today: { gap: 8, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   cardBar: { position: 'absolute', left: 0, top: 18, bottom: 18, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
