@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { BarChart3, BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, House, ListTodo, Moon, Pencil, Plus, Settings, Wind } from 'lucide-react-native';
+import { BarChart3, BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
 import { TomatoIcon } from './TomatoIcon';
@@ -104,8 +104,7 @@ export function MenuButton({ onPress }: { onPress: () => void }) {
 // A floating capsule across the bottom with an icon per section; the open one sits on a white pill.
 // Settings lives at the top right of each screen. The violet add button floats above the capsule on
 // screens that can add something.
-// The round habits button sits beside the nav: a + with a small pencil, since it adds a habit or edits them.
-export function BottomNav({ tab, onGroup, add, onHabit }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void } | null; onHabit?: () => void }) {
+export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void } | null }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   return (
@@ -120,7 +119,6 @@ export function BottomNav({ tab, onGroup, add, onHabit }: { tab: Tab; onGroup: (
         </Defs>
         <Rect width="10" height="10" fill="url(#navFade)" />
       </Svg>
-      <View style={styles.navRow}>
       <View style={styles.navBar}>
         <Grad radius={29} stops={['#1C1C20', '#0E0E11', '#08080A']} x1={0} y1={0} x2={0} y2={1} />
         {NAV.map(({ id, Ic, label }) => {
@@ -135,15 +133,6 @@ export function BottomNav({ tab, onGroup, add, onHabit }: { tab: Tab; onGroup: (
             </Press>
           );
         })}
-      </View>
-      {onHabit ? (
-        <Press to={0.9} buzz onPress={onHabit} accessibilityLabel={content.nav.habit} style={styles.habitBtn}>
-          <Grad radius={29} stops={VIOLET} />
-          <Shine radius={29} alpha={0.35} />
-          <Plus size={26} color="#FFFFFF" strokeWidth={2.8} />
-          <View style={styles.habitPen}><Pencil size={9} color="#5B21B6" strokeWidth={3} /></View>
-        </Press>
-      ) : null}
       </View>
       {add && add.icon === 'plus' ? (
         <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + 58 + 14 }]}>
@@ -181,12 +170,9 @@ const styles = StyleSheet.create({
   tabCard: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, paddingHorizontal: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   tabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 15, backgroundColor: '#F5F5F7' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, alignItems: 'center', zIndex: 20, elevation: 20 },
-  navRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  habitBtn: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', boxShadow: '0px 10px 28px -8px rgba(124,58,237,0.7)' },
-  habitPen: { position: 'absolute', right: 11, bottom: 11, width: 16, height: 16, borderRadius: 8, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   navBar: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 58, paddingHorizontal: 6, borderRadius: 29, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.95)' },
-  tab: { width: 52, height: 46, alignItems: 'center', justifyContent: 'center' },
-  pill: { width: 46, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  tab: { width: 56, height: 46, alignItems: 'center', justifyContent: 'center' },
+  pill: { width: 50, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 20, backgroundColor: '#F5F5F7' },
   plusBtn: { position: 'absolute', right: 20, width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 28px 2px rgba(124,58,237,0.55)' },
   fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(229,229,229,0.43)' },

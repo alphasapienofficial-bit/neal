@@ -85,7 +85,8 @@ function Main() {
   // The round button beside the nav: + where you can add something, play on Focus and Workout,
   // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
-    if (tab === 'home') return null;
+    // Home with habits: a + that adds one, or offers Add a habit / Edit habits
+    if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.nav.habit, icon: 'plus', run: () => setHabitAsk((n) => n + 1) } : null;
     if (tab === 'study' || tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
@@ -124,7 +125,7 @@ function Main() {
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
           <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14} />
-          <BottomNav tab={tab} onGroup={onGroup} add={fab} onHabit={() => { go('home'); setHabitAsk((n) => n + 1); }} />
+          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {/* adding a habit: pick a goal, or make one by hand */}
           {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}
           {manual ? <HabitSheet habit={null} task={false} onClose={() => setManual(false)} /> : null}
