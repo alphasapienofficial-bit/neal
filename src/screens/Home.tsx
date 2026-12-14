@@ -3,7 +3,7 @@
 import { Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Mask, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { MenuButton } from '../components/Chrome';
 import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
@@ -426,55 +426,54 @@ function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string;
 }
 
 // The hero's light: a soft white glow from the top right on black, and a thin lit edge along the bottom.
-// The hero's surface: obsidian black with soft coloured light pooling in from the corners (violet top right,
-// blue on the left, a little amber low down), a glossy sheen at the top and a coloured edge along the bottom.
+// The hero's surface: obsidian black, a fine dot grid that fades out towards the bottom, a soft white light
+// in the top right, a glossy sheen at the top and a thin light edge along the bottom. No colour.
 function Glow({ height }: { height: number }) {
   const { width } = useWindowDimensions();
   return (
     <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
         <LinearGradient id="obs" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#0E0E13" />
+          <Stop offset="0" stopColor="#111114" />
           <Stop offset="1" stopColor="#050506" />
         </LinearGradient>
-        <RadialGradient id="gV" cx="92%" cy="6%" r="62%">
-          <Stop offset="0" stopColor="#8B5CF6" stopOpacity="0.32" />
-          <Stop offset="0.55" stopColor="#8B5CF6" stopOpacity="0.06" />
-          <Stop offset="1" stopColor="#8B5CF6" stopOpacity="0" />
-        </RadialGradient>
-        <RadialGradient id="gB" cx="0%" cy="48%" r="55%">
-          <Stop offset="0" stopColor="#3B82F6" stopOpacity="0.18" />
-          <Stop offset="1" stopColor="#3B82F6" stopOpacity="0" />
-        </RadialGradient>
-        <RadialGradient id="gA" cx="70%" cy="100%" r="45%">
-          <Stop offset="0" stopColor="#F59E0B" stopOpacity="0.12" />
-          <Stop offset="1" stopColor="#F59E0B" stopOpacity="0" />
+        <Pattern id="dots" width={18} height={18} patternUnits="userSpaceOnUse">
+          <Circle cx={9} cy={9} r={0.9} fill="#FFFFFF" fillOpacity={0.09} />
+        </Pattern>
+        <LinearGradient id="fadeDots" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="1" />
+          <Stop offset="0.75" stopColor="#FFFFFF" stopOpacity="0" />
+        </LinearGradient>
+        <Mask id="dotMask">
+          <Rect width={width} height={height} fill="url(#fadeDots)" />
+        </Mask>
+        <RadialGradient id="gW" cx="90%" cy="0%" r="65%">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.13" />
+          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.03" />
+          <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </RadialGradient>
         <LinearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.07" />
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.06" />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </LinearGradient>
         <LinearGradient id="heroEdge" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#60A5FA" stopOpacity="0" />
-          <Stop offset="0.3" stopColor="#60A5FA" stopOpacity="0.55" />
-          <Stop offset="0.6" stopColor="#A78BFA" stopOpacity="0.7" />
-          <Stop offset="0.85" stopColor="#FBBF24" stopOpacity="0.45" />
-          <Stop offset="1" stopColor="#FBBF24" stopOpacity="0" />
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
+          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.4" />
+          <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </LinearGradient>
       </Defs>
       <Rect width={width} height={height} fill="url(#obs)" />
-      <Rect width={width} height={height} fill="url(#gV)" />
-      <Rect width={width} height={height} fill="url(#gB)" />
-      <Rect width={width} height={height} fill="url(#gA)" />
+      <Rect width={width} height={height} fill="url(#dots)" mask="url(#dotMask)" />
+      <Rect width={width} height={height} fill="url(#gW)" />
       <Rect width={width} height={Math.min(160, height * 0.35)} fill="url(#sheen)" />
-      <Rect x={width * 0.12} y={height - 1.5} width={width * 0.76} height={1.5} fill="url(#heroEdge)" />
+      <Rect x={width * 0.15} y={height - 1.5} width={width * 0.7} height={1.5} fill="url(#heroEdge)" />
     </Svg>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 26, gap: 26, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(167,139,250,0.16)' },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 26, gap: 26, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.09)' },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, marginBottom: 14 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', boxShadow: '0px 0px 10px 2px rgba(255,255,255,0.5)' },
