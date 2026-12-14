@@ -134,7 +134,7 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
   );
 }
 
-export function MaintSheet({ onClose, onCalc }: { onClose: () => void; onCalc: () => void }) {
+export function MaintSheet({ onClose, onCalc, onSaved }: { onClose: () => void; onCalc: () => void; onSaved?: () => void }) {
   const { profile, setProfile } = useStore();
   const b = bodyBurn(profile);
   const [v, setV] = useState(profile.own ? String(profile.own) : '');
@@ -146,6 +146,7 @@ export function MaintSheet({ onClose, onCalc }: { onClose: () => void; onCalc: (
           const n = Math.round(Number(v));
           if (!(n >= 1000 && n <= 5000)) { setErr(C.maintErr); return; }
           setProfile((p) => { p.own = n; });
+          onSaved?.();
           close();
         }} />
         <Btn label={C.maintCalcBtn} kind="ghost" icon="bolt" onPress={() => { close(); setTimeout(onCalc, 260); }} />
@@ -161,7 +162,7 @@ export function MaintSheet({ onClose, onCalc }: { onClose: () => void; onCalc: (
   );
 }
 
-export function MaintWizard({ onClose }: { onClose: () => void }) {
+export function MaintWizard({ onClose, onSaved }: { onClose: () => void; onSaved?: () => void }) {
   const { profile, setProfile } = useStore();
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Profile>({ weightKg: profile.weightKg, heightCm: profile.heightCm, age: profile.age, sex: profile.sex, activity: profile.activity || 'desk' });
@@ -181,6 +182,7 @@ export function MaintWizard({ onClose }: { onClose: () => void }) {
       setD((x) => ({ ...x, age: aa }));
     } else if (step === 3) {
       setProfile((p) => { Object.assign(p, d); delete p.own; });
+      onSaved?.();
       close();
       return;
     }

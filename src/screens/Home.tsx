@@ -1,10 +1,10 @@
 // Home: a hero panel (Revybe and the date, a time-of-day greeting, and the apps as a sideways row of black chips),
 // then this week's habit rings (tap a day to see it) and your own habits as slim cards with a checkbox.
 // Tap a habit's name to edit it.
-import { Dumbbell, Flame, Moon, Sparkles, Wind } from 'lucide-react-native';
+import { Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { MenuButton } from '../components/Chrome';
 import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
@@ -13,6 +13,7 @@ import { Icon } from '../components/Icon';
 import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
 import { DragList } from '../components/DragList';
+import { MaintSheet, MaintWizard } from '../components/food/CalorieSheets';
 import { Slider } from '../components/Slider';
 import { Sheet } from '../components/Sheet';
 import { Btn } from '../components/ui';
@@ -49,6 +50,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dayOpen, setDayOpen] = useState('');
   const [editMode, setEditMode] = useState(false); // the Edit habits sheet
+  const [progress, setProgress] = useState(false); // the Progress sheet
   const [dragging, setDragging] = useState(false); // a habit is held in that sheet
   const [heroH, setHeroH] = useState(0);
   const [explore, setExplore] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
@@ -148,6 +150,10 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
         <View style={styles.section}>
             <View style={styles.headRow}>
               <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
+              <Press onPress={() => setProgress(true)} to={0.94} style={styles.progChip} accessibilityLabel={E.progress}>
+                <TrendingUp size={16} color="#86EFAC" strokeWidth={2.4} />
+                <Txt size={13} font="semibold">{E.progress}</Txt>
+              </Press>
               <Press onPress={() => setEditMode(true)} to={0.9} style={styles.square} accessibilityLabel={E.editHabits}>
                 <Icon name="edit" size={18} color={colors.fg} width={2.4} />
               </Press>
@@ -157,7 +163,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
               </Press>
             </View>
 
-            <WeekGrid list={mine} onDay={setDayOpen} onTick={tickHabit} />
             {mine.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[i % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
           </View>
       </ScrollView>
@@ -195,6 +200,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
           />
         </Sheet>
       ) : null}
+      {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
     </View>
   );
@@ -303,7 +309,10 @@ function Shimmer() {
 const BADGE = { work: '#FB923C', calm: '#A5B4FC', cal: '#FBBF24' };
 function SummaryCard({ d, n }: { d: number; n: number }) {
   const { gym, calm, habits, food, profile } = useStore();
-  const [goalOpen, setGoalOpen] = useState(false);
+  // calories: no target yet → ask for maintenance first (or work it out), then the target slider
+  const [step, setStep] = useState<'' | 'maint' | 'wizard' | 'goal'>('');
+  const next = useRef<'' | 'maint' | 'wizard' | 'goal'>('');
+  const closed = (from: typeof step) => { const n = next.current; next.current = ''; setStep((s) => (s === from ? n : s)); };
   const goal = profile.goalKcal || 0;
   const k = today(), from = addDays(k, -6);
   const workouts = gym.hist.filter((h) => h.d >= from && h.d <= k).length;
@@ -335,12 +344,14 @@ function SummaryCard({ d, n }: { d: number; n: number }) {
         <Ring3 pct={workouts / 3} tint={BADGE.work} label={E.apps.workout} value={E.sumWork(workouts)}><Dumbbell size={20} color={BADGE.work} strokeWidth={2.4} /></Ring3>
         <Ring3 pct={calmMin / 35} tint={BADGE.calm} label={E.apps.meditate} value={E.sumCalm(calmMin)}><MeditateIcon size={20} color={BADGE.calm} strokeWidth={2.2} /></Ring3>
         {goal ? (
-          <Ring3 pct={eaten / (goal * 7)} tint={BADGE.cal} label={E.sumCalLabel} value={eaten ? E.sumCal(fmtK(eaten)) : E.sumWork(0)} onPress={() => setGoalOpen(true)}><Flame size={20} color={BADGE.cal} strokeWidth={2.4} /></Ring3>
+          <Ring3 pct={eaten / (goal * 7)} tint={BADGE.cal} label={E.sumCalLabel} value={eaten ? E.sumCal(fmtK(eaten)) : E.sumWork(0)} onPress={() => setStep('goal')}><Flame size={20} color={BADGE.cal} strokeWidth={2.4} /></Ring3>
         ) : (
-          <Ring3 pct={0} tint={BADGE.cal} label={E.sumCalLabel} value={E.sumCalSet} muted onPress={() => setGoalOpen(true)}><Icon name="plus" size={20} color={BADGE.cal} width={2.8} /></Ring3>
+          <Ring3 pct={0} tint={BADGE.cal} label={E.sumCalLabel} value={E.sumCalSet} muted onPress={() => setStep('maint')}><Icon name="plus" size={20} color={BADGE.cal} width={2.8} /></Ring3>
         )}
       </View>
-      {goalOpen ? <GoalSheet onClose={() => setGoalOpen(false)} /> : null}
+      {step === 'maint' ? <MaintSheet onClose={() => closed('maint')} onCalc={() => setStep('wizard')} onSaved={() => { next.current = 'goal'; }} /> : null}
+      {step === 'wizard' ? <MaintWizard onClose={() => closed('wizard')} onSaved={() => { next.current = 'goal'; }} /> : null}
+      {step === 'goal' ? <GoalSheet onClose={() => closed('goal')} onMaint={() => { next.current = 'maint'; }} /> : null}
     </View>
   );
 }
@@ -365,7 +376,7 @@ function Ring3({ pct, tint, label, value, muted, onPress, children }: { pct: num
 
 // Pick how many calories to eat a day with a slider; it shows the week's total and, against what your body
 // burns, about how much weight that would lose (or gain) a week (7,700 kcal is about 1 kg).
-function GoalSheet({ onClose }: { onClose: () => void }) {
+function GoalSheet({ onClose, onMaint }: { onClose: () => void; onMaint: () => void }) {
   const { profile, setProfile, toast } = useStore();
   const burn = bodyBurn(profile);
   const [v, setV] = useState(profile.goalKcal || Math.max(1200, Math.round((burn.kcal - 500) / 50) * 50));
@@ -381,11 +392,15 @@ function GoalSheet({ onClose }: { onClose: () => void }) {
             <Txt size={40} font="display">{fmtK(v)}</Txt>
             <Txt size={13} color={colors.muted}>{E.goalDay}</Txt>
           </View>
+          <Press onPress={() => { onMaint(); close(); }} to={0.97} style={styles.maintRow} accessibilityLabel={E.goalMaintChange}>
+            <Txt size={13} color={colors.muted} style={{ flex: 1 }}>{E.goalMaint(fmtK(burn.kcal))}</Txt>
+            <Txt size={13} font="semibold" color="#C4B5FD">{E.goalMaintChange}</Txt>
+          </Press>
           <Slider value={v} min={1200} max={4000} step={50} onChange={setV} onDrag={setDrag} tint={BADGE.cal} label={E.goalSlider} />
           <View style={styles.goalBox}>
             <Txt size={13} font="semibold" color={colors.muted}>{E.goalWeek(fmtK(v * 7))}</Txt>
             <Txt size={17} font="semibold" color={tone}>{result}</Txt>
-            <Txt size={12} color={colors.faint}>{E.goalBasis(fmtK(burn.kcal))}{burn.personal ? '' : ' ' + E.goalBasisHint}</Txt>
+            {burn.personal ? null : <Txt size={12} color={colors.faint}>{E.goalBasisHint}</Txt>}
           </View>
           <Btn label={E.goalSave} onPress={() => { setProfile((p) => { p.goalKcal = v; }); toast(E.goalSaved); close(); }} />
           {profile.goalKcal ? <Btn label={E.goalRemove} kind="text" onPress={() => { setProfile((p) => { delete p.goalKcal; }); close(); }} /> : null}
@@ -451,37 +466,83 @@ function Check({ done, disabled, label, onPress }: { done: boolean; disabled?: b
   );
 }
 
-// This week as a grid: your habits down the left, the days across the top and a box for each.
-// Today's boxes can be ticked; tap a date to see that day.
-function WeekGrid({ list, onDay, onTick }: { list: ReturnType<typeof status>[]; onDay: (d: string) => void; onTick: (h: Habit) => void }) {
-  const k = today(), days = weekKeys();
+// Progress: this week as day pills (tap one to see how it went), then each habit's month as a calendar of
+// blocks, green where it was done.
+function ProgressSheet({ onClose }: { onClose: () => void }) {
+  const { habits } = useStore();
+  const k = today();
+  const [sel, setSel] = useState(k);
+  const c = countsFor(habits, sel);
+  const list = habits.habits.filter((h) => !isTask(h));
+  const now = parse(k), y = now.getFullYear(), m = now.getMonth();
+  const monthName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   return (
-    <View style={styles.grid7}>
-      <View style={styles.gRow}>
-        <View style={styles.gName}><Label>{E.thisWeek}</Label></View>
-        {days.map((day) => {
-          const dt = parse(day), now = day === k, future = day > k;
-          return (
-            <Press key={day} onPress={() => onDay(day)} disabled={future} to={0.9} style={[styles.gHead, now && styles.gHeadNow]} accessibilityLabel={nice(day)}>
-              <Txt size={10} font="semibold" color={now ? '#0A0A0A' : colors.faint}>{WEEK[dt.getDay()].slice(0, 1)}</Txt>
-              <Txt size={12} font="semibold" color={now ? '#0A0A0A' : future ? colors.faint : colors.fg}>{String(dt.getDate())}</Txt>
-            </Press>
-          );
-        })}
-      </View>
-      {list.map((st) => (
-        <View key={st.h.id} style={styles.gRow}>
-          <Txt size={13} font="medium" numberOfLines={1} style={styles.gName}>{st.h.name}</Txt>
-          {days.map((day) => {
-            const done = fin(st.h, day), now = day === k, future = day > k;
-            const box = <View style={[styles.gBox, done && styles.gBoxOn, now && !done && styles.gBoxNow, future && { opacity: 0.35 }]}>{done ? <Icon name="check" size={12} color="#FFFFFF" width={3.4} /> : null}</View>;
-            return now
-              ? <Press key={day} onPress={() => onTick(st.h)} disabled={!st.due && !st.done} hitSlop={4} to={0.85} style={styles.gCell} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`${st.h.name}, ${E.today}`}>{box}</Press>
-              : <View key={day} style={styles.gCell} accessibilityLabel={`${st.h.name}, ${nice(day)}: ${done ? E.doneWord : E.notDone}`}>{box}</View>;
+    <Sheet tall onClose={onClose} title={E.progressTitle}>
+      <View style={{ gap: 10 }}>
+        <Label>{E.thisWeek}</Label>
+        <View style={styles.week}>
+          {weekKeys().map((day) => {
+            const future = day > k;
+            const cc = future ? { d: 0, n: 0 } : countsFor(habits, day);
+            return <Day key={day} day={day} isToday={day === sel} future={future} d={cc.d} n={cc.n} onPress={() => setSel(day)} />;
           })}
         </View>
-      ))}
+        <Txt size={13} color={colors.muted} center>{E.dayLine(sel === k ? E.today : nice(sel), c.d, c.n)}</Txt>
+      </View>
+      <View style={{ gap: 10, marginTop: 8 }}>
+        <Label>{E.thisMonth(monthName)}</Label>
+        {list.length ? list.map((h) => <MonthBlocks key={h.id} h={h} y={y} m={m} k={k} />) : <Txt size={13} color={colors.muted}>{E.noHabitsYet}</Txt>}
+      </View>
+    </Sheet>
+  );
+}
+
+// One habit's month: a 7-column calendar of small blocks, filled green on the days it was done.
+function MonthBlocks({ h, y, m, k }: { h: Habit; y: number; m: number; k: string }) {
+  const days = new Date(y, m + 1, 0).getDate();
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7; // weeks start on Monday
+  const key = (d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  let done = 0, past = 0;
+  for (let d = 1; d <= days; d++) { const kk = key(d); if (kk <= k) { past++; if (fin(h, kk)) done++; } }
+  const cells: (number | 0)[] = [...Array(lead).fill(0), ...Array.from({ length: days }, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(0);
+  const rows = Array.from({ length: cells.length / 7 }, (_, r) => cells.slice(r * 7, r * 7 + 7));
+  return (
+    <View style={styles.month}>
+      <View style={styles.monthHead}>
+        <Txt size={15} font="semibold" numberOfLines={1} style={{ flex: 1 }}>{h.name}</Txt>
+        <Txt size={12} font="semibold" color={done ? GREEN : colors.muted}>{E.monthDone(done, past)}</Txt>
+      </View>
+      <View style={{ gap: 4 }}>
+        {rows.map((r, ri) => (
+          <View key={ri} style={styles.mRow}>
+            {r.map((d, ci) => {
+              if (!d) return <View key={ci} style={styles.mCell} />;
+              const kk = key(d), ok = kk <= k && fin(h, kk), isNow = kk === k, future = kk > k;
+              return <View key={ci} style={[styles.mCell, styles.mBlock, ok && styles.mOn, isNow && !ok && styles.mNow, future && { opacity: 0.35 }]} />;
+            })}
+          </View>
+        ))}
+      </View>
     </View>
+  );
+}
+
+// One day of the week as a rounded pill: its name, its date and a ring that fills as the day's habits get
+// done (green with a tick when all are done). Today has a brighter edge.
+function Day({ day, isToday, future, d, n, onPress }: { day: string; isToday: boolean; future: boolean; d: number; n: number; onPress: () => void }) {
+  const full = n > 0 && d >= n, pct = n ? Math.min(1, d / n) : 0;
+  const date = parse(day);
+  return (
+    <Press onPress={onPress} disabled={future} to={0.94} style={[styles.day, isToday && styles.dayNow, future && { opacity: 0.45 }]} accessibilityLabel={E.dayLabel(nice(day), d, n)}>
+      <Txt size={12} font="medium" color={isToday ? colors.fg : colors.muted}>{WEEK[date.getDay()]}</Txt>
+      <Txt size={14} font="semibold">{String(date.getDate())}</Txt>
+      <Svg width={24} height={24} viewBox="0 0 36 36">
+        <Circle cx={18} cy={18} r={15} stroke="rgba(255,255,255,0.1)" strokeWidth={4} fill={full ? GREEN : 'none'} />
+        {pct > 0 && !full ? <Circle cx={18} cy={18} r={15} stroke={GREEN} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${pct * 94.2} 94.2`} transform="rotate(-90 18 18)" /> : null}
+        {full ? <Path d="m11 18.5 4.5 4.5 9.5-9.5" stroke="#FFFFFF" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      </Svg>
+    </Press>
   );
 }
 
@@ -526,6 +587,7 @@ const styles = StyleSheet.create({
   weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sumIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(216,180,254,0.12)', marginRight: 2 },
+  maintRow: { flexDirection: 'row', alignItems: 'center', height: 40, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.04)' },
   goalBox: { gap: 6, padding: 14, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   rings: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 4 },
   ring3: { flex: 1, alignItems: 'center', gap: 2 },
@@ -534,15 +596,14 @@ const styles = StyleSheet.create({
   cardBar: { position: 'absolute', left: 0, top: 18, bottom: 18, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
-  grid7: { gap: 10, padding: 12, borderRadius: 22, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
-  gRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  gName: { flex: 1, paddingRight: 6 },
-  gHead: { width: 30, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  gHeadNow: { backgroundColor: '#F5F5F7' },
-  gCell: { width: 30, alignItems: 'center' },
-  gBox: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.14)' },
-  gBoxOn: { backgroundColor: GREEN, borderColor: GREEN },
-  gBoxNow: { borderColor: 'rgba(255,255,255,0.55)' },
+  progChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(34,197,94,0.1)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.3)' },
+  month: { gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  monthHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  mRow: { flexDirection: 'row', gap: 4 },
+  mCell: { flex: 1, height: 16 },
+  mBlock: { borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.06)' },
+  mOn: { backgroundColor: GREEN },
+  mNow: { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, paddingLeft: 20, paddingRight: 16, paddingVertical: 14, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   cardDone: { backgroundColor: 'rgba(34,197,94,0.08)', borderColor: 'rgba(34,197,94,0.3)' },
   check: { width: 34, height: 34 },
