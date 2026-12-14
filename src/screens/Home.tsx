@@ -1,5 +1,5 @@
-// Home: a hero (Revybe, the greeting and the apps as chips with their streaks), then Habits: this week's day
-// pills, the essential habits (workout, meditate, breath work, focus) and your own habits.
+// Home: a hero (Revybe, the greeting and Explore apps: a sideways row of app cards, each with a bar for how
+// much you did this week), then Your habits: this week's day pills and your habit cards.
 import { Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
@@ -78,27 +78,11 @@ const runOf = (has: (day: string) => boolean) => {
 export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen: (t: Tab) => void; onMenu: () => void; onAddHabit: () => void; top: number; bottom: number }) {
   const { habits, setHabits, toast, celebrate, confirm, gym, calm, focus, prefs, setPrefs } = useStore();
   const essDone = (id: EssId, day: string) => handOf(prefs, day)[id] ?? fromSession(id, day, gym, calm, focus);
-  const setEss = (id: EssId, done: boolean) => {
-    Vibration.vibrate(20);
-    setPrefs((p) => {
-      const ess = (p.ess || {}) as Record<string, unknown>;
-      const day = { ...handOf(p, k), [id]: done };
-      const keep = Object.keys(ess).sort().slice(-60).filter((d) => d !== k); // about two months of hand ticks
-      p.ess = Object.fromEntries([...keep.map((d) => [d, ess[d]]), [k, day]]) as Prefs['ess'];
-    });
-  };
-  // unticking something a session logged asks first; the session itself stays in its log
-  const tickEssential = (id: EssId) => {
-    const done = essDone(id, k);
-    if (done && fromSession(id, k, gym, calm, focus)) confirm({ title: E.untickTitle, text: E.untickText, ok: E.untickOk, onOk: () => setEss(id, false) });
-    else setEss(id, !done);
-  };
   const [editing, setEditing] = useState<Habit | null>(null);
   const [dayOpen, setDayOpen] = useState('');
   const [editMode, setEditMode] = useState(false); // the Edit habits sheet
   const [dragging, setDragging] = useState(false); // a habit is held in that sheet
   const [heroH, setHeroH] = useState(0);
-  const [explore, setExplore] = useState(false); // shows a remove button on each of your habits // the day shown in the week's day sheet
   const g = greeting();
   const greetWords = content.greet[g].split(' '); // "Good" plain, "morning" in the gradient
   const k = today();
@@ -139,20 +123,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
     if (res.party) celebrate();
   };
 
-  // Explore apps: a chip just above the nav that opens a sheet of the apps (on Home with or without habits)
-  const exploreChip = (
-    <>
-      <Press onPress={() => setExplore(true)} to={0.95} style={[styles.explore, { bottom: bottom - 34 }]} accessibilityLabel={E.explore}>
-        <Grad radius={99} stops={['#1E1E24', '#111115', '#0A0A0C']} x1={0} y1={0} x2={1} y2={1} />
-        <View style={styles.exploreIcons}>
-          {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: `${x.tint}33` }]}><x.Ic size={12} color={x.tint} strokeWidth={2.4} /></View>)}
-        </View>
-        <ExploreLabel />
-      </Press>
-      {explore ? <ExploreSheet onClose={() => setExplore(false)} onOpen={onOpen} /> : null}
-    </>
-  );
-
   if (empty) {
     // No habits yet: Revybe in gold, the greeting and an add button in the middle of the screen,
     // the settings button at the top right and an Explore apps chip just above the nav.
@@ -170,7 +140,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
             <Txt size={14} font="semibold" color="#FFFFFF">{E.add}</Txt>
           </Press>
         </View>
-        {exploreChip}
       </View>
     );
   }
@@ -189,50 +158,15 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
             </View>
             <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
           </View>
-          <AppChips onOpen={onOpen} />
-        </View>
-
-        <View style={[styles.section, { gap: 14 }]}>
-        <GradText size={22} font="head" stops={HEAD_GRAD}>{E.habitsHead}</GradText>
-
-        {/* this week: one pill per day, counting the essential habits and yours */}
-        <View style={styles.weekCard}>
-          <View style={styles.weekHead}>
-            <Label>{E.thisWeek}</Label>
-            <Txt size={12} font="semibold" color={colors.muted}>{E.weekDone(todayC.d + ESSENTIALS.filter((e) => essDone(e.id, k)).length, todayC.n + ESSENTIALS.length)}</Txt>
+          <View style={{ gap: 10 }}>
+            <Label>{E.exploreHead}</Label>
+            <AppCards onOpen={onOpen} />
           </View>
-          <View style={styles.week}>
-            {weekKeys().map((day) => {
-              const future = day > k;
-              const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
-              const ed = future ? 0 : ESSENTIALS.filter((e) => essDone(e.id, day)).length;
-              return <Day key={day} day={day} isToday={day === k} future={future} d={c.d + ed} n={c.n + ESSENTIALS.length} onPress={() => setDayOpen(day)} />;
-            })}
-          </View>
-        </View>
-        </View>
-
-        <View style={styles.section}>
-          <GradText size={17} font="semibold" trail={E.titleRest} stops={HEAD_GRAD}>{E.titleGrad}</GradText>
-          {ESSENTIALS.map((e) => {
-            const done = essDone(e.id, k);
-            return (
-              <View key={e.id} style={[styles.card, styles.essCard, done && styles.cardDone]}>
-                <Check done={done} label={E.items[e.id]} onPress={() => tickEssential(e.id)} />
-                <View style={[styles.essIc, { backgroundColor: `${e.tint}1F` }]}><e.Ic size={16} color={e.tint} strokeWidth={2.3} /></View>
-                <Txt size={15} font="semibold" numberOfLines={1} style={{ flex: 1 }} color={done ? 'rgba(245,245,247,0.7)' : colors.fg}>{E.items[e.id]}</Txt>
-                <Press onPress={() => onOpen(e.tab)} to={0.94} style={styles.go} accessibilityLabel={E.startLabel[e.id]}>
-                  <Txt size={13} font="semibold" color="#0A0A0A">{E.start[e.id]}</Txt>
-                  <Icon name="chev" size={12} color="#0A0A0A" width={2.8} />
-                </Press>
-              </View>
-            );
-          })}
         </View>
 
         <View style={styles.section}>
             <View style={styles.headRow}>
-              <GradText size={17} font="semibold" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
+              <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
               <Press onPress={() => setEditMode(true)} to={0.9} style={styles.square} accessibilityLabel={E.editHabits}>
                 <Icon name="edit" size={18} color={colors.fg} width={2.4} />
               </Press>
@@ -242,14 +176,35 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
               </Press>
             </View>
 
+            {/* this week: a pill per day with a tick when all your habits were done, and a dot for a
+                workout (orange) and for meditation (lavender) that day */}
+            <View style={styles.weekCard}>
+              <View style={styles.weekHead}>
+                <Label>{E.thisWeekHead}</Label>
+                <Txt size={12} font="semibold" color={colors.muted}>{E.todayCount(todayC.d, todayC.n)}</Txt>
+              </View>
+              <View style={styles.week}>
+                {weekKeys().map((day) => {
+                  const future = day > k;
+                  const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
+                  return <Day key={day} day={day} isToday={day === k} future={future} d={c.d} n={c.n} work={!future && essDone('workout', day)} calm={!future && essDone('meditate', day)} onPress={() => setDayOpen(day)} />;
+                })}
+              </View>
+              <View style={styles.legend}>
+                <View style={styles.legendItem}><View style={[styles.legendTick]}><Icon name="check" size={8} color="#FFFFFF" width={4} /></View><Txt size={11} color={colors.muted}>{E.legendAll}</Txt></View>
+                <View style={styles.legendItem}><View style={[styles.mark, { backgroundColor: MARK.work }]} /><Txt size={11} color={colors.muted}>{E.legendWork}</Txt></View>
+                <View style={styles.legendItem}><View style={[styles.mark, { backgroundColor: MARK.calm }]} /><Txt size={11} color={colors.muted}>{E.legendCalm}</Txt></View>
+              </View>
+            </View>
+
             {mine.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[i % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
           </View>
       </ScrollView>
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
           <View style={{ gap: 8 }}>
-            <Txt size={13} font="semibold" color={colors.muted}>{E.title}</Txt>
-            {ESSENTIALS.map((e) => <DayRow key={e.id} name={E.items[e.id]} done={essDone(e.id, dayOpen)} />)}
+            <DayRow name={E.legendWork} done={essDone('workout', dayOpen)} />
+            <DayRow name={E.items.meditate} done={essDone('meditate', dayOpen)} />
             <Txt size={13} font="semibold" color={colors.muted} style={{ marginTop: 8 }}>{E.yours}</Txt>
             {habits.habits.filter((h) => !isTask(h)).length
               ? habits.habits.filter((h) => !isTask(h)).map((h) => <DayRow key={h.id} name={h.name} done={fin(h, dayOpen)} />)
@@ -257,7 +212,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
           </View>
         </Sheet>
       ) : null}
-      {exploreChip}
       {editMode ? (
         <Sheet tall lockScroll={dragging} onClose={() => setEditMode(false)} title={E.editHabits} footer={<Btn label={E.removeAll} kind="danger" icon="trash" onPress={removeAll} />}>
           <Txt size={13} color={colors.muted}>{E.reorderHint}</Txt>
@@ -283,76 +237,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
       ) : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
     </View>
-  );
-}
-
-// The Explore chip's label and arrow. Every 30 seconds (and once soon after opening) Workout, Meditate
-// and Pomodoro drop in from the top one after another, then "Explore apps" comes back and the arrow nudges.
-const TEASE = [E.apps.workout, E.apps.meditate, E.apps.focus];
-function ExploreLabel() {
-  const [label, setLabel] = useState(E.explore);
-  const y = useRef(new Animated.Value(0)).current, op = useRef(new Animated.Value(1)).current, nudge = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    let alive = true;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    const wait = (ms: number) => new Promise<void>((r) => { timers.push(setTimeout(r, ms)); });
-    const run = (a: Animated.CompositeAnimation) => new Promise<void>((r) => a.start(() => r()));
-    const swap = async (next: string) => {
-      await run(Animated.parallel([
-        Animated.timing(op, { toValue: 0, duration: 160, useNativeDriver: true }),
-        Animated.timing(y, { toValue: 10, duration: 160, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-      ]));
-      if (!alive) return;
-      setLabel(next);
-      y.setValue(-12);
-      await run(Animated.parallel([
-        Animated.timing(op, { toValue: 1, duration: 220, useNativeDriver: true }),
-        Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 8 }),
-      ]));
-    };
-    const play = async () => {
-      for (const w of TEASE) { if (!alive) return; await swap(w); await wait(750); }
-      if (!alive) return;
-      await swap(E.explore);
-      await run(Animated.sequence([0, 1, 2].flatMap(() => [
-        Animated.timing(nudge, { toValue: 5, duration: 140, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(nudge, { toValue: 0, duration: 160, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-      ])));
-    };
-    timers.push(setTimeout(play, 2500));
-    const every = setInterval(play, 30000);
-    return () => { alive = false; timers.forEach(clearTimeout); clearInterval(every); };
-  }, [y, op, nudge]);
-  return (
-    <>
-      <View style={styles.exploreLabel}>
-        <Animated.View style={{ opacity: op, transform: [{ translateY: y }] }}>
-          <Txt size={13} font="semibold" numberOfLines={1}>{label}</Txt>
-        </Animated.View>
-      </View>
-      <Animated.View style={[styles.exploreGo, { transform: [{ translateX: nudge }] }]}><Icon name="chev" size={13} color="#0A0A0A" width={2.6} /></Animated.View>
-    </>
-  );
-}
-
-// The apps, as a grid of cards in a sheet.
-function ExploreSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (t: Tab) => void }) {
-  return (
-    <Sheet onClose={onClose} title={E.explore}>
-      {(close: () => void) => (
-        <View style={styles.grid}>
-          {APPS.map((x) => (
-            <Press key={x.tab} to={0.96} onPress={() => { close(); onOpen(x.tab); }} style={styles.gridCard} accessibilityLabel={x.name}>
-              <View style={[styles.gridIc, { backgroundColor: `${x.tint}22`, borderColor: `${x.tint}44` }]}><x.Ic size={22} color={x.tint} strokeWidth={2.2} /></View>
-              <View style={{ gap: 2 }}>
-                <Txt size={15} font="semibold" numberOfLines={1}>{x.name}</Txt>
-                <Txt size={12} color={colors.muted} numberOfLines={2}>{E.appDesc[x.tab]}</Txt>
-              </View>
-            </Press>
-          ))}
-        </View>
-      )}
-    </Sheet>
   );
 }
 
@@ -384,46 +268,54 @@ function Shimmer() {
   );
 }
 
-// The apps as chips in the hero, two to a row: icon, name and the streak (days in a row you used it).
-// Track Calories without a target asks for one first: maintenance, then the target.
-function AppChips({ onOpen }: { onOpen: (t: Tab) => void }) {
+// Explore apps: a sideways row of cards, one per app, each with a bar for how much you did this week
+// (the last 7 days) against a simple weekly goal. Tap a card to open the app.
+function AppCards({ onOpen }: { onOpen: (t: Tab) => void }) {
   const { gym, calm, focus, food, sleep, profile } = useStore();
-  const [step, setStep] = useState<'' | 'maint' | 'wizard' | 'goal'>('');
-  const next = useRef<'' | 'maint' | 'wizard' | 'goal'>('');
-  const closed = (from: typeof step) => { const n = next.current; next.current = ''; setStep((x) => (x === from ? n : x)); };
-  const has: Record<string, (d: string) => boolean> = {
-    workout: (d) => gym.hist.some((h) => h.d === d),
-    meditate: (d) => ((calm[d]?.min || 0) - (calm[d]?.b || 0)) > 0,
-    breathe: (d) => (calm[d]?.b || 0) > 0,
-    focus: (d) => focusOn(focus, d),
-    food: (d) => eatenOn(food, d) > 0,
-    sleep: (d) => !!sleep[d],
-  };
   const k = today();
+  const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(k, -i));
+  const work = gym.hist.filter((h) => h.d >= days[6] && h.d <= k).length;
+  const med = days.reduce((a, d) => a + Math.max(0, (calm[d]?.min || 0) - (calm[d]?.b || 0)), 0);
+  const br = days.reduce((a, d) => a + (calm[d]?.b || 0), 0);
+  const rounds = days.reduce((a, d) => a + (focus.hist?.[d]?.n || (focus.day?.d === d ? focus.day.n : 0) || 0), 0);
+  const eaten = days.reduce((a, d) => a + eatenOn(food, d), 0);
+  const ate = days.filter((d) => eatenOn(food, d) > 0).length;
+  const slept = days.filter((d) => !!sleep[d]).length;
+  const goal = profile.goalKcal || 0;
+  const info: Record<string, [number, string]> = {
+    workout: [work / 3, E.wkWork(work)],
+    meditate: [med / 35, E.wkMin(Math.round(med), 35)],
+    breathe: [br / 21, E.wkMin(Math.round(br), 21)],
+    focus: [rounds / 10, E.wkFocus(rounds)],
+    food: goal ? [eaten / (goal * 7), E.wkKcal(fmtK(eaten), fmtK(goal * 7))] : [ate / 7, E.wkDays(ate)],
+    sleep: [slept / 7, E.wkNights(slept)],
+  };
   return (
-    <View style={styles.apps}>
-      {APPS.map((a) => {
-        const run = runOf(has[a.tab]);
-        const needTarget = a.tab === 'food' && !profile.goalKcal;
-        const info = needTarget ? E.appSetTarget : run > 1 ? E.appRun(run) : has[a.tab](k) ? E.appToday : E.appStart;
-        const hot = !needTarget && run > 1;
+    <FlatList
+      horizontal
+      data={APPS}
+      keyExtractor={(a) => a.tab}
+      showsHorizontalScrollIndicator={false}
+      style={styles.appList}
+      contentContainerStyle={styles.appRow}
+      renderItem={({ item: a }) => {
+        const [pct, text] = info[a.tab];
+        const p = Math.max(0, Math.min(1, pct));
         return (
-          <Press key={a.tab} onPress={() => (needTarget ? setStep('maint') : onOpen(a.tab))} to={0.95} style={styles.appChip} accessibilityLabel={`${a.name}, ${info}`}>
-            <View style={[styles.appIc, { backgroundColor: `${a.tint}22` }]}><a.Ic size={17} color={a.tint} strokeWidth={2.3} /></View>
-            <View style={{ flex: 1, gap: 1 }}>
-              <Txt size={14} font="semibold" numberOfLines={1}>{a.name.replace('Track ', '')}</Txt>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                {hot ? <Flame size={11} color="#FB923C" strokeWidth={2.6} /> : needTarget ? <Icon name="plus" size={11} color="#C4B5FD" width={3} /> : null}
-                <Txt size={12} numberOfLines={1} color={hot ? '#FDBA74' : needTarget ? '#C4B5FD' : colors.muted}>{info}</Txt>
-              </View>
+          <Press onPress={() => onOpen(a.tab)} to={0.96} style={styles.appCard} accessibilityLabel={`${a.name}, ${E.weekOf(text)}`}>
+            <View style={styles.appTop}>
+              <View style={[styles.appIc, { backgroundColor: `${a.tint}22` }]}><a.Ic size={17} color={a.tint} strokeWidth={2.3} /></View>
+              <Icon name="chev" size={13} color={colors.faint} width={2.6} />
             </View>
+            <Txt size={14} font="semibold" numberOfLines={1}>{a.name}</Txt>
+            <View style={styles.bar}>
+              <View style={[styles.barFill, { width: `${p * 100}%`, backgroundColor: a.tint }]} />
+            </View>
+            <Txt size={11} numberOfLines={1} color={p > 0 ? colors.fg : colors.faint}>{E.weekOf(text)}</Txt>
           </Press>
         );
-      })}
-      {step === 'maint' ? <MaintSheet onClose={() => closed('maint')} onCalc={() => setStep('wizard')} onSaved={() => { next.current = 'goal'; }} /> : null}
-      {step === 'wizard' ? <MaintWizard onClose={() => closed('wizard')} onSaved={() => { next.current = 'goal'; }} /> : null}
-      {step === 'goal' ? <GoalSheet onClose={() => closed('goal')} onMaint={() => { next.current = 'maint'; }} /> : null}
-    </View>
+      }}
+    />
   );
 }
 
@@ -521,7 +413,8 @@ function Check({ done, disabled, label, onPress }: { done: boolean; disabled?: b
 
 // One day of the week as a rounded pill: its name, its date and a ring that fills as the day's habits get
 // done (green with a tick when all are done). Today has a brighter edge.
-function Day({ day, isToday, future, d, n, onPress }: { day: string; isToday: boolean; future: boolean; d: number; n: number; onPress: () => void }) {
+const MARK = { work: '#FB923C', calm: '#A5B4FC' };
+function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string; isToday: boolean; future: boolean; d: number; n: number; work?: boolean; calm?: boolean; onPress: () => void }) {
   const full = n > 0 && d >= n, pct = n ? Math.min(1, d / n) : 0;
   const date = parse(day);
   return (
@@ -533,6 +426,10 @@ function Day({ day, isToday, future, d, n, onPress }: { day: string; isToday: bo
         {pct > 0 && !full ? <Circle cx={18} cy={18} r={15} stroke={GREEN} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${pct * 94.2} 94.2`} transform="rotate(-90 18 18)" /> : null}
         {full ? <Path d="m11 18.5 4.5 4.5 9.5-9.5" stroke="#FFFFFF" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
       </Svg>
+      <View style={styles.marks}>
+        <View style={[styles.mark, { backgroundColor: work ? MARK.work : 'rgba(255,255,255,0.08)' }]} />
+        <View style={[styles.mark, { backgroundColor: calm ? MARK.calm : 'rgba(255,255,255,0.08)' }]} />
+      </View>
     </Press>
   );
 }
@@ -588,7 +485,17 @@ const styles = StyleSheet.create({
   cardBar: { position: 'absolute', left: 0, top: 18, bottom: 18, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
-  apps: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  appList: { marginHorizontal: -20, flexGrow: 0 },
+  appRow: { gap: 10, paddingHorizontal: 20 },
+  appCard: { width: 150, gap: 8, padding: 12, borderRadius: 20, backgroundColor: 'rgba(12,12,15,0.9)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  appTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  bar: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)' },
+  barFill: { height: 6, borderRadius: 3 },
+  marks: { flexDirection: 'row', gap: 3 },
+  mark: { width: 6, height: 6, borderRadius: 3 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14, rowGap: 6 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legendTick: { width: 12, height: 12, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   appChip: { width: '48.5%', flexGrow: 1, flexBasis: '45%', flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingHorizontal: 10, borderRadius: 18, backgroundColor: 'rgba(10,10,12,0.85)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   appIc: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   weekCard: { gap: 12, padding: 14, borderRadius: 24, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
