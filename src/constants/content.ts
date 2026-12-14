@@ -1,3 +1,4 @@
+export type Prose = (string | { b: string; k: 'work' | 'calm' | 'streak' | 'today' })[];
 // Every piece of static text in the app.
 export const content = {
   quotes: [
@@ -33,7 +34,10 @@ export const content = {
     apps: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breathe', focus: 'Pomodoro', food: 'Track Calories', sleep: 'Track Sleep' } as Record<string, string>,
     status: { week: (n: number) => `${n} this week`, min: (n: number) => `${n} min today`, kcal: (k: string) => `${k} kcal today`, noSleep: 'Not logged' },
     title: 'Essential habits', yours: 'Your habits', titleGrad: 'Essential', titleRest: ' habits', yoursGrad: 'Your', yoursRest: ' habits', today: 'Today', doneWord: 'Done', notDone: 'Not done',
-    dayLabel: (d: string, x: number, n: number) => `${d}: ${x} of ${n} done`, add: 'Add your habits', thisWeek: 'This week', todayOf: (d: number, n: number) => `${d} of ${n} done`, todayNudge: (d: number, n: number) => (n === 0 ? 'Nothing due today. Enjoy it.' : d === 0 ? 'Tick off your first one.' : d >= n ? 'All done today. Nice work.' : n - d === 1 ? 'Just one to go.' : `${n - d} to go. Keep it up.`), streakDays: (n: number) => `${n} day streak`, last7: 'Last 7 days', none: 'No habits yet. Add one to see it here.',
+    dayLabel: (d: string, x: number, n: number) => `${d}: ${x} of ${n} done`, add: 'Add your habits', thisWeek: 'This week', streakDays: (n: number) => `${n} day streak`, summary: 'Summary',
+    sumWork: (n: number, min: number): Prose => (n ? ['You trained', { b: n === 1 ? 'once' : `${n} times`, k: 'work' }, 'this week for', { b: `${min} min`, k: 'work' }] : ['No workout yet this week']),
+    sumCalm: (min: number): Prose => (min ? ['and meditated', { b: `${min} min`, k: 'calm' }] : ['and no meditation yet.']),
+    sumStreak: (s: number, d: number, n: number): Prose => (n === 0 ? ['Nothing due today, so enjoy the break.'] : s ? ['Your habits are on a', { b: `${s} day streak`, k: 'streak' }, 'with', { b: `${d} of ${n}`, k: 'today' }, 'done today'] : ['Finish today to start a habit streak.', { b: `${d} of ${n}`, k: 'today' }, 'done so far']), last7: 'Last 7 days', none: 'No habits yet. Add one to see it here.',
     items: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breath Work' } as Record<string, string>,
     start: { workout: 'Start Workout', meditate: 'Start Meditation', breathe: 'Start Breath Work' } as Record<string, string>,
     editHabits: 'Edit habits', reorderHint: 'Hold a habit, then drag to reorder. Tap to edit.', removeAll: 'Remove all habits', removeAllTitle: 'Remove all habits?', removeAllText: 'Every habit and its history will be removed. This cannot be undone.', doneEditing: 'Done', remove: (n: string) => `Remove ${n}`, removeTitle: (n: string) => `Remove ${n}?`, removeText: 'Its history goes with it.', removeOk: 'Remove',

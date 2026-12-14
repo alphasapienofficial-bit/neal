@@ -16,7 +16,7 @@ import { DragList } from '../components/DragList';
 import { Sheet } from '../components/Sheet';
 import { Btn } from '../components/ui';
 import { Label, Txt } from '../components/Txt';
-import { content } from '../constants/content';
+import { content, Prose } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Habit, Tab } from '../constants/types';
 import { TomatoIcon } from '../components/TomatoIcon';
@@ -140,7 +140,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, top, bottom }: { onOpen
             </View>
             <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
           </View>
-          <TodayCard d={todayC.d} n={todayC.n} />
+          <SummaryCard d={todayC.d} n={todayC.n} />
           {/* this week: one pill per day with a ring that fills as that day's habits get done; tap a day to see it */}
           <View style={styles.section}>
             <View style={styles.weekHead}>
@@ -308,39 +308,40 @@ function Shimmer() {
   );
 }
 
-// Today at a glance: a ring that fills as today's habits get done, the count and a short nudge.
-function TodayCard({ d, n }: { d: number; n: number }) {
-  const pct = n ? Math.min(1, d / n) : 0, full = n > 0 && d >= n;
-  const fill = useRef(new Animated.Value(pct)).current;
-  const [shown, setShown] = useState(pct);
-  useEffect(() => {
-    const id = fill.addListener(({ value }) => setShown(value));
-    Animated.spring(fill, { toValue: pct, useNativeDriver: false, speed: 10, bounciness: 6 }).start();
-    return () => fill.removeListener(id);
-  }, [pct, fill]);
-  const C = 2 * Math.PI * 26;
+// A short summary in two lines of prose, with the numbers in coloured badges: workouts and meditation over
+// the last seven days, then the habit streak (days in a row with every habit done) and today's count.
+const BADGE = { work: '#FB923C', calm: '#A5B4FC', streak: '#FBBF24', today: GREEN };
+function SummaryCard({ d, n }: { d: number; n: number }) {
+  const { gym, calm, habits } = useStore();
+  const k = today(), from = addDays(k, -6);
+  const week = gym.hist.filter((h) => h.d >= from && h.d <= k);
+  const workMin = Math.round(week.reduce((a, h) => a + (h.dur || 0), 0) / 60);
+  let calmMin = 0;
+  for (let i = 0; i < 7; i++) { const x = calm[addDays(k, -i)]; if (x) calmMin += Math.max(0, (x.min || 0) - (x.b || 0)); }
+  // days in a row with all habits done, counting today only once it is complete
+  let day = n > 0 && d >= n ? k : addDays(k, -1), run = 0;
+  for (let i = 0; i < 365; i++) { const c = countsFor(habits, day); if (!(c.n > 0 && c.d >= c.n)) break; run++; day = addDays(day, -1); }
   return (
     <View style={styles.today}>
-      <View style={styles.ringBox}>
-        <Svg width={64} height={64} viewBox="0 0 64 64">
-          <Defs>
-            <LinearGradient id="todayRing" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#86EFAC" />
-              <Stop offset="1" stopColor={GREEN} />
-            </LinearGradient>
-          </Defs>
-          <Circle cx={32} cy={32} r={26} stroke="rgba(255,255,255,0.08)" strokeWidth={7} fill="none" />
-          {shown > 0.005 ? <Circle cx={32} cy={32} r={26} stroke="url(#todayRing)" strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={`${Math.max(0, shown) * C} ${C}`} transform="rotate(-90 32 32)" /> : null}
-        </Svg>
-        <View style={styles.ringMid} pointerEvents="none">
-          {full ? <Icon name="check" size={22} color={GREEN} width={3.2} /> : <Txt size={15} font="semibold">{`${d}/${n}`}</Txt>}
-        </View>
-      </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Txt size={12} font="semibold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{E.today.toUpperCase()}</Txt>
-        <Txt size={17} font="semibold">{E.todayOf(d, n)}</Txt>
-        <Txt size={13} color={full ? GREEN : colors.muted}>{E.todayNudge(d, n)}</Txt>
-      </View>
+      <Txt size={12} font="semibold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{E.summary.toUpperCase()}</Txt>
+      <ProseLine parts={[...E.sumWork(week.length, workMin), ...E.sumCalm(calmMin)]} />
+      <ProseLine parts={E.sumStreak(run, d, n)} />
+    </View>
+  );
+}
+
+// Words and badges flowing together on one wrapped line.
+function ProseLine({ parts }: { parts: Prose }) {
+  return (
+    <View style={styles.prose}>
+      {parts.flatMap((p, i) => typeof p === 'string'
+        ? p.split(' ').filter(Boolean).map((w, j) => <Txt key={`${i}-${j}`} size={15} font="medium" color="rgba(245,245,247,0.86)">{w}</Txt>)
+        : [(
+          <View key={i} style={[styles.badge, { backgroundColor: `${BADGE[p.k]}22`, borderColor: `${BADGE[p.k]}55` }]}>
+            {p.k === 'streak' ? <Flame size={12} color={BADGE[p.k]} strokeWidth={2.6} /> : p.k === 'work' ? <Dumbbell size={12} color={BADGE[p.k]} strokeWidth={2.6} /> : p.k === 'calm' ? <MeditateIcon size={12} color={BADGE[p.k]} /> : <Icon name="check" size={12} color={BADGE[p.k]} width={3} />}
+            <Txt size={13} font="semibold" color={BADGE[p.k]}>{p.b}</Txt>
+          </View>
+        )])}
     </View>
   );
 }
@@ -467,9 +468,9 @@ const styles = StyleSheet.create({
   day: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   dayNow: { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.45)' },
   weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
-  today: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 14, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
-  ringBox: { width: 64, height: 64 },
-  ringMid: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  prose: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5, rowGap: 6 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 26, paddingHorizontal: 9, borderRadius: 99, borderWidth: 1 },
+  today: { gap: 10, padding: 16, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   cardBar: { position: 'absolute', left: 0, top: 18, bottom: 18, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
