@@ -3,7 +3,7 @@
 import { Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Mask, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { MenuButton } from '../components/Chrome';
 import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
@@ -426,8 +426,8 @@ function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string;
 }
 
 // The hero's light: a soft white glow from the top right on black, and a thin lit edge along the bottom.
-// The hero's surface: obsidian black, a fine dot grid that fades out towards the bottom, a soft white light
-// in the top right, a glossy sheen at the top and a thin light edge along the bottom. No colour.
+// The hero's surface: obsidian black with a glossy sheen (a diagonal gloss and a soft light at the top) and a
+// thin light edge along the bottom. No colour.
 function Glow({ height }: { height: number }) {
   const { width } = useWindowDimensions();
   return (
@@ -437,16 +437,12 @@ function Glow({ height }: { height: number }) {
           <Stop offset="0" stopColor="#111114" />
           <Stop offset="1" stopColor="#050506" />
         </LinearGradient>
-        <Pattern id="dots" width={18} height={18} patternUnits="userSpaceOnUse">
-          <Circle cx={9} cy={9} r={0.9} fill="#FFFFFF" fillOpacity={0.09} />
-        </Pattern>
-        <LinearGradient id="fadeDots" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="1" />
-          <Stop offset="0.75" stopColor="#FFFFFF" stopOpacity="0" />
+        <LinearGradient id="gloss" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
+          <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.045" />
+          <Stop offset="0.55" stopColor="#FFFFFF" stopOpacity="0.015" />
+          <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </LinearGradient>
-        <Mask id="dotMask">
-          <Rect width={width} height={height} fill="url(#fadeDots)" />
-        </Mask>
         <RadialGradient id="gW" cx="90%" cy="0%" r="65%">
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.13" />
           <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.03" />
@@ -463,7 +459,7 @@ function Glow({ height }: { height: number }) {
         </LinearGradient>
       </Defs>
       <Rect width={width} height={height} fill="url(#obs)" />
-      <Rect width={width} height={height} fill="url(#dots)" mask="url(#dotMask)" />
+      <Rect width={width} height={height} fill="url(#gloss)" />
       <Rect width={width} height={height} fill="url(#gW)" />
       <Rect width={width} height={Math.min(160, height * 0.35)} fill="url(#sheen)" />
       <Rect x={width * 0.15} y={height - 1.5} width={width * 0.7} height={1.5} fill="url(#heroEdge)" />
