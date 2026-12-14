@@ -115,7 +115,7 @@ function Main() {
         <>
           {tab !== 'home' ? <TopBar tab={tab} onTab={go} onMenu={() => setMenu(true)} /> : null}
           <Animated.View style={styles.body}>
-            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} habitAsk={habitAsk} top={insets.top + 44} bottom={bottom} /></View>
+            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} habitAsk={habitAsk} top={insets.top + 10} bottom={bottom} /></View>
             <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')} pointerEvents={pe('sleep')} {...ax('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
