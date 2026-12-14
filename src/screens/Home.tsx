@@ -13,6 +13,7 @@ import { Icon } from '../components/Icon';
 import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
 import { DragList } from '../components/DragList';
+import { Slider } from '../components/Slider';
 import { Sheet } from '../components/Sheet';
 import { Btn } from '../components/ui';
 import { Label, Txt } from '../components/Txt';
@@ -20,8 +21,9 @@ import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Habit, Tab } from '../constants/types';
 import { TomatoIcon } from '../components/TomatoIcon';
-import { addDays, clock, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
+import { addDays, clock, fmtK, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
 import { countsFor, fin, isTask, repText, status, streak, toggle } from '../helpers/habits';
+import { bodyBurn, eatenOn } from '../helpers/food';
 import { useStore } from '../store';
 
 const S = content.start;
@@ -298,16 +300,18 @@ function Shimmer() {
 
 // This week at a glance: three rings (workouts toward 3, meditation toward 35 minutes, habits done out of
 // those due), each with its icon inside and this week's number underneath, plus the habit streak.
-const BADGE = { work: '#FB923C', calm: '#A5B4FC', habit: GREEN };
+const BADGE = { work: '#FB923C', calm: '#A5B4FC', cal: '#FBBF24' };
 function SummaryCard({ d, n }: { d: number; n: number }) {
-  const { gym, calm, habits } = useStore();
+  const { gym, calm, habits, food, profile } = useStore();
+  const [goalOpen, setGoalOpen] = useState(false);
+  const goal = profile.goalKcal || 0;
   const k = today(), from = addDays(k, -6);
   const workouts = gym.hist.filter((h) => h.d >= from && h.d <= k).length;
-  let calmMin = 0, hd = 0, hn = 0;
+  let calmMin = 0, eaten = 0;
   for (let i = 0; i < 7; i++) {
-    const day = addDays(k, -i), x = calm[day], c = countsFor(habits, day);
+    const day = addDays(k, -i), x = calm[day];
     if (x) calmMin += Math.max(0, (x.min || 0) - (x.b || 0));
-    hd += c.d; hn += c.n;
+    eaten += eatenOn(food, day);
   }
   // days in a row with all habits done, counting today only once it is complete
   let day = n > 0 && d >= n ? k : addDays(k, -1), run = 0;
@@ -330,17 +334,22 @@ function SummaryCard({ d, n }: { d: number; n: number }) {
       <View style={styles.rings}>
         <Ring3 pct={workouts / 3} tint={BADGE.work} label={E.apps.workout} value={E.sumWork(workouts)}><Dumbbell size={20} color={BADGE.work} strokeWidth={2.4} /></Ring3>
         <Ring3 pct={calmMin / 35} tint={BADGE.calm} label={E.apps.meditate} value={E.sumCalm(calmMin)}><MeditateIcon size={20} color={BADGE.calm} strokeWidth={2.2} /></Ring3>
-        <Ring3 pct={hn ? hd / hn : 0} tint={BADGE.habit} label={E.sumHabitsLabel} value={E.sumHabits(hd, hn)}><Icon name="check" size={20} color={BADGE.habit} width={3} /></Ring3>
+        {goal ? (
+          <Ring3 pct={eaten / (goal * 7)} tint={BADGE.cal} label={E.sumCalLabel} value={eaten ? E.sumCal(fmtK(eaten)) : E.sumWork(0)} onPress={() => setGoalOpen(true)}><Flame size={20} color={BADGE.cal} strokeWidth={2.4} /></Ring3>
+        ) : (
+          <Ring3 pct={0} tint={BADGE.cal} label={E.sumCalLabel} value={E.sumCalSet} muted onPress={() => setGoalOpen(true)}><Icon name="plus" size={20} color={BADGE.cal} width={2.8} /></Ring3>
+        )}
       </View>
+      {goalOpen ? <GoalSheet onClose={() => setGoalOpen(false)} /> : null}
     </View>
   );
 }
 
 // A ring that fills toward a goal, its icon inside, the name and this week's number below.
-function Ring3({ pct, tint, label, value, children }: { pct: number; tint: string; label: string; value: string; children: React.ReactNode }) {
+function Ring3({ pct, tint, label, value, muted, onPress, children }: { pct: number; tint: string; label: string; value: string; muted?: boolean; onPress?: () => void; children: React.ReactNode }) {
   const p = Math.max(0, Math.min(1, pct)), C = 2 * Math.PI * 23;
   return (
-    <View style={styles.ring3} accessibilityLabel={`${label}: ${value}`}>
+    <Press onPress={onPress} disabled={!onPress} to={0.94} style={styles.ring3} accessibilityLabel={`${label}: ${value}`}>
       <View style={styles.ring3Box}>
         <Svg width={56} height={56} viewBox="0 0 56 56" style={StyleSheet.absoluteFill}>
           <Circle cx={28} cy={28} r={23} stroke={`${tint}24`} strokeWidth={5} fill={`${tint}${p >= 1 ? '22' : '0D'}`} />
@@ -349,8 +358,40 @@ function Ring3({ pct, tint, label, value, children }: { pct: number; tint: strin
         {children}
       </View>
       <Txt size={13} font="semibold" numberOfLines={1}>{label}</Txt>
-      <Txt size={12} color={value === E.sumWork(0) || value === E.sumHabits(0, 0) ? colors.faint : tint} numberOfLines={1}>{value}</Txt>
-    </View>
+      <Txt size={12} color={muted ? colors.muted : value === E.sumWork(0) ? colors.faint : tint} numberOfLines={1}>{value}</Txt>
+    </Press>
+  );
+}
+
+// Pick how many calories to eat a day with a slider; it shows the week's total and, against what your body
+// burns, about how much weight that would lose (or gain) a week (7,700 kcal is about 1 kg).
+function GoalSheet({ onClose }: { onClose: () => void }) {
+  const { profile, setProfile, toast } = useStore();
+  const burn = bodyBurn(profile);
+  const [v, setV] = useState(profile.goalKcal || Math.max(1200, Math.round((burn.kcal - 500) / 50) * 50));
+  const [drag, setDrag] = useState(false);
+  const diff = burn.kcal - v, kg = (Math.abs(diff) * 7) / 7700;
+  const result = Math.abs(diff) < 60 ? E.goalKeep : diff > 0 ? E.goalLose(kg.toFixed(kg < 1 ? 2 : 1)) : E.goalGain(kg.toFixed(kg < 1 ? 2 : 1));
+  const tone = Math.abs(diff) < 60 ? colors.fg : diff > 0 ? GREEN : '#FBBF24';
+  return (
+    <Sheet onClose={onClose} lockScroll={drag} eyebrow={E.goalEyebrow} title={E.goalTitle}>
+      {(close: () => void) => (
+        <View style={{ gap: 18 }}>
+          <View style={{ alignItems: 'center', gap: 2 }}>
+            <Txt size={40} font="display">{fmtK(v)}</Txt>
+            <Txt size={13} color={colors.muted}>{E.goalDay}</Txt>
+          </View>
+          <Slider value={v} min={1200} max={4000} step={50} onChange={setV} onDrag={setDrag} tint={BADGE.cal} label={E.goalSlider} />
+          <View style={styles.goalBox}>
+            <Txt size={13} font="semibold" color={colors.muted}>{E.goalWeek(fmtK(v * 7))}</Txt>
+            <Txt size={17} font="semibold" color={tone}>{result}</Txt>
+            <Txt size={12} color={colors.faint}>{E.goalBasis(fmtK(burn.kcal))}{burn.personal ? '' : ' ' + E.goalBasisHint}</Txt>
+          </View>
+          <Btn label={E.goalSave} onPress={() => { setProfile((p) => { p.goalKcal = v; }); toast(E.goalSaved); close(); }} />
+          {profile.goalKcal ? <Btn label={E.goalRemove} kind="text" onPress={() => { setProfile((p) => { delete p.goalKcal; }); close(); }} /> : null}
+        </View>
+      )}
+    </Sheet>
   );
 }
 
@@ -485,6 +526,7 @@ const styles = StyleSheet.create({
   weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sumIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(216,180,254,0.12)', marginRight: 2 },
+  goalBox: { gap: 6, padding: 14, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   rings: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 4 },
   ring3: { flex: 1, alignItems: 'center', gap: 2 },
   ring3Box: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
