@@ -140,11 +140,22 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
           <Glow height={heroH || 600} />
           <View style={styles.head}>
             <View style={styles.heroTop}>
-              <GradText size={14} font="semibold" spacing={0.3} stops={GOLD}>{S.eyebrow.toUpperCase()}</GradText>
+              <View style={styles.brand}>
+                <View style={styles.brandMark}><Grad radius={3} stops={GOLD} x1={0} y1={0} x2={1} y2={1} /></View>
+                <GradText size={14} font="semibold" spacing={1.2} stops={GOLD}>{S.eyebrow.toUpperCase()}</GradText>
+              </View>
               <MenuButton onPress={onMenu} />
             </View>
             <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
+            {/* today in a line: how many of your habits are done, with a slim bar */}
+            <View style={styles.todayLine}>
+              <Txt size={13} color={colors.muted} style={{ flexShrink: 1 }}>{empty ? E.heroFirst : todayC.n ? E.heroToday(todayC.d, todayC.n) : E.heroFree}</Txt>
+              {!empty && todayC.n ? (
+                <View style={styles.todayBar}><View style={[styles.todayFill, { width: `${Math.min(1, todayC.d / todayC.n) * 100}%` }]} /></View>
+              ) : null}
+            </View>
           </View>
+          <View style={styles.heroRule} />
           <View style={{ gap: 12 }}>
             <View style={styles.exHead}>
               <GradText size={17} font="semibold" stops={HEAD_GRAD}>{E.exploreHead}</GradText>
@@ -258,28 +269,38 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
 // A soft band of light that sweeps across a button now and then.
 function Shimmer() {
   const x = useRef(new Animated.Value(0)).current;
+  const [w, setW] = useState(0);
   useEffect(() => {
+    if (!w) return;
+    x.setValue(0);
     const l = Animated.loop(Animated.sequence([
-      Animated.timing(x, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      Animated.delay(1200),
-      Animated.timing(x, { toValue: 0, duration: 0, useNativeDriver: true }),
-    ]));
+      Animated.timing(x, { toValue: 1, duration: 2200, easing: Easing.bezier(0.45, 0, 0.55, 1), useNativeDriver: true }),
+      Animated.delay(900),
+    ]), { resetBeforeIteration: true });
     l.start();
     return () => l.stop();
-  }, [x]);
+  }, [x, w]);
+  const band = Math.max(80, w * 0.35);
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-160, 260] }) }] }]}>
-      <Svg width={90} height="100%">
-        <Defs>
-          <LinearGradient id="shim" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
-            <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.28} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect width={90} height="100%" fill="url(#shim)" />
-      </Svg>
-    </Animated.View>
+    // the band starts fully off the left edge and leaves fully past the right one, slightly slanted
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w ? (
+        <Animated.View style={{ position: 'absolute', top: -20, bottom: -20, width: band, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-band * 1.4, w + band * 0.4] }) }, { skewX: '-18deg' }] }}>
+          <Svg width={band} height="100%">
+            <Defs>
+              <LinearGradient id="shim" x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
+                <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity={0.08} />
+                <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.3} />
+                <Stop offset="0.65" stopColor="#FFFFFF" stopOpacity={0.08} />
+                <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width={band} height="100%" fill="url(#shim)" />
+          </Svg>
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
 
@@ -457,6 +478,11 @@ function Glow({ height }: { height: number }) {
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
   hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 26, gap: 26, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.09)' },
+  brandMark: { width: 11, height: 11, borderRadius: 3, overflow: 'hidden', transform: [{ rotate: '45deg' }] },
+  todayLine: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
+  todayBar: { width: 64, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)' },
+  todayFill: { height: 4, borderRadius: 2, backgroundColor: GREEN },
+  heroRule: { height: 1, marginVertical: -8, backgroundColor: 'rgba(255,255,255,0.07)' },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, marginBottom: 14 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', boxShadow: '0px 0px 10px 2px rgba(255,255,255,0.5)' },
