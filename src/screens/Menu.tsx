@@ -10,7 +10,6 @@ import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
-import { Seg } from '../components/ui';
 import { useBack } from '../components/useBack';
 import { content } from '../constants/content';
 import { LINKS } from '../constants/links';
@@ -35,7 +34,7 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
 
 
 export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabit: (h: Habit) => void }) {
-  const { pro, openPro, restore, confirm, wipe, toast, prefs, setPrefs } = useStore();
+  const { pro, openPro, restore, confirm, wipe, toast } = useStore();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const x = useRef(new Animated.Value(width)).current;
@@ -75,9 +74,6 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                 </View>
                 <Icon name="arrow" size={20} color={colors.onAccent} width={2.4} />
               </Press>
-
-              <Label>{M.view}</Label>
-              <Seg items={[{ id: 'list', label: M.viewList }, { id: 'map', label: M.viewMap }]} value={prefs.homeView === 'map' ? 'map' : 'list'} onChange={(v) => setPrefs((p) => { p.homeView = v; })} />
 
               <Label>{M.reminders}</Label>
               <View style={styles.group}>
