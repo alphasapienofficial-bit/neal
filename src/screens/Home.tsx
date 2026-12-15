@@ -426,42 +426,30 @@ function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string;
 }
 
 // The hero's light: a soft white glow from the top right on black, and a thin lit edge along the bottom.
-// The hero's surface: obsidian black with a glossy sheen (a diagonal gloss and a soft light at the top) and a
-// thin light edge along the bottom. No colour.
+// The hero's surface: a black gradient, deepest at the top and lifting a little towards the bottom, where a
+// thin light edge and a faint glow just above it finish the card. Nothing else.
 function Glow({ height }: { height: number }) {
   const { width } = useWindowDimensions();
   return (
     <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
         <LinearGradient id="obs" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#111114" />
-          <Stop offset="1" stopColor="#050506" />
+          <Stop offset="0" stopColor="#000000" />
+          <Stop offset="0.6" stopColor="#070709" />
+          <Stop offset="1" stopColor="#141418" />
         </LinearGradient>
-        <LinearGradient id="gloss" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
-          <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.045" />
-          <Stop offset="0.55" stopColor="#FFFFFF" stopOpacity="0.015" />
-          <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-        </LinearGradient>
-        <RadialGradient id="gW" cx="90%" cy="0%" r="65%">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.13" />
-          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.03" />
+        <RadialGradient id="edgeGlow" cx="50%" cy="100%" rx="55%" ry="18%">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.07" />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </RadialGradient>
-        <LinearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.06" />
-          <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-        </LinearGradient>
         <LinearGradient id="heroEdge" x1="0" y1="0" x2="1" y2="0">
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
-          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.4" />
+          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.45" />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </LinearGradient>
       </Defs>
       <Rect width={width} height={height} fill="url(#obs)" />
-      <Rect width={width} height={height} fill="url(#gloss)" />
-      <Rect width={width} height={height} fill="url(#gW)" />
-      <Rect width={width} height={Math.min(160, height * 0.35)} fill="url(#sheen)" />
+      <Rect width={width} height={height} fill="url(#edgeGlow)" />
       <Rect x={width * 0.15} y={height - 1.5} width={width * 0.7} height={1.5} fill="url(#heroEdge)" />
     </Svg>
   );
