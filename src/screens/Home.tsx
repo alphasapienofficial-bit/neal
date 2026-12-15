@@ -1,6 +1,6 @@
 // Home: a hero (Revybe, the greeting and Explore apps: a sideways row of app cards, each with a bar for how
 // much you did this week), then Your habits: this week's day pills and your habit cards.
-import { Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
+import { CalendarDays, Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
@@ -178,23 +178,17 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
 
             {/* this week: a pill per day with three rings, outside in: your habits (green), a workout
                 (orange) and meditation (lavender) that day */}
-            {empty ? null : <View style={styles.weekCard}>
-              <View style={styles.weekHead}>
-                <Label>{E.thisWeekHead}</Label>
-                <View style={styles.legend}>
-                  <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: GREEN }]} /><Txt size={11} color={colors.muted}>{E.legendHabits}</Txt></View>
-                  <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: MARK.work }]} /><Txt size={11} color={colors.muted}>{E.legendWork}</Txt></View>
-                  <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: MARK.calm }]} /><Txt size={11} color={colors.muted}>{E.legendCalm}</Txt></View>
-                </View>
-              </View>
-              <View style={styles.week}>
-                {weekKeys().map((day) => {
-                  const future = day > k;
-                  const c = future ? { d: 0, n: 0 } : countsFor(habits, day);
-                  return <Day key={day} day={day} isToday={day === k} future={future} d={c.d} n={c.n} work={!future && essDone('workout', day)} calm={!future && essDone('meditate', day)} onPress={() => setDayOpen(day)} />;
+            {empty ? null : (
+              <WeekCard
+                days={weekKeys().map((day) => {
+                  const future = day > k, c = future ? { d: 0, n: 0 } : countsFor(habits, day);
+                  return { day, future, d: c.d, n: c.n, work: !future && essDone('workout', day), calm: !future && essDone('meditate', day) };
                 })}
-              </View>
-            </View>}
+                open={!prefs.weekShut}
+                onToggle={() => setPrefs((p) => { p.weekShut = !p.weekShut; })}
+                onDay={setDayOpen}
+              />
+            )}
 
             {mine.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[i % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
           </View>
@@ -411,6 +405,60 @@ function Check({ done, disabled, label, onPress }: { done: boolean; disabled?: b
   );
 }
 
+// This week, folding open and shut (remembered). The header shows how many days had every habit done and a
+// chevron; open, the day pills and the ring legend; shut, a slim strip of seven bars, one per day.
+type WeekDay = { day: string; future: boolean; d: number; n: number; work: boolean; calm: boolean };
+function WeekCard({ days, open, onToggle, onDay }: { days: WeekDay[]; open: boolean; onToggle: () => void; onDay: (d: string) => void }) {
+  const k = today();
+  const turn = useRef(new Animated.Value(open ? 1 : 0)).current;
+  useEffect(() => { Animated.spring(turn, { toValue: open ? 1 : 0, useNativeDriver: true, speed: 14, bounciness: 6 }).start(); }, [open, turn]);
+  const past = days.filter((x) => !x.future && x.n > 0);
+  const full = past.filter((x) => x.d >= x.n).length;
+  const toggle = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.create(260, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+    onToggle();
+  };
+  return (
+    <View style={styles.weekCard}>
+      <Grad radius={26} stops={['#120C1E', '#0A0A0D']} x1={0} y1={0} x2={1} y2={1} />
+      <Press onPress={toggle} to={0.99} style={styles.weekHead} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? E.weekHide : E.weekShow}>
+        <View style={styles.weekIc}><CalendarDays size={17} color="#C4B5FD" strokeWidth={2.2} /></View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt size={15} font="semibold">{E.thisWeekHead}</Txt>
+          <Txt size={12} color={colors.muted} numberOfLines={1}>{E.weekSub(full, past.length)}</Txt>
+        </View>
+        <View style={styles.weekScore}><Txt size={12} font="bold" color={full ? GREEN : colors.muted}>{`${full}/7`}</Txt></View>
+        <Animated.View style={[styles.weekChev, { transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }]}>
+          <Icon name="chevDown" size={16} color={colors.fg} width={2.6} />
+        </Animated.View>
+      </Press>
+      {open ? (
+        <>
+          <View style={styles.week}>
+            {days.map((x) => <Day key={x.day} day={x.day} isToday={x.day === k} future={x.future} d={x.d} n={x.n} work={x.work} calm={x.calm} onPress={() => onDay(x.day)} />)}
+          </View>
+          <View style={styles.legend}>
+            <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: GREEN }]} /><Txt size={11} color={colors.muted}>{E.legendHabits}</Txt></View>
+            <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: MARK.work }]} /><Txt size={11} color={colors.muted}>{E.legendWork}</Txt></View>
+            <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: MARK.calm }]} /><Txt size={11} color={colors.muted}>{E.legendCalm}</Txt></View>
+          </View>
+        </>
+      ) : (
+        <View style={styles.strip}>
+          {days.map((x) => {
+            const pct = x.n ? Math.min(1, x.d / x.n) : 0;
+            return (
+              <View key={x.day} style={[styles.stripBar, x.day === k && styles.stripNow, x.future && { opacity: 0.35 }]}>
+                {pct > 0 ? <View style={[styles.stripFill, { width: `${pct * 100}%`, backgroundColor: pct >= 1 ? GREEN : 'rgba(34,197,94,0.55)' }]} /> : null}
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </View>
+  );
+}
+
 // One day of the week as a rounded pill: its name, its date and a ring that fills as the day's habits get
 // done (green with a tick when all are done). Today has a brighter edge.
 const MARK = { work: '#FB923C', calm: '#A5B4FC' };
@@ -488,7 +536,7 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 10, paddingBottom: 9, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.04)' },
   dayNow: { backgroundColor: '#F5F5F7' },
-  weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  weekHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sumIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(216,180,254,0.12)', marginRight: 2 },
   maintRow: { flexDirection: 'row', alignItems: 'center', height: 40, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.04)' },
@@ -512,11 +560,18 @@ const styles = StyleSheet.create({
   barFill: { height: 4, borderRadius: 2 },
   marks: { flexDirection: 'row', gap: 3 },
   mark: { width: 6, height: 6, borderRadius: 3 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendTick: { width: 11, height: 11, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   appIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  weekCard: { gap: 12, marginVertical: 10 },
+  weekCard: { gap: 14, marginVertical: 10, padding: 14, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(167,139,250,0.16)' },
+  weekIc: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.14)' },
+  weekScore: { height: 26, paddingHorizontal: 10, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  weekChev: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  strip: { flexDirection: 'row', gap: 5 },
+  stripBar: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)' },
+  stripNow: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
+  stripFill: { height: '100%', borderRadius: 3 },
   addFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
   essCard: { minHeight: 64, gap: 12 },
   essIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },

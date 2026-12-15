@@ -115,5 +115,5 @@ export type NoteItem = { id: string; text: string; done: boolean };
 export type Note = { id: string; kind: 'text' | 'list'; text: string; items: NoteItem[]; at: number };
 
 /* ---------- app ---------- */
-export type Prefs = { pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid'; ess?: Record<string, Partial<Record<'workout' | 'meditate' | 'breathe' | 'focus', boolean>>> }; // ess: essential habits ticked or unticked by hand, by day
+export type Prefs = { pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid'; weekShut?: boolean; ess?: Record<string, Partial<Record<'workout' | 'meditate' | 'breathe' | 'focus', boolean>>> }; // ess: essential habits ticked or unticked by hand, by day
 export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'meditate' | 'breathe' | 'food' | 'recipes';
