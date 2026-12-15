@@ -446,7 +446,6 @@ export const content = {
     tiedTag: 'Linked to To-do',
   },
   focus: {
-    proWhy: 'Focus for 10, 25 minutes or your own length',
     focus: 'Focus',
     short: 'Short break',
     long: 'Long break',

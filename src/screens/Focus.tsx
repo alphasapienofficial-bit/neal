@@ -244,7 +244,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
               <LineInput value={task} onChange={setTask} placeholder={F.taskPh} color={RED} label={F.askTask} />
             </Field>
             <Field label={content.form.duration}>
-              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#EF4444" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} free={pro ? undefined : 5} onLocked={() => openPro(F.proWhy)} />
+              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#EF4444" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} free={pro ? undefined : 5} onLocked={(id) => openPro(F.proWhy(id))} />
             </Field>
             <BigButton label={F.start} onPress={start} stops={TOMATO} disabled={!task.trim() || !chosen} />
           </FormCard>
