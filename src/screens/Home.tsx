@@ -97,8 +97,8 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
   const todayC = countsFor(habits, k);
-  // The layout follows the habit count one step behind, so the switch between the centred card and the
-  // top hero can be animated: the next layout change glides instead of jumping.
+  // No habits yet: an add button in place of this week. The switch follows the habit count one step behind
+  // so it can glide instead of jumping.
   const [empty, setEmpty] = useState(mine.length === 0);
   useEffect(() => {
     if ((mine.length === 0) === empty) return;
@@ -131,27 +131,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
     if (res.party) celebrate();
   };
 
-  if (empty) {
-    // No habits yet: Revybe in gold, the greeting and an add button in the middle of the screen,
-    // the settings button at the top right and an Explore apps chip just above the nav.
-    return (
-      <View style={{ flex: 1 }}>
-        <View style={[styles.emptyTop, { top }]}><MenuButton onPress={onMenu} /></View>
-        <View style={[styles.emptyWrap, { paddingTop: top + 34, paddingBottom: bottom + 56 }]}>
-          <GradText size={14} font="semibold" spacing={0.3} stops={GOLD}>{S.eyebrow.toUpperCase()}</GradText>
-          <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
-          <Txt size={14} color={colors.muted} center>{E.emptyLine}</Txt>
-          <Press onPress={onAddHabit} buzz to={0.96} style={styles.addSmall} accessibilityLabel={E.add}>
-            <Grad radius={99} stops={['#6D28D9', '#4C1D95', '#2E1065']} x1={0} y1={0} x2={1} y2={1} />
-            <Shimmer />
-            <Icon name="plus" size={16} color="#FFFFFF" width={2.6} />
-            <Txt size={14} font="semibold" color="#FFFFFF">{E.add}</Txt>
-          </Press>
-        </View>
-      </View>
-    );
-  }
-
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom + 60 }]} showsVerticalScrollIndicator={false}>
@@ -180,9 +159,21 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
               <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
             </View>
 
+            {empty ? (
+              <View style={{ gap: 12 }}>
+                <Txt size={14} color={colors.muted}>{E.emptyLine}</Txt>
+                <Press onPress={onAddHabit} buzz to={0.97} style={styles.addFull} accessibilityLabel={E.add}>
+                  <Grad radius={20} stops={['#6D28D9', '#4C1D95', '#2E1065']} x1={0} y1={0} x2={1} y2={1} />
+                  <Shimmer />
+                  <Icon name="plus" size={18} color="#FFFFFF" width={2.6} />
+                  <Txt size={16} font="semibold" color="#FFFFFF">{E.add}</Txt>
+                </Press>
+              </View>
+            ) : null}
+
             {/* this week: a pill per day with three rings, outside in: your habits (green), a workout
                 (orange) and meditation (lavender) that day */}
-            <View style={styles.weekCard}>
+            {empty ? null : <View style={styles.weekCard}>
               <View style={styles.weekHead}>
                 <Label>{E.thisWeekHead}</Label>
                 <View style={styles.legend}>
@@ -198,7 +189,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
                   return <Day key={day} day={day} isToday={day === k} future={future} d={c.d} n={c.n} work={!future && essDone('workout', day)} calm={!future && essDone('meditate', day)} onPress={() => setDayOpen(day)} />;
                 })}
               </View>
-            </View>
+            </View>}
 
             {mine.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[i % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
           </View>
@@ -506,7 +497,8 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendTick: { width: 11, height: 11, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   appIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  weekCard: { gap: 12 },
+  weekCard: { gap: 12, marginVertical: 10 },
+  addFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
   essCard: { minHeight: 64, gap: 12 },
   essIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   progChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(34,197,94,0.1)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.3)' },
@@ -523,8 +515,6 @@ const styles = StyleSheet.create({
   checkRing: { ...StyleSheet.absoluteFillObject, borderRadius: 17, borderWidth: 2, borderColor: 'rgba(255,255,255,0.28)' },
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
   checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 17, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 14px -4px rgba(34,197,94,0.8)' },
-  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
-  emptyTop: { position: 'absolute', right: 20, zIndex: 2 },
   explore: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingLeft: 6, paddingRight: 5, borderRadius: 99, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 12px 26px -12px rgba(0,0,0,0.95)' },
   exploreLabel: { minWidth: 84, height: 20, overflow: 'hidden', justifyContent: 'center' },
   exploreGo: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F7' },
@@ -533,7 +523,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   gridCard: { width: '48%', flexGrow: 1, gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   gridIc: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  addSmall: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 99, overflow: 'hidden', marginTop: 10 },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
