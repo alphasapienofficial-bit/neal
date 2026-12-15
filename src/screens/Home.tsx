@@ -2,7 +2,8 @@
 // much you did this week), then Your habits: this week's day pills and your habit cards.
 import { Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, FlatList, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { Animated, Easing, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { MenuButton } from '../components/Chrome';
 import { GradText } from '../components/GradText';
@@ -147,13 +148,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
               <MenuButton onPress={onMenu} />
             </View>
             <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
-            {/* today in a line: how many of your habits are done, with a slim bar */}
-            <View style={styles.todayLine}>
-              <Txt size={13} color={colors.muted} style={{ flexShrink: 1 }}>{empty ? E.heroFirst : todayC.n ? E.heroToday(todayC.d, todayC.n) : E.heroFree}</Txt>
-              {!empty && todayC.n ? (
-                <View style={styles.todayBar}><View style={[styles.todayFill, { width: `${Math.min(1, todayC.d / todayC.n) * 100}%` }]} /></View>
-              ) : null}
-            </View>
           </View>
           <View style={styles.heroRule} />
           <View style={{ gap: 12 }}>
@@ -307,13 +301,14 @@ function Shimmer() {
 // Explore: a sideways row of app chips, each tinted in its app's colour. Tap one to open the app.
 function AppCards({ onOpen }: { onOpen: (t: Tab) => void }) {
   return (
-    <FlatList
+    <FlashList
       horizontal
       data={APPS}
       keyExtractor={(a) => a.tab}
       showsHorizontalScrollIndicator={false}
       style={styles.appList}
       contentContainerStyle={styles.appRow}
+      ItemSeparatorComponent={() => <View style={{ width: 8 }} />}
       renderItem={({ item: a }) => (
         <Press onPress={() => onOpen(a.tab)} to={0.95} style={[styles.appCard, { backgroundColor: `${a.tint}14`, borderColor: `${a.tint}38` }]} accessibilityLabel={a.name}>
           <View style={[styles.appIc, { backgroundColor: `${a.tint}2B` }]}><a.Ic size={16} color={a.tint} strokeWidth={2.4} /></View>
@@ -438,37 +433,38 @@ function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string;
 }
 
 // The hero's light: a soft white glow from the top right on black, and a thin lit edge along the bottom.
-// The hero's surface: deep black with soft graphite light (a mesh of two dark-grey pools), faint concentric
-// arcs reaching in from the top right, and a thin light edge along the bottom. All dark, no colour.
+// The hero's surface: black flowing into a deep, dark purple towards the bottom right, a soft violet haze in
+// the top right, faint arcs and a thin violet light along the bottom edge.
 function Glow({ height }: { height: number }) {
   const { width } = useWindowDimensions();
   const cx = width * 1.02, cy = -height * 0.08;
   return (
     <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
-        <LinearGradient id="obs" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#030304" />
-          <Stop offset="1" stopColor="#0B0B0E" />
+        <LinearGradient id="obs" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#000000" />
+          <Stop offset="0.55" stopColor="#07040D" />
+          <Stop offset="1" stopColor="#1A0B2E" />
         </LinearGradient>
-        <RadialGradient id="g1" cx="85%" cy="10%" r="60%">
-          <Stop offset="0" stopColor="#2A2A33" stopOpacity="0.55" />
-          <Stop offset="1" stopColor="#2A2A33" stopOpacity="0" />
+        <RadialGradient id="g1" cx="88%" cy="8%" r="60%">
+          <Stop offset="0" stopColor="#4C1D95" stopOpacity="0.38" />
+          <Stop offset="1" stopColor="#4C1D95" stopOpacity="0" />
         </RadialGradient>
-        <RadialGradient id="g2" cx="5%" cy="80%" r="55%">
-          <Stop offset="0" stopColor="#1E1E25" stopOpacity="0.6" />
-          <Stop offset="1" stopColor="#1E1E25" stopOpacity="0" />
+        <RadialGradient id="g2" cx="0%" cy="100%" r="60%">
+          <Stop offset="0" stopColor="#000000" stopOpacity="0.7" />
+          <Stop offset="1" stopColor="#000000" stopOpacity="0" />
         </RadialGradient>
         <LinearGradient id="heroEdge" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
-          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.4" />
-          <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          <Stop offset="0" stopColor="#A78BFA" stopOpacity="0" />
+          <Stop offset="0.5" stopColor="#C4B5FD" stopOpacity="0.55" />
+          <Stop offset="1" stopColor="#A78BFA" stopOpacity="0" />
         </LinearGradient>
       </Defs>
       <Rect width={width} height={height} fill="url(#obs)" />
       <Rect width={width} height={height} fill="url(#g1)" />
       <Rect width={width} height={height} fill="url(#g2)" />
       {[0.32, 0.5, 0.68, 0.86].map((r, i) => (
-        <Circle key={r} cx={cx} cy={cy} r={width * r} stroke="#FFFFFF" strokeOpacity={0.055 - i * 0.01} strokeWidth={1} fill="none" />
+        <Circle key={r} cx={cx} cy={cy} r={width * r} stroke="#C4B5FD" strokeOpacity={0.06 - i * 0.012} strokeWidth={1} fill="none" />
       ))}
       <Rect x={width * 0.15} y={height - 1.5} width={width * 0.7} height={1.5} fill="url(#heroEdge)" />
     </Svg>
@@ -477,11 +473,8 @@ function Glow({ height }: { height: number }) {
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 26, gap: 26, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.09)' },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 26, gap: 26, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(167,139,250,0.14)' },
   brandMark: { width: 11, height: 11, borderRadius: 3, overflow: 'hidden', transform: [{ rotate: '45deg' }] },
-  todayLine: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
-  todayBar: { width: 64, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)' },
-  todayFill: { height: 4, borderRadius: 2, backgroundColor: GREEN },
   heroRule: { height: 1, marginVertical: -8, backgroundColor: 'rgba(255,255,255,0.07)' },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, marginBottom: 14 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -508,7 +501,7 @@ const styles = StyleSheet.create({
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
   appList: { marginHorizontal: -20, flexGrow: 0 },
-  appRow: { gap: 8, paddingHorizontal: 20 },
+  appRow: { paddingHorizontal: 20 },
   appCard: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 48, paddingLeft: 6, paddingRight: 16, borderRadius: 99, borderWidth: 1 },
   exHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },

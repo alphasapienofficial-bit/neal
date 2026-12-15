@@ -2,6 +2,7 @@
 // Tapping the orb flips it, and the start options fill the screen with a centred close button on top.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { Glow, Grad, Shine } from '../components/Grad';
@@ -17,7 +18,8 @@ import { PlanBuilder } from '../components/workout/PlanBuilder';
 import { Session } from '../components/workout/Session';
 import { content } from '../constants/content';
 import { kindOf } from '../constants/exercises';
-import { colors } from '../constants/theme';
+import { colors, VIOLET } from '../constants/theme';
+import { Plan } from '../constants/types';
 import { MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
 import { allPlans, archiveLive, burnOn, CUR, exCount, fmtSet, getPlan, liveCount, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
 import { useStore } from '../store';
@@ -130,34 +132,60 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
             {!pro ? <ProTag /> : <Icon name={plans ? 'up' : 'down'} size={18} color={colors.muted} />}
           </Card>
           {plans && pro ? (
-            <View style={{ gap: 10 }}>
-              {allPlans(gym).map((p) => {
-                const on = sel === p.id, c = CUR[p.id], d = p.days[pday] || p.days[0];
+            <View style={{ gap: 12 }}>
+              {/* create your own first (violet), a divider, then the plans; tap one to see its days below */}
+              <FlashList
+                horizontal
+                data={[null, 'div', ...allPlans(gym)] as (Plan | null | 'div')[]}
+                keyExtractor={(p) => (p === null ? 'new' : p === 'div' ? 'div' : p.id)}
+                showsHorizontalScrollIndicator={false}
+                style={styles.pRow}
+                contentContainerStyle={styles.pRowIn}
+                ItemSeparatorComponent={() => <View style={{ width: 10 }} />}
+                renderItem={({ item: p }) => p === 'div' ? <View style={styles.pDiv} /> : p === null ? (
+                  <Press onPress={() => onBuild(null)} to={0.96} style={[styles.pCard, styles.pNew]} accessibilityLabel={W.createShort}>
+                    <Grad radius={24} stops={VIOLET} />
+                    <Shine radius={24} alpha={0.35} />
+                    <View style={[styles.pIc, styles.pNewIc]}><Icon name="plus" size={22} color="#FFFFFF" width={2.8} /></View>
+                    <View style={{ flex: 1 }} />
+                    <Txt size={17} lh={1.2} font="display" color="#FFFFFF">{W.createShort}</Txt>
+                    <Txt size={12} color="rgba(255,255,255,0.8)" lh={1.35}>{W.createSub}</Txt>
+                  </Press>
+                ) : (
+                  <Press onPress={() => { const on = sel === p.id; setSel(on ? null : p.id); setPday(stored(gym, p.id) ? p.next || 0 : 0); }} to={0.96} style={[styles.pCard, sel === p.id && styles.pOn]} accessibilityLabel={p.name} accessibilityState={{ selected: sel === p.id }}>
+                    <View style={styles.pIc}><Icon name="plans" size={20} color={colors.accentSoft} /></View>
+                    <View style={{ flex: 1 }} />
+                    <Txt size={17} lh={1.2} font="display" numberOfLines={2}>{p.name}</Txt>
+                    <Txt size={12} color={colors.muted} lh={1.35} numberOfLines={2}>{CUR[p.id] ? CUR[p.id].blurb : W.yourPlan}</Txt>
+                    <View style={[styles.tag, { alignSelf: 'flex-start', marginTop: 4 }]}><Txt size={11.5} font="bold" color={colors.accentSoft}>{plural(p.days.length, 'day')}</Txt></View>
+                  </Press>
+                )}
+              />
+              {(() => {
+                const p = sel ? allPlans(gym).find((x) => x.id === sel) : null;
+                if (!p) return <Txt size={13} color={colors.faint} center>{W.pickPlan}</Txt>;
+                const d = p.days[pday] || p.days[0];
                 return (
-                  <Card key={p.id} pad={0} style={[on && styles.optOn]}>
-                    <Press to={0.99} onPress={() => { setSel(on ? null : p.id); setPday(stored(gym, p.id) ? p.next || 0 : 0); }} style={styles.plHead}>
+                  <Card pad={0} style={styles.optOn}>
+                    <View style={styles.plHead}>
                       <View style={{ flex: 1, gap: 2 }}>
                         <Txt size={16} font="bold">{p.name}</Txt>
-                        <Txt size={12.5} color={colors.muted}>{`${c ? c.blurb : W.yourPlan} · ${W.perDay(exCount(p))}`}</Txt>
+                        <Txt size={12.5} color={colors.muted}>{W.perDay(exCount(p))}</Txt>
                       </View>
-                      <View style={styles.tag}><Txt size={11.5} font="bold" color={colors.accentSoft}>{plural(p.days.length, 'day')}</Txt></View>
-                    </Press>
-                    {on ? (
-                      <View style={styles.plBody}>
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                          {p.days.map((x, i) => <Chip key={i} small label={x.name + (i === (p.next || 0) && stored(gym, p.id) ? ` · ${W.nextTag}` : '')} on={i === pday} onPress={() => setPday(i)} />)}
-                        </ScrollView>
-                        <Txt size={13} color={colors.muted} lh={1.5}>{d.items.length ? d.items.map((x) => x.name).join(' · ') : W.noEx}</Txt>
-                        <View style={styles.row}>
-                          <Btn label={W.start(d.name)} onPress={() => onPlan(p.id, pday)} style={{ flex: 1.3 }} />
-                          <Btn label={W.editPlan} kind="ghost" onPress={() => onBuild(p.id)} style={{ flex: 1 }} />
-                        </View>
+                    </View>
+                    <View style={styles.plBody}>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                        {p.days.map((x, i) => <Chip key={i} small label={x.name + (i === (p.next || 0) && stored(gym, p.id) ? ` · ${W.nextTag}` : '')} on={i === pday} onPress={() => setPday(i)} />)}
+                      </ScrollView>
+                      <Txt size={13} color={colors.muted} lh={1.5}>{d.items.length ? d.items.map((x) => x.name).join(' · ') : W.noEx}</Txt>
+                      <View style={styles.row}>
+                        <Btn label={W.start(d.name)} onPress={() => onPlan(p.id, pday)} style={{ flex: 1.3 }} />
+                        <Btn label={W.editPlan} kind="ghost" onPress={() => onBuild(p.id)} style={{ flex: 1 }} />
                       </View>
-                    ) : null}
+                    </View>
                   </Card>
                 );
-              })}
-              <Press onPress={() => onBuild(null)} style={styles.dash}><Txt size={14.5} font="bold" color={colors.accentSoft}>{W.createPlan}</Txt></Press>
+              })()}
             </View>
           ) : null}
     </StartPanel>
@@ -192,9 +220,6 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
     if (!play || running) return;
     if (flow.shown) quick(); else flow.open();
   }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Home's + → Workout plan opens the plan builder.
-  useEffect(() => { if (plan) setBuilder({ id: null }); }, [plan]);
 
   // Home's + → Workout plan opens the plan builder.
   useEffect(() => { if (plan) setBuilder({ id: null }); }, [plan]);
@@ -279,6 +304,14 @@ const styles = StyleSheet.create({
   plBody: { gap: 12, paddingHorizontal: 16, paddingBottom: 16 },
   row: { flexDirection: 'row', gap: 10 },
   tag: { paddingHorizontal: 9, height: 24, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(247,247,247,0.05)' },
+  pRow: { marginHorizontal: -20 },
+  pRowIn: { paddingHorizontal: 20, paddingBottom: 4 },
+  pCard: { width: 150, height: 200, padding: 14, gap: 6, borderRadius: 24, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  pOn: { borderColor: 'rgba(167,139,250,0.7)', backgroundColor: 'rgba(124,58,237,0.12)' },
+  pNew: { overflow: 'hidden', borderWidth: 0, backgroundColor: 'transparent', boxShadow: '0px 0px 22px 0px rgba(124,58,237,0.45)' },
+  pIc: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.14)' },
+  pNewIc: { backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  pDiv: { width: 1, height: 150, alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
   dash: { height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(247,247,247,0.2)' },
   week: { flexDirection: 'row', gap: 5 },
   day: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },

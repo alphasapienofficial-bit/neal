@@ -14,7 +14,7 @@ import { Txt } from './components/Txt';
 import { colors } from './constants/theme';
 import { FREE_ITEMS, HabitSheet } from './components/HabitSheet';
 import { GoalSheet } from './components/GoalSheet';
-import { Confetti, ConfirmDialog, Toast } from './components/Overlays';
+import { Confetti, ConfirmDialog, SuccessDialog, Toast } from './components/Overlays';
 import { PortalHost } from './components/Portal';
 import { Splash } from './components/Splash';
 import { MoodCheck } from './components/MoodCheck';
@@ -144,7 +144,7 @@ export default function App() {
     <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
       <SafeAreaProvider>
         <StoreProvider>
-          <PortalHost tail={<><ConfirmDialog /><Toast /><Confetti /></>}>
+          <PortalHost tail={<><ConfirmDialog /><SuccessDialog /><Toast /><Confetti /></>}>
             <ErrorBoundary><Main /></ErrorBoundary>
           </PortalHost>
         </StoreProvider>

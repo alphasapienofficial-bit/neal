@@ -1,4 +1,4 @@
-// App-wide overlays: toast, confirm dialog and confetti.
+// App-wide overlays: toast, confirm dialog, success card and confetti.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,6 +60,35 @@ export function ConfirmDialog() {
   );
 }
 
+// A centred card with a green tick that pops in, a title, a line and a Done button (and an optional second
+// action), for moments like a new plan or exercise being saved.
+export function SuccessDialog() {
+  const { successBox: c, closeSuccess } = useStore();
+  const fade = useRef(new Animated.Value(0)).current;
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!c) { fade.setValue(0); pop.setValue(0); return; }
+    Animated.timing(fade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+    Animated.spring(pop, { toValue: 1, delay: 90, speed: 9, bounciness: 14, useNativeDriver: true }).start();
+  }, [c, fade, pop]);
+  useBack(closeSuccess, !!c);
+  if (!c) return null;
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, styles.dialogWrap, { opacity: fade }]}>
+      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.veil }]} onPress={closeSuccess} />
+      <Animated.View style={[styles.dialog, styles.okCard, { transform: [{ scale: fade.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
+        <Animated.View style={[styles.okTick, { transform: [{ scale: pop }] }]}><Icon name="check" size={30} color="#FFFFFF" width={3.4} /></Animated.View>
+        <Txt size={20} font="display" lh={1.25} center>{c.title}</Txt>
+        {c.text ? <Txt size={14.5} color={colors.muted} lh={1.5} center>{c.text}</Txt> : null}
+        <View style={[styles.dialogBtns, { alignSelf: 'stretch' }]}>
+          {c.alt ? <Btn label={c.alt.label} kind="ghost" onPress={() => { closeSuccess(); c.alt?.run(); }} style={{ flex: 1 }} /> : null}
+          <Btn label={c.ok || content.common.done} onPress={closeSuccess} style={{ flex: 1 }} />
+        </View>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 // Two bursts from the bottom corners, then a soft fall.
 const HUES = ['#FFFFFF', '#F7F7F7', '#E5E5E5', '#FFFFFF', '#FFC94D', '#7BE0FF', '#3DD68C'];
 export function Confetti() {
@@ -107,6 +136,8 @@ export function Confetti() {
 const styles = StyleSheet.create({
   toast: { position: 'absolute', alignSelf: 'center', maxWidth: '88%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 18, paddingVertical: 8, borderRadius: 99, backgroundColor: 'rgba(22,19,34,0.96)', borderWidth: 1, borderColor: 'rgba(247,247,247,0.16)', zIndex: 95, elevation: 95, boxShadow: '0px 14px 34px -8px rgba(0,0,0,0.8)' },
   toastGood: { backgroundColor: 'rgba(6,40,22,0.97)', borderColor: 'rgba(34,197,94,0.55)' },
+  okCard: { alignItems: 'center' },
+  okTick: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: '#22C55E', marginBottom: 4, boxShadow: '0px 10px 30px -6px rgba(34,197,94,0.6)' },
   toastDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
   dialogWrap: { zIndex: 80, elevation: 80, alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { width: '100%', maxWidth: 400, gap: 12, padding: 22, borderRadius: 28, backgroundColor: '#0E0D14', borderWidth: 1, borderColor: 'rgba(247,247,247,0.11)', boxShadow: '0px 30px 80px rgba(0,0,0,0.9)' },

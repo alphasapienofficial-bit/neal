@@ -14,6 +14,7 @@ import { emptyHabits, readHabits, tidy } from '../helpers/habits';
 import { loadAll, save, StoreKey, wipeAll } from './storage';
 
 export type Confirm = { title: string; text?: string; ok: string; danger?: boolean; onOk: () => void };
+export type Success = { title: string; text?: string; ok?: string; alt?: { label: string; run: () => void } };
 type Mut<T> = (draft: T) => T | void;
 
 type Store = {
@@ -54,6 +55,9 @@ type Store = {
   confirmBox: Confirm | null;
   confirm: (c: Confirm) => void;
   closeConfirm: () => void;
+  successBox: Success | null; // a centred "done" card with a tick, for things like a new plan
+  success: (s: Success) => void;
+  closeSuccess: () => void;
   openPro: (why?: string) => void; // opens RevenueCat's paywall straight away
   restore: () => void;
   party: number;
@@ -126,6 +130,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [prefs, _setPrefs] = useState<Prefs>(defaultPrefs);
   const [toastMsg, setToast] = useState<Store['toastMsg']>(null);
   const [confirmBox, setConfirm] = useState<Confirm | null>(null);
+  const [successBox, setSuccess] = useState<Success | null>(null);
   const [party, setParty] = useState(0);
 
   // A setter that clones, applies the change and saves.
@@ -209,6 +214,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((text: string, kind?: 'good') => setToast({ text, id: ++toastId.current, kind }), []);
   const confirm = useCallback((c: Confirm) => setConfirm(c), []);
   const closeConfirm = useCallback(() => setConfirm(null), []);
+  const success = useCallback((x: Success) => setSuccess(x), []);
+  const closeSuccess = useCallback(() => setSuccess(null), []);
   // Every Unlock Pro tap goes straight to the RevenueCat paywall for the default offering.
   const paywallOpen = useRef(false);
   const unlocked = useCallback(() => {
@@ -255,8 +262,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(() => ({
     ready, pro: prefs.pro, habits, focus, gym, food, profile, recipes, prefs,
     setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, mood, setMood, sleep, setSleep, calm, setCalm, cards, setCards, notes, setNotes, desk, setDesk, board, setBoard,
-    toastMsg, toast, confirmBox, confirm, closeConfirm, openPro, restore, party, celebrate,
-  }), [ready, prefs, habits, focus, gym, food, profile, recipes, mood, setMood, sleep, setSleep, calm, setCalm, cards, setCards, notes, setNotes, desk, setDesk, board, setBoard, toastMsg, confirmBox, party, setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, toast, confirm, closeConfirm, openPro, restore, celebrate]);
+    toastMsg, toast, confirmBox, confirm, closeConfirm, successBox, success, closeSuccess, openPro, restore, party, celebrate,
+  }), [ready, prefs, habits, focus, gym, food, profile, recipes, mood, setMood, sleep, setSleep, calm, setCalm, cards, setCards, notes, setNotes, desk, setDesk, board, setBoard, toastMsg, confirmBox, successBox, party, setHabits, setFocus, setGym, setFood, setProfile, setRecipes, setPrefs, wipe, toast, confirm, closeConfirm, success, closeSuccess, openPro, restore, celebrate]);
 
   current = value; // children drawn in this pass read the new values
   useLayoutEffect(() => { subs.forEach((f) => f()); }, [value]);

@@ -6,6 +6,7 @@ import { content } from '../../constants/content';
 import { LIB, PARTS } from '../../constants/exercises';
 import { colors } from '../../constants/theme';
 import { PlanItem } from '../../constants/types';
+import { useStore } from '../../store';
 import { Icon } from '../Icon';
 import { Press } from '../Press';
 import { Sheet } from '../Sheet';
@@ -15,6 +16,7 @@ import { Btn, Chip, Field, Seg } from '../ui';
 const L = content.library;
 
 export function LibrarySheet({ target, items, onAdd, onClose }: { target: string; items: PlanItem[]; onAdd: (x: PlanItem) => void; onClose: () => void }) {
+  const { success } = useStore();
   const [seg, setSeg] = useState<'w' | 'c'>('w');
   const [part, setPart] = useState('All');
   const [q, setQ] = useState('');
@@ -26,6 +28,7 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
     onAdd({ name, kind: seg === 'c' ? 'c' : 'r' });
     setOwn(null);
     setQ('');
+    success({ title: L.ownMadeTitle, text: L.ownMadeText(name, target) });
   };
   const filt = (p: string) => LIB.filter((x) => (seg === 'c' ? x.part === 'Cardio' : x.part !== 'Cardio' && (p === 'All' || x.part === p)) && (!q || x.name.toLowerCase().includes(q.trim().toLowerCase())));
   const list = useMemo(() => filt(part), [seg, part, q]); // eslint-disable-line react-hooks/exhaustive-deps

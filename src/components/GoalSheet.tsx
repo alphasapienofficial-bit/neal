@@ -1,7 +1,8 @@
 // Adding habits starts with a goal: tall cards in a horizontal row. Picking one plays a short
 // "building your plan" animation, then the habits appear one by one to review and save.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, FlatList, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
 import { Goal, GOALS } from '../constants/goals';
@@ -100,13 +101,14 @@ export function GoalSheet({ onClose, onManual }: { onClose: () => void; onManual
       ) : undefined}
     >
       {(close) => stage === 'pick' ? (
-        <FlatList
+        <FlashList
           horizontal
           data={cards}
           keyExtractor={(c) => c.g?.id || (c.div ? 'div' : 'manual')}
           showsHorizontalScrollIndicator={false}
           style={styles.row}
           contentContainerStyle={styles.rowIn}
+      ItemSeparatorComponent={() => <View style={{ width: 10 }} />}
           renderItem={({ item: { g, div } }) => div ? <View style={styles.div} /> : g ? (
             <Press onPress={() => choose(g)} to={0.96} style={styles.card} accessibilityLabel={g.title}>
               <View style={styles.cardIc}><Grad radius={18} /><Shine radius={18} alpha={0.45} /><Icon name={g.icon} size={22} color={colors.onAccent} width={2.4} /></View>
@@ -158,7 +160,7 @@ export function GoalSheet({ onClose, onManual }: { onClose: () => void; onManual
 
 const styles = StyleSheet.create({
   row: { marginHorizontal: -20 },
-  rowIn: { gap: 10, paddingHorizontal: 20, paddingBottom: 6 },
+  rowIn: { paddingHorizontal: 20, paddingBottom: 6 },
   card: { width: 150, height: 220, padding: 14, gap: 6, borderRadius: 24, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
   cardIc: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 20px -8px rgba(229,229,229,0.41)' },
   count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },

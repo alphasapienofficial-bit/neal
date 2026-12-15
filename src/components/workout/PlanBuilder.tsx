@@ -1,12 +1,13 @@
 // Create your own plan, or tweak your copy of a curated one.
 import React, { useRef, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
 import { partOf } from '../../constants/exercises';
-import { colors } from '../../constants/theme';
+import { colors, VIOLET } from '../../constants/theme';
 import { Plan } from '../../constants/types';
 import { CUR, getPlan } from '../../helpers/gym';
 import { useStore } from '../../store';
+import { Grad } from '../Grad';
 import { Icon } from '../Icon';
 import { Press } from '../Press';
 import { Sheet } from '../Sheet';
@@ -17,9 +18,9 @@ import { LibrarySheet } from './LibrarySheet';
 const B = content.builder;
 
 export function PlanBuilder({ id, onClose, onSaved }: { id: string | null; onClose: () => void; onSaved: (id: string) => void }) {
-  const { gym, setGym, confirm } = useStore();
+  const { gym, setGym, confirm, success, toast } = useStore();
   const src = id ? getPlan(gym, id) : null;
-  const [draft, setDraft] = useState<Plan>(() => (src ? JSON.parse(JSON.stringify(src)) : { id: 'my' + Date.now().toString(36), name: '', src: null, next: 0, days: [{ name: 'Day 1', items: [] }] }));
+  const [draft, setDraft] = useState<Plan>(() => (src ? JSON.parse(JSON.stringify(src)) : { id: 'my' + Date.now().toString(36), name: '', src: null, next: 0, days: [{ name: '', items: [] }] }));
   const start = useRef(JSON.stringify(draft)).current;
   const [err, setErr] = useState('');
   const [lib, setLib] = useState<number | null>(null);
@@ -38,6 +39,9 @@ export function PlanBuilder({ id, onClose, onSaved }: { id: string | null; onClo
     });
     onSaved(p.id);
     closeRef.current?.();
+    // a new plan gets a proper "done" card; an edit just a short note
+    if (src) toast(B.savedToast, 'good');
+    else setTimeout(() => success({ title: B.madeTitle, text: B.madeText(p.name, p.days.length) }), 280);
   };
   const del = () => {
     const cur = !!CUR[draft.id];
@@ -62,16 +66,15 @@ export function PlanBuilder({ id, onClose, onSaved }: { id: string | null; onClo
         <Field label={B.name} placeholder={B.namePh} value={draft.name} maxLength={30} autoFocus={!src} onChangeText={(v) => { edit((p) => { p.name = v; }); setErr(''); }} error={err} />
         {draft.days.map((d, i) => (
           <View key={i} style={styles.day}>
-            <View style={styles.dh}>
-              <Label color={colors.accentSoft}>{B.day(i + 1)}</Label>
-              <TextInput value={d.name} maxLength={24} onChangeText={(v) => edit((p) => { p.days[i].name = v; })} style={styles.dayName} placeholderTextColor={colors.faint} selectionColor={colors.accent} allowFontScaling={false} />
-              {draft.days.length > 1 ? (
-                <Press onPress={() => {
-                  const go = () => edit((p) => { p.days.splice(i, 1); });
-                  if (d.items.length) confirm({ title: B.delDay(d.name || B.day(i + 1)), text: B.delDayText(d.items.length), ok: content.common.remove, danger: true, onOk: go }); else go();
-                }} style={styles.x}><Icon name="close" size={14} color={colors.danger} /></Press>
-              ) : null}
-            </View>
+            {/* the day's number sits on the card's top edge as a chip; the name is a field like the plan's */}
+            <View style={styles.dayChip}><Grad radius={99} stops={VIOLET} /><Txt size={12} font="bold" color="#FFFFFF">{B.day(i + 1)}</Txt></View>
+            {draft.days.length > 1 ? (
+              <Press accessibilityLabel={B.removeDay} onPress={() => {
+                const go = () => edit((p) => { p.days.splice(i, 1); });
+                if (d.items.length) confirm({ title: B.delDay(d.name || B.day(i + 1)), text: B.delDayText(d.items.length), ok: content.common.remove, danger: true, onOk: go }); else go();
+              }} style={styles.dayDel}><Icon name="close" size={13} color={colors.danger} /></Press>
+            ) : null}
+            <Field label={B.dayName} placeholder={B.dayNamePh} value={d.name} maxLength={24} onChangeText={(v) => edit((p) => { p.days[i].name = v; })} />
             {d.items.length ? d.items.map((x, j) => (
               <View key={x.name} style={styles.item}>
                 <View style={{ flex: 1 }}>
@@ -86,7 +89,7 @@ export function PlanBuilder({ id, onClose, onSaved }: { id: string | null; onClo
             <Btn small kind="ghost" label={B.addEx} onPress={() => setLib(i)} />
           </View>
         ))}
-        <Btn kind="ghost" label={B.addDay} onPress={() => edit((p) => { p.days.push({ name: `Day ${p.days.length + 1}`, items: [] }); })} />
+        <Btn kind="ghost" label={B.addDay} onPress={() => edit((p) => { p.days.push({ name: '', items: [] }); })} />
         {src && (stored(gym, draft.id) || !CUR[draft.id]) ? <Btn kind="danger" small label={CUR[draft.id] ? B.reset : B.del} onPress={del} style={{ alignSelf: 'flex-start' }} /> : null}
         <Btn kind="text" small label={content.common.cancel} onPress={tryClose} />
       </Sheet>
@@ -99,9 +102,9 @@ export function PlanBuilder({ id, onClose, onSaved }: { id: string | null; onClo
 const stored = (g: { plans: Plan[] }, id: string) => g.plans.find((p) => p.id === id);
 
 const styles = StyleSheet.create({
-  day: { gap: 10, padding: 14, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  dh: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dayName: { flex: 1, color: colors.fg, fontFamily: 'GoogleSans600', fontSize: 14, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.surf2 },
+  day: { gap: 10, padding: 14, paddingTop: 22, marginTop: 12, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  dayChip: { position: 'absolute', top: -12, left: 14, height: 24, paddingHorizontal: 12, borderRadius: 99, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  dayDel: { position: 'absolute', top: -12, right: 14, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1A1012', borderWidth: 1, borderColor: 'rgba(248,113,113,0.4)', zIndex: 2 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
   x: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
 });

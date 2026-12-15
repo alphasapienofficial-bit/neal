@@ -2,7 +2,8 @@
 // the open note: write freely, or switch it to tasks you can tick off. Everything saves as you go.
 import { Check, ListChecks, Plus, Trash2, Type, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
@@ -96,13 +97,14 @@ export function NotesScreen({ bottom, embedded }: { bottom: number; embedded?: b
   const body = (
     <View style={{ gap: 14 }}>
       <View style={styles.tabsRow}>
-      <FlatList
+      <FlashList
         horizontal
         data={tabs}
         keyExtractor={(x, i) => x.id || `new${i}`}
         showsHorizontalScrollIndicator={false}
         style={styles.tabsList}
         contentContainerStyle={styles.tabs}
+      ItemSeparatorComponent={() => <View style={{ width: 8 }} />}
         renderItem={({ item: n, index }) => {
           const on = n.id === sel;
           const Ic = n.kind === 'list' ? ListChecks : Type;
@@ -185,7 +187,7 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4 },
   tabsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tabsList: { flex: 1, marginLeft: -20 },
-  tabs: { gap: 8, paddingLeft: 20, paddingRight: 8 },
+  tabs: { paddingLeft: 20, paddingRight: 8 },
   tab: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingHorizontal: 14, borderRadius: 99, overflow: 'hidden', backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   tabFill: { ...StyleSheet.absoluteFillObject, backgroundColor: '#F5F5F7' },
   add: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.3)' },
