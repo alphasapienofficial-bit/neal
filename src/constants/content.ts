@@ -943,11 +943,18 @@ export const content = {
     mealLimit: 'Tracking lunch, dinner and more meals',
   },
 
+  habitMap: {
+    center: 'Habits', workout: 'Workout', meditate: 'Meditate', add: 'Add habit', done: 'done today',
+    doneOf: (d: number, n: number) => `${d} of ${n} today`,
+    hint: 'Tap a habit to tick it. Hold one of yours to edit it.',
+  },
+
   menu: {
     title: 'Revybe',
     close: 'Close',
     proCard: 'Unlock Revybe Pro',
     proCardSub: 'Unlimited habits, plans, calories and more',
+    view: 'Home view', viewMap: 'Habit map', viewList: 'List',
     general: 'You',
     bodyWeight: 'Body weight',
     kg: 'kg',

@@ -30,13 +30,13 @@ import { useStore } from '../store';
 const S = content.start;
 const E = content.essentials;
 const GREEN = '#22C55E';
-const HEAD_GRAD = ['#D8B4FE', '#A855F7', '#7C3AED'];
-const GOLD = ['#FDE68A', '#F5C04A', '#C98A1E'];
+export const HEAD_GRAD = ['#D8B4FE', '#A855F7', '#7C3AED'];
+export const GOLD = ['#FDE68A', '#F5C04A', '#C98A1E'];
 
 // ---------- essential apps ----------
 // The parts of Revybe you use every day, each a card that opens its screen with today's number on it.
-type IconC = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
-const APPS: { tab: Tab; name: string; Ic: IconC; tint: string }[] = [
+export type IconC = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
+export const APPS: { tab: Tab; name: string; Ic: IconC; tint: string }[] = [
   { tab: 'workout', name: E.apps.workout, Ic: Dumbbell, tint: '#FB923C' },
   { tab: 'meditate', name: E.apps.meditate, Ic: MeditateIcon, tint: '#A5B4FC' },
   { tab: 'breathe', name: E.apps.breathe, Ic: Wind, tint: '#60A5FA' },
@@ -46,16 +46,16 @@ const APPS: { tab: Tab; name: string; Ic: IconC; tint: string }[] = [
 ];
 
 // ---------- essential habits ----------
-type EssId = 'workout' | 'meditate' | 'breathe' | 'focus';
+export type EssId = 'workout' | 'meditate' | 'breathe' | 'focus';
 const ESSENTIALS: { id: EssId; tab: Tab; tint: string; Ic: IconC }[] = [
   { id: 'workout', tab: 'workout', Ic: Dumbbell, tint: '#FB923C' },
   { id: 'meditate', tab: 'meditate', Ic: MeditateIcon, tint: '#A5B4FC' },
   { id: 'breathe', tab: 'breathe', Ic: Wind, tint: '#60A5FA' },
   { id: 'focus', tab: 'focus', Ic: TomatoIcon, tint: '#F87171' },
 ];
-const focusOn = (focus: FocusData, day: string) => (focus.hist?.[day]?.n || 0) > 0 || (focus.day?.d === day && focus.day.n > 0);
+export const focusOn = (focus: FocusData, day: string) => (focus.hist?.[day]?.n || 0) > 0 || (focus.day?.d === day && focus.day.n > 0);
 // Done by a session that day: a workout logged, minutes meditated or breathed, a focus round finished.
-const fromSession = (id: EssId, day: string, gym: GymData, calm: CalmLog, focus: FocusData) => {
+export const fromSession = (id: EssId, day: string, gym: GymData, calm: CalmLog, focus: FocusData) => {
   const c = calm[day];
   if (id === 'workout') return gym.hist.some((h) => h.d === day);
   if (id === 'breathe') return (c?.b || 0) > 0;
@@ -63,7 +63,7 @@ const fromSession = (id: EssId, day: string, gym: GymData, calm: CalmLog, focus:
   return (c?.min || 0) - (c?.b || 0) > 0;
 };
 // A tick or untick by hand wins over the session; otherwise the session decides.
-const handOf = (prefs: Prefs, day: string): Partial<Record<EssId, boolean>> => {
+export const handOf = (prefs: Prefs, day: string): Partial<Record<EssId, boolean>> => {
   const v = prefs.ess?.[day] as unknown;
   if (Array.isArray(v)) return Object.fromEntries(v.map((id) => [id, true])); // older saves kept a list
   return (v as Partial<Record<EssId, boolean>>) || {};
@@ -435,7 +435,7 @@ function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string;
 // The hero's light: a soft white glow from the top right on black, and a thin lit edge along the bottom.
 // The hero's surface: black flowing into a deep, dark purple towards the bottom right, a soft violet haze in
 // the top right, faint arcs and a thin violet light along the bottom edge.
-function Glow({ height }: { height: number }) {
+export function Glow({ height }: { height: number }) {
   const { width } = useWindowDimensions();
   const cx = width * 1.02, cy = -height * 0.08;
   return (
