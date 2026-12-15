@@ -13,7 +13,7 @@ import { Icon } from '../components/Icon';
 import { Obsidian } from '../components/Obsidian';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
-import { Btn, Chip, Field, VegMark } from '../components/ui';
+import { Btn, Chip, Field, ProTag, VegMark } from '../components/ui';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
 import { colors, font, VIOLET_SOLID } from '../constants/theme';
@@ -32,7 +32,7 @@ const OTHER = { Ic: Cookie, tint: '#7DD3FC' };
 
 // One meal: name, calories so far and what's in it, with a Log calories button. Tap the row to see
 // and change what you logged.
-function MealRow({ meal, onLog, onOpen }: { meal: Meal; onLog: () => void; onOpen: () => void }) {
+function MealRow({ meal, locked, onLog, onOpen }: { meal: Meal; locked?: boolean; onLog: () => void; onOpen: () => void }) {
   const { food } = useStore();
   const k = today();
   const { Ic, tint } = ICONS[meal] || OTHER;
@@ -47,6 +47,7 @@ function MealRow({ meal, onLog, onOpen }: { meal: Meal; onLog: () => void; onOpe
         <Txt size={12} color={colors.muted} numberOfLines={1}>{names.length ? names.join(', ') : `${fmtK(kc)} kcal`}</Txt>
       </View>
       {kc ? <Txt size={15} font="display">{fmtK(kc)}</Txt> : null}
+      {locked ? <ProTag /> : null}
       <Press onPress={onLog} to={0.94} style={styles.logBtn} accessibilityLabel={`${C.logBtn}: ${mealName(food, meal)}`}>
         <Icon name="plus" size={13} color="#FFFFFF" width={2.8} />
         <Txt size={12.5} font="bold" color="#FFFFFF">{C.logBtn}</Txt>
@@ -136,8 +137,11 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
   const b = balance(food, gym, profile, today());
   const left = b.out - b.eaten, pct = b.out ? Math.min(1, b.eaten / b.out) : 0;
   const addRecipe = () => (pro ? setAdding(true) : openPro(R.proWhy));
+  // Free: breakfast only. Every other meal, and adding meals, is Pro.
+  const locked = (m: Meal) => !pro && m !== 'breakfast';
+  const log = (m: Meal) => (locked(m) ? openPro(content.pro.mealLimit) : setLogging(m));
   // The nav's +: a recipe on Recipes, food for the meal of this time of day on Calories.
-  useEffect(() => { if (!add) return; if (mode === 'recipes') addRecipe(); else setLogging(mealNow()); }, [add]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!add) return; if (mode === 'recipes') addRecipe(); else log(pro ? mealNow() : 'breakfast'); }, [add]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const body = (
       <>
@@ -164,11 +168,11 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
           {mealsOn(food, today()).map((m, i) => (
             <View key={m}>
               {i ? <View style={styles.rule} /> : null}
-              <MealRow meal={m} onLog={() => setLogging(m)} onOpen={() => setViewing(m)} />
+              <MealRow meal={m} locked={locked(m)} onLog={() => log(m)} onOpen={() => (locked(m) ? openPro(content.pro.mealLimit) : setViewing(m))} />
             </View>
           ))}
           <View style={styles.rule} />
-          <Press onPress={() => setNewMeal('')} style={styles.addMeal} accessibilityLabel={C.newMeal}>
+          <Press onPress={() => (pro ? setNewMeal('') : openPro(content.pro.mealLimit))} style={styles.addMeal} accessibilityLabel={C.newMeal}>
             <Icon name="plus" size={15} color={colors.accentSoft} width={2.6} />
             <Txt size={14} font="bold" color={colors.accentSoft}>{C.newMeal}</Txt>
           </Press>

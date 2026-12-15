@@ -446,6 +446,7 @@ export const content = {
     tiedTag: 'Linked to To-do',
   },
   focus: {
+    proWhy: 'Focus for 10, 25 minutes or your own length',
     focus: 'Focus',
     short: 'Short break',
     long: 'Long break',
@@ -923,9 +924,9 @@ export const content = {
     why: (w: string) => `${w} is part of Pro.`,
     features: [
       'Unlimited habits and to-dos',
-      'Focus for 5, 10, 15, 20 minutes or your own length',
       'Workout plans: Push Pull Legs, splits, build your own',
-      'Track your calories',
+      'Focus for 10, 25 minutes or your own length',
+      'Track calories for every meal, not just breakfast',
       'Add your own recipes',
     ],
     cta: 'See plans',
@@ -940,6 +941,7 @@ export const content = {
     welcome: 'Welcome to Revybe Pro',
     habitLimit: 'More than 2 habits',
     taskLimit: 'More than 2 to-dos',
+    mealLimit: 'Tracking lunch, dinner and more meals',
   },
 
   menu: {

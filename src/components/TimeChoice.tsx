@@ -16,14 +16,15 @@ type Props = {
   mins: number; custom: string | null;
   onMins: (m: number) => void; onCustom: (v: string | null) => void;
   on: string; onText: string; customLabel: string; customPh: string;
+  free?: number; onLocked?: () => void; // with `free`, only that many minutes is open; the rest show a lock and call onLocked
 };
 
-export function TimeChoice({ mins, custom, onMins, onCustom, on, onText, customLabel, customPh }: Props) {
-  const items = [...TIME_CHOICES.map((m) => ({ id: String(m), label: `${m} min` })), { id: 'custom', label: customLabel }];
+export function TimeChoice({ mins, custom, onMins, onCustom, on, onText, customLabel, customPh, free, onLocked }: Props) {
+  const items = [...TIME_CHOICES.map((m) => ({ id: String(m), label: `${m} min`, lock: !!free && m !== free })), { id: 'custom', label: customLabel, lock: !!free }];
   return (
     <View style={{ gap: 10 }}>
       <Pills items={items} value={custom !== null ? 'custom' : String(mins)} on={on} onText={onText}
-        onChange={(id) => { if (id === 'custom') onCustom(custom ?? ''); else { onMins(Number(id)); onCustom(null); } }} />
+        onChange={(id) => { if (items.find((x) => x.id === id)?.lock) { onLocked?.(); return; } if (id === 'custom') onCustom(custom ?? ''); else { onMins(Number(id)); onCustom(null); } }} />
       {custom !== null ? <LineInput value={custom} onChange={onCustom} placeholder={customPh} color={on} label={customLabel} numeric suffix="min" autoFocus /> : null}
     </View>
   );

@@ -138,11 +138,13 @@ function PomodoroBox({ size, running, isBreak, frac, secs, children }: { size: n
 }
 
 export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bottom: number; ask?: number }) {
-  const { focus, desk, setDesk } = useStore();
+  const { focus, desk, setDesk, pro, openPro } = useStore();
   const { check, toggle, stop, skip, startBreak, noBreak, begin } = useFocusActions();
   const [task, setTask] = useState(''); // typed in setup; saved to the store on Start
   const [mins, setMins] = useState(25);
   const [custom, setCustom] = useState<string | null>(null);
+  // Free: 5 minutes only; 10, 25 and your own length are Pro
+  useEffect(() => { if (!pro) { setMins(5); setCustom(null); } }, [pro]);
   const [sheet, setSheet] = useState<'' | 'cards' | 'notes' | 'sessions'>('');
   const [cardAdd, setCardAdd] = useState(0);
   const { width, height } = useWindowDimensions();
@@ -242,7 +244,7 @@ export function FocusScreen({ visible, bottom, ask = 0 }: { visible: boolean; bo
               <LineInput value={task} onChange={setTask} placeholder={F.taskPh} color={RED} label={F.askTask} />
             </Field>
             <Field label={content.form.duration}>
-              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#EF4444" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} />
+              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on="#EF4444" onText="#FFFFFF" customLabel={F.custom} customPh={F.customPh} free={pro ? undefined : 5} onLocked={() => openPro(F.proWhy)} />
             </Field>
             <BigButton label={F.start} onPress={start} stops={TOMATO} disabled={!task.trim() || !chosen} />
           </FormCard>
