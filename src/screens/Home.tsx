@@ -340,20 +340,42 @@ function ExploreLabel() {
 }
 
 // The apps, as a grid of cards in a sheet.
+const GROUPS_X: { id: 'health' | 'work' | 'track'; tabs: Tab[] }[] = [
+  { id: 'health', tabs: ['workout', 'meditate', 'breathe'] },
+  { id: 'work', tabs: ['focus'] },
+  { id: 'track', tabs: ['food', 'sleep'] },
+];
 function ExploreSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (t: Tab) => void }) {
+  const [g, setG] = useState<'health' | 'work' | 'track'>('health');
+  const group = GROUPS_X.find((x) => x.id === g)!;
   return (
-    <Sheet onClose={onClose} title={E.explore}>
+    <Sheet onClose={onClose} eyebrow={E.exploreEyebrow} title={E.explore}>
       {(close: () => void) => (
-        <View style={styles.grid}>
-          {APPS.map((x) => (
-            <Press key={x.tab} to={0.96} onPress={() => { close(); onOpen(x.tab); }} style={styles.gridCard} accessibilityLabel={x.name}>
-              <View style={[styles.gridIc, { backgroundColor: `${x.tint}22`, borderColor: `${x.tint}44` }]}><x.Ic size={22} color={x.tint} strokeWidth={2.2} /></View>
-              <View style={{ gap: 2 }}>
-                <Txt size={15} font="semibold" numberOfLines={1}>{x.name}</Txt>
-                <Txt size={12} color={colors.muted} numberOfLines={2}>{E.appDesc[x.tab]}</Txt>
-              </View>
-            </Press>
-          ))}
+        <View style={{ gap: 16 }}>
+          {/* Health, Productivity and Track; the open one has a white pill */}
+          <View style={styles.xTabs}>
+            {GROUPS_X.map((x) => {
+              const on = x.id === g;
+              return (
+                <Press key={x.id} onPress={() => setG(x.id)} to={0.97} style={styles.xTab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={E.exploreGroups[x.id]}>
+                  <View pointerEvents="none" style={[styles.xTabFill, { opacity: on ? 1 : 0 }]} />
+                  <Txt size={13.5} font="semibold" color={on ? '#0A0A0A' : colors.muted}>{E.exploreGroups[x.id]}</Txt>
+                </Press>
+              );
+            })}
+          </View>
+          <View style={{ gap: 10 }}>
+            {APPS.filter((a) => group.tabs.includes(a.tab)).map((x) => (
+              <Press key={x.tab} to={0.97} onPress={() => { close(); onOpen(x.tab); }} style={[styles.xCard, { borderColor: `${x.tint}33`, backgroundColor: `${x.tint}12` }]} accessibilityLabel={x.name}>
+                <View style={[styles.xIc, { backgroundColor: `${x.tint}26`, borderColor: `${x.tint}55` }]}><x.Ic size={24} color={x.tint} strokeWidth={2.2} /></View>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Txt size={16} font="semibold" numberOfLines={1}>{x.name}</Txt>
+                  <Txt size={12.5} color={colors.muted} numberOfLines={2}>{E.appDesc[x.tab]}</Txt>
+                </View>
+                <View style={[styles.xGo, { backgroundColor: x.tint }]}><Icon name="chev" size={13} color="#0A0A0A" width={2.8} /></View>
+              </Press>
+            ))}
+          </View>
         </View>
       )}
     </Sheet>
@@ -606,6 +628,12 @@ const styles = StyleSheet.create({
   checkRing: { ...StyleSheet.absoluteFillObject, borderRadius: 17, borderWidth: 2, borderColor: 'rgba(255,255,255,0.28)' },
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
   checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 17, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 14px -4px rgba(34,197,94,0.8)' },
+  xTabs: { flexDirection: 'row', padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  xTab: { flex: 1, height: 38, borderRadius: 99, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  xTabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#F5F5F7' },
+  xCard: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, padding: 14, borderRadius: 24, overflow: 'hidden', borderWidth: 1 },
+  xIc: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  xGo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   gridCard: { width: '48%', flexGrow: 1, gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   gridIc: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },

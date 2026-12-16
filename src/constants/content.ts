@@ -28,7 +28,7 @@ export const content = {
   },
   sectionSummary: { health: 'Health today', productivity: 'Focus today', workouts: 'workouts this week', calm: 'calm today', kcal: 'kcal eaten', sleep: 'last night', focused: 'focused', sessions: 'sessions', week: 'this week' },
   essentials: {
-    appsGrad: 'Essential', appsRest: ' apps', explore: 'Explore apps', emptyLine: 'Start with one small habit. Revybe keeps you on track.',
+    appsGrad: 'Essential', appsRest: ' apps', exploreEyebrow: 'All apps', exploreGroups: { health: 'Health', work: 'Productivity', track: 'Track' } as Record<string, string>, explore: 'Explore apps', emptyLine: 'Start with one small habit. Revybe keeps you on track.',
     appDesc: { workout: 'Train with plans or quick sessions', meditate: 'A quiet timer for stillness', breathe: 'Guided breathing rhythms', focus: 'Deep work in focused rounds', food: 'Log meals and calories', sleep: 'Track bedtime and wake' } as Record<string, string>, todayCount: (d: number, n: number) => `${d} of ${n} today`, appsHead: 'What will you work on today?', weekGrad: 'This', weekRest: ' week',
     apps: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breathe', focus: 'Pomodoro', food: 'Track Calories', sleep: 'Track Sleep' } as Record<string, string>,
     status: { week: (n: number) => `${n} this week`, min: (n: number) => `${n} min today`, kcal: (k: string) => `${k} kcal today`, noSleep: 'Not logged' },
