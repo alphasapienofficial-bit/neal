@@ -301,5 +301,150 @@ export const RECIPES: Recipe[] = [
       ]
     ],
     "serve": "Have it as is, or over ½ cup cooked brown rice or noodles for a fuller meal."
+  },
+  {
+    "id": "s1",
+    "name": "Peanut Butter Banana Toast",
+    "type": "veg",
+    "meta": "Snack · no cooking · 5 min · serves 1 · about 230 kcal, 9 g protein",
+    "ingredients": [
+      [
+        "Wholewheat Bread",
+        "1 slice"
+      ],
+      [
+        "Peanut Butter",
+        "1 tbsp (16 g)"
+      ],
+      [
+        "Banana",
+        "½, sliced"
+      ],
+      [
+        "Cinnamon",
+        "A pinch"
+      ],
+      [
+        "Chia Seeds",
+        "½ tsp (optional)"
+      ]
+    ],
+    "steps": [
+      [
+        "Toast",
+        "Toast {1 slice|Bread} until golden and crisp."
+      ],
+      [
+        "Spread",
+        "Spread {1 tbsp|Peanut butter} while the toast is warm, so it softens and spreads thin."
+      ],
+      [
+        "Top",
+        "Lay {½|Banana} slices on top, dust with {a pinch|Cinnamon} and sprinkle {½ tsp|Chia seeds} if you like."
+      ]
+    ],
+    "serve": "Natural peanut butter with no added sugar keeps it a clean snack."
+  },
+  {
+    "id": "s2",
+    "name": "Roasted Chana Chaat",
+    "type": "veg",
+    "meta": "Snack · no cooking · 5 min · serves 1 · about 210 kcal, 11 g protein",
+    "ingredients": [
+      [
+        "Roasted Chana",
+        "50 g"
+      ],
+      [
+        "Onion",
+        "2 tbsp, finely chopped"
+      ],
+      [
+        "Tomato",
+        "2 tbsp, finely chopped"
+      ],
+      [
+        "Cucumber",
+        "2 tbsp, finely chopped"
+      ],
+      [
+        "Green Chilli",
+        "½, chopped (optional)"
+      ],
+      [
+        "Lemon Juice",
+        "1 tsp"
+      ],
+      [
+        "Chaat Masala",
+        "½ tsp"
+      ],
+      [
+        "Coriander",
+        "1 tbsp, chopped"
+      ]
+    ],
+    "steps": [
+      [
+        "Mix",
+        "Toss {50 g|Roasted chana} with {2 tbsp|Onion}, {2 tbsp|Tomato}, {2 tbsp|Cucumber} and {½|Green chilli}."
+      ],
+      [
+        "Season",
+        "Add {1 tsp|Lemon juice} and {½ tsp|Chaat masala} and mix well."
+      ],
+      [
+        "Serve",
+        "Top with {1 tbsp|Coriander} and eat right away, while the chana is still crunchy."
+      ]
+    ],
+    "serve": "Mix it just before eating; the chana softens if it sits in the lemon."
+  },
+  {
+    "id": "s3",
+    "name": "Greek Yogurt Berry Cup",
+    "type": "veg",
+    "meta": "Snack · no cooking · 5 min · serves 1 · about 210 kcal, 16 g protein",
+    "ingredients": [
+      [
+        "Greek Yogurt",
+        "150 g, plain"
+      ],
+      [
+        "Berries",
+        "50 g"
+      ],
+      [
+        "Almonds",
+        "1 tbsp, chopped"
+      ],
+      [
+        "Honey",
+        "1 tsp"
+      ],
+      [
+        "Vanilla",
+        "A drop (optional)"
+      ]
+    ],
+    "steps": [
+      [
+        "Base",
+        "Stir {a drop|Vanilla} into {150 g|Greek yogurt} and spoon half into a cup or glass."
+      ],
+      [
+        "Layer",
+        "Add half of the {50 g|Berries}, then the rest of the yogurt and the rest of the berries."
+      ],
+      [
+        "Finish",
+        "Top with {1 tbsp|Almonds} and drizzle {1 tsp|Honey}."
+      ]
+    ],
+    "serve": "Frozen berries work too; let them thaw for 5 minutes first."
   }
+
 ];
+
+// Quick snacks, shown as cards in Explore apps.
+export const SNACK_IDS = ['s1', 's2', 's3'];

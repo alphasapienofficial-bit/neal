@@ -115,7 +115,7 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
               {!pro ? <ProTag /> : <Txt size={13} font="bold" color={colors.accentSoft}>{W.cont}</Txt>}
             </Card>
           ) : null}
-          <Card onPress={onQuick} style={styles.opt}>
+          <Card onPress={onQuick} style={styles.opt} label={W.quick}>
             <View style={styles.optIc}><Grad radius={16} /><Icon name="bolt" size={22} color={colors.onAccent} /></View>
             <View style={{ flex: 1 }}>
               <Txt size={17} font="bold">{W.quick}</Txt>

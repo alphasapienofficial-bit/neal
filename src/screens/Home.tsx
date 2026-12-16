@@ -1,6 +1,6 @@
 // Home: a hero (Revybe, the greeting and Explore apps: a sideways row of app cards, each with a bar for how
 // much you did this week), then Your habits: this week's day pills and your habit cards.
-import { Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
+import { BookOpen, Cookie, Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -9,9 +9,11 @@ import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
 import { GoalSheet as GoalIdeasSheet } from '../components/GoalSheet';
 import { HabitSheet } from '../components/HabitSheet';
+import { Cta } from '../components/Cta';
+import { RecipeSheet } from '../components/food/RecipeSheets';
+import { RECIPES, SNACK_IDS } from '../constants/recipes';
 import { Goal, GOALS } from '../constants/goals';
 import { Icon } from '../components/Icon';
-import { Shimmer } from '../components/Shimmer';
 import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
 import { DragList } from '../components/DragList';
@@ -22,7 +24,7 @@ import { Btn } from '../components/ui';
 import { Label, Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
-import { CalmLog, FocusData, GymData, Habit, Prefs, Tab } from '../constants/types';
+import { CalmLog, FocusData, GymData, Habit, Prefs, Recipe, Tab } from '../constants/types';
 import { TomatoIcon } from '../components/TomatoIcon';
 import { addDays, clock, fmtK, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
 import { countsFor, fin, isTask, repText, status, streak, toggle } from '../helpers/habits';
@@ -45,6 +47,7 @@ const APPS: { tab: Tab; name: string; Ic: IconC; tint: string }[] = [
   { tab: 'focus', name: E.apps.focus, Ic: TomatoIcon, tint: '#F87171' },
   { tab: 'food', name: E.apps.food, Ic: Flame, tint: '#FBBF24' },
   { tab: 'sleep', name: E.apps.sleep, Ic: Moon, tint: '#22D3EE' },
+  { tab: 'recipes', name: E.apps.recipes, Ic: BookOpen, tint: '#34D399' },
 ];
 
 // ---------- essential habits ----------
@@ -161,7 +164,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
           </View>
           {/* this week: a pill per day with three rings, outside in: your habits (green), a workout
               (orange) and meditation (lavender) that day; the legend underneath */}
-          {empty ? null : <WeekCard
+          {empty ? <AppCarousel onOpen={onOpen} /> : <WeekCard
             days={weekKeys().map((day) => {
               const future = day > k, c = future ? { d: 0, n: 0 } : countsFor(habits, day);
               return { day, future, d: c.d, n: c.n, work: !future && essDone('workout', day), calm: !future && essDone('meditate', day) };
@@ -177,12 +180,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
               <Txt size={24} font="head" lh={1.25} center>{E.emptyTitle}</Txt>
               <Txt size={14} color={colors.muted} center lh={1.5}>{E.emptySub}</Txt>
             </View>
-            <Press onPress={() => setFirst(true)} buzz to={0.97} style={styles.addBig} accessibilityLabel={E.addOne}>
-              <Grad radius={24} stops={['#8B5CF6', '#6D28D9', '#4C1D95']} x1={0} y1={0} x2={1} y2={1} />
-              <Shimmer id="addBig" strength={0.4} />
-              <View style={styles.addPlus}><Icon name="plus" size={20} color="#4C1D95" width={3} /></View>
-              <Txt size={17} font="head" color="#FFFFFF">{E.addOne}</Txt>
-            </Press>
+            <Cta label={E.addOne} onPress={() => setFirst(true)} id="addBig" />
             <View style={{ gap: 12, alignSelf: 'stretch' }}>
               <View style={styles.ideasHead}>
                 <View style={styles.ideasLine} />
@@ -237,7 +235,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
       </ScrollView>
       {first ? <HabitSheet habit={null} task={false} onClose={() => setFirst(false)} /> : null}
       {startGoal ? <GoalIdeasSheet start={startGoal} onClose={() => setStartGoal(null)} onManual={() => { setStartGoal(null); setFirst(true); }} /> : null}
-      <ExploreChip onOpen={onOpen} bottom={bottom - 40} />
+      {empty ? null : <ExploreChip onOpen={onOpen} bottom={bottom - 40} />}
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
           <View style={{ gap: 8 }}>
@@ -304,6 +302,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
 // label drops through Workout, Meditate and Pomodoro, comes back and the arrow nudges. Tap for all the apps.
 function ExploreChip({ onOpen, bottom }: { onOpen: (t: Tab) => void; bottom: number }) {
   const [open, setOpen] = useState(false);
+  const [snack, setSnack] = useState<Recipe | null>(null);
   return (
     <>
       <Press onPress={() => setOpen(true)} to={0.95} style={[styles.explore, { bottom }]} accessibilityLabel={E.explore}>
@@ -313,7 +312,8 @@ function ExploreChip({ onOpen, bottom }: { onOpen: (t: Tab) => void; bottom: num
         </View>
         <ExploreLabel />
       </Press>
-      {open ? <ExploreSheet onClose={() => setOpen(false)} onOpen={onOpen} /> : null}
+      {open ? <ExploreSheet onClose={() => setOpen(false)} onOpen={onOpen} onSnack={setSnack} /> : null}
+      {snack ? <RecipeSheet r={snack} onClose={() => setSnack(null)} /> : null}
     </>
   );
 }
@@ -366,19 +366,71 @@ function ExploreLabel() {
 }
 
 // The apps, as a grid of cards in a sheet.
-const GROUPS_X: { id: 'health' | 'work' | 'track'; tabs: Tab[] }[] = [
-  { id: 'health', tabs: ['workout', 'meditate', 'breathe'] },
+type GroupX = 'health' | 'work' | 'nutrition';
+const GROUPS_X: { id: GroupX; tabs: Tab[] }[] = [
+  { id: 'health', tabs: ['workout', 'meditate', 'breathe', 'sleep'] },
   { id: 'work', tabs: ['focus'] },
-  { id: 'track', tabs: ['food', 'sleep'] },
+  { id: 'nutrition', tabs: ['food', 'recipes'] },
 ];
-function ExploreSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (t: Tab) => void }) {
-  const [g, setG] = useState<'health' | 'work' | 'track'>('health');
+const SNACKS = SNACK_IDS.map((id) => RECIPES.find((r) => r.id === id)).filter(Boolean) as Recipe[];
+const statOf = (r: Recipe) => { const m = /about (\d+) kcal, (\d+) g protein/.exec(r.meta || ''); return m ? E.snackStat(m[1], m[2]) : ''; };
+const SNACK_TINTS = ['#FBBF24', '#F97316', '#F472B6'];
+
+// The apps as tall cards in a row you swipe, for the hero when there are no habits yet.
+function AppCarousel({ onOpen }: { onOpen: (t: Tab) => void }) {
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={styles.carHead}>
+        <Txt size={12} font="bold" color="#C4B5FD" style={{ letterSpacing: 1.2 }}>{E.carouselHead.toUpperCase()}</Txt>
+        <Txt size={12} color={colors.muted}>{E.carouselSub}</Txt>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={CAR_W + 12} decelerationRate="fast" style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+        {APPS.map((x) => (
+          <Press key={x.tab} to={0.96} onPress={() => onOpen(x.tab)} style={[styles.carCard, { borderColor: `${x.tint}40`, backgroundColor: `${x.tint}14` }]} accessibilityLabel={x.name}>
+            <View pointerEvents="none" style={styles.carGhost}><x.Ic size={96} color={x.tint} strokeWidth={1.4} /></View>
+            <View style={styles.carTop}>
+              <View style={[styles.carIc, { backgroundColor: `${x.tint}2E`, borderColor: `${x.tint}66` }]}><x.Ic size={22} color={x.tint} strokeWidth={2.2} /></View>
+              <View style={[styles.xGo, { backgroundColor: x.tint }]}><Icon name="chev" size={12} color="#0A0A0A" width={2.8} /></View>
+            </View>
+            <View style={{ gap: 4 }}>
+              <Txt size={15.5} font="semibold" numberOfLines={1}>{x.name}</Txt>
+              <Txt size={12} color={colors.muted} lh={1.4} numberOfLines={2}>{E.appDesc[x.tab]}</Txt>
+            </View>
+          </Press>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+const CAR_W = 150;
+
+function ExploreSheet({ onClose, onOpen, onSnack }: { onClose: () => void; onOpen: (t: Tab) => void; onSnack: (r: Recipe) => void }) {
+  const [g, setG] = useState<GroupX>('health');
   const group = GROUPS_X.find((x) => x.id === g)!;
   return (
     <Sheet onClose={onClose} eyebrow={E.exploreEyebrow} title={E.explore}>
       {(close: () => void) => (
         <View style={{ gap: 16 }}>
-          {/* Health, Productivity and Track; the open one has a white pill */}
+          {/* quick snacks: a row of cards that open the recipe */}
+          <View style={{ gap: 10 }}>
+            <Txt size={13} font="semibold" color={colors.muted}>{E.snacksHead}</Txt>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+              {SNACKS.map((r, i) => {
+                const t = SNACK_TINTS[i % SNACK_TINTS.length];
+                return (
+                  <Press key={r.id} to={0.96} onPress={() => { close(); setTimeout(() => onSnack(r), 280); }} style={[styles.snack, { borderColor: `${t}40`, backgroundColor: `${t}12` }]} accessibilityLabel={r.name}>
+                    <View style={styles.snackTop}>
+                      <View style={[styles.snackIc, { backgroundColor: `${t}2A` }]}><Cookie size={16} color={t} strokeWidth={2.3} /></View>
+                      <View style={styles.snackTime}><Txt size={10.5} font="semibold" color={colors.muted}>5 min</Txt></View>
+                    </View>
+                    <Txt size={14} font="semibold" lh={1.3} numberOfLines={2}>{r.name}</Txt>
+                    <Txt size={11.5} color={t} font="semibold" numberOfLines={1}>{statOf(r)}</Txt>
+                  </Press>
+                );
+              })}
+            </ScrollView>
+          </View>
+          {/* Health, Productivity and Nutrition; the open one has a white pill */}
           <View style={styles.xTabs}>
             {GROUPS_X.map((x) => {
               const on = x.id === g;
@@ -660,9 +712,16 @@ const styles = StyleSheet.create({
   xCard: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, padding: 14, borderRadius: 24, overflow: 'hidden', borderWidth: 1 },
   xIc: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   xGo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  snack: { width: 156, padding: 12, gap: 8, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
+  snackTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  snackIc: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  snackTime: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
+  carHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  carCard: { width: CAR_W, height: 168, padding: 14, borderRadius: 26, borderWidth: 1, overflow: 'hidden', justifyContent: 'space-between' },
+  carGhost: { position: 'absolute', right: -22, bottom: -22, opacity: 0.1 },
+  carTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  carIc: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   emptyBox: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 22, paddingVertical: 12 },
-  addBig: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, alignSelf: 'stretch', height: 64, borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(216,180,254,0.45)', boxShadow: '0px 16px 36px -14px rgba(124,58,237,0.8)' },
-  addPlus: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F3FF' },
   ideasHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ideasLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
   ideas: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },

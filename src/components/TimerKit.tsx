@@ -1,5 +1,6 @@
 // Small pieces shared by the Pomodoro, Meditate and Breathe screens. No sheets, no scroll views and
 // no endless JS animations: each screen is one plain view, so every tap lands and nothing runs hidden.
+import { Cta } from './Cta';
 import React, { ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -57,15 +58,9 @@ export function Ring({ size, frac, stops, track = 'rgba(255,255,255,0.08)', widt
 }
 
 // ---------- buttons ----------
+// The main Start button of a timer screen: the shared call-to-action look in the screen's colours.
 export function BigButton({ label, icon = 'play', onPress, stops, text = '#FFFFFF', disabled }: { label: string; icon?: string; onPress: () => void; stops: readonly string[]; text?: string; disabled?: boolean }) {
-  return (
-    <Press onPress={onPress} disabled={disabled} buzz to={0.96} style={[styles.big, disabled && { opacity: 0.35 }]} accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}>
-      <Grad radius={99} stops={stops} />
-      <Shine radius={99} alpha={0.4} />
-      <Icon name={icon} size={18} color={text} width={2.4} />
-      <Txt size={16} font="semibold" color={text}>{label}</Txt>
-    </Press>
-  );
+  return <Cta label={label} icon={icon} onPress={onPress} stops={stops} text={text} disabled={disabled} id={'cta' + label.replace(/\W/g, '')} />;
 }
 
 // Stop on the left, a big play/pause in the middle, and an optional extra button on the right.

@@ -8,6 +8,7 @@ import { colors, VIOLET, VIOLET_SOLID } from '../../constants/theme';
 import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
 import { better, fmtSet, liveCount, liveElapsed, liveNow, pauseLive, sessionKcal, stored } from '../../helpers/gym';
+import { fin, isTask, toggle } from '../../helpers/habits';
 import { useStore } from '../../store';
 import { Grad, Shine } from '../Grad';
 import { GradCard, ON, ON_SOFT } from '../GradCard';
@@ -31,7 +32,7 @@ const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(
 
 // The workout in progress lives in gym.live, so leaving keeps it for Resume and a new one starts clean.
 export function Session({ onEnd }: { onEnd: () => void }) {
-  const { gym, setGym, confirm, celebrate, profile, toast } = useStore();
+  const { gym, setGym, confirm, celebrate, profile, toast, habits, setHabits } = useStore();
   const live = liveNow(gym);
   const [ses] = useState<Ses>(() => { const l = liveNow(gym); return { quick: l?.quick, pid: l?.pid, day: l?.day }; });
   const sesSets = (name: string) => live?.sets[name] || [];
@@ -147,6 +148,26 @@ export function Session({ onEnd }: { onEnd: () => void }) {
       prs, rows, day: `${label} · ${longDay()}`, next,
     });
     celebrate();
+    askHabit();
+  };
+  // A habit called Workout or Exercise that is due and not done today: after the summary shows, ask
+  // whether this workout should tick it.
+  const askHabit = () => {
+    const t = today();
+    const match = habits.habits.filter((h) => !isTask(h) && /work\s*out|exercis/i.test(h.name) && h.next <= t && !fin(h, t));
+    if (!match.length) return;
+    const ids = match.map((h) => h.id);
+    setTimeout(() => confirm({
+      title: match.length === 1 ? W.habitAskTitle(match[0].name) : W.habitAskMany(match.length),
+      text: W.habitAskText, ok: W.habitAskOk,
+      onOk: () => {
+        let msg = '';
+        const next = JSON.parse(JSON.stringify(habits));
+        next.habits.forEach((h: typeof match[number]) => { if (ids.includes(h.id) && !fin(h, today())) msg = toggle(next, h).msg || msg; });
+        setHabits(() => next);
+        if (msg) toast(msg);
+      },
+    }), 1400);
   };
   const [ending, setEnding] = useState(false);
   const askFinish = () => {

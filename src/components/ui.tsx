@@ -55,9 +55,9 @@ export function ProTag({ dark }: { dark?: boolean }) {
 }
 
 // A raised surface with a fine light edge.
-export function Card({ children, style, onPress, pad = 16 }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; pad?: number }) {
+export function Card({ children, style, onPress, pad = 16, label }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; pad?: number; label?: string }) {
   const inner = [styles.card, { padding: pad }, style];
-  if (onPress) return <Press onPress={onPress} to={0.98} style={inner}>{children}</Press>;
+  if (onPress) return <Press onPress={onPress} to={0.98} style={inner} accessibilityLabel={label}>{children}</Press>;
   return <View style={inner}>{children}</View>;
 }
 
