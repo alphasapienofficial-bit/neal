@@ -63,12 +63,13 @@ export function LogChip({ kind, onPress, variant = 'tile', bottom }: { kind: Log
     );
   }
   return (
-    <Press onPress={onPress} to={0.96} style={[styles.tile, { borderColor: `${tint}33` }]} accessibilityLabel={L.action[kind]}>
+    <Press onPress={onPress} to={0.94} buzz style={[styles.tile, { borderColor: `${tint}4D`, backgroundColor: `${tint}12` }]} accessibilityLabel={L.action[kind]} accessibilityRole="button">
       <View style={styles.tileTop}>
         <Ic size={15} color={tint} strokeWidth={2.4} />
-        <Txt size={12.5} font="semibold" color="rgba(245,245,247,0.85)" numberOfLines={1} style={{ flexShrink: 1 }}>{L.name[kind]}</Txt>
+        <Txt size={12.5} font="semibold" color="rgba(245,245,247,0.9)" numberOfLines={1} style={{ flex: 1 }}>{L.name[kind]}</Txt>
+        <View style={[styles.tileGo, { backgroundColor: tint }]}><Icon name="plus" size={11} color="#0A0A0A" width={3.2} /></View>
       </View>
-      <Txt size={13.5} font="head" color={value ? colors.fg : colors.faint} numberOfLines={1} adjustsFontSizeToFit>{value || L.empty}</Txt>
+      {value ? <Txt size={13.5} font="head" numberOfLines={1} adjustsFontSizeToFit>{value}</Txt> : null}
       {bar}
     </Press>
   );
@@ -84,7 +85,8 @@ export function CaloriesSheet({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  tile: { flex: 1, gap: 7, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1 },
+  tile: { flex: 1, gap: 8, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 18, borderWidth: 1, boxShadow: '0px 8px 18px -10px rgba(0,0,0,0.9)' },
+  tileGo: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   tileTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bar: { height: 5, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.09)', overflow: 'hidden' },
   barPill: { width: 70, height: 4 },

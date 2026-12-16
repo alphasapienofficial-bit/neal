@@ -165,7 +165,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
               {empty ? <View /> : brand}
               <MenuButton onPress={onMenu} />
             </View>
-            {empty ? null : <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>}
+            {empty ? null : <GradText size={28} font="head" lh={1.15} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>}
           </View>
           {/* this week: a pill per day with three rings, outside in: your habits (green), a workout
               (orange) and meditation (lavender) that day; the legend underneath */}
@@ -188,7 +188,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
           />}
           {/* Log: Sleep, Calories and Steps, each a chip whose bar fills as you log; tap to open its sheet */}
           {empty ? null : (
-            <View style={{ gap: 8 }}>
+            <View style={{ gap: 7 }}>
               <Txt size={12} font="bold" color="rgba(245,245,247,0.75)" style={{ letterSpacing: 1.2 }}>{content.log.head.toUpperCase()}</Txt>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {(['sleep', 'food', 'steps'] as const).map((k) => <LogChip key={k} kind={k} onPress={() => onLog(k)} />)}
@@ -589,24 +589,20 @@ function Check({ done, disabled, label, onPress }: { done: boolean; disabled?: b
 type WeekDay = { day: string; future: boolean; d: number; n: number; work: boolean; calm: boolean };
 function WeekCard({ days, onDay }: { days: WeekDay[]; onDay: (d: string) => void }) {
   const k = today();
-  const past = days.filter((x) => !x.future && x.n > 0);
-  const full = past.filter((x) => x.d >= x.n).length;
   return (
     <View style={styles.weekCard}>
       <View style={styles.weekHead}>
         <Txt size={12} font="bold" color="rgba(245,245,247,0.75)" style={{ letterSpacing: 1.2 }}>{E.thisWeekHead.toUpperCase()}</Txt>
         <View style={{ flex: 1 }} />
-        <View style={[styles.weekScore, full ? { backgroundColor: 'rgba(34,197,94,0.14)', borderColor: 'rgba(34,197,94,0.4)' } : null]}>
-          <Txt size={11.5} font="bold" color={full ? GREEN : colors.muted}>{E.weekScore(full)}</Txt>
+        {/* what the rings mean, beside the heading */}
+        <View style={styles.legend}>
+          <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: GREEN }]} /><Txt size={10.5} color={colors.muted}>{E.legendHabits}</Txt></View>
+          <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: MARK.work }]} /><Txt size={10.5} color={colors.muted}>{E.legendWork}</Txt></View>
+          <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: MARK.calm }]} /><Txt size={10.5} color={colors.muted}>{E.legendCalm}</Txt></View>
         </View>
       </View>
       <View style={styles.week}>
         {days.map((x) => <Day key={x.day} day={x.day} isToday={x.day === k} future={x.future} d={x.d} n={x.n} work={x.work} calm={x.calm} onPress={() => onDay(x.day)} />)}
-      </View>
-      <View style={styles.legend}>
-        <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: GREEN }]} /><Txt size={11} color={colors.muted}>{E.legendHabits}</Txt></View>
-        <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: MARK.work }]} /><Txt size={11} color={colors.muted}>{E.legendWork}</Txt></View>
-        <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: MARK.calm }]} /><Txt size={11} color={colors.muted}>{E.legendCalm}</Txt></View>
       </View>
     </View>
   );
@@ -674,9 +670,9 @@ function Glow({ height }: { height: number }) {
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 16, gap: 14, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(167,139,250,0.14)' },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 14, gap: 10, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(167,139,250,0.14)' },
   brandMark: { width: 11, height: 11, borderRadius: 3, overflow: 'hidden', transform: [{ rotate: '45deg' }] },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, marginBottom: 6 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36, marginBottom: 0 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', boxShadow: '0px 0px 10px 2px rgba(255,255,255,0.5)' },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -686,7 +682,7 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   go: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingLeft: 14, paddingRight: 10, borderRadius: 99, backgroundColor: '#F5F5F7' },
   week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, alignItems: 'center', gap: 4, paddingTop: 9, paddingBottom: 8, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  day: { flex: 1, alignItems: 'center', gap: 3, paddingTop: 7, paddingBottom: 6, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   dayNow: { backgroundColor: '#F5F5F7', borderColor: '#FFFFFF', boxShadow: '0px 8px 22px -8px rgba(255,255,255,0.45)' },
   weekHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -707,10 +703,10 @@ const styles = StyleSheet.create({
   exploreDot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginRight: -8, borderWidth: 2, borderColor: '#141418' },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   choiceIc: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
-  legendRing: { width: 11, height: 11, borderRadius: 6, borderWidth: 2.5 },
+  legendRing: { width: 9, height: 9, borderRadius: 5, borderWidth: 2 },
   marks: { flexDirection: 'row', gap: 3 },
   mark: { width: 6, height: 6, borderRadius: 3 },
-  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendTick: { width: 11, height: 11, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   lists: { flexDirection: 'row', padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
@@ -718,7 +714,7 @@ const styles = StyleSheet.create({
   listFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#F5F5F7' },
   proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   addTodo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(196,181,253,0.45)', backgroundColor: 'rgba(124,58,237,0.06)' },
-  weekCard: { gap: 8 },
+  weekCard: { gap: 7 },
   weekScore: { height: 24, paddingHorizontal: 10, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   addFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
   essCard: { minHeight: 64, gap: 12 },
