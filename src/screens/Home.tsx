@@ -9,6 +9,7 @@ import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
 import { HabitSheet } from '../components/HabitSheet';
 import { Cta } from '../components/Cta';
+import { LogChip, LogKind } from '../components/LogChips';
 import { RecipeSheet } from '../components/food/RecipeSheets';
 import { RECIPES, SNACK_IDS } from '../constants/recipes';
 import { Icon } from '../components/Icon';
@@ -80,7 +81,7 @@ const runOf = (has: (day: string) => boolean) => {
   return n;
 };
 
-export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bottom }: { onOpen: (t: Tab) => void; onMenu: () => void; onAddHabit: () => void; habitAsk?: number; top: number; bottom: number }) {
+export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, top, bottom }: { onOpen: (t: Tab) => void; onLog: (k: LogKind) => void; onMenu: () => void; onAddHabit: () => void; habitAsk?: number; top: number; bottom: number }) {
   const { habits, setHabits, toast, celebrate, confirm, gym, calm, focus, prefs, setPrefs, pro, openPro } = useStore();
   const essDone = (id: EssId, day: string) => handOf(prefs, day)[id] ?? fromSession(id, day, gym, calm, focus);
   const [editing, setEditing] = useState<Habit | null>(null);
@@ -185,6 +186,15 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
             })}
             onDay={setDayOpen}
           />}
+          {/* Log: Sleep, Calories and Steps, each a chip whose bar fills as you log; tap to open its sheet */}
+          {empty ? null : (
+            <View style={{ gap: 8 }}>
+              <Txt size={12} font="bold" color="rgba(245,245,247,0.75)" style={{ letterSpacing: 1.2 }}>{content.log.head.toUpperCase()}</Txt>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {(['sleep', 'food', 'steps'] as const).map((k) => <LogChip key={k} kind={k} onPress={() => onLog(k)} />)}
+              </View>
+            </View>
+          )}
         </View>
 
         {empty ? (
@@ -427,7 +437,7 @@ function ExploreSheet({ onClose, onOpen, onSnack }: { onClose: () => void; onOpe
   const [g, setG] = useState<GroupX>('workout');
   const group = GROUPS_X.find((x) => x.id === g)!;
   return (
-    <Sheet onClose={onClose} eyebrow={E.exploreEyebrow} title={E.explore}>
+    <Sheet onClose={onClose} title={E.explore}>
       {(close: () => void) => (
         <View style={{ gap: 16 }}>
           {/* Workout, Calm, Productivity and Nutrition; the open one has a white pill */}

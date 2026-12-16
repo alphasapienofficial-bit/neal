@@ -26,17 +26,17 @@ export function Mark() {
 export type Group = 'home' | 'workout' | 'calm' | 'pomodoro' | 'track';
 export const GROUPS: Record<Group, Tab[]> = {
   home: ['home'],
-  workout: ['workout', 'steps'],
-  calm: ['meditate', 'breathe', 'sleep'],
+  workout: ['workout'],
+  calm: ['meditate', 'breathe'],
   pomodoro: ['focus'],
-  track: ['food', 'recipes'],
+  track: ['recipes'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
   home: [],
-  workout: ['workout', 'steps'],
-  calm: ['meditate', 'breathe', 'sleep'],
+  workout: [],
+  calm: ['meditate', 'breathe'],
   pomodoro: [],
-  track: ['food', 'recipes'],
+  track: [],
 };
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';
 

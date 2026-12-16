@@ -3,7 +3,7 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Moon, Sunrise } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Dialog } from '../components/Dialog';
+import { Sheet } from '../components/Sheet';
 import { Grad } from '../components/Grad';
 import { Obsidian } from '../components/Obsidian';
 import { Press } from '../components/Press';
@@ -26,6 +26,33 @@ export const sleptMin = (bed: string, wake: string) => {
 };
 export const fmtHM = (m: number) => `${Math.floor(m / 60)}h ${pad(m % 60)}m`;
 
+// This week's nights as small bars, with the average.
+function WeekStrip() {
+  const { sleep } = useStore();
+  const t = today();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(t, i - 6));
+  const mins = days.map((d) => (sleep[d] ? sleptMin(sleep[d].bed, sleep[d].wake) : 0));
+  const logged = mins.filter(Boolean);
+  const avg = logged.length ? Math.round(logged.reduce((a, b) => a + b, 0) / logged.length) : 0;
+  const max = Math.max(GOAL + 60, ...mins);
+  return (
+    <View style={styles.strip}>
+      <View style={styles.head}>
+        <Label>{Z.week}</Label>
+        <Txt size={12.5} font="bold" color={colors.muted}>{avg ? Z.avg(fmtHM(avg)) : ''}</Txt>
+      </View>
+      <View style={[styles.bars, { height: 90 }]}>
+        {days.map((d, i) => (
+          <View key={d} style={styles.barCol}>
+            <View style={styles.barTrack}><View style={[styles.bar, { height: `${Math.round((mins[i] / max) * 100)}%`, opacity: mins[i] ? 1 : 0, backgroundColor: '#22D3EE' }]} /></View>
+            <Txt size={10.5} font={d === t ? 'bold' : 'medium'} color={d === t ? colors.fg : colors.muted}>{WEEK[parse(d).getDay()].slice(0, 2)}</Txt>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 // Log one night: bed and wake times, then Save. Used on the Sleep screen and from Home's "Log sleep".
 export function SleepLogDialog({ day, onClose }: { day?: string; onClose: () => void }) {
   const { sleep, setSleep, toast } = useStore();
@@ -43,13 +70,18 @@ export function SleepLogDialog({ day, onClose }: { day?: string; onClose: () => 
     setEdit({ bed: '23:00', wake: '07:00' });
     if (sleep[d]) { setSleep((s) => { delete s[d]; }); toast(Z.cleared); }
   };
-  const save = () => {
+  const save = (close: () => void) => {
     setSleep((s) => { s[d] = { bed: edit.bed, wake: edit.wake }; });
     toast(Z.total(fmtHM(sleptMin(edit.bed, edit.wake))));
-    onClose();
+    close();
   };
   return (
-    <Dialog onClose={onClose} eyebrow={Z.title} title={d === t ? Z.logLast : Z.logFor(d)}>
+    <Sheet onClose={onClose} eyebrow={Z.title} title={d === t ? Z.logLast : Z.logFor(d)} footer={(close) => (
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Btn label={Z.clear} kind="ghost" onPress={clear} style={{ flex: 1 }} />
+        <Btn label={Z.save} onPress={() => save(close)} style={{ flex: 1.4 }} />
+      </View>
+    )}>
       <View style={styles.pair}>
         <Press onPress={() => pick('bed')} style={styles.box}>
           <Moon size={18} color={'#FDFDFD'} />
@@ -63,11 +95,8 @@ export function SleepLogDialog({ day, onClose }: { day?: string; onClose: () => 
         </Press>
       </View>
       <Txt size={14} center color={colors.muted}>{Z.total(fmtHM(sleptMin(edit.bed, edit.wake)))}</Txt>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Btn label={Z.clear} kind="ghost" onPress={clear} style={{ flex: 1 }} />
-        <Btn label={Z.save} onPress={save} style={{ flex: 1.4 }} />
-      </View>
-    </Dialog>
+      <WeekStrip />
+    </Sheet>
   );
 }
 
@@ -138,6 +167,7 @@ const styles = StyleSheet.create({
   barCol: { flex: 1, alignItems: 'center', gap: 6 },
   barTrack: { flex: 1, width: '100%', justifyContent: 'flex-end', borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)', overflow: 'hidden' },
   bar: { width: '100%', borderRadius: 10, overflow: 'hidden' },
+  strip: { gap: 10, padding: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   pair: { flexDirection: 'row', gap: 10 },
   box: { flex: 1, gap: 4, padding: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
 });

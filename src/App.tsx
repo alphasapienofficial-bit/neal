@@ -26,8 +26,9 @@ import { Habit, Tab } from './constants/types';
 import { isTask } from './helpers/habits';
 import { FocusScreen } from './screens/Focus';
 import { FoodScreen } from './screens/Food';
-import { SleepScreen } from './screens/Sleep';
-import { StepsScreen } from './screens/Steps';
+import { SleepLogDialog } from './screens/Sleep';
+import { StepsSheet } from './screens/Steps';
+import { CaloriesSheet, LogChip, LogKind } from './components/LogChips';
 import { StudyScreen } from './screens/Study';
 import { NotesScreen } from './screens/Notes';
 import { Seg } from './components/ui';
@@ -51,28 +52,28 @@ function Main() {
   const [menu, setMenu] = useState(false);
   const [menuEdit, setMenuEdit] = useState<Habit | null>(null);
   const [burn, setBurn] = useState(false);
-  const [foodAdd, setFoodAdd] = useState(0);
   const [recipeAdd, setRecipeAdd] = useState(0);
   const [focusAsk, setFocusAsk] = useState(0);
   const [workoutPlay, setWorkoutPlay] = useState(0);
   const [workoutPlan, setWorkoutPlan] = useState(0);
-  const [sleepLog, setSleepLog] = useState(0);
   const [calmPlay, setCalmPlay] = useState(0);
   const [breathePlay, setBreathePlay] = useState(0);
-  const [stepsLog, setStepsLog] = useState(0);
+  const [logOpen, setLogOpen] = useState<LogKind | ''>(''); // the Sleep, Calories or Steps sheet
   const [cardAdd, setCardAdd] = useState(0);
   const [studyView, setStudyView] = useState<'pomo' | 'cards'>('pomo');
   const [workView, setWorkView] = useState<'timer' | 'notes'>('timer');
   const desk_ = tab === 'study' || tab === 'focus';
   const timerOn = (tab === 'study' && studyView === 'pomo') || (tab === 'focus' && workView === 'timer');
   // The last page open in each section, so the nav returns you there.
-  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', workout: 'workout', calm: 'meditate', pomodoro: 'focus', track: 'food' });
+  const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', workout: 'workout', calm: 'meditate', pomodoro: 'focus', track: 'recipes' });
   const done = useCallback(() => setSplash(false), []);
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
   const navSpace = NAV_H + insets.bottom + 12;
   const DOCK = 50; // Home's Explore chip sits just above the nav
   const go = (t: Tab) => {
+    // Sleep, Calories and Steps are sheets now, not screens
+    if (t === 'sleep' || t === 'food' || t === 'steps') { setLogOpen(t); return; }
     setTab(t);
     const g = (Object.keys(GROUPS) as Group[]).find((k) => GROUPS[k].includes(t));
     if (g) setLastIn((l) => ({ ...l, [g]: t }));
@@ -94,16 +95,16 @@ function Main() {
     if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.nav.habit, icon: 'plus', run: () => setHabitAsk((n) => n + 1) } : null;
     if (tab === 'study' || tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
-    if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
     if (tab === 'recipes') return { label: content.fab.addRecipe, icon: 'plus', run: () => setRecipeAdd((n) => n + 1) };
     if (tab === 'meditate') return { label: content.fab.startMeditate, icon: 'play', run: () => setCalmPlay((n) => n + 1) };
     if (tab === 'breathe') return { label: content.fab.startMeditate, icon: 'play', run: () => setBreathePlay((n) => n + 1) };
-    if (tab === 'steps') return { label: content.steps.fab, icon: 'plus', run: () => setStepsLog((n) => n + 1) };
-    if (tab === 'sleep') return { label: content.sleep.logLast, icon: 'plus', run: () => setSleepLog((n) => n + 1) };
     return null;
   })();
 
 
+
+  // The log chip above the nav: Steps on Workout, Sleep on Calm, Calories on Nutrition
+  const chipFor: LogKind | null = tab === 'workout' ? 'steps' : tab === 'meditate' || tab === 'breathe' ? 'sleep' : tab === 'recipes' ? 'food' : null;
 
   // With no nav on Home, the back button on any other tab returns there.
   useBack(() => setTab('home'), ready && tab !== 'home');
@@ -121,18 +122,19 @@ function Main() {
         <>
           {tab !== 'home' ? <TopBar tab={tab} onTab={go} onMenu={() => setMenu(true)} /> : null}
           <Animated.View style={styles.body}>
-            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} habitAsk={habitAsk} top={insets.top + 10} bottom={bottom} /></View>
+            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onLog={setLogOpen} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} habitAsk={habitAsk} top={insets.top + 10} bottom={bottom} /></View>
             <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
-            <View style={page('steps')} pointerEvents={pe('steps')} {...ax('steps')}><StepsScreen log={stepsLog} bottom={bottom} /></View>
-            <View style={page('sleep')} pointerEvents={pe('sleep')} {...ax('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
             <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={navSpace} visible={tab === 'meditate'} onTab={go} /></View>
             <View style={page('breathe')} pointerEvents={pe('breathe')} {...ax('breathe')}><BreatheScreen play={breathePlay} bottom={navSpace} visible={tab === 'breathe'} onTab={go} /></View>
-            <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={tab === 'home' ? insets.bottom + 14 + DOCK : NAV_H + 14} />
+          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={tab === 'home' ? insets.bottom + 14 + DOCK : NAV_H + 14 + (chipFor ? 54 : 0)} />
+          {chipFor ? <LogChip kind={chipFor} variant="pill" onPress={() => setLogOpen(chipFor)} bottom={NAV_H + insets.bottom + 6} /> : null}
           <BottomNav tab={tab} onGroup={onGroup} add={fab} bar={tab !== 'home'} />
+          {logOpen === 'sleep' ? <SleepLogDialog onClose={() => setLogOpen('')} /> : null}
+          {logOpen === 'steps' ? <StepsSheet onClose={() => setLogOpen('')} /> : null}
+          {logOpen === 'food' ? <CaloriesSheet onClose={() => setLogOpen('')} /> : null}
           {/* adding a habit: pick a goal, or make one by hand */}
           {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}
           {manual ? <HabitSheet habit={null} task={false} onClose={() => setManual(false)} /> : null}
