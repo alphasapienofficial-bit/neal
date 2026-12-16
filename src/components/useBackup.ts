@@ -70,7 +70,7 @@ export function useBackup() {
 }
 
 // When the app goes to the background: back up if signed in, Pro, something changed and the last backup
-// was more than 6 hours ago. Failures are quiet; it simply tries again next time.
+// was more than 12 hours ago. Failures are quiet; it simply tries again next time.
 export function useAutoBackup() {
   const { prefs, setPrefs, habits, gym, pro } = useStore();
   const latest = useRef({ prefs, habits, gym, pro });

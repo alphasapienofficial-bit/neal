@@ -114,6 +114,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                     <View style={{ paddingHorizontal: 14, paddingVertical: 10, gap: 2 }}>
                       <Txt size={14} font="semibold">{bk.sync.email}</Txt>
                       <Txt size={12} color={colors.muted}>{bk.sync.at ? M.backupLast(new Date(bk.sync.at).toLocaleString()) : M.backupNever}</Txt>
+                      <Txt size={12} color={colors.faint}>{M.backupAuto}</Txt>
                     </View>
                     <Item icon="download" label={M.backupRestore} onPress={bk.busy ? undefined : bk.restore} />
                     <Item icon="back" label={M.backupOut} onPress={bk.busy ? undefined : bk.signOut} />

@@ -12,7 +12,7 @@ import { isTask } from '../helpers/habits';
 const API = 'https://revybe-sync.alphasapienofficial.workers.dev/backup';
 const WEB_CLIENT_ID = '1093590737001-i50intnh4h1bfomolcmbhk9tm2fm502d.apps.googleusercontent.com';
 const APP_VERSION = '4.0.0';
-export const SYNC_GAP = 6 * 3600_000; // at most one automatic backup every 6 hours
+export const SYNC_GAP = 12 * 3600_000; // at most one automatic backup every 12 hours
 export const LIMITS = { habits: 30, plans: 5, exercises: 20, bests: 50 };
 
 export type Backup = {
