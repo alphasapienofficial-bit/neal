@@ -44,7 +44,7 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
   return (
     <Sheet tall onClose={onClose} eyebrow={L.adding(target)} title={L.title} footer={(close) => <Btn label={L.done} onPress={close} />}>
       <Seg<'w' | 'c'> value={seg} onChange={(v) => { setSeg(v); setPart('All'); }} items={[{ id: 'w', label: L.weights }, { id: 'c', label: L.cardio }]} />
-      <Field placeholder={L.search} value={q} onChangeText={setQ} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
+      <Field accent="#FB923C" placeholder={L.search} value={q} onChangeText={setQ} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
       {own === null ? (
         <Press onPress={() => startOwn('')} to={0.97} style={styles.own} accessibilityLabel={L.ownAdd}>
           <View style={styles.ownIc}><Icon name="plus" size={14} color={colors.onAccent} width={3} /></View>
@@ -53,7 +53,7 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
         </Press>
       ) : (
         <View style={styles.ownForm}>
-          <Field placeholder={seg === 'c' ? L.ownPhCardio : L.ownPh} value={own} onChangeText={setOwn} autoFocus returnKeyType="done" onSubmitEditing={() => addOwn(own)} />
+          <Field accent="#FB923C" placeholder={seg === 'c' ? L.ownPhCardio : L.ownPh} value={own} onChangeText={setOwn} autoFocus returnKeyType="done" onSubmitEditing={() => addOwn(own)} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn label={L.ownSave} small onPress={() => addOwn(own)} style={{ flex: 1 }} />
             <Btn label={L.cancel} small kind="ghost" onPress={() => setOwn(null)} style={{ flex: 1 }} />

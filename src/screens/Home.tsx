@@ -714,7 +714,7 @@ const styles = StyleSheet.create({
   listFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#F5F5F7' },
   proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   addTodo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(196,181,253,0.45)', backgroundColor: 'rgba(124,58,237,0.06)' },
-  weekCard: { gap: 7 },
+  weekCard: { gap: 7, marginVertical: 8 },
   weekScore: { height: 24, paddingHorizontal: 10, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   addFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
   essCard: { minHeight: 64, gap: 12 },

@@ -37,7 +37,7 @@ export function BurnSheet({ onClose }: { onClose: () => void }) {
       </ScrollView>
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
-          <Field placeholder={B.enter} value={v} onChangeText={(t) => { setV(t.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" autoFocus maxLength={4} returnKeyType="done" onSubmitEditing={add} />
+          <Field accent="#FB923C" placeholder={B.enter} value={v} onChangeText={(t) => { setV(t.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" autoFocus maxLength={4} returnKeyType="done" onSubmitEditing={add} />
         </View>
         <Btn label={B.add} onPress={add} style={{ width: 96 }} />
       </View>

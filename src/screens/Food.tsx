@@ -232,7 +232,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
       {viewing ? <MealSheet key={viewing} meal={viewing} onClose={() => setViewing(null)} onLog={() => setLogging(viewing)} /> : null}
       {newMeal !== null ? (
         <Dialog onClose={() => setNewMeal(null)} eyebrow={Q.today} title={C.newMeal}>
-          <Field value={newMeal} onChangeText={setNewMeal} placeholder={C.mealNamePh} autoFocus maxLength={30} returnKeyType="done" onSubmitEditing={saveMeal} />
+          <Field accent="#FBBF24" value={newMeal} onChangeText={setNewMeal} placeholder={C.mealNamePh} autoFocus maxLength={30} returnKeyType="done" onSubmitEditing={saveMeal} />
           <View style={styles.ideas}>
             {C.mealIdeas.map((nm) => <Chip key={nm} small label={nm} on={newMeal === nm} onPress={() => setNewMeal(nm)} />)}
           </View>

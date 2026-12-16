@@ -92,7 +92,7 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
   const picks: Pick[] = ['all', ...DIETS, ...(food.mine.length ? ['mine' as const] : [])];
   return (
     <Sheet tall onClose={onClose} eyebrow={C.addTo(mealName(food, meal))} title={C.logTitle} footer={(close) => <Btn label={C.done} onPress={close} />}>
-      <Field placeholder={C.searchDishes} value={q} onChangeText={(v) => { setQ(v); setMore(1); if (v.trim() && !q.trim()) setDiet('all'); }} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
+      <Field accent="#FBBF24" placeholder={C.searchDishes} value={q} onChangeText={(v) => { setQ(v); setMore(1); if (v.trim() && !q.trim()) setDiet('all'); }} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
         {picks.map((d) => <Chip key={d} small label={d === 'mine' ? C.mine : d === 'all' ? 'All' : DIET_NAMES[d]} on={diet === d} onPress={() => choose(d)} />)}
       </ScrollView>
@@ -123,9 +123,9 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
       {rows.length > page.length ? <Btn label={C.showMore(rows.length - page.length)} kind="ghost" onPress={() => setMore((m) => m + 1)} /> : null}
       <View style={styles.custom}>
         <Txt size={15} font="bold">{C.custom}</Txt>
-        <Field placeholder={C.customName} value={cName} onChangeText={(v) => { setCName(v); setErr(''); }} maxLength={60} />
+        <Field accent="#FBBF24" placeholder={C.customName} value={cName} onChangeText={(v) => { setCName(v); setErr(''); }} maxLength={60} />
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <View style={{ flex: 1 }}><Field placeholder={C.customKcal} value={cKcal} onChangeText={(v) => { setCKcal(v.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} /></View>
+          <View style={{ flex: 1 }}><Field accent="#FBBF24" placeholder={C.customKcal} value={cKcal} onChangeText={(v) => { setCKcal(v.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} /></View>
           <Btn label={C.customSave} onPress={addCustom} small style={{ height: 52 }} />
         </View>
         {err ? <Txt size={13} color={colors.danger}>{err}</Txt> : null}
@@ -156,7 +156,7 @@ export function MaintSheet({ onClose, onCalc, onSaved }: { onClose: () => void; 
         <Txt size={38} font="display" color={colors.white}>{fmtK(b.kcal)}</Txt>
         <Txt size={13} color={colors.muted}>{profile.own ? C.maintOwn : b.personal ? C.maintCalc : C.maintRough}</Txt>
       </View>
-      <Field label={C.maintEnter} value={v} placeholder="2000" onChangeText={(t) => { setV(t.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} error={err} />
+      <Field accent="#FBBF24" label={C.maintEnter} value={v} placeholder="2000" onChangeText={(t) => { setV(t.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} error={err} />
       <Txt size={12.5} color={colors.muted} lh={1.5}>{C.maintNote}</Txt>
     </Sheet>
   );
@@ -198,11 +198,11 @@ export function MaintWizard({ onClose, onSaved }: { onClose: () => void; onSaved
       <View style={styles.bar}><View style={{ width: `${((step + 1) / 4) * 100}%`, height: '100%' }}><Grad radius={99} x2={1} y2={0} /></View></View>
       {step === 0 ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Field label={C.height} value={h} onChangeText={(t) => setH(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="170" autoFocus /></View>
-          <View style={{ flex: 1 }}><Field label={C.weight} value={w} onChangeText={(t) => setW(t.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" maxLength={5} placeholder="70" /></View>
+          <View style={{ flex: 1 }}><Field accent="#FBBF24" label={C.height} value={h} onChangeText={(t) => setH(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="170" autoFocus /></View>
+          <View style={{ flex: 1 }}><Field accent="#FBBF24" label={C.weight} value={w} onChangeText={(t) => setW(t.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" maxLength={5} placeholder="70" /></View>
         </View>
       ) : step === 1 ? (
-        <Field big label={C.age} value={a} onChangeText={(t) => setA(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="30" autoFocus />
+        <Field accent="#FBBF24" big label={C.age} value={a} onChangeText={(t) => setA(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="30" autoFocus />
       ) : step === 2 ? (
         <>
           <Label>{C.sex}</Label>

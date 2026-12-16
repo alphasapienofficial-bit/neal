@@ -1,6 +1,7 @@
 // Small pieces shared by the Pomodoro, Meditate and Breathe screens. No sheets, no scroll views and
 // no endless JS animations: each screen is one plain view, so every tap lands and nothing runs hidden.
 import { Cta } from './Cta';
+import { Input } from './Input';
 import React, { ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -122,31 +123,11 @@ export function Pills<T extends string | number>({ items, value, onChange, on, o
   );
 }
 
-// A filled text box whose border lights up in `color` while typing; `suffix` sits at its end.
+// A text box that lights up in `color` while typing; `suffix` sits at its end. The shared Input.
 export function LineInput({ value, onChange, placeholder, color, label, numeric, suffix, autoFocus }: { value: string; onChange: (v: string) => void; placeholder?: string; color: string; label: string; numeric?: boolean; suffix?: string; autoFocus?: boolean }) {
-  const [focused, setFocused] = useState(false);
   return (
-    <View style={[styles.inputBox, focused && { borderColor: color }]}>
-      <TextInput
-        value={value}
-        onChangeText={(x) => onChange(numeric ? x.replace(/[^0-9]/g, '') : x)}
-        placeholder={placeholder}
-        placeholderTextColor={colors.faint}
-        maxLength={numeric ? 3 : 80}
-        keyboardType={numeric ? 'number-pad' : 'default'}
-        autoFocus={autoFocus}
-        returnKeyType="done"
-        autoCorrect={false}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        selectionColor={color}
-        cursorColor={color}
-        maxFontSizeMultiplier={1.3}
-        style={styles.input}
-        accessibilityLabel={label}
-      />
-      {suffix ? <Txt size={14} font="medium" color={colors.muted}>{suffix}</Txt> : null}
-    </View>
+    <Input value={value} onChangeText={(x) => onChange(numeric ? x.replace(/[^0-9]/g, '') : x)} placeholder={placeholder} accent={color} suffix={suffix}
+      maxLength={numeric ? 3 : 80} keyboardType={numeric ? 'number-pad' : 'default'} autoFocus={autoFocus} returnKeyType="done" autoCorrect={false} accessibilityLabel={label} big={numeric} />
   );
 }
 

@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { Input } from '../components/Input';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
@@ -145,18 +146,7 @@ export function NotesScreen({ bottom, embedded }: { bottom: number; embedded?: b
         </View>
 
         {draft.kind === 'text' ? (
-          <TextInput
-            value={draft.text}
-            onChangeText={(v) => edit({ ...draft, text: v })}
-            placeholder={N.textPh}
-            placeholderTextColor={colors.faint}
-            selectionColor={colors.fg}
-            multiline
-            maxLength={2000}
-            maxFontSizeMultiplier={1.3}
-            style={styles.area}
-            accessibilityLabel={N.text}
-          />
+          <Input value={draft.text} onChangeText={(v) => edit({ ...draft, text: v })} placeholder={N.textPh} multiline maxLength={2000} style={{ minHeight: 220 }} accessibilityLabel={N.text} />
         ) : (
           <View style={{ gap: 8 }}>
             {draft.items.map((it) => (
@@ -169,7 +159,7 @@ export function NotesScreen({ bottom, embedded }: { bottom: number; embedded?: b
               </View>
             ))}
             <View style={styles.addRow}>
-              <TextInput value={item} onChangeText={setItem} placeholder={N.itemPh} placeholderTextColor={colors.faint} selectionColor={colors.fg} returnKeyType="done" blurOnSubmit={false} onSubmitEditing={addItem} maxLength={120} maxFontSizeMultiplier={1.3} style={styles.input} accessibilityLabel={N.itemPh} />
+              <Input wrapStyle={{ flex: 1 }} value={item} onChangeText={setItem} placeholder={N.itemPh} returnKeyType="done" blurOnSubmit={false} onSubmitEditing={addItem} maxLength={120} accessibilityLabel={N.itemPh} />
               <Press onPress={addItem} disabled={!item.trim()} style={[styles.send, !item.trim() && { opacity: 0.35 }]} accessibilityLabel={N.addItem}><Plus size={18} color="#0A0A0A" strokeWidth={2.8} /></Press>
             </View>
           </View>

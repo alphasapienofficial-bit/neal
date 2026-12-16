@@ -2,7 +2,8 @@
 // goal, and this week's bars. Steps are logged by hand.
 import { Footprints } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Input } from '../components/Input';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { Label, Txt } from '../components/Txt';
@@ -41,12 +42,8 @@ export function StepsSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet onClose={onClose} eyebrow={P.today} title={P.logTitle} footer={(close) => <Btn label={P.save} onPress={() => save(close)} />}>
       <View style={{ gap: 14 }}>
-        <View style={styles.inBox}>
-          <Footprints size={20} color={TINT} strokeWidth={2.2} />
-          <TextInput value={v} onChangeText={(x) => setV(x.replace(/[^0-9]/g, '').slice(0, 6))} placeholder="0" placeholderTextColor={colors.faint}
-            keyboardType="number-pad" selectionColor={TINT} cursorColor={TINT} style={styles.input} accessibilityLabel={P.logTitle} maxFontSizeMultiplier={1.3} />
-          <Txt size={14} color={colors.muted}>{P.unit}</Txt>
-        </View>
+        <Input big value={v} onChangeText={(x) => setV(x.replace(/[^0-9]/g, '').slice(0, 6))} placeholder="0" keyboardType="number-pad" accent={TINT}
+          left={<Footprints size={20} color={TINT} strokeWidth={2.2} />} suffix={P.unit} accessibilityLabel={P.logTitle} />
         <View style={styles.row}>
           {QUICK.map((q) => (
             <Press key={q} to={0.95} onPress={() => setV(String(n + q))} style={styles.qBtn} accessibilityLabel={P.addN(fmtK(q))}>

@@ -111,7 +111,7 @@ export function RecipeForm({ r, onClose }: { r: Recipe | null; onClose: () => vo
     <Sheet tall onClose={onClose} title={r ? R.editRecipe : R.addRecipe} footer={(close) => <Btn label={R.save} onPress={() => save(close)} />}>
       {(close) => (
         <>
-          <Field label={R.name} placeholder={R.namePh} value={name} onChangeText={(v) => { setName(v); setErr(''); }} maxLength={50} autoFocus={!r} />
+          <Field accent="#34D399" label={R.name} placeholder={R.namePh} value={name} onChangeText={(v) => { setName(v); setErr(''); }} maxLength={50} autoFocus={!r} />
           <View style={{ gap: 8 }}>
             <Label>{R.type}</Label>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -119,12 +119,12 @@ export function RecipeForm({ r, onClose }: { r: Recipe | null; onClose: () => vo
               <Chip label={R.nonveg} on={type === 'nonveg'} onPress={() => setType('nonveg')} />
             </View>
           </View>
-          <Field label={R.about} placeholder={R.aboutPh} value={meta} onChangeText={setMeta} maxLength={90} />
-          <Field label={R.ingredients} placeholder={R.ingPh} value={ing} onChangeText={(v) => { setIng(v); setErr(''); }} multiline />
+          <Field accent="#34D399" label={R.about} placeholder={R.aboutPh} value={meta} onChangeText={setMeta} maxLength={90} />
+          <Field accent="#34D399" label={R.ingredients} placeholder={R.ingPh} value={ing} onChangeText={(v) => { setIng(v); setErr(''); }} multiline />
           <Txt size={12} color={colors.muted} style={{ marginTop: -8 }}>{R.ingHint}</Txt>
-          <Field label={R.method} placeholder={R.stepsPh} value={steps} onChangeText={(v) => { setSteps(v); setErr(''); }} multiline />
+          <Field accent="#34D399" label={R.method} placeholder={R.stepsPh} value={steps} onChangeText={(v) => { setSteps(v); setErr(''); }} multiline />
           <Txt size={12} color={colors.muted} style={{ marginTop: -8 }}>{R.stepsHint}</Txt>
-          <Field label={R.serve} value={serve} onChangeText={setServe} maxLength={140} />
+          <Field accent="#34D399" label={R.serve} value={serve} onChangeText={setServe} maxLength={140} />
           {err ? <Txt size={13.5} color={colors.danger}>{err}</Txt> : null}
           {r ? <Btn small kind="danger" icon="trash" label={R.del} onPress={() => del(close)} style={{ alignSelf: 'flex-start' }} /> : null}
         </>

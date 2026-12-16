@@ -63,7 +63,7 @@ export function PlanBuilder({ id, onClose, onSaved }: { id: string | null; onClo
       <Sheet tall closeRef={closeRef} onClose={onClose} eyebrow={src && CUR[draft.id] ? B.curatedCopy : B.yours} title={src ? B.edit : B.create}
         footer={<Btn label={B.save} onPress={save} />}
       >
-        <Field label={B.name} placeholder={B.namePh} value={draft.name} maxLength={30} autoFocus={!src} onChangeText={(v) => { edit((p) => { p.name = v; }); setErr(''); }} error={err} />
+        <Field accent="#FB923C" label={B.name} placeholder={B.namePh} value={draft.name} maxLength={30} autoFocus={!src} onChangeText={(v) => { edit((p) => { p.name = v; }); setErr(''); }} error={err} />
         {draft.days.map((d, i) => (
           <View key={i} style={styles.day}>
             {/* the day's number sits on the card's top edge as a chip; the name is a field like the plan's */}
@@ -74,7 +74,7 @@ export function PlanBuilder({ id, onClose, onSaved }: { id: string | null; onClo
                 if (d.items.length) confirm({ title: B.delDay(d.name || B.day(i + 1)), text: B.delDayText(d.items.length), ok: content.common.remove, danger: true, onOk: go }); else go();
               }} style={styles.dayDel}><Icon name="close" size={13} color={colors.danger} /></Press>
             ) : null}
-            <Field label={B.dayName} placeholder={B.dayNamePh} value={d.name} maxLength={24} onChangeText={(v) => edit((p) => { p.days[i].name = v; })} />
+            <Field accent="#FB923C" label={B.dayName} placeholder={B.dayNamePh} value={d.name} maxLength={24} onChangeText={(v) => edit((p) => { p.days[i].name = v; })} />
             {d.items.length ? d.items.map((x, j) => (
               <View key={x.name} style={styles.item}>
                 <View style={{ flex: 1 }}>

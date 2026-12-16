@@ -3,6 +3,7 @@ import React, { forwardRef, ReactNode } from 'react';
 import { StyleProp, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { colors, font } from '../constants/theme';
 import { Button } from './Button';
+import { Input, InputProps } from './Input';
 import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
 import { Press } from './Press';
@@ -100,32 +101,9 @@ export function Seg<T extends string>({ items, value, onChange, style }: { items
   );
 }
 
-type FieldProps = TextInputProps & { label?: string; error?: string; big?: boolean; right?: ReactNode };
-export const Field = forwardRef<TextInput, FieldProps>(({ label, error, big, right, style, multiline, ...rest }, ref) => {
-  const [focus, setFocus] = React.useState(false);
-  return (
-    <View style={styles.field}>
-      {label ? <Label>{label}</Label> : null}
-      <View style={[styles.inputWrap, focus && styles.inputFocus, multiline && { alignItems: 'flex-start' }]}>
-        <TextInput
-          ref={ref}
-          placeholderTextColor={colors.faint}
-          selectionColor={colors.accent}
-          cursorColor={colors.accent}
-          underlineColorAndroid="transparent"
-          allowFontScaling={false}
-          multiline={multiline}
-          onFocus={(e) => { setFocus(true); rest.onFocus?.(e); }}
-          onBlur={(e) => { setFocus(false); rest.onBlur?.(e); }}
-          style={[styles.input, big && styles.inputBig, multiline && styles.inputMulti, style]}
-          {...rest}
-        />
-        {right}
-      </View>
-      {error ? <Txt size={13} color={colors.danger}>{error}</Txt> : null}
-    </View>
-  );
-});
+// A labelled text box: the shared Input (accent sets its focus colour).
+type FieldProps = InputProps;
+export const Field = forwardRef<TextInput, FieldProps>((props, ref) => <Input ref={ref} {...props} />);
 
 // − value + with a number input in the middle.
 export function Stepper({ value, onChange, by = 1, min = 0, label, placeholder, decimal, big }: { value: string; onChange: (v: string) => void; by?: number; min?: number; label: string; placeholder?: string; decimal?: boolean; big?: boolean }) {
