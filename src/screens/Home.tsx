@@ -10,6 +10,7 @@ import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
 import { HabitSheet } from '../components/HabitSheet';
 import { Icon } from '../components/Icon';
+import { Shimmer } from '../components/Shimmer';
 import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
 import { DragList } from '../components/DragList';
@@ -280,44 +281,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
       ) : null}
       {addTask ? <HabitSheet habit={null} task onClose={() => setAddTask(false)} /> : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
-    </View>
-  );
-}
-
-// A soft band of light that sweeps across a button now and then.
-function Shimmer() {
-  const x = useRef(new Animated.Value(0)).current;
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    if (!w) return;
-    x.setValue(0);
-    const l = Animated.loop(Animated.sequence([
-      Animated.timing(x, { toValue: 1, duration: 2200, easing: Easing.bezier(0.45, 0, 0.55, 1), useNativeDriver: true }),
-      Animated.delay(900),
-    ]), { resetBeforeIteration: true });
-    l.start();
-    return () => l.stop();
-  }, [x, w]);
-  const band = Math.max(80, w * 0.35);
-  return (
-    // the band starts fully off the left edge and leaves fully past the right one, slightly slanted
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {w ? (
-        <Animated.View style={{ position: 'absolute', top: -20, bottom: -20, width: band, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-band * 1.4, w + band * 0.4] }) }, { skewX: '-18deg' }] }}>
-          <Svg width={band} height="100%">
-            <Defs>
-              <LinearGradient id="shim" x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
-                <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity={0.08} />
-                <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.3} />
-                <Stop offset="0.65" stopColor="#FFFFFF" stopOpacity={0.08} />
-                <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <Rect width={band} height="100%" fill="url(#shim)" />
-          </Svg>
-        </Animated.View>
-      ) : null}
     </View>
   );
 }

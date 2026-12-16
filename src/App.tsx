@@ -6,6 +6,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, BottomNav, Group, GROUPS, NAV_H, TopBar } from './components/Chrome';
 import { FocusPill } from './components/FocusPill';
+import { PRO_CHIP_H, ProChip } from './components/ProChip';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Dialog } from './components/Dialog';
 import { Icon } from './components/Icon';
@@ -65,8 +66,9 @@ function Main() {
   const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', workout: 'workout', calm: 'meditate', pomodoro: 'focus', track: 'food' });
   const done = useCallback(() => setSplash(false), []);
 
-  const bottom = NAV_H + insets.bottom + 24; // room for the nav
-  const navSpace = NAV_H + insets.bottom + 12;
+  const proRoom = st.pro ? 0 : PRO_CHIP_H + 10; // free users get the Unlock Pro chip above the nav
+  const bottom = NAV_H + insets.bottom + 24 + proRoom; // room for the nav
+  const navSpace = NAV_H + insets.bottom + 12 + proRoom;
   const go = (t: Tab) => {
     setTab(t);
     const g = (Object.keys(GROUPS) as Group[]).find((k) => GROUPS[k].includes(t));
@@ -124,7 +126,8 @@ function Main() {
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14} />
+          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14 + proRoom} />
+          {st.pro ? null : <ProChip bottom={insets.bottom + NAV_H - 22} onPress={() => openPro()} />}
           <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {/* adding a habit: pick a goal, or make one by hand */}
           {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}

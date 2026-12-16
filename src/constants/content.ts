@@ -940,6 +940,7 @@ export const content = {
     notFound: 'No purchase found for this account',
     failed: 'The store did not open. Check your connection and try again.',
     welcome: 'Welcome to Revybe Pro',
+    chip: 'Unlock Pro',
     habitLimit: 'More than 2 habits',
     taskLimit: 'More than 2 to-dos',
     mealLimit: 'Tracking lunch, dinner and more meals',
