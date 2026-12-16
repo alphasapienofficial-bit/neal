@@ -676,7 +676,7 @@ export const content = {
     add: '+ Add',
     added: 'Added',
     none: 'No exercises match.',
-    ownAdd: 'Add your own exercise', ownMadeTitle: 'Exercise added', ownMadeText: (n: string, day: string) => `${n} has been added to ${day}.`,
+    ownAdd: 'Add your own exercise', ownPro: 'Your own exercises', ownMadeTitle: 'Exercise added', ownMadeText: (n: string, day: string) => `${n} has been added to ${day}.`,
     ownPh: 'Exercise name, e.g. Landmine press',
     ownPhCardio: 'Cardio name, e.g. Stair climber',
     ownSave: 'Add exercise',

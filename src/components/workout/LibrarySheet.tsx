@@ -16,7 +16,9 @@ import { Btn, Chip, Field, Seg } from '../ui';
 const L = content.library;
 
 export function LibrarySheet({ target, items, onAdd, onClose }: { target: string; items: PlanItem[]; onAdd: (x: PlanItem) => void; onClose: () => void }) {
-  const { success } = useStore();
+  const { success, pro, openPro } = useStore();
+  // your own exercises are Pro
+  const startOwn = (v: string) => (pro ? setOwn(v) : openPro(L.ownPro));
   const [seg, setSeg] = useState<'w' | 'c'>('w');
   const [part, setPart] = useState('All');
   const [q, setQ] = useState('');
@@ -25,6 +27,7 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
   const addOwn = (n: string) => {
     const name = n.trim();
     if (!name) return;
+    if (!pro) { openPro(L.ownPro); return; }
     onAdd({ name, kind: seg === 'c' ? 'c' : 'r' });
     setOwn(null);
     setQ('');
@@ -37,9 +40,10 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
       <Seg<'w' | 'c'> value={seg} onChange={(v) => { setSeg(v); setPart('All'); }} items={[{ id: 'w', label: L.weights }, { id: 'c', label: L.cardio }]} />
       <Field placeholder={L.search} value={q} onChangeText={setQ} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
       {own === null ? (
-        <Press onPress={() => setOwn('')} to={0.97} style={styles.own} accessibilityLabel={L.ownAdd}>
+        <Press onPress={() => startOwn('')} to={0.97} style={styles.own} accessibilityLabel={L.ownAdd}>
           <View style={styles.ownIc}><Icon name="plus" size={14} color={colors.onAccent} width={3} /></View>
-          <Txt size={14} font="semibold">{L.ownAdd}</Txt>
+          <Txt size={14} font="semibold" style={{ flex: 1 }}>{L.ownAdd}</Txt>
+          {pro ? null : <View style={styles.proBadge}><Txt size={9} font="bold" color="#F5C04A" style={{ letterSpacing: 0.4 }}>PRO</Txt></View>}
         </Press>
       ) : (
         <View style={styles.ownForm}>
@@ -87,6 +91,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.line },
   add: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.accent },
   added: { backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   own: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 46, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, borderStyle: 'dashed' },
   ownIc: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
   ownForm: { gap: 10, padding: 12, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
