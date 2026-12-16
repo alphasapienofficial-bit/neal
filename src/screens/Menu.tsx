@@ -10,6 +10,7 @@ import { Glow, Grad } from '../components/Grad';
 import { Shimmer } from '../components/Shimmer';
 import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
+import { Sheet } from '../components/Sheet';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { useBack } from '../components/useBack';
@@ -40,6 +41,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
   const { pro, openPro, restore, confirm, wipe, toast } = useStore();
   const insets = useSafeAreaInsets();
   const bk = useBackup();
+  const [what, setWhat] = useState(false);
   const { width } = useWindowDimensions();
   const x = useRef(new Animated.Value(width)).current;
 
@@ -78,29 +80,22 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                   <Icon name="chev" size={16} color="#F5C04A" />
                 </Press>
               ) : (
-                // Unlock Pro: a gold card with a crown, what Pro adds and a shimmering button
+                // Unlock Pro: a gold card with a large crown watermark, a headline and a shimmering button
                 <Press to={0.985} onPress={() => openPro()} style={styles.proCard} accessibilityLabel={M.proCard}>
-                  <Grad radius={26} stops={['#2A1D06', '#120C03', '#0A0A0A']} x1={0} y1={0} x2={1} y2={1} />
-                  <View style={styles.proTop}>
-                    <View style={styles.crown}><Grad radius={16} stops={['#FDE68A', '#F5C04A', '#C98A1E']} x1={0} y1={0} x2={1} y2={1} /><Crown size={20} color="#2A1A02" strokeWidth={2.4} /></View>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Txt size={19} font="display" color="#FDE68A">{M.proCard}</Txt>
-                      <Txt size={12.5} color="rgba(253,230,138,0.7)">{M.proCardSub}</Txt>
-                    </View>
-                  </View>
-                  <View style={{ gap: 8 }}>
-                    {M.proPerks.map((t) => (
-                      <View key={t} style={styles.perk}>
-                        <View style={styles.perkTick}><Icon name="check" size={10} color="#2A1A02" width={3.6} /></View>
-                        <Txt size={13.5} color="rgba(245,245,247,0.9)" style={{ flex: 1 }}>{t}</Txt>
-                      </View>
-                    ))}
+                  <Grad radius={26} stops={['#3A2808', '#1A1104', '#0A0A0A']} x1={0} y1={0} x2={1} y2={1} />
+                  <View pointerEvents="none" style={styles.proRing} />
+                  <View pointerEvents="none" style={[styles.proRing, styles.proRing2]} />
+                  <View pointerEvents="none" style={styles.proMark}><Crown size={150} color="#F5C04A" strokeWidth={1} /></View>
+                  <View style={styles.proTag}><Txt size={10.5} font="bold" color="#F5C04A" style={{ letterSpacing: 1.4 }}>{M.proEyebrow}</Txt></View>
+                  <View style={{ gap: 6 }}>
+                    <Txt size={24} font="display" color="#FDE68A" lh={1.2}>{M.proCard}</Txt>
+                    <Txt size={13.5} color="rgba(253,230,138,0.72)" lh={1.5} style={{ maxWidth: '78%' }}>{M.proCardSub}</Txt>
                   </View>
                   <View style={styles.proBtn}>
                     <Grad radius={16} stops={['#FDE68A', '#F5C04A', '#C98A1E']} x1={0} y1={0} x2={1} y2={1} />
                     <Shimmer id="menuPro" strength={0.55} />
+                    <Crown size={16} color="#2A1A02" strokeWidth={2.4} />
                     <Txt size={15} font="bold" color="#2A1A02">{M.proBtn}</Txt>
-                    <Icon name="arrow" size={16} color="#2A1A02" width={2.6} />
                   </View>
                 </Press>
               )}
@@ -126,18 +121,8 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                     <Item icon="trash" danger label={M.backupDelete} onPress={bk.busy ? undefined : bk.del} />
                   </>
                 )}
+                <Item icon="doc" label={M.backupWhat} onPress={() => setWhat(true)} />
               </View>
-              <View style={styles.what}>
-                <Txt size={12.5} font="semibold" color={colors.muted}>{M.backupWhat}</Txt>
-                {M.backupItems.map((t) => (
-                  <View key={t} style={styles.whatRow}>
-                    <Icon name="check" size={12} color={colors.accentSoft} width={3} />
-                    <Txt size={12.5} color={colors.fg} style={{ flex: 1 }} lh={1.4}>{t}</Txt>
-                  </View>
-                ))}
-                <Txt size={12} color={colors.faint} lh={1.4}>{M.backupNot}</Txt>
-              </View>
-
               <Label>{M.reminders}</Label>
               <View style={styles.group}>
                 <Item icon="bell" label={M.notifications} onPress={openNotificationSettings} />
@@ -161,23 +146,42 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
           )}
         </KeyboardAwareScrollView>
       </Animated.View>
+      {what ? (
+        <Sheet onClose={() => setWhat(false)} eyebrow={M.backup} title={M.backupWhat}>
+          <View style={{ gap: 14 }}>
+            <View style={{ gap: 10 }}>
+              {M.backupItems.map((t) => (
+                <View key={t} style={styles.whatRow}>
+                  <View style={styles.whatTick}><Icon name="check" size={11} color="#0A0A0A" width={3.4} /></View>
+                  <Txt size={14} color={colors.fg} style={{ flex: 1 }} lh={1.45}>{t}</Txt>
+                </View>
+              ))}
+            </View>
+            <View style={styles.whatNot}>
+              <Icon name="lock" size={15} color={colors.muted} />
+              <Txt size={13} color={colors.muted} lh={1.5} style={{ flex: 1 }}>{M.backupNot}</Txt>
+            </View>
+          </View>
+        </Sheet>
+      ) : null}
     </Portal>
   );
 }
 
 const styles = StyleSheet.create({
-  what: { gap: 6, marginTop: -4, marginBottom: 6, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: colors.line },
-  whatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  whatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  whatTick: { width: 20, height: 20, borderRadius: 10, marginTop: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.good },
+  whatNot: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  proRing: { position: 'absolute', width: 260, height: 260, borderRadius: 130, right: -110, top: -120, borderWidth: 1, borderColor: 'rgba(245,192,74,0.18)' },
+  proRing2: { width: 180, height: 180, borderRadius: 90, right: -70, top: -80, borderColor: 'rgba(245,192,74,0.26)' },
+  proMark: { position: 'absolute', right: -28, bottom: -30, opacity: 0.1, transform: [{ rotate: '-14deg' }] },
+  proTag: { alignSelf: 'flex-start', paddingHorizontal: 10, height: 24, justifyContent: 'center', borderRadius: 99, backgroundColor: 'rgba(245,192,74,0.12)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   wrap: { backgroundColor: '#050507', zIndex: 45, elevation: 45 },
   inner: { paddingHorizontal: 18, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
   closeBtn: { height: 40, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  proCard: { gap: 16, padding: 18, borderRadius: 26, marginBottom: 8, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(245,192,74,0.45)', boxShadow: '0px 18px 40px -18px rgba(245,192,74,0.55)' },
-  proTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  crown: { width: 46, height: 46, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  perk: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  perkTick: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5C04A' },
+  proCard: { gap: 14, padding: 20, borderRadius: 26, marginBottom: 8, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(245,192,74,0.45)', boxShadow: '0px 18px 40px -18px rgba(245,192,74,0.55)' },
   proBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 16, overflow: 'hidden' },
   proOn: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, marginBottom: 8, backgroundColor: 'rgba(245,192,74,0.07)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.35)' },
   crownSm: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5C04A' },
