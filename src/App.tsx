@@ -6,7 +6,6 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, BottomNav, Group, GROUPS, NAV_H, TopBar } from './components/Chrome';
 import { FocusPill } from './components/FocusPill';
-import { PRO_CHIP_H, ProChip } from './components/ProChip';
 import { useAutoBackup } from './components/useBackup';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Dialog } from './components/Dialog';
@@ -68,9 +67,9 @@ function Main() {
   const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ home: 'home', workout: 'workout', calm: 'meditate', pomodoro: 'focus', track: 'food' });
   const done = useCallback(() => setSplash(false), []);
 
-  const proRoom = st.pro ? 0 : PRO_CHIP_H + 10; // free users get the Unlock Pro chip above the nav
-  const bottom = NAV_H + insets.bottom + 24 + proRoom; // room for the nav
-  const navSpace = NAV_H + insets.bottom + 12 + proRoom;
+  const bottom = NAV_H + insets.bottom + 24; // room for the nav
+  const navSpace = NAV_H + insets.bottom + 12;
+  const DOCK = 54; // Home's Explore chips sit just above the nav
   const go = (t: Tab) => {
     setTab(t);
     const g = (Object.keys(GROUPS) as Group[]).find((k) => GROUPS[k].includes(t));
@@ -90,7 +89,7 @@ function Main() {
   // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
     // Home with habits: a + that adds one, or offers Add a habit / Edit habits
-    if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.nav.habit, icon: 'plus', run: () => setHabitAsk((n) => n + 1) } : null;
+    if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.nav.habit, icon: 'plus', run: () => setHabitAsk((n) => n + 1), lift: 54 } : null;
     if (tab === 'study' || tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
@@ -128,8 +127,7 @@ function Main() {
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14 + proRoom} />
-          {st.pro ? null : <ProChip bottom={insets.bottom + NAV_H - 22} onPress={() => openPro()} />}
+          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14 + (tab === 'home' ? DOCK : 0)} />
           <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {/* adding a habit: pick a goal, or make one by hand */}
           {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}

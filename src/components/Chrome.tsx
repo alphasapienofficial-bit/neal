@@ -104,7 +104,7 @@ export function MenuButton({ onPress }: { onPress: () => void }) {
 // A floating capsule across the bottom with an icon per section; the open one sits on a white pill.
 // Settings lives at the top right of each screen. The violet add button floats above the capsule on
 // screens that can add something.
-export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void } | null }) {
+export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void; lift?: number } | null }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   return (
@@ -135,7 +135,7 @@ export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group)
         })}
       </View>
       {add && add.icon === 'plus' ? (
-        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + 58 + 14 }]}>
+        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + 58 + 14 + (add.lift || 0) }]}>
           <Grad radius={30} stops={VIOLET} />
           <Shine radius={30} alpha={0.4} />
           <Icon name="plus" size={28} color="#FFFFFF" width={2.8} />

@@ -5,7 +5,9 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openExactAlarmSettings, openNotificationSettings } from '../api/notifications';
 import { manageSubscription } from '../api/purchases';
-import { Glow, Grad, Shine } from '../components/Grad';
+import { Crown } from 'lucide-react-native';
+import { Glow, Grad } from '../components/Grad';
+import { Shimmer } from '../components/Shimmer';
 import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
@@ -66,16 +68,42 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                 <Press onPress={close} style={styles.closeBtn}><Txt size={14} font="bold">{M.close}</Txt></Press>
               </View>
 
-              <Press to={0.98} onPress={() => (pro ? manageSubscription().catch(() => {}) : openPro())} style={styles.proCard}>
-                <Grad radius={24} />
-                <Shine radius={24} alpha={0.5} />
-                <View style={styles.proIc}><Icon name={pro ? 'check' : 'star'} size={20} color={colors.accentSoft} width={3} /></View>
-                <View style={{ flex: 1 }}>
-                  <Txt size={17} font="display" color={colors.onAccent}>{pro ? content.pro.on : M.proCard}</Txt>
-                  <Txt size={12.5} color={'rgba(11,8,22,0.7)'}>{pro ? content.pro.manage : M.proCardSub}</Txt>
-                </View>
-                <Icon name="arrow" size={20} color={colors.onAccent} width={2.4} />
-              </Press>
+              {pro ? (
+                <Press to={0.98} onPress={() => manageSubscription().catch(() => {})} style={styles.proOn} accessibilityLabel={content.pro.manage}>
+                  <View style={styles.crownSm}><Crown size={16} color="#2A1A02" strokeWidth={2.4} /></View>
+                  <View style={{ flex: 1 }}>
+                    <Txt size={15} font="semibold" color="#FDE68A">{content.pro.on}</Txt>
+                    <Txt size={12} color={colors.muted}>{content.pro.manage}</Txt>
+                  </View>
+                  <Icon name="chev" size={16} color="#F5C04A" />
+                </Press>
+              ) : (
+                // Unlock Pro: a gold card with a crown, what Pro adds and a shimmering button
+                <Press to={0.985} onPress={() => openPro()} style={styles.proCard} accessibilityLabel={M.proCard}>
+                  <Grad radius={26} stops={['#2A1D06', '#120C03', '#0A0A0A']} x1={0} y1={0} x2={1} y2={1} />
+                  <View style={styles.proTop}>
+                    <View style={styles.crown}><Grad radius={16} stops={['#FDE68A', '#F5C04A', '#C98A1E']} x1={0} y1={0} x2={1} y2={1} /><Crown size={20} color="#2A1A02" strokeWidth={2.4} /></View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Txt size={19} font="display" color="#FDE68A">{M.proCard}</Txt>
+                      <Txt size={12.5} color="rgba(253,230,138,0.7)">{M.proCardSub}</Txt>
+                    </View>
+                  </View>
+                  <View style={{ gap: 8 }}>
+                    {M.proPerks.map((t) => (
+                      <View key={t} style={styles.perk}>
+                        <View style={styles.perkTick}><Icon name="check" size={10} color="#2A1A02" width={3.6} /></View>
+                        <Txt size={13.5} color="rgba(245,245,247,0.9)" style={{ flex: 1 }}>{t}</Txt>
+                      </View>
+                    ))}
+                  </View>
+                  <View style={styles.proBtn}>
+                    <Grad radius={16} stops={['#FDE68A', '#F5C04A', '#C98A1E']} x1={0} y1={0} x2={1} y2={1} />
+                    <Shimmer id="menuPro" strength={0.55} />
+                    <Txt size={15} font="bold" color="#2A1A02">{M.proBtn}</Txt>
+                    <Icon name="arrow" size={16} color="#2A1A02" width={2.6} />
+                  </View>
+                </Press>
+              )}
 
               <Label>{M.backup}</Label>
               <View style={styles.group}>
@@ -145,8 +173,14 @@ const styles = StyleSheet.create({
   inner: { paddingHorizontal: 18, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
   closeBtn: { height: 40, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  proCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 8, boxShadow: '0px 16px 36px -14px rgba(229,229,229,0.43)' },
-  proIc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.onAccent },
+  proCard: { gap: 16, padding: 18, borderRadius: 26, marginBottom: 8, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(245,192,74,0.45)', boxShadow: '0px 18px 40px -18px rgba(245,192,74,0.55)' },
+  proTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  crown: { width: 46, height: 46, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  perk: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  perkTick: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5C04A' },
+  proBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 16, overflow: 'hidden' },
+  proOn: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, marginBottom: 8, backgroundColor: 'rgba(245,192,74,0.07)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.35)' },
+  crownSm: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5C04A' },
   group: { borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', marginBottom: 6 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.line },
   itemIc: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#050505', borderWidth: 1, borderColor: 'rgba(192,192,192,0.16)' },
