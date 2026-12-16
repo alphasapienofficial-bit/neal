@@ -154,7 +154,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom - NAV_H + 70 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom - NAV_H + 130 }]} showsVerticalScrollIndicator={false}>
         {/* the hero: brand, greeting and the apps. With no habits yet it is a card in the middle of the screen
             with an add button; once there is one it slides up and sits at the top with curved bottom corners. */}
         <View style={[styles.hero, { paddingTop: top }, empty && { minHeight: Math.round(winH * 0.62), justifyContent: 'space-between', paddingBottom: 26 }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>

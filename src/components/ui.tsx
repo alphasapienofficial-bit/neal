@@ -2,6 +2,7 @@
 import React, { forwardRef, ReactNode } from 'react';
 import { StyleProp, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { colors, font } from '../constants/theme';
+import { Button } from './Button';
 import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
 import { Press } from './Press';
@@ -10,14 +11,18 @@ import { Label, Txt } from './Txt';
 type BtnProps = {
   label: string;
   onPress: () => void;
-  kind?: 'primary' | 'ghost' | 'danger' | 'text';
+  kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'text'; // ghost now draws as secondary
   icon?: string;
   small?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   locked?: boolean; // shows a small lock: tapping opens the Pro sheet
 };
+// Primary and secondary (ghost) are the shared Button; danger and text stay quiet.
 export function Btn({ label, onPress, kind = 'primary', icon, small, disabled, style, locked }: BtnProps) {
+  if (kind === 'primary' || kind === 'secondary' || kind === 'ghost') {
+    return <Button label={label} onPress={onPress} variant={kind === 'primary' ? 'primary' : 'secondary'} size={small ? 'sm' : 'md'} icon={icon} disabled={disabled} style={style} right={locked ? <ProTag dark={kind !== 'primary'} /> : null} />;
+  }
   const h = small ? 40 : 52, r = small ? 14 : 18;
   const primary = kind === 'primary';
   const fg = primary ? colors.onAccent : kind === 'danger' ? colors.danger : kind === 'text' ? colors.muted : colors.fg;
@@ -37,7 +42,7 @@ export function Btn({ label, onPress, kind = 'primary', icon, small, disabled, s
     >
       {primary ? <><Grad radius={r} /><Shine radius={r} /></> : null}
       {icon ? <Icon name={icon} size={small ? 16 : 19} color={fg} width={2.4} /> : null}
-      <Txt size={small ? 13.5 : 15.5} font="bold" color={fg}>{label}</Txt>
+      <Txt size={small ? 12.5 : 14.5} font="head" color={fg} numberOfLines={1}>{label}</Txt>
       {locked ? <ProTag /> : null}
     </Press>
   );
