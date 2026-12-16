@@ -16,7 +16,8 @@ import { Btn, Chip, Field, Seg } from '../ui';
 const L = content.library;
 
 export function LibrarySheet({ target, items, onAdd, onClose }: { target: string; items: PlanItem[]; onAdd: (x: PlanItem) => void; onClose: () => void }) {
-  const { success, pro, openPro } = useStore();
+  const { success, pro, openPro, gym, setGym, toast } = useStore();
+  const mine = gym.mine || []; // your own exercises, saved for reuse (up to 20)
   // your own exercises are Pro
   const startOwn = (v: string) => (pro ? setOwn(v) : openPro(L.ownPro));
   const [seg, setSeg] = useState<'w' | 'c'>('w');
@@ -28,13 +29,18 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
     const name = n.trim();
     if (!name) return;
     if (!pro) { openPro(L.ownPro); return; }
-    onAdd({ name, kind: seg === 'c' ? 'c' : 'r' });
+    const known = mine.some((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (!known && mine.length >= 20) { toast(L.ownFull); return; }
+    const item: PlanItem = { name, kind: seg === 'c' ? 'c' : 'r' };
+    if (!known) setGym((g) => { g.mine = [...(g.mine || []), item]; });
+    onAdd(item);
     setOwn(null);
     setQ('');
     success({ title: L.ownMadeTitle, text: L.ownMadeText(name, target) });
   };
   const filt = (p: string) => LIB.filter((x) => (seg === 'c' ? x.part === 'Cardio' : x.part !== 'Cardio' && (p === 'All' || x.part === p)) && (!q || x.name.toLowerCase().includes(q.trim().toLowerCase())));
   const list = useMemo(() => filt(part), [seg, part, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yours = mine.filter((x) => (seg === 'c' ? x.kind === 'c' : x.kind !== 'c') && (!q || x.name.toLowerCase().includes(q.trim().toLowerCase())));
   return (
     <Sheet tall onClose={onClose} eyebrow={L.adding(target)} title={L.title} footer={(close) => <Btn label={L.done} onPress={close} />}>
       <Seg<'w' | 'c'> value={seg} onChange={(v) => { setSeg(v); setPart('All'); }} items={[{ id: 'w', label: L.weights }, { id: 'c', label: L.cardio }]} />
@@ -58,6 +64,31 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
           {PARTS.map((p) => <Chip key={p} small label={p} count={filt(p).length} on={p === part} onPress={() => setPart(p)} />)}
         </ScrollView>
+      ) : null}
+      {yours.length ? (
+        <View style={{ gap: 8 }}>
+          <Txt size={12.5} font="semibold" color={colors.muted}>{L.yours(mine.length)}</Txt>
+          <View style={styles.list}>
+            {yours.map((x) => {
+              const added = items.some((y) => y.name === x.name);
+              return (
+                <View key={x.name} style={styles.row}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Txt size={15} font="semibold">{x.name}</Txt>
+                    <Txt size={12} color={colors.accentSoft}>{L.yoursTag}</Txt>
+                  </View>
+                  <Press disabled={added} onPress={() => onAdd({ name: x.name, kind: x.kind })} style={[styles.add, added && styles.added]} accessibilityLabel={added ? `${x.name} added` : `Add ${x.name}`}>
+                    {added ? <Icon name="check" size={14} color={colors.accentSoft} width={3} /> : null}
+                    <Txt size={13} font="bold" color={added ? colors.accentSoft : colors.onAccent}>{added ? L.added : L.add}</Txt>
+                  </Press>
+                  <Press onPress={() => setGym((g) => { g.mine = (g.mine || []).filter((y) => y.name !== x.name); })} hitSlop={8} accessibilityLabel={L.ownRemove(x.name)}>
+                    <Icon name="close" size={14} color={colors.faint} />
+                  </Press>
+                </View>
+              );
+            })}
+          </View>
+        </View>
       ) : null}
       <Txt size={12.5} color={colors.muted}>{L.count(list.length)}</Txt>
       <View style={styles.list}>

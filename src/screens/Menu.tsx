@@ -99,6 +99,16 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                   </>
                 )}
               </View>
+              <View style={styles.what}>
+                <Txt size={12.5} font="semibold" color={colors.muted}>{M.backupWhat}</Txt>
+                {M.backupItems.map((t) => (
+                  <View key={t} style={styles.whatRow}>
+                    <Icon name="check" size={12} color={colors.accentSoft} width={3} />
+                    <Txt size={12.5} color={colors.fg} style={{ flex: 1 }} lh={1.4}>{t}</Txt>
+                  </View>
+                ))}
+                <Txt size={12} color={colors.faint} lh={1.4}>{M.backupNot}</Txt>
+              </View>
 
               <Label>{M.reminders}</Label>
               <View style={styles.group}>
@@ -128,6 +138,8 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
 }
 
 const styles = StyleSheet.create({
+  what: { gap: 6, marginTop: -4, marginBottom: 6, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: colors.line },
+  whatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   wrap: { backgroundColor: '#050507', zIndex: 45, elevation: 45 },
   inner: { paddingHorizontal: 18, gap: 12 },

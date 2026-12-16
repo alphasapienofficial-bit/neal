@@ -60,6 +60,7 @@ export type GymData = {
   hist: Session[];
   burn: Record<string, BurnEntry[]>;
   live: Live | null;
+  mine?: PlanItem[]; // your own exercises (up to 20), reusable in any plan or workout
 };
 
 /* ---------- food ---------- */
