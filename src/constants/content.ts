@@ -32,7 +32,7 @@ export const content = {
     appDesc: { workout: 'Train with plans or quick sessions', meditate: 'A quiet timer for stillness', breathe: 'Guided breathing rhythms', focus: 'Deep work in focused rounds', food: 'Log meals and calories', sleep: 'Track bedtime and wake' } as Record<string, string>, todayCount: (d: number, n: number) => `${d} of ${n} today`, appsHead: 'What will you work on today?', weekGrad: 'This', weekRest: ' week',
     apps: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breathe', focus: 'Pomodoro', food: 'Track Calories', sleep: 'Track Sleep' } as Record<string, string>,
     status: { week: (n: number) => `${n} this week`, min: (n: number) => `${n} min today`, kcal: (k: string) => `${k} kcal today`, noSleep: 'Not logged' },
-    title: 'Essential habits', yours: 'Your habits', titleGrad: 'Essential', titleRest: ' habits', yoursGrad: 'Your', yoursRest: ' habits', today: 'Today', doneWord: 'Done', notDone: 'Not done',
+    title: 'Essential habits', yours: 'Your habits', titleGrad: 'Essential', titleRest: ' habits', yoursGrad: 'Your', yoursRest: ' habits', yoursTodoRest: ' to-dos', today: 'Today', doneWord: 'Done', notDone: 'Not done',
     dayLabel: (d: string, x: number, n: number) => `${d}: ${x} of ${n} done`, add: 'Add your habits', thisWeek: 'This week', streakDays: (n: number) => `${n} day streak`, summary: 'Summary', sumSub: 'What you have done this week',
     sumWork: (n: number) => (n ? `${n} ${n === 1 ? 'session' : 'sessions'}` : 'Not yet'),
     sumCalm: (min: number) => (min ? `${min} min` : 'Not yet'),

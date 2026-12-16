@@ -168,7 +168,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
 
         <View style={styles.section}>
             <View style={styles.headRow}>
-              <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
+              <GradText size={22} font="head" trail={list === 'todo' ? E.yoursTodoRest : E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
             </View>
 
             {/* Habits and To-do; To-do is Pro */}
