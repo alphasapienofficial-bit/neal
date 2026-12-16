@@ -346,60 +346,60 @@ export const RECIPES: Recipe[] = [
     "serve": "Natural peanut butter with no added sugar keeps it a clean snack."
   },
   {
-    "id": "s2",
-    "name": "Roasted Chana Chaat",
-    "type": "veg",
-    "meta": "Snack · no cooking · 5 min · serves 1 · about 210 kcal, 11 g protein",
-    "ingredients": [
-      [
-        "Roasted Chana",
-        "50 g"
-      ],
-      [
-        "Onion",
-        "2 tbsp, finely chopped"
-      ],
-      [
-        "Tomato",
-        "2 tbsp, finely chopped"
-      ],
-      [
-        "Cucumber",
-        "2 tbsp, finely chopped"
-      ],
-      [
-        "Green Chilli",
-        "½, chopped (optional)"
-      ],
-      [
-        "Lemon Juice",
-        "1 tsp"
-      ],
-      [
-        "Chaat Masala",
-        "½ tsp"
-      ],
-      [
-        "Coriander",
-        "1 tbsp, chopped"
-      ]
+  "id": "s2",
+  "name": "Quick Chickpea Salad",
+  "type": "veg",
+  "meta": "Snack or light lunch · no cooking · 10 min · serves 1 · about 320 kcal, 13 g protein",
+  "ingredients": [
+    [
+      "Chickpeas",
+      "1 cup cooked or canned, drained (about 160 g)"
     ],
-    "steps": [
-      [
-        "Mix",
-        "Toss {50 g|Roasted chana} with {2 tbsp|Onion}, {2 tbsp|Tomato}, {2 tbsp|Cucumber} and {½|Green chilli}."
-      ],
-      [
-        "Season",
-        "Add {1 tsp|Lemon juice} and {½ tsp|Chaat masala} and mix well."
-      ],
-      [
-        "Serve",
-        "Top with {1 tbsp|Coriander} and eat right away, while the chana is still crunchy."
-      ]
+    [
+      "Cucumber",
+      "½, diced"
     ],
-    "serve": "Mix it just before eating; the chana softens if it sits in the lemon."
-  },
+    [
+      "Cherry Tomatoes",
+      "6, halved"
+    ],
+    [
+      "Red Onion",
+      "2 tbsp, finely chopped"
+    ],
+    [
+      "Olive Oil",
+      "1 tsp"
+    ],
+    [
+      "Lemon Juice",
+      "1 tbsp"
+    ],
+    [
+      "Salt & Pepper",
+      "To taste"
+    ],
+    [
+      "Parsley",
+      "1 tbsp, chopped"
+    ]
+  ],
+  "steps": [
+    [
+      "Rinse",
+      "Rinse {1 cup|Chickpeas} under cold water and drain well."
+    ],
+    [
+      "Combine",
+      "Toss with {½|Cucumber}, {6|Cherry tomatoes} and {2 tbsp|Red onion}."
+    ],
+    [
+      "Dress",
+      "Whisk {1 tsp|Olive oil}, {1 tbsp|Lemon juice}, {salt & pepper|Seasoning}, pour over and top with {1 tbsp|Parsley}."
+    ]
+  ],
+  "serve": "Keeps well in the fridge for a day, so it works as a packed lunch."
+},
   {
     "id": "s3",
     "name": "Greek Yogurt Berry Cup",
@@ -442,9 +442,63 @@ export const RECIPES: Recipe[] = [
       ]
     ],
     "serve": "Frozen berries work too; let them thaw for 5 minutes first."
-  }
-
+  },
+  {
+  "id": "s4",
+  "name": "Quick Greek Salad",
+  "type": "veg",
+  "meta": "Snack or side · no cooking · 10 min · serves 1 · about 250 kcal, 8 g protein",
+  "ingredients": [
+    [
+      "Cucumber",
+      "½, chunked"
+    ],
+    [
+      "Tomato",
+      "1 medium, chunked"
+    ],
+    [
+      "Red Onion",
+      "¼, thinly sliced"
+    ],
+    [
+      "Bell Pepper",
+      "¼, sliced"
+    ],
+    [
+      "Feta Cheese",
+      "30 g, cubed"
+    ],
+    [
+      "Olives",
+      "5"
+    ],
+    [
+      "Olive Oil",
+      "1 tsp"
+    ],
+    [
+      "Oregano",
+      "A pinch"
+    ]
+  ],
+  "steps": [
+    [
+      "Chop",
+      "Cut {½|Cucumber}, {1|Tomato}, {¼|Red onion} and {¼|Bell pepper} into bite-size pieces."
+    ],
+    [
+      "Assemble",
+      "Add {5|Olives} and top with {30 g|Feta}."
+    ],
+    [
+      "Finish",
+      "Drizzle {1 tsp|Olive oil} and sprinkle {a pinch|Oregano}. Eat right away."
+    ]
+  ],
+  "serve": "Add a can of tuna or a boiled egg to make it a full meal."
+}
 ];
 
 // Quick snacks, shown as cards in Explore apps.
-export const SNACK_IDS = ['s1', 's2', 's3'];
+export const SNACK_IDS = ['r1', 's4', 's2', 's1', 's3'];

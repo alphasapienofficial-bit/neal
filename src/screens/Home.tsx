@@ -143,6 +143,14 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
     if (res.party) celebrate();
   };
 
+  // the gold diamond and REVYBE: top left of the hero, or above the headline while there are no habits
+  const brand = (
+    <View style={styles.brand}>
+      <View style={styles.brandMark}><Grad radius={3} stops={GOLD} x1={0} y1={0} x2={1} y2={1} /></View>
+      <GradText size={14} font="semibold" spacing={1.2} stops={GOLD}>{S.eyebrow.toUpperCase()}</GradText>
+    </View>
+  );
+
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom + 70 }]} showsVerticalScrollIndicator={false}>
@@ -152,13 +160,10 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
           <Glow height={heroH || 600} />
           <View style={styles.head}>
             <View style={styles.heroTop}>
-              <View style={styles.brand}>
-                <View style={styles.brandMark}><Grad radius={3} stops={GOLD} x1={0} y1={0} x2={1} y2={1} /></View>
-                <GradText size={14} font="semibold" spacing={1.2} stops={GOLD}>{S.eyebrow.toUpperCase()}</GradText>
-              </View>
+              {empty ? <View /> : brand}
               <MenuButton onPress={onMenu} />
             </View>
-            <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>
+            {empty ? null : <GradText size={32} font="head" lh={1.2} lead={greetWords[0] + ' '} stops={HEAD_GRAD}>{greetWords.slice(1).join(' ')}</GradText>}
           </View>
           {/* this week: a pill per day with three rings, outside in: your habits (green), a workout
               (orange) and meditation (lavender) that day; the legend underneath */}
@@ -166,6 +171,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
             // No habits yet: the hero reaches past the middle of the screen, with the headline and the
             // Add a habit button at its foot
             <View style={styles.emptyHero}>
+              <View style={{ marginBottom: 6 }}>{brand}</View>
               <View style={styles.emptyTag}><Sparkles size={12} color="#E9D5FF" strokeWidth={2.4} /><Txt size={11.5} font="semibold" color="#E9D5FF" style={{ letterSpacing: 0.6 }}>{E.emptyEyebrow}</Txt></View>
               <Txt size={30} font="head" lh={1.2}>{E.emptyTitle}</Txt>
               <Txt size={14.5} color="rgba(235,235,245,0.62)" lh={1.5}>{E.emptySub}</Txt>
@@ -358,7 +364,8 @@ const GROUPS_X: { id: GroupX; tabs: Tab[] }[] = [
 ];
 const SNACKS = SNACK_IDS.map((id) => RECIPES.find((r) => r.id === id)).filter(Boolean) as Recipe[];
 const statOf = (r: Recipe) => { const m = /about (\d+) kcal, (\d+) g protein/.exec(r.meta || ''); return m ? E.snackStat(m[1], m[2]) : ''; };
-const SNACK_TINTS = ['#FBBF24', '#F97316', '#F472B6'];
+const SNACK_TINTS = ['#FBBF24', '#34D399', '#F97316', '#F472B6', '#60A5FA'];
+const timeOf = (r: Recipe) => `${/(\d+)\s*min/.exec(r.meta || '')?.[1] || 5} min`;
 
 // A tint blended into near-black, as a solid colour for gradients.
 const mix = (hex: string, a: number) => {
@@ -372,16 +379,19 @@ const mix = (hex: string, a: number) => {
 function AppCarousel({ onOpen, width }: { onOpen: (t: Tab) => void; width: number }) {
   const ref = useRef<ScrollView>(null);
   const [at, setAt] = useState(0);
-  const atRef = useRef(0);
+  const atRef = useRef(0), drag = useRef(false);
+  const [tick, setTick] = useState(0); // re-arms the timer after a swipe
+  // 30 seconds after the card last changed (by itself or by a swipe), slide to the next; after the last, back to the first
   useEffect(() => {
-    const t = setInterval(() => {
+    const t = setTimeout(() => {
+      if (drag.current) return;
       const n = (atRef.current + 1) % APPS.length;
-      ref.current?.scrollTo({ x: n * width, animated: true });
+      requestAnimationFrame(() => ref.current?.scrollTo({ x: n * width, y: 0, animated: true }));
       atRef.current = n; setAt(n);
     }, 30000);
-    return () => clearInterval(t);
-  }, [width]);
-  const settle = (x: number) => { const n = Math.round(x / width); atRef.current = n; setAt(n); };
+    return () => clearTimeout(t);
+  }, [at, tick, width]);
+  const settle = (x: number) => { const n = Math.max(0, Math.min(APPS.length - 1, Math.round(x / width))); atRef.current = n; setAt(n); setTick((x) => x + 1); };
   return (
     <View style={{ gap: 12 }}>
       <View style={styles.carHead}>
@@ -390,7 +400,7 @@ function AppCarousel({ onOpen, width }: { onOpen: (t: Tab) => void; width: numbe
           {APPS.map((x, i) => <View key={x.tab} style={[styles.pageDot, i === at && { width: 16, backgroundColor: APPS[at].tint }]} />)}
         </View>
       </View>
-      <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ width }} onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}>
+      <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ width }} onScrollBeginDrag={() => { drag.current = true; }} onMomentumScrollEnd={(e) => { drag.current = false; settle(e.nativeEvent.contentOffset.x); }} onScrollEndDrag={(e) => { drag.current = false; settle(e.nativeEvent.contentOffset.x); }}>
         {APPS.map((x, i) => (
           <View key={x.tab} style={{ width }}>
             <Press to={0.97} onPress={() => onOpen(x.tab)} style={[styles.carCard, { borderColor: `${x.tint}38` }]} accessibilityLabel={x.name}>
@@ -418,25 +428,6 @@ function ExploreSheet({ onClose, onOpen, onSnack }: { onClose: () => void; onOpe
     <Sheet onClose={onClose} eyebrow={E.exploreEyebrow} title={E.explore}>
       {(close: () => void) => (
         <View style={{ gap: 16 }}>
-          {/* quick snacks: a row of cards that open the recipe */}
-          <View style={{ gap: 10 }}>
-            <Txt size={13} font="semibold" color={colors.muted}>{E.snacksHead}</Txt>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
-              {SNACKS.map((r, i) => {
-                const t = SNACK_TINTS[i % SNACK_TINTS.length];
-                return (
-                  <Press key={r.id} to={0.96} onPress={() => { close(); setTimeout(() => onSnack(r), 280); }} style={[styles.snack, { borderColor: `${t}40`, backgroundColor: `${t}12` }]} accessibilityLabel={r.name}>
-                    <View style={styles.snackTop}>
-                      <View style={[styles.snackIc, { backgroundColor: `${t}2A` }]}><Cookie size={16} color={t} strokeWidth={2.3} /></View>
-                      <View style={styles.snackTime}><Txt size={10.5} font="semibold" color={colors.muted}>5 min</Txt></View>
-                    </View>
-                    <Txt size={14} font="semibold" lh={1.3} numberOfLines={2}>{r.name}</Txt>
-                    <Txt size={11.5} color={t} font="semibold" numberOfLines={1}>{statOf(r)}</Txt>
-                  </Press>
-                );
-              })}
-            </ScrollView>
-          </View>
           {/* Health, Productivity and Nutrition; the open one has a white pill */}
           <View style={styles.xTabs}>
             {GROUPS_X.map((x) => {
@@ -461,6 +452,27 @@ function ExploreSheet({ onClose, onOpen, onSnack }: { onClose: () => void; onOpe
               </Press>
             ))}
           </View>
+          {g === 'nutrition' ? (<>
+          {/* Nutrition only: quick snacks under the apps, cards that open the recipe */}
+            <View style={{ gap: 10 }}>
+            <Txt size={13} font="semibold" color={colors.muted}>{E.snacksHead}</Txt>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+              {SNACKS.map((r, i) => {
+                const t = SNACK_TINTS[i % SNACK_TINTS.length];
+                return (
+                  <Press key={r.id} to={0.96} onPress={() => { close(); setTimeout(() => onSnack(r), 280); }} style={[styles.snack, { borderColor: `${t}40`, backgroundColor: `${t}12` }]} accessibilityLabel={r.name}>
+                    <View style={styles.snackTop}>
+                      <View style={[styles.snackIc, { backgroundColor: `${t}2A` }]}><Cookie size={16} color={t} strokeWidth={2.3} /></View>
+                      <View style={styles.snackTime}><Txt size={10.5} font="semibold" color={colors.muted}>{timeOf(r)}</Txt></View>
+                    </View>
+                    <Txt size={14} font="semibold" lh={1.3} numberOfLines={2}>{r.name}</Txt>
+                    <Txt size={11.5} color={t} font="semibold" numberOfLines={1}>{statOf(r)}</Txt>
+                  </Press>
+                );
+              })}
+            </ScrollView>
+          </View>
+          </>) : null}
         </View>
       )}
     </Sheet>
