@@ -16,8 +16,8 @@ export const content = {
   ],
   app: { name: 'Revybe', eyebrow: 'REVYBE' },
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
-  navShort: { home: 'Home', workout: 'Workout', calm: 'Calm', pomodoro: 'Pomodoro', track: 'Track', settings: 'Settings' } as Record<string, string>,
-  tabShort: { habits: 'Habits', todo: 'To-do', workout: 'Workout', breathe: 'Breathe', meditate: 'Meditate', food: 'Calories', sleep: 'Sleep', study: 'Study', focus: 'Work', recipes: 'Recipes' } as Record<string, string>,
+  navShort: { home: 'Home', workout: 'Workout', calm: 'Calm', pomodoro: 'Productivity', track: 'Nutrition', settings: 'Settings' } as Record<string, string>,
+  tabShort: { habits: 'Habits', todo: 'To-do', workout: 'Workout', breathe: 'Breathe', meditate: 'Meditate', food: 'Calories', sleep: 'Sleep', study: 'Study', focus: 'Work', recipes: 'Recipes', steps: 'Steps' } as Record<string, string>,
   form: { task: 'Task', duration: 'Duration', rhythm: 'Rhythm' },
   calmTabs: { meditate: 'Meditate', breathe: 'Breathe' },
   lastLine: {
@@ -28,9 +28,9 @@ export const content = {
   },
   sectionSummary: { health: 'Health today', productivity: 'Focus today', workouts: 'workouts this week', calm: 'calm today', kcal: 'kcal eaten', sleep: 'last night', focused: 'focused', sessions: 'sessions', week: 'this week' },
   essentials: {
-    appsGrad: 'Essential', appsRest: ' apps', exploreEyebrow: 'All apps', exploreGroups: { health: 'Health', work: 'Productivity', nutrition: 'Nutrition' } as Record<string, string>, snacksHead: 'Quick snacks', snackStat: (k: string, p: string) => `${k} kcal · ${p} g protein`, carouselGrad: 'Explore', carouselRest: ' apps', emptyEyebrow: 'DAY ONE STARTS NOW', emptyTitle: 'Build your first habit', emptySub: 'Small daily steps add up. Start with one and grow from there.', addOne: 'Add a habit', ideasHead: 'Not sure what to add?', explore: 'Explore apps', emptyLine: 'Start with one small habit. Revybe keeps you on track.',
-    appDesc: { workout: 'Train with plans or quick sessions', meditate: 'A quiet timer for stillness', breathe: 'Guided breathing rhythms', focus: 'Deep work in focused rounds', food: 'Log meals and calories', sleep: 'Track bedtime and wake', recipes: 'Healthy meals and quick snacks' } as Record<string, string>, todayCount: (d: number, n: number) => `${d} of ${n} today`, appsHead: 'What will you work on today?', weekGrad: 'This', weekRest: ' week',
-    apps: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breathe', focus: 'Pomodoro', food: 'Track Calories', sleep: 'Track Sleep', recipes: 'Recipes' } as Record<string, string>,
+    appsGrad: 'Essential', appsRest: ' apps', exploreEyebrow: 'All apps', exploreGroups: { workout: 'Workout', calm: 'Calm', work: 'Productivity', nutrition: 'Nutrition' } as Record<string, string>, snacksHead: 'Quick snacks', snackStat: (k: string, p: string) => `${k} kcal · ${p} g protein`, carouselGrad: 'Explore', carouselRest: ' apps', emptyEyebrow: 'DAY ONE STARTS NOW', emptyTitle: 'Build your first habit', emptySub: 'Small daily steps add up. Start with one and grow from there.', addOne: 'Add a habit', ideasHead: 'Not sure what to add?', explore: 'Explore apps', emptyLine: 'Start with one small habit. Revybe keeps you on track.',
+    appDesc: { workout: 'Train with plans or quick sessions', meditate: 'A quiet timer for stillness', breathe: 'Guided breathing rhythms', focus: 'Deep work in focused rounds', food: 'Log meals and calories', sleep: 'Track bedtime and wake', recipes: 'Healthy meals and quick snacks', steps: 'Log your daily steps' } as Record<string, string>, todayCount: (d: number, n: number) => `${d} of ${n} today`, appsHead: 'What will you work on today?', weekGrad: 'This', weekRest: ' week',
+    apps: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breathe', focus: 'Pomodoro', food: 'Track Calories', sleep: 'Log Sleep', recipes: 'Recipes', steps: 'Log Steps' } as Record<string, string>,
     status: { week: (n: number) => `${n} this week`, min: (n: number) => `${n} min today`, kcal: (k: string) => `${k} kcal today`, noSleep: 'Not logged' },
     title: 'Essential habits', yours: 'Your habits', titleGrad: 'Essential', titleRest: ' habits', yoursGrad: 'Your', yoursRest: ' habits', yoursTodoRest: ' to-dos', today: 'Today', doneWord: 'Done', notDone: 'Not done',
     dayLabel: (d: string, x: number, n: number) => `${d}: ${x} of ${n} done`, add: 'Add your habits', thisWeek: 'This week', streakDays: (n: number) => `${n} day streak`, summary: 'Summary', sumSub: 'What you have done this week',
@@ -402,6 +402,11 @@ export const content = {
     typed: 'Calories typed in',
     left: (k: string) => `${k} kcal left today`,
     over: (k: string) => `${k} kcal over today`,
+  },
+  steps: {
+    today: 'Today', logTitle: 'Log steps', unit: 'steps', save: 'Save', saved: (n: string) => `${n} steps saved`, cleared: 'Steps cleared',
+    ofGoal: (g: string) => `of ${g}`, km: 'km', kcal: 'kcal', goal: 'Goal', goalTitle: 'Daily step goal', addN: (n: string) => `Add ${n} steps`,
+    week: 'This week', avg: (n: string) => `Avg ${n}`, hint: 'Tap a day to log or change its steps.', fab: 'Log steps',
   },
   sleep: {
     clear: 'Clear',

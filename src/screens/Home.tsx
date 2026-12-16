@@ -1,10 +1,10 @@
 // Home: a hero (Revybe, the greeting and Explore apps: a sideways row of app cards, each with a bar for how
 // much you did this week), then Your habits: this week's day pills and your habit cards.
-import { BookOpen, Cookie, Dumbbell, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
+import { BookOpen, Cookie, Dumbbell, Footprints, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { MenuButton } from '../components/Chrome';
+import { MenuButton, NAV_H } from '../components/Chrome';
 import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
 import { HabitSheet } from '../components/HabitSheet';
@@ -40,12 +40,13 @@ const GOLD = ['#FDE68A', '#F5C04A', '#C98A1E'];
 type IconC = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
 const APPS: { tab: Tab; name: string; Ic: IconC; tint: string }[] = [
   { tab: 'workout', name: E.apps.workout, Ic: Dumbbell, tint: '#FB923C' },
+  { tab: 'steps', name: E.apps.steps, Ic: Footprints, tint: '#34D399' },
   { tab: 'meditate', name: E.apps.meditate, Ic: MeditateIcon, tint: '#A5B4FC' },
   { tab: 'breathe', name: E.apps.breathe, Ic: Wind, tint: '#60A5FA' },
   { tab: 'focus', name: E.apps.focus, Ic: TomatoIcon, tint: '#F87171' },
   { tab: 'food', name: E.apps.food, Ic: Flame, tint: '#FBBF24' },
   { tab: 'sleep', name: E.apps.sleep, Ic: Moon, tint: '#22D3EE' },
-  { tab: 'recipes', name: E.apps.recipes, Ic: BookOpen, tint: '#34D399' },
+  { tab: 'recipes', name: E.apps.recipes, Ic: BookOpen, tint: '#A3E635' },
 ];
 
 // ---------- essential habits ----------
@@ -153,7 +154,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom + 70 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom - NAV_H + 70 }]} showsVerticalScrollIndicator={false}>
         {/* the hero: brand, greeting and the apps. With no habits yet it is a card in the middle of the screen
             with an add button; once there is one it slides up and sits at the top with curved bottom corners. */}
         <View style={[styles.hero, { paddingTop: top }, empty && { minHeight: Math.round(winH * 0.62), justifyContent: 'space-between', paddingBottom: 26 }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
@@ -225,7 +226,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
         )}
       </ScrollView>
       {first ? <HabitSheet habit={null} task={false} onClose={() => setFirst(false)} /> : null}
-      {empty ? null : <ExploreChip onOpen={onOpen} bottom={bottom - 40} />}
+      {empty ? null : <ExploreChip onOpen={onOpen} bottom={bottom - NAV_H - 8} />}
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
           <View style={{ gap: 8 }}>
@@ -356,9 +357,10 @@ function ExploreLabel() {
 }
 
 // The apps, as a grid of cards in a sheet.
-type GroupX = 'health' | 'work' | 'nutrition';
+type GroupX = 'workout' | 'calm' | 'work' | 'nutrition';
 const GROUPS_X: { id: GroupX; tabs: Tab[] }[] = [
-  { id: 'health', tabs: ['workout', 'meditate', 'breathe', 'sleep'] },
+  { id: 'workout', tabs: ['workout', 'steps'] },
+  { id: 'calm', tabs: ['meditate', 'breathe', 'sleep'] },
   { id: 'work', tabs: ['focus'] },
   { id: 'nutrition', tabs: ['food', 'recipes'] },
 ];
@@ -422,20 +424,20 @@ function AppCarousel({ onOpen, width }: { onOpen: (t: Tab) => void; width: numbe
 }
 
 function ExploreSheet({ onClose, onOpen, onSnack }: { onClose: () => void; onOpen: (t: Tab) => void; onSnack: (r: Recipe) => void }) {
-  const [g, setG] = useState<GroupX>('health');
+  const [g, setG] = useState<GroupX>('workout');
   const group = GROUPS_X.find((x) => x.id === g)!;
   return (
     <Sheet onClose={onClose} eyebrow={E.exploreEyebrow} title={E.explore}>
       {(close: () => void) => (
         <View style={{ gap: 16 }}>
-          {/* Health, Productivity and Nutrition; the open one has a white pill */}
+          {/* Workout, Calm, Productivity and Nutrition; the open one has a white pill */}
           <View style={styles.xTabs}>
             {GROUPS_X.map((x) => {
               const on = x.id === g;
               return (
                 <Press key={x.id} onPress={() => setG(x.id)} to={0.97} style={styles.xTab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={E.exploreGroups[x.id]}>
                   <View pointerEvents="none" style={[styles.xTabFill, { opacity: on ? 1 : 0 }]} />
-                  <Txt size={13.5} font="semibold" color={on ? '#0A0A0A' : colors.muted}>{E.exploreGroups[x.id]}</Txt>
+                  <Txt size={12.5} font="semibold" color={on ? '#0A0A0A' : colors.muted} numberOfLines={1} adjustsFontSizeToFit>{E.exploreGroups[x.id]}</Txt>
                 </Press>
               );
             })}
@@ -726,7 +728,7 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
   checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 17, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 14px -4px rgba(34,197,94,0.8)' },
   xTabs: { flexDirection: 'row', padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  xTab: { flex: 1, height: 38, borderRadius: 99, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  xTab: { flex: 1, height: 38, paddingHorizontal: 4, borderRadius: 99, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   xTabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#F5F5F7' },
   xCard: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, padding: 14, borderRadius: 24, overflow: 'hidden', borderWidth: 1 },
   xIc: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },

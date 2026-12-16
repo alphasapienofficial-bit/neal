@@ -27,6 +27,7 @@ import { isTask } from './helpers/habits';
 import { FocusScreen } from './screens/Focus';
 import { FoodScreen } from './screens/Food';
 import { SleepScreen } from './screens/Sleep';
+import { StepsScreen } from './screens/Steps';
 import { StudyScreen } from './screens/Study';
 import { NotesScreen } from './screens/Notes';
 import { Seg } from './components/ui';
@@ -58,6 +59,7 @@ function Main() {
   const [sleepLog, setSleepLog] = useState(0);
   const [calmPlay, setCalmPlay] = useState(0);
   const [breathePlay, setBreathePlay] = useState(0);
+  const [stepsLog, setStepsLog] = useState(0);
   const [cardAdd, setCardAdd] = useState(0);
   const [studyView, setStudyView] = useState<'pomo' | 'cards'>('pomo');
   const [workView, setWorkView] = useState<'timer' | 'notes'>('timer');
@@ -96,6 +98,7 @@ function Main() {
     if (tab === 'recipes') return { label: content.fab.addRecipe, icon: 'plus', run: () => setRecipeAdd((n) => n + 1) };
     if (tab === 'meditate') return { label: content.fab.startMeditate, icon: 'play', run: () => setCalmPlay((n) => n + 1) };
     if (tab === 'breathe') return { label: content.fab.startMeditate, icon: 'play', run: () => setBreathePlay((n) => n + 1) };
+    if (tab === 'steps') return { label: content.steps.fab, icon: 'plus', run: () => setStepsLog((n) => n + 1) };
     if (tab === 'sleep') return { label: content.sleep.logLast, icon: 'plus', run: () => setSleepLog((n) => n + 1) };
     return null;
   })();
@@ -121,14 +124,15 @@ function Main() {
             <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} habitAsk={habitAsk} top={insets.top + 10} bottom={bottom} /></View>
             <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
+            <View style={page('steps')} pointerEvents={pe('steps')} {...ax('steps')}><StepsScreen log={stepsLog} bottom={bottom} /></View>
             <View style={page('sleep')} pointerEvents={pe('sleep')} {...ax('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
             <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={navSpace} visible={tab === 'meditate'} onTab={go} /></View>
             <View style={page('breathe')} pointerEvents={pe('breathe')} {...ax('breathe')}><BreatheScreen play={breathePlay} bottom={navSpace} visible={tab === 'breathe'} onTab={go} /></View>
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14 + (tab === 'home' ? DOCK : 0)} />
-          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
+          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={tab === 'home' ? insets.bottom + 14 + DOCK : NAV_H + 14} />
+          <BottomNav tab={tab} onGroup={onGroup} add={fab} bar={tab !== 'home'} />
           {/* adding a habit: pick a goal, or make one by hand */}
           {adding === 'habit' ? <GoalSheet onClose={() => setAdding('')} onManual={() => setManual(true)} /> : null}
           {manual ? <HabitSheet habit={null} task={false} onClose={() => setManual(false)} /> : null}

@@ -5,10 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { BarChart3, BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
+import { Apple, BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, Footprints, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Grad, Shine } from './Grad';
-import { TomatoIcon } from './TomatoIcon';
 import { MeditateIcon } from './MeditateIcon';
 import { Icon } from './Icon';
 import { Press } from './Press';
@@ -26,17 +25,17 @@ export function Mark() {
 export type Group = 'home' | 'workout' | 'calm' | 'pomodoro' | 'track';
 export const GROUPS: Record<Group, Tab[]> = {
   home: ['home'],
-  workout: ['workout'],
-  calm: ['meditate', 'breathe'],
+  workout: ['workout', 'steps'],
+  calm: ['meditate', 'breathe', 'sleep'],
   pomodoro: ['focus'],
-  track: ['food', 'sleep', 'recipes'],
+  track: ['food', 'recipes'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
   home: [],
-  workout: [],
-  calm: [], // Meditate and Breathe switch with the sliding tabs under their orb
+  workout: ['workout', 'steps'],
+  calm: ['meditate', 'breathe', 'sleep'],
   pomodoro: [],
-  track: ['food', 'sleep'],
+  track: ['food', 'recipes'],
 };
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';
 
@@ -49,6 +48,8 @@ const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
   meditate: { Ic: MeditateIcon, color: '#A5B4FC' },
   food: { Ic: Flame, color: '#FBBF24' },
   sleep: { Ic: Moon, color: '#22D3EE' },
+  steps: { Ic: Footprints, color: '#34D399' },
+  recipes: { Ic: BookOpen, color: '#34D399' },
   study: { Ic: BookOpen, color: '#F87171' },
   focus: { Ic: Briefcase, color: '#F87171' },
 };
@@ -67,7 +68,7 @@ export function TopBar({ tab, onTab, onMenu }: { tab: Tab; onTab: (t: Tab) => vo
       </View>
       {row.length ? <View style={styles.tabs}>
         {row.map((p) => {
-          const on = p === tab || (p === 'food' && tab === 'recipes');
+          const on = p === tab;
           const ic = TAB_ICON[p];
           return (
             <Press key={p} to={0.95} onPress={() => onTab(p)} style={styles.tabCard} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={content.tabShort[p]}>
@@ -88,8 +89,8 @@ const NAV: { id: Group; Ic: IconC; label: string }[] = [
   { id: 'home', Ic: House, label: N.home },
   { id: 'workout', Ic: Dumbbell, label: N.workout },
   { id: 'calm', Ic: MeditateIcon, label: N.calm },
-  { id: 'pomodoro', Ic: TomatoIcon, label: N.pomodoro },
-  { id: 'track', Ic: BarChart3, label: N.track },
+  { id: 'pomodoro', Ic: Briefcase, label: N.pomodoro },
+  { id: 'track', Ic: Apple, label: N.track },
 ];
 
 // The round menu button (two lines) at the top right of every screen; it opens the settings menu.
@@ -104,11 +105,13 @@ export function MenuButton({ onPress }: { onPress: () => void }) {
 // A floating capsule across the bottom with an icon per section; the open one sits on a white pill.
 // Settings lives at the top right of each screen. The violet add button floats above the capsule on
 // screens that can add something.
-export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void; lift?: number } | null }) {
+// bar={false}: only the + button, low in the corner (Home, which has the Explore chip instead of the nav).
+export function BottomNav({ tab, onGroup, add, bar = true }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void; lift?: number } | null; bar?: boolean }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   return (
     <View style={[styles.navWrap, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
+      {bar ? <>
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 10 10">
         <Defs>
           <LinearGradient id="navFade" x1="0" y1="0" x2="0" y2="1">
@@ -134,8 +137,9 @@ export function BottomNav({ tab, onGroup, add }: { tab: Tab; onGroup: (g: Group)
           );
         })}
       </View>
+      </> : null}
       {add && add.icon === 'plus' ? (
-        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + 58 + 14 + (add.lift || 0) }]}>
+        <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: bar ? insets.bottom + 12 + 58 + 14 + (add.lift || 0) : insets.bottom + 14 }]}>
           <Grad radius={30} stops={VIOLET} />
           <Shine radius={30} alpha={0.4} />
           <Icon name="plus" size={28} color="#FFFFFF" width={2.8} />

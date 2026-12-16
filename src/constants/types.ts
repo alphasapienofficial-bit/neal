@@ -61,6 +61,8 @@ export type GymData = {
   burn: Record<string, BurnEntry[]>;
   live: Live | null;
   mine?: PlanItem[]; // your own exercises (up to 20), reusable in any plan or workout
+  steps?: Record<string, number>; // steps logged by hand, by day
+  stepGoal?: number;
 };
 
 /* ---------- food ---------- */
@@ -117,4 +119,4 @@ export type Note = { id: string; kind: 'text' | 'list'; text: string; items: Not
 
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid'; weekShut?: boolean; sync?: { email: string; at: number; hash: string }; ess?: Record<string, Partial<Record<'workout' | 'meditate' | 'breathe' | 'focus', boolean>>> }; // ess: essential habits ticked or unticked by hand, by day
-export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'meditate' | 'breathe' | 'food' | 'recipes';
+export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'meditate' | 'breathe' | 'food' | 'recipes' | 'steps';
