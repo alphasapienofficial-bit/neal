@@ -387,7 +387,7 @@ function AppCarousel({ onOpen, width }: { onOpen: (t: Tab) => void; width: numbe
       <View style={styles.carHead}>
         <GradText size={18} font="head" trail={E.carouselRest} stops={HEAD_GRAD}>{E.carouselGrad}</GradText>
         <View style={styles.dots}>
-          {APPS.map((x, i) => <View key={x.tab} style={[styles.dot, i === at && { width: 16, backgroundColor: APPS[at].tint }]} />)}
+          {APPS.map((x, i) => <View key={x.tab} style={[styles.pageDot, i === at && { width: 16, backgroundColor: APPS[at].tint }]} />)}
         </View>
       </View>
       <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ width }} onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}>
@@ -727,7 +727,7 @@ const styles = StyleSheet.create({
   carCard: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 124, paddingHorizontal: 16, borderRadius: 26, borderWidth: 1, overflow: 'hidden', backgroundColor: '#0B0B0E' },
   carGhost: { position: 'absolute', right: -26, bottom: -34, opacity: 0.08 },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' },
+  pageDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' },
   emptyHero: { gap: 8 },
   emptyTag: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, height: 26, borderRadius: 99, backgroundColor: 'rgba(168,85,247,0.18)', borderWidth: 1, borderColor: 'rgba(216,180,254,0.3)', marginBottom: 4 },
   carIc: { width: 60, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
