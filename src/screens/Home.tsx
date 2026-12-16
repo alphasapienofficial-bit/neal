@@ -7,12 +7,10 @@ import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'r
 import { MenuButton } from '../components/Chrome';
 import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
-import { GoalSheet as GoalIdeasSheet } from '../components/GoalSheet';
 import { HabitSheet } from '../components/HabitSheet';
 import { Cta } from '../components/Cta';
 import { RecipeSheet } from '../components/food/RecipeSheets';
 import { RECIPES, SNACK_IDS } from '../constants/recipes';
-import { Goal, GOALS } from '../constants/goals';
 import { Icon } from '../components/Icon';
 import { MeditateIcon } from '../components/MeditateIcon';
 import { Press } from '../components/Press';
@@ -89,7 +87,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
   const [list, setList] = useState<'habits' | 'todo'>('habits'); // Your habits: the Habits or the To-do tab (Pro)
   const [addTask, setAddTask] = useState(false);
   const [first, setFirst] = useState(false); // the add habit form, from the no-habits view
-  const [startGoal, setStartGoal] = useState<Goal | null>(null); // a goal idea tapped in the no-habits view
   useEffect(() => { if (!pro) setList('habits'); }, [pro]);
   const askSeen = useRef(habitAsk);
   useEffect(() => {
@@ -103,6 +100,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
   const [editMode, setEditMode] = useState(false); // the Edit habits sheet
   const [dragging, setDragging] = useState(false); // a habit is held in that sheet
   const [heroH, setHeroH] = useState(0);
+  const { height: winH, width: winW } = useWindowDimensions();
   const g = greeting();
   const greetWords = content.greet[g].split(' '); // "Good" plain, "morning" in the gradient
   const k = today();
@@ -150,7 +148,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom + 70 }]} showsVerticalScrollIndicator={false}>
         {/* the hero: brand, greeting and the apps. With no habits yet it is a card in the middle of the screen
             with an add button; once there is one it slides up and sits at the top with curved bottom corners. */}
-        <View style={[styles.hero, { paddingTop: top }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
+        <View style={[styles.hero, { paddingTop: top }, empty && { minHeight: Math.round(winH * 0.62), justifyContent: 'space-between', paddingBottom: 26 }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
           <Glow height={heroH || 600} />
           <View style={styles.head}>
             <View style={styles.heroTop}>
@@ -164,7 +162,16 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
           </View>
           {/* this week: a pill per day with three rings, outside in: your habits (green), a workout
               (orange) and meditation (lavender) that day; the legend underneath */}
-          {empty ? <AppCarousel onOpen={onOpen} /> : <WeekCard
+          {empty ? (
+            // No habits yet: the hero reaches past the middle of the screen, with the headline and the
+            // Add a habit button at its foot
+            <View style={styles.emptyHero}>
+              <View style={styles.emptyTag}><Sparkles size={12} color="#E9D5FF" strokeWidth={2.4} /><Txt size={11.5} font="semibold" color="#E9D5FF" style={{ letterSpacing: 0.6 }}>{E.emptyEyebrow}</Txt></View>
+              <Txt size={30} font="head" lh={1.2}>{E.emptyTitle}</Txt>
+              <Txt size={14.5} color="rgba(235,235,245,0.62)" lh={1.5}>{E.emptySub}</Txt>
+              <Cta label={E.addOne} onPress={() => setFirst(true)} id="addBig" style={{ marginTop: 10 }} />
+            </View>
+          ) : <WeekCard
             days={weekKeys().map((day) => {
               const future = day > k, c = future ? { d: 0, n: 0 } : countsFor(habits, day);
               return { day, future, d: c.d, n: c.n, work: !future && essDone('workout', day), calm: !future && essDone('meditate', day) };
@@ -174,29 +181,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
         </View>
 
         {empty ? (
-          // No habits yet: a short headline, one big Add a habit button and goal ideas underneath
-          <View style={styles.emptyBox}>
-            <View style={{ gap: 8, alignItems: 'center' }}>
-              <Txt size={24} font="head" lh={1.25} center>{E.emptyTitle}</Txt>
-              <Txt size={14} color={colors.muted} center lh={1.5}>{E.emptySub}</Txt>
-            </View>
-            <Cta label={E.addOne} onPress={() => setFirst(true)} id="addBig" />
-            <View style={{ gap: 12, alignSelf: 'stretch' }}>
-              <View style={styles.ideasHead}>
-                <View style={styles.ideasLine} />
-                <Txt size={13} font="semibold" color={colors.muted}>{E.ideasHead}</Txt>
-                <View style={styles.ideasLine} />
-              </View>
-              <View style={styles.ideas}>
-                {GOALS.map((g) => (
-                  <Press key={g.id} onPress={() => setStartGoal(g)} to={0.95} style={styles.idea} accessibilityLabel={g.title}>
-                    <View style={styles.ideaIc}><Icon name={g.icon} size={14} color="#C4B5FD" width={2.2} /></View>
-                    <Txt size={13.5} font="semibold">{g.short}</Txt>
-                  </Press>
-                ))}
-              </View>
-            </View>
-          </View>
+          <AppCarousel onOpen={onOpen} width={winW - 40} />
         ) : (
         <View style={styles.section}>
             <View style={styles.headRow}>
@@ -234,7 +219,6 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
         )}
       </ScrollView>
       {first ? <HabitSheet habit={null} task={false} onClose={() => setFirst(false)} /> : null}
-      {startGoal ? <GoalIdeasSheet start={startGoal} onClose={() => setStartGoal(null)} onManual={() => { setStartGoal(null); setFirst(true); }} /> : null}
       {empty ? null : <ExploreChip onOpen={onOpen} bottom={bottom - 40} />}
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
@@ -376,33 +360,56 @@ const SNACKS = SNACK_IDS.map((id) => RECIPES.find((r) => r.id === id)).filter(Bo
 const statOf = (r: Recipe) => { const m = /about (\d+) kcal, (\d+) g protein/.exec(r.meta || ''); return m ? E.snackStat(m[1], m[2]) : ''; };
 const SNACK_TINTS = ['#FBBF24', '#F97316', '#F472B6'];
 
-// The apps as tall cards in a row you swipe, for the hero when there are no habits yet.
-function AppCarousel({ onOpen }: { onOpen: (t: Tab) => void }) {
+// A tint blended into near-black, as a solid colour for gradients.
+const mix = (hex: string, a: number) => {
+  const n = parseInt(hex.slice(1, 7), 16), base = [11, 11, 14];
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * a + base[i] * (1 - a)));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+};
+
+// Explore apps under the empty hero: one sleek card at a time. Swipe through them; every 30 seconds it
+// moves on by itself. Dots show where you are.
+function AppCarousel({ onOpen, width }: { onOpen: (t: Tab) => void; width: number }) {
+  const ref = useRef<ScrollView>(null);
+  const [at, setAt] = useState(0);
+  const atRef = useRef(0);
+  useEffect(() => {
+    const t = setInterval(() => {
+      const n = (atRef.current + 1) % APPS.length;
+      ref.current?.scrollTo({ x: n * width, animated: true });
+      atRef.current = n; setAt(n);
+    }, 30000);
+    return () => clearInterval(t);
+  }, [width]);
+  const settle = (x: number) => { const n = Math.round(x / width); atRef.current = n; setAt(n); };
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 12 }}>
       <View style={styles.carHead}>
-        <Txt size={12} font="bold" color="#C4B5FD" style={{ letterSpacing: 1.2 }}>{E.carouselHead.toUpperCase()}</Txt>
-        <Txt size={12} color={colors.muted}>{E.carouselSub}</Txt>
+        <GradText size={18} font="head" trail={E.carouselRest} stops={HEAD_GRAD}>{E.carouselGrad}</GradText>
+        <View style={styles.dots}>
+          {APPS.map((x, i) => <View key={x.tab} style={[styles.dot, i === at && { width: 16, backgroundColor: APPS[at].tint }]} />)}
+        </View>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={CAR_W + 12} decelerationRate="fast" style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
-        {APPS.map((x) => (
-          <Press key={x.tab} to={0.96} onPress={() => onOpen(x.tab)} style={[styles.carCard, { borderColor: `${x.tint}40`, backgroundColor: `${x.tint}14` }]} accessibilityLabel={x.name}>
-            <View pointerEvents="none" style={styles.carGhost}><x.Ic size={96} color={x.tint} strokeWidth={1.4} /></View>
-            <View style={styles.carTop}>
-              <View style={[styles.carIc, { backgroundColor: `${x.tint}2E`, borderColor: `${x.tint}66` }]}><x.Ic size={22} color={x.tint} strokeWidth={2.2} /></View>
-              <View style={[styles.xGo, { backgroundColor: x.tint }]}><Icon name="chev" size={12} color="#0A0A0A" width={2.8} /></View>
-            </View>
-            <View style={{ gap: 4 }}>
-              <Txt size={15.5} font="semibold" numberOfLines={1}>{x.name}</Txt>
-              <Txt size={12} color={colors.muted} lh={1.4} numberOfLines={2}>{E.appDesc[x.tab]}</Txt>
-            </View>
-          </Press>
+      <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ width }} onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}>
+        {APPS.map((x, i) => (
+          <View key={x.tab} style={{ width }}>
+            <Press to={0.97} onPress={() => onOpen(x.tab)} style={[styles.carCard, { borderColor: `${x.tint}38` }]} accessibilityLabel={x.name}>
+              <Grad radius={26} stops={[mix(x.tint, 0.2), mix(x.tint, 0.05), '#09090B']} x1={1} y1={0} x2={0} y2={1} />
+              <View pointerEvents="none" style={styles.carGhost}><x.Ic size={120} color={x.tint} strokeWidth={1.2} /></View>
+              <View style={[styles.carIc, { backgroundColor: `${x.tint}22`, borderColor: `${x.tint}55` }]}><x.Ic size={28} color={x.tint} strokeWidth={2.1} /></View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Txt size={11} font="bold" color={x.tint} style={{ letterSpacing: 1 }}>{`${String(i + 1).padStart(2, '0')} / ${String(APPS.length).padStart(2, '0')}`}</Txt>
+                <Txt size={18} font="head" numberOfLines={1}>{x.name}</Txt>
+                <Txt size={12.5} color={colors.muted} lh={1.4} numberOfLines={2}>{E.appDesc[x.tab]}</Txt>
+              </View>
+              <View style={[styles.xGo, { backgroundColor: x.tint }]}><Icon name="chev" size={13} color="#0A0A0A" width={2.8} /></View>
+            </Press>
+          </View>
         ))}
       </ScrollView>
     </View>
   );
 }
-const CAR_W = 150;
 
 function ExploreSheet({ onClose, onOpen, onSnack }: { onClose: () => void; onOpen: (t: Tab) => void; onSnack: (r: Recipe) => void }) {
   const [g, setG] = useState<GroupX>('health');
@@ -716,17 +723,14 @@ const styles = StyleSheet.create({
   snackTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   snackIc: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   snackTime: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
-  carHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  carCard: { width: CAR_W, height: 168, padding: 14, borderRadius: 26, borderWidth: 1, overflow: 'hidden', justifyContent: 'space-between' },
-  carGhost: { position: 'absolute', right: -22, bottom: -22, opacity: 0.1 },
-  carTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  carIc: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  emptyBox: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 22, paddingVertical: 12 },
-  ideasHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  ideasLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
-  ideas: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  idea: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingLeft: 6, paddingRight: 14, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
-  ideaIc: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.16)' },
+  carHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  carCard: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 124, paddingHorizontal: 16, borderRadius: 26, borderWidth: 1, overflow: 'hidden', backgroundColor: '#0B0B0E' },
+  carGhost: { position: 'absolute', right: -26, bottom: -34, opacity: 0.08 },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' },
+  emptyHero: { gap: 8 },
+  emptyTag: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, height: 26, borderRadius: 99, backgroundColor: 'rgba(168,85,247,0.18)', borderWidth: 1, borderColor: 'rgba(216,180,254,0.3)', marginBottom: 4 },
+  carIc: { width: 60, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   gridCard: { width: '48%', flexGrow: 1, gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   gridIc: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
