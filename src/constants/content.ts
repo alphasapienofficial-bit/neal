@@ -946,23 +946,11 @@ export const content = {
     mealLimit: 'Tracking lunch, dinner and more meals',
   },
 
-  focusHome: {
-    moved: 'Moved', calm: 'Calm', focused: 'Focused', kept: 'Habits', min: 'min', of: (n: number) => `of ${n}`,
-    now: 'NOW', upNext: 'UP NEXT', left: (n: number) => `${n} left today`, then: 'Then', doneToday: (n: number) => `Done today · ${n}`,
-    ess: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breath work', focus: 'Focus session' } as Record<string, string>,
-    workoutSub: 'A quick workout gets you moving', workoutPlan: (day: string) => `Next in your plan: ${day}`,
-    meditateSub: 'A few calm minutes', breatheSub: 'Slow your breathing for a minute or two', focusSub: 'One focused session on what matters',
-    anyTime: 'Any time today', startBtn: 'Start', doneBtn: 'Mark done', later: 'Later',
-    start: (t: string) => `Start ${t}`, markDone: (t: string) => `Mark ${t} done`, bringUp: (t: string) => `Do ${t} now`,
-    allDone: 'All done for today', allDoneSub: 'Every habit and session is done. Rest well, see you tomorrow.', addHabit: 'Add a habit',
-  },
-
   menu: {
     title: 'Revybe',
     close: 'Close',
     proCard: 'Unlock Revybe Pro',
     proCardSub: 'Unlimited habits, plans, calories and more',
-    view: 'Home view', viewList: 'Classic', viewFocus: 'Focus',
     backup: 'Backup & sync', backupPro: 'Back up and restore with Google', backupOn: 'Continue with Google', backupHint: 'Back up to your Google account and restore on any phone.', backupWhat: 'What is backed up', backupItems: ['Up to 30 habits, with the last 60 days of ticks', 'Up to 5 workout plans and which one is active', 'Up to 20 of your own exercises', 'Personal bests for up to 50 exercises', 'Your name and a masked email (like th•••@gmail.com), to recognise your account'], backupNot: 'Not backed up: to-dos, food, sleep, notes, flash cards, recipes and session history. They stay on this phone.',
     backupLast: (t: string) => `Last backup ${t}`, backupNever: 'Not backed up yet', backupNow: 'Back up now', backupRestore: 'Restore from backup', backupOut: 'Sign out', backupDelete: 'Delete my backup',
     backupDone: 'Backed up', backupFail: 'Could not back up. Try again in a moment.', backupNone: 'No backup found for this account', backupRestored: 'Backup restored',

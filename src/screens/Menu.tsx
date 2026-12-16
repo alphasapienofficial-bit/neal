@@ -10,7 +10,6 @@ import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
-import { Seg } from '../components/ui';
 import { useBack } from '../components/useBack';
 import { useBackup } from '../components/useBackup';
 import { content } from '../constants/content';
@@ -36,7 +35,7 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
 
 
 export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabit: (h: Habit) => void }) {
-  const { pro, openPro, restore, confirm, wipe, toast, prefs, setPrefs } = useStore();
+  const { pro, openPro, restore, confirm, wipe, toast } = useStore();
   const insets = useSafeAreaInsets();
   const bk = useBackup();
   const { width } = useWindowDimensions();
@@ -77,9 +76,6 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                 </View>
                 <Icon name="arrow" size={20} color={colors.onAccent} width={2.4} />
               </Press>
-
-              <Label>{M.view}</Label>
-              <Seg items={[{ id: 'list', label: M.viewList }, { id: 'focus', label: M.viewFocus }]} value={prefs.homeView === 'focus' ? 'focus' : 'list'} onChange={(v) => setPrefs((p) => { p.homeView = v as 'list' | 'focus'; })} />
 
               <Label>{M.backup}</Label>
               <View style={styles.group}>

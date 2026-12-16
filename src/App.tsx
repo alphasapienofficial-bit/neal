@@ -33,7 +33,6 @@ import { NotesScreen } from './screens/Notes';
 import { Seg } from './components/ui';
 import { BreatheScreen } from './screens/Breathe';
 import { MeditateScreen } from './screens/Meditate';
-import { FocusHomeScreen } from './screens/FocusHome';
 import { HomeScreen } from './screens/Home';
 import { Menu } from './screens/Menu';
 import { WorkoutScreen } from './screens/Workout';
@@ -91,7 +90,7 @@ function Main() {
   // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
     // Home with habits: a + that adds one, or offers Add a habit / Edit habits
-    if (tab === 'home') return st.prefs.homeView !== 'focus' && st.habits.habits.some((h) => !isTask(h)) ? { label: content.nav.habit, icon: 'plus', run: () => setHabitAsk((n) => n + 1) } : null;
+    if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.nav.habit, icon: 'plus', run: () => setHabitAsk((n) => n + 1) } : null;
     if (tab === 'study' || tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
@@ -120,7 +119,7 @@ function Main() {
         <>
           {tab !== 'home' ? <TopBar tab={tab} onTab={go} onMenu={() => setMenu(true)} /> : null}
           <Animated.View style={styles.body}>
-            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}>{st.prefs.homeView === 'focus' ? <FocusHomeScreen onOpen={go} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} top={insets.top + 10} bottom={bottom} /> : <HomeScreen onOpen={go} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} habitAsk={habitAsk} top={insets.top + 10} bottom={bottom} />}</View>
+            <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} habitAsk={habitAsk} top={insets.top + 10} bottom={bottom} /></View>
             <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('sleep')} pointerEvents={pe('sleep')} {...ax('sleep')}><SleepScreen log={sleepLog} bottom={bottom} /></View>
