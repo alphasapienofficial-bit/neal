@@ -77,14 +77,18 @@ const runOf = (has: (day: string) => boolean) => {
 };
 
 export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bottom }: { onOpen: (t: Tab) => void; onMenu: () => void; onAddHabit: () => void; habitAsk?: number; top: number; bottom: number }) {
-  const { habits, setHabits, toast, celebrate, confirm, gym, calm, focus, prefs, setPrefs } = useStore();
+  const { habits, setHabits, toast, celebrate, confirm, gym, calm, focus, prefs, setPrefs, pro, openPro } = useStore();
   const essDone = (id: EssId, day: string) => handOf(prefs, day)[id] ?? fromSession(id, day, gym, calm, focus);
   const [editing, setEditing] = useState<Habit | null>(null);
   const [choose, setChoose] = useState(false); // the nav's habits button: Add a habit or Edit habits
+  const [list, setList] = useState<'habits' | 'todo'>('habits'); // Your habits: the Habits or the To-do tab (Pro)
+  const [addTask, setAddTask] = useState(false);
+  useEffect(() => { if (!pro) setList('habits'); }, [pro]);
   const askSeen = useRef(habitAsk);
   useEffect(() => {
     if (habitAsk === askSeen.current) return;
     askSeen.current = habitAsk;
+    if (list === 'todo') { setAddTask(true); return; }
     if (habits.habits.some((h) => !isTask(h))) setChoose(true);
     else onAddHabit();
   }, [habitAsk]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -97,6 +101,8 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
   const k = today();
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
+  const todos = habits.habits.filter((h) => isTask(h)).map((h) => status(habits, h));
+  const pickList = (t: 'habits' | 'todo') => { if (t === 'todo' && !pro) { openPro(E.todoPro); return; } setList(t); };
   const todayC = countsFor(habits, k);
   // No habits yet: an add button in place of this week. The switch follows the habit count one step behind
   // so it can glide instead of jumping.
@@ -164,7 +170,32 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
               <GradText size={22} font="head" trail={E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
             </View>
 
-            {empty ? (
+            {/* Habits and To-do; To-do is Pro */}
+            <View style={styles.lists}>
+              {(['habits', 'todo'] as const).map((t) => {
+                const on = list === t;
+                return (
+                  <Press key={t} onPress={() => pickList(t)} to={0.97} style={styles.listTab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t === 'habits' ? E.tabHabits : E.tabTodo}>
+                    <View pointerEvents="none" style={[styles.listFill, { opacity: on ? 1 : 0 }]} />
+                    <Txt size={14} font="semibold" color={on ? '#0A0A0A' : colors.muted}>{t === 'habits' ? E.tabHabits : E.tabTodo}</Txt>
+                    {t === 'todo' && !pro ? <View style={styles.proBadge}><Txt size={9} font="bold" color="#F5C04A" style={{ letterSpacing: 0.4 }}>PRO</Txt></View> : null}
+                  </Press>
+                );
+              })}
+            </View>
+
+            {list === 'todo' ? (
+              <View style={{ gap: 10 }}>
+                {todos.length ? null : <Txt size={14} color={colors.muted}>{E.todoEmpty}</Txt>}
+                {todos.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[(i + 2) % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
+                <Press onPress={() => setAddTask(true)} buzz to={0.97} style={styles.addTodo} accessibilityLabel={E.addTodo}>
+                  <Icon name="plus" size={16} color="#C4B5FD" width={2.6} />
+                  <Txt size={15} font="semibold" color="#C4B5FD">{E.addTodo}</Txt>
+                </Press>
+              </View>
+            ) : null}
+
+            {list === 'habits' && empty ? (
               <View style={{ gap: 12 }}>
                 <Txt size={14} color={colors.muted}>{E.emptyLine}</Txt>
                 <Press onPress={onAddHabit} buzz to={0.97} style={styles.addFull} accessibilityLabel={E.add}>
@@ -178,7 +209,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
 
             {/* this week: a pill per day with three rings, outside in: your habits (green), a workout
                 (orange) and meditation (lavender) that day */}
-            {empty ? null : (
+            {list === 'todo' || empty ? null : (
               <WeekCard
                 days={weekKeys().map((day) => {
                   const future = day > k, c = future ? { d: 0, n: 0 } : countsFor(habits, day);
@@ -188,7 +219,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
               />
             )}
 
-            {mine.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[i % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
+            {list === 'habits' ? mine.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[i % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />) : null}
           </View>
       </ScrollView>
       {dayOpen ? (
@@ -247,6 +278,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
           )}
         </Sheet>
       ) : null}
+      {addTask ? <HabitSheet habit={null} task onClose={() => setAddTask(false)} /> : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
     </View>
   );
@@ -534,6 +566,11 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendTick: { width: 11, height: 11, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   appIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  lists: { flexDirection: 'row', padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  listTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 38, borderRadius: 99, overflow: 'hidden' },
+  listFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#F5F5F7' },
+  proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
+  addTodo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(196,181,253,0.45)', backgroundColor: 'rgba(124,58,237,0.06)' },
   weekCard: { gap: 10, marginVertical: 8 },
   addFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
   essCard: { minHeight: 64, gap: 12 },

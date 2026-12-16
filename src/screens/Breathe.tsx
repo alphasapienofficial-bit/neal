@@ -36,12 +36,14 @@ function phaseAt(t: number, p: number[]) {
 }
 
 export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; bottom: number; visible: boolean; onTab: (t: Tab) => void }) {
-  const { calm } = useStore();
+  const { calm, pro, openPro } = useStore();
   const save = useSaveCalm('breathe');
   const timer = useCountdown(save);
   const [rhythm, setRhythm] = useState<Rhythm>('calm');
   const [mins, setMins] = useState(5);
   const [custom, setCustom] = useState<string | null>(null);
+  // Free: 5 minutes only; 10, 25 and your own length are Pro
+  useEffect(() => { if (!pro) { setMins(5); setCustom(null); } }, [pro]);
   const chosen = chosenMins(mins, custom, 120);
   const { width, height } = useWindowDimensions();
 
@@ -115,7 +117,7 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
               <Pills items={(Object.keys(RHYTHMS) as Rhythm[]).map((id) => ({ id, label: T.patterns[id] }))} value={rhythm} onChange={setRhythm} on={ACCENT} onText={ON_BLUE} />
             </Field>
             <Field label={content.form.duration}>
-              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onText={ON_BLUE} customLabel={T.custom} customPh={T.customPh} />
+              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onText={ON_BLUE} customLabel={T.custom} customPh={T.customPh} free={pro ? undefined : 5} onLocked={(id) => openPro(T.proWhy(id, 'breath work'))} />
             </Field>
             <BigButton label={T.start} onPress={start} stops={BLUE} text={ON_BLUE} disabled={!chosen} />
           </FormCard>

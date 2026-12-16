@@ -118,8 +118,8 @@ export function Pills<T extends string | number>({ items, value, onChange, on, o
         return (
           <Press key={String(it.id)} to={0.95} onPress={() => onChange(it.id)} style={styles.pill} accessibilityRole="radio" accessibilityState={{ selected: sel }} accessibilityLabel={it.label}>
             <View pointerEvents="none" style={[styles.pillFill, { backgroundColor: on, opacity: sel ? 1 : 0 }]} />
-            {it.lock ? <Icon name="lock" size={11} color={colors.muted} width={2.6} /> : null}
-            <Txt size={13} font="semibold" color={sel ? onText : it.lock ? colors.muted : colors.fg} numberOfLines={1}>{it.label}</Txt>
+            <Txt size={13} font="semibold" color={sel ? onText : it.lock ? colors.muted : colors.fg} numberOfLines={1} style={{ flexShrink: 1 }}>{it.label}</Txt>
+            {it.lock ? <View style={styles.proBadge}><Txt size={8.5} font="bold" color="#F5C04A" style={{ letterSpacing: 0.4 }}>PRO</Txt></View> : null}
           </Press>
         );
       })}
@@ -159,6 +159,7 @@ const styles = StyleSheet.create({
   form: { gap: 18, padding: 18, borderRadius: 28, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   fieldHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
   track: { flexDirection: 'row', padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
+  proBadge: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 5, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   pill: { flex: 1, flexDirection: 'row', gap: 4, height: 40, borderRadius: 99, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99 },
   inputBox: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 16, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'transparent' },

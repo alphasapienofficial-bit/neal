@@ -23,11 +23,13 @@ export const ON_INDIGO = '#0B0B2E';
 const ACCENT = '#A5B4FC';
 
 export function MeditateScreen({ play, bottom, visible, onTab }: { play: number; bottom: number; visible: boolean; onTab: (t: Tab) => void }) {
-  const { calm } = useStore();
+  const { calm, pro, openPro } = useStore();
   const save = useSaveCalm('meditate');
   const timer = useCountdown(save);
   const [mins, setMins] = useState(10);
   const [custom, setCustom] = useState<string | null>(null);
+  // Free: 5 minutes only; 10, 25 and your own length are Pro
+  useEffect(() => { if (!pro) { setMins(5); setCustom(null); } }, [pro]);
   const chosen = chosenMins(mins, custom, 180);
   const { width, height } = useWindowDimensions();
 
@@ -81,7 +83,7 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
         <StartPanel flip={flow.flip} onClose={flow.close} eyebrow={content.fab.startMeditate} title={T.askSit}>
           <FormCard>
             <Field label={content.form.duration} hint={T.statLine(calm[today()]?.min || 0, calmStreak(calm))}>
-              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onText={ON_INDIGO} customLabel={T.custom} customPh={T.customPh} />
+              <TimeChoice mins={mins} custom={custom} onMins={setMins} onCustom={setCustom} on={ACCENT} onText={ON_INDIGO} customLabel={T.custom} customPh={T.customPh} free={pro ? undefined : 5} onLocked={(id) => openPro(T.proWhy(id, 'meditation'))} />
             </Field>
             <BigButton label={T.start} onPress={start} stops={INDIGO} text={ON_INDIGO} disabled={!chosen} />
           </FormCard>

@@ -49,6 +49,7 @@ export const content = {
     start: { workout: 'Start', meditate: 'Start', breathe: 'Start', focus: 'Start' } as Record<string, string>,
     startLabel: { workout: 'Start a workout', meditate: 'Start meditating', breathe: 'Start breath work', focus: 'Start a focus session' } as Record<string, string>,
     heroFirst: 'Let\'s build your first habit today.', heroToday: (d: number, n: number) => (d >= n ? (n === 1 ? 'Today\'s habit is done. Lovely.' : `All ${n} habits done today. Lovely.`) : `${d} of ${n} ${n === 1 ? 'habit' : 'habits'} done today`), heroFree: 'Nothing due today. Enjoy it.',
+    tabHabits: 'Habits', tabTodo: 'To-do', todoEmpty: 'Nothing on your list yet. Add what needs doing today.', addTodo: 'Add a to-do', todoPro: 'A to-do list',
     exploreHead: 'Explore', exploreSub: 'Jump into an app', chooseTitle: 'Your habits', chooseAdd: 'Add a habit', chooseAddSub: 'Start something new to track', chooseEdit: 'Edit habits', chooseEditSub: 'Rename, reorder or remove',
     legendHabits: 'Habits', weekOf: (x: string) => `${x} this week`,
     wkWork: (n: number) => `${n} of 3 sessions`, wkMin: (n: number, g: number) => `${n} of ${g} min`, wkFocus: (n: number) => `${n} of 10 rounds`, wkDays: (n: number) => `${n} of 7 days logged`, wkNights: (n: number) => `${n} of 7 nights`, wkKcal: (a: string, b: string) => `${a} of ${b} kcal`,
@@ -260,6 +261,7 @@ export const content = {
   reps: [['Every day', '1d'], ['Every 2 days', '2d'], ['Every week', '7d'], ['Every month', '1m'], ['Every year', '1y']] as [string, string][],
 
   meditate: {
+    proWhy: (m: string, what: string) => (m === 'c' ? `A custom ${what} length` : `A ${m} minute ${what}`),
     breatheIn: 'Breathe in',
     hold: 'Hold',
     breatheOut: 'Breathe out',
