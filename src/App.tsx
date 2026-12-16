@@ -7,6 +7,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { Backdrop, BottomNav, Group, GROUPS, NAV_H, TopBar } from './components/Chrome';
 import { FocusPill } from './components/FocusPill';
 import { PRO_CHIP_H, ProChip } from './components/ProChip';
+import { useAutoBackup } from './components/useBackup';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Dialog } from './components/Dialog';
 import { Icon } from './components/Icon';
@@ -40,6 +41,7 @@ import { StoreProvider, useStore } from './store';
 function Main() {
   const st = useStore();
   const { ready, openPro, mood } = st;
+  useAutoBackup(); // backs up quietly when the app goes to the background (Pro, signed in)
   const [moodDone, setMoodDone] = useState(false);
   const insets = useSafeAreaInsets();
   const [splash, setSplash] = useState(true);

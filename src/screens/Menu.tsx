@@ -11,6 +11,7 @@ import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
 import { useBack } from '../components/useBack';
+import { useBackup } from '../components/useBackup';
 import { content } from '../constants/content';
 import { LINKS } from '../constants/links';
 import { colors, font } from '../constants/theme';
@@ -24,7 +25,7 @@ const M = content.menu;
 
 function Item({ icon, label, onPress, right, danger }: { icon: string; label: string; onPress?: () => void; right?: React.ReactNode; danger?: boolean }) {
   return (
-    <Press to={0.99} onPress={onPress} disabled={!onPress} style={styles.item}>
+    <Press to={0.99} onPress={onPress} disabled={!onPress} style={styles.item} accessibilityLabel={label}>
       <View style={styles.itemIc}><Icon name={icon} size={17} color={danger ? colors.danger : colors.accentSoft} /></View>
       <Txt size={15} font="medium" color={danger ? colors.danger : colors.fg} style={{ flex: 1 }}>{label}</Txt>
       {right ?? (onPress ? <Icon name="chev" size={16} color={colors.faint} /> : null)}
@@ -36,6 +37,7 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
 export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabit: (h: Habit) => void }) {
   const { pro, openPro, restore, confirm, wipe, toast } = useStore();
   const insets = useSafeAreaInsets();
+  const bk = useBackup();
   const { width } = useWindowDimensions();
   const x = useRef(new Animated.Value(width)).current;
 
@@ -75,6 +77,29 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                 <Icon name="arrow" size={20} color={colors.onAccent} width={2.4} />
               </Press>
 
+              <Label>{M.backup}</Label>
+              <View style={styles.group}>
+                {!pro ? (
+                  <Item icon="lock" label={M.backupPro} onPress={() => openPro(M.backupPro)} right={<View style={styles.proBadge}><Txt size={9} font="bold" color="#F5C04A">PRO</Txt></View>} />
+                ) : !bk.sync ? (
+                  <>
+                    <Item icon="download" label={M.backupOn} onPress={bk.busy ? undefined : bk.signIn} />
+                    <Txt size={12} color={colors.faint} style={{ paddingHorizontal: 14, paddingBottom: 12 }}>{M.backupHint}</Txt>
+                  </>
+                ) : (
+                  <>
+                    <View style={{ paddingHorizontal: 14, paddingVertical: 10, gap: 2 }}>
+                      <Txt size={14} font="semibold">{bk.sync.email}</Txt>
+                      <Txt size={12} color={colors.muted}>{bk.sync.at ? M.backupLast(new Date(bk.sync.at).toLocaleString()) : M.backupNever}</Txt>
+                    </View>
+                    <Item icon="arrowUp" label={M.backupNow} onPress={bk.busy ? undefined : bk.backupNow} />
+                    <Item icon="download" label={M.backupRestore} onPress={bk.busy ? undefined : bk.restore} />
+                    <Item icon="back" label={M.backupOut} onPress={bk.busy ? undefined : bk.signOut} />
+                    <Item icon="trash" danger label={M.backupDelete} onPress={bk.busy ? undefined : bk.del} />
+                  </>
+                )}
+              </View>
+
               <Label>{M.reminders}</Label>
               <View style={styles.group}>
                 <Item icon="bell" label={M.notifications} onPress={openNotificationSettings} />
@@ -103,6 +128,7 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
 }
 
 const styles = StyleSheet.create({
+  proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   wrap: { backgroundColor: '#050507', zIndex: 45, elevation: 45 },
   inner: { paddingHorizontal: 18, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
