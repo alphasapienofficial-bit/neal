@@ -69,7 +69,7 @@ function Main() {
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
   const navSpace = NAV_H + insets.bottom + 12;
-  const DOCK = 54; // Home's Explore chips sit just above the nav
+  const DOCK = 50; // Home's Explore chip sits just above the nav
   const go = (t: Tab) => {
     setTab(t);
     const g = (Object.keys(GROUPS) as Group[]).find((k) => GROUPS[k].includes(t));
@@ -89,7 +89,7 @@ function Main() {
   // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
     // Home with habits: a + that adds one, or offers Add a habit / Edit habits
-    if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.nav.habit, icon: 'plus', run: () => setHabitAsk((n) => n + 1), lift: 54 } : null;
+    if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.nav.habit, icon: 'plus', run: () => setHabitAsk((n) => n + 1) } : null;
     if (tab === 'study' || tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };

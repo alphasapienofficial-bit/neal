@@ -140,7 +140,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom + 110 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom + 70 }]} showsVerticalScrollIndicator={false}>
         {/* the hero: brand, greeting and the apps. With no habits yet it is a card in the middle of the screen
             with an add button; once there is one it slides up and sits at the top with curved bottom corners. */}
         <View style={[styles.hero, { paddingTop: top }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
@@ -211,7 +211,7 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
             {list === 'habits' ? mine.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[i % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />) : null}
           </View>
       </ScrollView>
-      <ExploreDock onOpen={onOpen} bottom={bottom - 46} />
+      <ExploreChip onOpen={onOpen} bottom={bottom - 40} />
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
           <View style={{ gap: 8 }}>
@@ -274,51 +274,92 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
   );
 }
 
-// Explore: all the apps as a row of chips just above the nav. Every 30 seconds it glides to the end and
-// back, so you can see there is more than fits on screen. Touching it stops the glide for a while.
-function ExploreDock({ onOpen, bottom }: { onOpen: (t: Tab) => void; bottom: number }) {
-  const ref = useRef<ScrollView>(null);
-  const [span, setSpan] = useState({ view: 0, content: 0 });
-  const touched = useRef(0);
-  useEffect(() => {
-    const room = span.content - span.view;
-    if (room < 20) return;
-    const id = setInterval(() => {
-      if (Date.now() - touched.current < 30_000) return;
-      ref.current?.scrollTo({ x: room, animated: true });
-      setTimeout(() => ref.current?.scrollTo({ x: 0, animated: true }), 2600);
-    }, 30_000);
-    return () => clearInterval(id);
-  }, [span]);
+// Explore apps: one chip just above the nav (three app icons, a label and an arrow). Every 30 seconds the
+// label drops through Workout, Meditate and Pomodoro, comes back and the arrow nudges. Tap for all the apps.
+function ExploreChip({ onOpen, bottom }: { onOpen: (t: Tab) => void; bottom: number }) {
+  const [open, setOpen] = useState(false);
   return (
-    <View pointerEvents="box-none" style={[styles.dock, { bottom }]}>
-      <ScrollView
-        ref={ref}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.dockRow}
-        onLayout={(e) => { const w = e.nativeEvent.layout.width; setSpan((x) => (x.view === w ? x : { ...x, view: w })); }}
-        onContentSizeChange={(w) => setSpan((x) => (x.content === w ? x : { ...x, content: w }))}
-        onTouchStart={() => { touched.current = Date.now(); }}
-      >
-        {APPS.map((a) => (
-          <Press key={a.tab} onPress={() => onOpen(a.tab)} to={0.94} style={[styles.dockChip, { borderColor: `${a.tint}40` }]} accessibilityLabel={a.name}>
-            <View style={[styles.dockIc, { backgroundColor: `${a.tint}26` }]}><a.Ic size={14} color={a.tint} strokeWidth={2.4} /></View>
-            <Txt size={13} font="semibold">{a.name.replace('Track ', '')}</Txt>
-          </Press>
-        ))}
-      </ScrollView>
-      <Svg pointerEvents="none" width={28} height={44} style={styles.fadeL}>
-        <Defs><LinearGradient id="dl" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#000" stopOpacity={1} /><Stop offset="1" stopColor="#000" stopOpacity={0} /></LinearGradient></Defs>
-        <Rect width={28} height={44} fill="url(#dl)" />
-      </Svg>
-      <Svg pointerEvents="none" width={28} height={44} style={styles.fadeR}>
-        <Defs><LinearGradient id="dr" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#000" stopOpacity={0} /><Stop offset="1" stopColor="#000" stopOpacity={1} /></LinearGradient></Defs>
-        <Rect width={28} height={44} fill="url(#dr)" />
-      </Svg>
-    </View>
+    <>
+      <Press onPress={() => setOpen(true)} to={0.95} style={[styles.explore, { bottom }]} accessibilityLabel={E.explore}>
+        <Grad radius={99} stops={['#1E1E24', '#111115', '#0A0A0C']} x1={0} y1={0} x2={1} y2={1} />
+        <View style={styles.exploreIcons}>
+          {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: `${x.tint}33` }]}><x.Ic size={12} color={x.tint} strokeWidth={2.4} /></View>)}
+        </View>
+        <ExploreLabel />
+      </Press>
+      {open ? <ExploreSheet onClose={() => setOpen(false)} onOpen={onOpen} /> : null}
+    </>
   );
 }
+
+const TEASE = [E.apps.workout, E.apps.meditate, E.apps.focus];
+function ExploreLabel() {
+  const [label, setLabel] = useState(E.explore);
+  const y = useRef(new Animated.Value(0)).current, op = useRef(new Animated.Value(1)).current, nudge = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    let alive = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const wait = (ms: number) => new Promise<void>((r) => { timers.push(setTimeout(r, ms)); });
+    const run = (a: Animated.CompositeAnimation) => new Promise<void>((r) => a.start(() => r()));
+    const swap = async (next: string) => {
+      await run(Animated.parallel([
+        Animated.timing(op, { toValue: 0, duration: 160, useNativeDriver: true }),
+        Animated.timing(y, { toValue: 10, duration: 160, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      ]));
+      if (!alive) return;
+      setLabel(next);
+      y.setValue(-12);
+      await run(Animated.parallel([
+        Animated.timing(op, { toValue: 1, duration: 220, useNativeDriver: true }),
+        Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 8 }),
+      ]));
+    };
+    const play = async () => {
+      for (const w of TEASE) { if (!alive) return; await swap(w); await wait(750); }
+      if (!alive) return;
+      await swap(E.explore);
+      await run(Animated.sequence([0, 1, 2].flatMap(() => [
+        Animated.timing(nudge, { toValue: 5, duration: 140, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(nudge, { toValue: 0, duration: 160, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      ])));
+    };
+    timers.push(setTimeout(play, 2500));
+    const every = setInterval(play, 30000);
+    return () => { alive = false; timers.forEach(clearTimeout); clearInterval(every); };
+  }, [y, op, nudge]);
+  return (
+    <>
+      <View style={styles.exploreLabel}>
+        <Animated.View style={{ opacity: op, transform: [{ translateY: y }] }}>
+          <Txt size={13} font="semibold" numberOfLines={1}>{label}</Txt>
+        </Animated.View>
+      </View>
+      <Animated.View style={[styles.exploreGo, { transform: [{ translateX: nudge }] }]}><Icon name="chev" size={13} color="#0A0A0A" width={2.6} /></Animated.View>
+    </>
+  );
+}
+
+// The apps, as a grid of cards in a sheet.
+function ExploreSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (t: Tab) => void }) {
+  return (
+    <Sheet onClose={onClose} title={E.explore}>
+      {(close: () => void) => (
+        <View style={styles.grid}>
+          {APPS.map((x) => (
+            <Press key={x.tab} to={0.96} onPress={() => { close(); onOpen(x.tab); }} style={styles.gridCard} accessibilityLabel={x.name}>
+              <View style={[styles.gridIc, { backgroundColor: `${x.tint}22`, borderColor: `${x.tint}44` }]}><x.Ic size={22} color={x.tint} strokeWidth={2.2} /></View>
+              <View style={{ gap: 2 }}>
+                <Txt size={15} font="semibold" numberOfLines={1}>{x.name}</Txt>
+                <Txt size={12} color={colors.muted} numberOfLines={2}>{E.appDesc[x.tab]}</Txt>
+              </View>
+            </Press>
+          ))}
+        </View>
+      )}
+    </Sheet>
+  );
+}
+
 
 // Pick how many calories to eat a day with a slider; it shows the week's total and, against what your body
 // burns, about how much weight that would lose (or gain) a week (7,700 kcal is about 1 kg).
@@ -516,7 +557,7 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 12, paddingBottom: 11, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   dayNow: { backgroundColor: '#F5F5F7', borderColor: '#FFFFFF', boxShadow: '0px 8px 22px -8px rgba(255,255,255,0.45)' },
-  weekHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  weekHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sumIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(216,180,254,0.12)', marginRight: 2 },
   maintRow: { flexDirection: 'row', alignItems: 'center', height: 40, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.04)' },
@@ -528,12 +569,11 @@ const styles = StyleSheet.create({
   cardBar: { position: 'absolute', left: 0, top: 18, bottom: 18, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
-  dock: { position: 'absolute', left: 0, right: 0, height: 44, zIndex: 5 },
-  dockRow: { gap: 8, paddingHorizontal: 20, alignItems: 'center' },
-  dockChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingLeft: 5, paddingRight: 14, borderRadius: 99, backgroundColor: 'rgba(14,14,18,0.96)', borderWidth: 1 },
-  dockIc: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  fadeL: { position: 'absolute', left: 0, top: 0 },
-  fadeR: { position: 'absolute', right: 0, top: 0 },
+  explore: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingLeft: 6, paddingRight: 5, borderRadius: 99, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 12px 26px -12px rgba(0,0,0,0.95)', zIndex: 5 },
+  exploreLabel: { minWidth: 84, height: 20, overflow: 'hidden', justifyContent: 'center' },
+  exploreGo: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F7' },
+  exploreIcons: { flexDirection: 'row' },
+  exploreDot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginRight: -8, borderWidth: 2, borderColor: '#141418' },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   choiceIc: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   legendRing: { width: 11, height: 11, borderRadius: 6, borderWidth: 2.5 },
@@ -547,7 +587,7 @@ const styles = StyleSheet.create({
   listFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#F5F5F7' },
   proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   addTodo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(196,181,253,0.45)', backgroundColor: 'rgba(124,58,237,0.06)' },
-  weekCard: { gap: 12, marginTop: 20, padding: 12, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.035)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  weekCard: { gap: 10, marginTop: 16 },
   weekScore: { height: 24, paddingHorizontal: 10, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   addFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
   essCard: { minHeight: 64, gap: 12 },
