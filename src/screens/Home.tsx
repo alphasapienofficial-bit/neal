@@ -492,7 +492,7 @@ function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string;
     <Press onPress={onPress} disabled={future} to={0.94} style={[styles.day, isToday && styles.dayNow, future && { opacity: 0.45 }]} accessibilityLabel={E.dayLabel(nice(day), d, n)}>
       <Txt size={11} font="semibold" color={isToday ? '#0A0A0A' : colors.faint}>{WEEK[date.getDay()].slice(0, 1)}</Txt>
       <Txt size={15} font="semibold" color={isToday ? '#0A0A0A' : colors.fg}>{String(date.getDate())}</Txt>
-      <Svg width={30} height={30} viewBox="0 0 36 36">
+      <Svg width={28} height={28} viewBox="0 0 36 36">
         <Circle cx={18} cy={18} r={15.5} stroke={base} strokeWidth={3.5} fill="none" />
         {pct > 0 ? <Circle cx={18} cy={18} r={15.5} stroke={GREEN} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`${pct * 97.4} 97.4`} transform="rotate(-90 18 18)" /> : null}
         <Circle cx={18} cy={18} r={10.5} stroke={work ? MARK.work : base} strokeWidth={3.5} fill="none" />
@@ -543,19 +543,19 @@ function Glow({ height }: { height: number }) {
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 26, gap: 26, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(167,139,250,0.14)' },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 16, gap: 14, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(167,139,250,0.14)' },
   brandMark: { width: 11, height: 11, borderRadius: 3, overflow: 'hidden', transform: [{ rotate: '45deg' }] },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, marginBottom: 14 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, marginBottom: 6 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', boxShadow: '0px 0px 10px 2px rgba(255,255,255,0.5)' },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   datePill: { height: 28, paddingHorizontal: 12, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 46, paddingHorizontal: 16, borderRadius: 99, backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 8px 18px -10px rgba(0,0,0,0.9)' },
-  head: { gap: 6 },
+  head: { gap: 2 },
   section: { gap: 10 },
   go: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingLeft: 14, paddingRight: 10, borderRadius: 99, backgroundColor: '#F5F5F7' },
   week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 12, paddingBottom: 11, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  day: { flex: 1, alignItems: 'center', gap: 4, paddingTop: 9, paddingBottom: 8, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   dayNow: { backgroundColor: '#F5F5F7', borderColor: '#FFFFFF', boxShadow: '0px 8px 22px -8px rgba(255,255,255,0.45)' },
   weekHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
   legendRing: { width: 11, height: 11, borderRadius: 6, borderWidth: 2.5 },
   marks: { flexDirection: 'row', gap: 3 },
   mark: { width: 6, height: 6, borderRadius: 3 },
-  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, paddingBottom: 2 },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendTick: { width: 11, height: 11, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   lists: { flexDirection: 'row', padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
   listFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#F5F5F7' },
   proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   addTodo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(196,181,253,0.45)', backgroundColor: 'rgba(124,58,237,0.06)' },
-  weekCard: { gap: 10, marginTop: 16 },
+  weekCard: { gap: 8 },
   weekScore: { height: 24, paddingHorizontal: 10, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   addFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
   essCard: { minHeight: 64, gap: 12 },
