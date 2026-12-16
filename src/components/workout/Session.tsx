@@ -10,6 +10,7 @@ import { fmtClock, longDay, plural, today } from '../../helpers/dates';
 import { better, fmtSet, liveCount, liveElapsed, liveNow, pauseLive, sessionKcal, stored } from '../../helpers/gym';
 import { fin, isTask, toggle } from '../../helpers/habits';
 import { useStore } from '../../store';
+import { Fab } from '../Fab';
 import { Grad, Shine } from '../Grad';
 import { GradCard, ON, ON_SOFT } from '../GradCard';
 import { Icon } from '../Icon';
@@ -251,11 +252,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
             </Press>
           ) : null}
           {!edit ? (
-            <Press onPress={() => setLib(true)} buzz to={0.92} style={styles.addFab} accessibilityLabel={W.add}>
-              <Grad radius={24} stops={VIOLET} />
-              <Shine radius={24} alpha={0.4} />
-              <Icon name="plus" size={30} color="#FFFFFF" width={2.8} />
-            </Press>
+            <Fab label={W.add} onPress={() => setLib(true)} />
           ) : null}
         </View>
         <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">

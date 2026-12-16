@@ -7,7 +7,7 @@ import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
 import { Apple, BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, Footprints, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { BTN_VIOLET } from './Button';
+import { Fab } from './Fab';
 import { Grad, Shine } from './Grad';
 import { MeditateIcon } from './MeditateIcon';
 import { Icon } from './Icon';
@@ -140,36 +140,14 @@ export function BottomNav({ tab, onGroup, add, bar = true }: { tab: Tab; onGroup
       </View>
       </> : null}
       {add && add.icon === 'plus' ? (
-        bar ? (
-          <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusBtn, { bottom: insets.bottom + 12 + 58 + 14 + (add.lift || 0) }]}>
-            <Grad radius={30} stops={VIOLET} />
-            <Shine radius={30} alpha={0.4} />
-            <Icon name="plus" size={28} color="#FFFFFF" width={2.8} />
-          </Press>
-        ) : (
-          // Home: a bigger rounded square, lifted clear of the Explore apps chip below it
-          <Press to={0.9} buzz onPress={add.run} accessibilityLabel={add.label} style={[styles.plusSq, { bottom: insets.bottom + 14 + 40 + 16 }]}>
-            <Grad radius={22} stops={BTN_VIOLET} x1={0} y1={0} x2={1} y2={1} />
-            <Shine radius={22} alpha={0.35} />
-            <Icon name="plus" size={32} color="#FFFFFF" width={2.8} />
-          </Press>
-        )
+        // above the nav; on Home (no nav) it sits clear of the Explore apps chip
+        <Fab label={add.label} onPress={add.run} style={[styles.fabAt, { bottom: bar ? insets.bottom + 12 + 58 + 14 + (add.lift || 0) : insets.bottom + 14 + 40 + 16 }]} />
       ) : null}
     </View>
   );
 }
 
-// The round add button, bottom right above the nav.
-export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <Press onPress={onPress} buzz to={0.9} accessibilityLabel={label} style={[styles.fab, { bottom: insets.bottom + NAV_H + 4 }]}>
-      <Grad radius={24} stops={VIOLET} />
-      <Shine radius={24} alpha={0.4} />
-      <Icon name="plus" size={30} color="#FFFFFF" width={2.8} />
-    </Press>
-  );
-}
+export { Fab } from './Fab';
 
 // The screen background: pure obsidian black.
 export function Backdrop() {
@@ -188,7 +166,5 @@ const styles = StyleSheet.create({
   tab: { width: 56, height: 46, alignItems: 'center', justifyContent: 'center' },
   pill: { width: 50, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 20, backgroundColor: '#F5F5F7' },
-  plusSq: { position: 'absolute', right: 20, width: 66, height: 66, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(216,180,254,0.5)', boxShadow: '0px 16px 34px -12px rgba(124,58,237,0.85)' },
-  plusBtn: { position: 'absolute', right: 20, width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 0px 28px 2px rgba(124,58,237,0.55)' },
-  fab: { position: 'absolute', right: 18, width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 21, elevation: 21, boxShadow: '0px 14px 32px -10px rgba(229,229,229,0.43)' },
+  fabAt: { position: 'absolute', right: 20 },
 });
