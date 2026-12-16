@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
+import { BLEED } from './Grad';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 
@@ -8,7 +9,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 // The name stays from the earlier black look so callers don't change.
 export function Obsidian() {
   return (
-    <Svg pointerEvents="none" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
+    <Svg pointerEvents="none" style={BLEED} preserveAspectRatio="none" viewBox="0 0 100 100">
       <Defs>
         <LinearGradient id="glass" x1="0" y1="0" x2="0.9" y2="1">
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.07" />

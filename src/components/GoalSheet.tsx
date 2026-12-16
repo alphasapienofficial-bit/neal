@@ -85,9 +85,6 @@ export function GoalSheet({ onClose, onManual, start }: { onClose: () => void; o
     if (!(await canNotify())) askToNotify();
   };
 
-  // your own habit first (violet), a divider, then the goal cards
-  const cards: { g: Goal | null; div?: boolean }[] = [{ g: null }, { g: null, div: true }, ...GOALS.map((g) => ({ g }))];
-
   return (
     <Sheet
       tall={stage !== 'pick'}
@@ -102,33 +99,39 @@ export function GoalSheet({ onClose, onManual, start }: { onClose: () => void; o
       ) : undefined}
     >
       {(close) => stage === 'pick' ? (
-        <FlashList
-          horizontal
-          data={cards}
-          keyExtractor={(c) => c.g?.id || (c.div ? 'div' : 'manual')}
-          showsHorizontalScrollIndicator={false}
-          style={styles.row}
-          contentContainerStyle={styles.rowIn}
-      ItemSeparatorComponent={() => <View style={{ width: 10 }} />}
-          renderItem={({ item: { g, div } }) => div ? <View style={styles.div} /> : g ? (
-            <Press onPress={() => choose(g)} to={0.96} style={styles.card} accessibilityLabel={g.title}>
-              <View style={styles.cardIc}><Grad radius={18} /><Shine radius={18} alpha={0.45} /><Icon name={g.icon} size={22} color={colors.onAccent} width={2.4} /></View>
-              <View style={{ flex: 1 }} />
-              <Txt size={18} lh={1.2} font="display" spacing={-0.02}>{g.short}</Txt>
-              <Txt size={12} color={colors.muted} lh={1.35} numberOfLines={3}>{g.sub}</Txt>
-              <View style={styles.count}><Icon name="spark" size={11} color={colors.accentSoft} /><Txt size={11.5} font="bold" color={colors.accentSoft}>{G.count(g.habits.length)}</Txt></View>
-            </Press>
-          ) : (
-            <Press onPress={() => { close(); setTimeout(onManual, 260); }} to={0.96} style={[styles.card, styles.manual]} accessibilityLabel={G.manual}>
-              <Grad radius={24} stops={VIOLET} />
-              <Shine radius={24} alpha={0.35} />
-              <View style={[styles.cardIc, styles.manualIc]}><Icon name="plus" size={24} color="#FFFFFF" width={2.8} /></View>
-              <View style={{ flex: 1 }} />
-              <Txt size={18} lh={1.2} font="display" spacing={-0.02} color="#FFFFFF">{G.manualShort}</Txt>
-              <Txt size={12} color="rgba(255,255,255,0.8)" lh={1.35}>{G.manualSub}</Txt>
-            </Press>
-          )}
-        />
+        <View style={{ gap: 16 }}>
+          {/* your own habit: one full-width card on top */}
+          <Press onPress={() => { close(); setTimeout(onManual, 260); }} to={0.97} buzz style={styles.own} accessibilityLabel={G.manual}>
+            <Grad radius={24} stops={['#8B5CF6', '#6D28D9', '#4C1D95']} x1={0} y1={0} x2={1} y2={1} />
+            <Shine radius={24} alpha={0.35} />
+            <View style={styles.ownIc}><Icon name="plus" size={24} color="#4C1D95" width={3} /></View>
+            <View style={{ flex: 1, gap: 3 }}>
+              <Txt size={16} font="head" color="#FFFFFF">{G.ownTitle}</Txt>
+              <Txt size={12.5} color="rgba(255,255,255,0.8)" lh={1.35}>{G.manualSub}</Txt>
+            </View>
+            <Icon name="chev" size={16} color="#FFFFFF" width={2.6} />
+          </Press>
+          <Label>{G.orChoose}</Label>
+          {/* or a goal: tall cards in a row you swipe */}
+          <FlashList
+            horizontal
+            data={GOALS}
+            keyExtractor={(g) => g.id}
+            showsHorizontalScrollIndicator={false}
+            style={styles.row}
+            contentContainerStyle={styles.rowIn}
+            ItemSeparatorComponent={() => <View style={{ width: 10 }} />}
+            renderItem={({ item: g }) => (
+              <Press onPress={() => choose(g)} to={0.96} style={styles.card} accessibilityLabel={g.title}>
+                <View style={styles.cardIc}><Grad radius={18} /><Shine radius={18} alpha={0.45} /><Icon name={g.icon} size={22} color={colors.onAccent} width={2.4} /></View>
+                <View style={{ flex: 1 }} />
+                <Txt size={18} lh={1.2} font="display" spacing={-0.02}>{g.short}</Txt>
+                <Txt size={12} color={colors.muted} lh={1.35} numberOfLines={3}>{g.sub}</Txt>
+                <View style={styles.count}><Icon name="spark" size={11} color={colors.accentSoft} /><Txt size={11.5} font="bold" color={colors.accentSoft}>{G.count(g.habits.length)}</Txt></View>
+              </Press>
+            )}
+          />
+        </View>
       ) : stage === 'gen' && goal ? (
         <Building goal={goal} onDone={() => setStage('review')} />
       ) : goal ? (
@@ -160,6 +163,8 @@ export function GoalSheet({ onClose, onManual, start }: { onClose: () => void; o
 }
 
 const styles = StyleSheet.create({
+  own: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 24, overflow: 'hidden', backgroundColor: '#6D28D9', boxShadow: '0px 14px 30px -14px rgba(124,58,237,0.9)' },
+  ownIc: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.94)' },
   row: { marginHorizontal: -20 },
   rowIn: { paddingHorizontal: 20, paddingBottom: 6 },
   card: { width: 150, height: 220, padding: 14, gap: 6, borderRadius: 24, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},

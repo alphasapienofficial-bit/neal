@@ -58,6 +58,8 @@ const ESSENTIALS: { id: EssId; tab: Tab; tint: string; Ic: IconC }[] = [
   { id: 'breathe', tab: 'breathe', Ic: Wind, tint: '#60A5FA' },
   { id: 'focus', tab: 'focus', Ic: TomatoIcon, tint: '#F87171' },
 ];
+const WORK_RE = /work\s*out|exercis|gym|yoga/i;
+const CALM_RE = /meditat|breath/i;
 const focusOn = (focus: FocusData, day: string) => (focus.hist?.[day]?.n || 0) > 0 || (focus.day?.d === day && focus.day.n > 0);
 // Done by a session that day: a workout logged, minutes meditated or breathed, a focus round finished.
 const fromSession = (id: EssId, day: string, gym: GymData, calm: CalmLog, focus: FocusData) => {
@@ -84,6 +86,8 @@ const runOf = (has: (day: string) => boolean) => {
 export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, top, bottom }: { onOpen: (t: Tab) => void; onLog: (k: LogKind) => void; onMenu: () => void; onAddHabit: () => void; habitAsk?: number; top: number; bottom: number }) {
   const { habits, setHabits, toast, celebrate, confirm, gym, calm, focus, prefs, setPrefs, pro, openPro } = useStore();
   const essDone = (id: EssId, day: string) => handOf(prefs, day)[id] ?? fromSession(id, day, gym, calm, focus);
+  // a ticked habit about working out or meditating also fills that day's ring
+  const habitHit = (re: RegExp, day: string) => habits.habits.some((h) => !isTask(h) && re.test(h.name) && fin(h, day));
   const [editing, setEditing] = useState<Habit | null>(null);
   const [choose, setChoose] = useState(false); // the nav's habits button: Add a habit or Edit habits
   const [list, setList] = useState<'habits' | 'todo'>('habits'); // Your habits: the Habits or the To-do tab (Pro)
@@ -177,12 +181,12 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
               <View style={styles.emptyTag}><Sparkles size={12} color="#E9D5FF" strokeWidth={2.4} /><Txt size={11.5} font="semibold" color="#E9D5FF" style={{ letterSpacing: 0.6 }}>{E.emptyEyebrow}</Txt></View>
               <Txt size={30} font="head" lh={1.2}>{E.emptyTitle}</Txt>
               <Txt size={14.5} color="rgba(235,235,245,0.62)" lh={1.5}>{E.emptySub}</Txt>
-              <Cta label={E.addOne} onPress={() => setFirst(true)} id="addBig" style={{ marginTop: 10 }} />
+              <Cta label={E.addOne} onPress={onAddHabit} id="addBig" style={{ marginTop: 10 }} />
             </View>
           ) : <WeekCard
             days={weekKeys().map((day) => {
               const future = day > k, c = future ? { d: 0, n: 0 } : countsFor(habits, day);
-              return { day, future, d: c.d, n: c.n, work: !future && essDone('workout', day), calm: !future && essDone('meditate', day) };
+              return { day, future, d: c.d, n: c.n, work: !future && (essDone('workout', day) || habitHit(WORK_RE, day)), calm: !future && (essDone('meditate', day) || habitHit(CALM_RE, day)) };
             })}
             onDay={setDayOpen}
           />}
@@ -223,10 +227,8 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
               <View style={{ gap: 10 }}>
                 {todos.length ? null : <Txt size={14} color={colors.muted}>{E.todoEmpty}</Txt>}
                 {todos.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[(i + 2) % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
-                <Press onPress={() => setAddTask(true)} buzz to={0.97} style={styles.addTodo} accessibilityLabel={E.addTodo}>
-                  <Icon name="plus" size={16} color="#C4B5FD" width={2.6} />
-                  <Txt size={15} font="semibold" color="#C4B5FD">{E.addTodo}</Txt>
-                </Press>
+                {/* the first to-do comes from this button; after that the + button adds them */}
+                {todos.length ? null : <Cta label={E.addTodo} onPress={() => setAddTask(true)} id="addTodo" />}
               </View>
             ) : null}
 
@@ -400,7 +402,7 @@ function AppCarousel({ onOpen, width }: { onOpen: (t: Tab) => void; width: numbe
       const n = (atRef.current + 1) % APPS.length;
       requestAnimationFrame(() => ref.current?.scrollTo({ x: n * width, y: 0, animated: true }));
       atRef.current = n; setAt(n);
-    }, 30000);
+    }, 10000);
     return () => clearTimeout(t);
   }, [at, tick, width]);
   const settle = (x: number) => { const n = Math.max(0, Math.min(APPS.length - 1, Math.round(x / width))); atRef.current = n; setAt(n); setTick((x) => x + 1); };
@@ -593,16 +595,18 @@ function WeekCard({ days, onDay }: { days: WeekDay[]; onDay: (d: string) => void
     <View style={styles.weekCard}>
       <View style={styles.weekHead}>
         <Txt size={12} font="bold" color="rgba(245,245,247,0.75)" style={{ letterSpacing: 1.2 }}>{E.thisWeekHead.toUpperCase()}</Txt>
-        <View style={{ flex: 1 }} />
-        {/* what the rings mean, beside the heading */}
-        <View style={styles.legend}>
-          <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: GREEN }]} /><Txt size={10.5} color={colors.muted}>{E.legendHabits}</Txt></View>
-          <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: MARK.work }]} /><Txt size={10.5} color={colors.muted}>{E.legendWork}</Txt></View>
-          <View style={styles.legendItem}><View style={[styles.legendRing, { borderColor: MARK.calm }]} /><Txt size={10.5} color={colors.muted}>{E.legendCalm}</Txt></View>
-        </View>
       </View>
       <View style={styles.week}>
         {days.map((x) => <Day key={x.day} day={x.day} isToday={x.day === k} future={x.future} d={x.d} n={x.n} work={x.work} calm={x.calm} onPress={() => onDay(x.day)} />)}
+      </View>
+      {/* what the rings mean: small badges under the days */}
+      <View style={styles.legend}>
+        {([[GREEN, E.legendHabits], [MARK.work, E.legendWork], [MARK.calm, E.legendCalm]] as const).map(([c, t]) => (
+          <View key={t} style={[styles.legendItem, { backgroundColor: `${c}1A`, borderColor: `${c}40` }]}>
+            <View style={[styles.legendRing, { borderColor: c }]} />
+            <Txt size={10.5} font="semibold" color="rgba(245,245,247,0.8)">{t}</Txt>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -670,7 +674,7 @@ function Glow({ height }: { height: number }) {
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, gap: 26, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 14, gap: 10, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(167,139,250,0.14)' },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 22, gap: 18, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(167,139,250,0.14)' },
   brandMark: { width: 11, height: 11, borderRadius: 3, overflow: 'hidden', transform: [{ rotate: '45deg' }] },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36, marginBottom: 0 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -706,15 +710,14 @@ const styles = StyleSheet.create({
   legendRing: { width: 9, height: 9, borderRadius: 5, borderWidth: 2 },
   marks: { flexDirection: 'row', gap: 3 },
   mark: { width: 6, height: 6, borderRadius: 3 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 22, paddingHorizontal: 8, borderRadius: 99, borderWidth: 1 },
   legendTick: { width: 11, height: 11, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   lists: { flexDirection: 'row', padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   listTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 38, borderRadius: 99, overflow: 'hidden' },
   listFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#F5F5F7' },
   proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
-  addTodo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(196,181,253,0.45)', backgroundColor: 'rgba(124,58,237,0.06)' },
-  weekCard: { gap: 7, marginVertical: 8 },
+  weekCard: { gap: 10 },
   weekScore: { height: 24, paddingHorizontal: 10, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   addFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
   essCard: { minHeight: 64, gap: 12 },

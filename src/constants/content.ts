@@ -899,7 +899,7 @@ export const content = {
     title: 'What do you want to work on?',
     manual: 'Add a habit manually',
     manualShort: 'Your own',
-    manualSub: 'Add a habit by hand',
+    orChoose: 'Or choose from our options', ownTitle: 'Create your own habit', manualSub: 'Add a habit by hand',
     count: (n: number) => `${n} habits`,
     building: (g: string) => `Building your “${g}” plan`,
     steps: ['Picking habits that work together…', 'Setting reminder times…', 'Almost ready…'],

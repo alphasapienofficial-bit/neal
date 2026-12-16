@@ -4,13 +4,16 @@ import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from '
 import { GRAD } from '../constants/theme';
 
 let n = 0;
+// Fills the parent right to its outer edge: 1 px past the inside, so a card's border never leaves a thin
+// unfilled ring around the gradient.
+export const BLEED = { position: 'absolute', top: -1, left: -1, right: -1, bottom: -1 } as const;
 const nextId = (p: string) => `${p}${++n}`;
 
 // A gradient that fills its parent. Defaults to the violet accent, top-left to bottom-right.
 export function Grad({ radius = 0, stops = GRAD as readonly string[], x1 = 0, y1 = 0, x2 = 1, y2 = 1, style }: { radius?: number; stops?: readonly string[]; x1?: number; y1?: number; x2?: number; y2?: number; style?: ViewStyle }) {
   const id = React.useMemo(() => nextId('g'), []);
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }, style]}>
+    <View pointerEvents="none" style={[BLEED, { borderRadius: radius, overflow: 'hidden' }, style]}>
       <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={id} x1={x1} y1={y1} x2={x2} y2={y2}>
@@ -28,7 +31,7 @@ export type Spot = { x: number; y: number; r: number; color: string; a: number }
 export function Glow({ spots, radius = 0, style }: { spots: Spot[]; radius?: number; style?: ViewStyle }) {
   const id = React.useMemo(() => nextId('r'), []);
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }, style]}>
+    <View pointerEvents="none" style={[BLEED, { borderRadius: radius, overflow: 'hidden' }, style]}>
       <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
         <Defs>
           {spots.map((s, i) => (
