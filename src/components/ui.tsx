@@ -24,8 +24,7 @@ export function Btn({ label, onPress, kind = 'primary', icon, small, disabled, s
     return <Button label={label} onPress={onPress} variant={kind === 'primary' ? 'primary' : 'secondary'} size={small ? 'sm' : 'md'} icon={icon} disabled={disabled} style={style} right={locked ? <ProTag dark={kind !== 'primary'} /> : null} />;
   }
   const h = small ? 40 : 52, r = small ? 14 : 18;
-  const primary = kind === 'primary';
-  const fg = primary ? colors.onAccent : kind === 'danger' ? colors.danger : kind === 'text' ? colors.muted : colors.fg;
+  const fg = kind === 'danger' ? colors.danger : colors.muted;
   return (
     <Press
       onPress={disabled ? undefined : onPress}
@@ -34,13 +33,10 @@ export function Btn({ label, onPress, kind = 'primary', icon, small, disabled, s
       style={[
         styles.btn,
         { height: h, borderRadius: r, paddingHorizontal: small ? 14 : 20, opacity: disabled ? 0.45 : 1 },
-        primary && { boxShadow: '0px 10px 26px -10px rgba(229,229,229,0.38)' },
-        kind === 'ghost' && styles.ghost,
         kind === 'danger' && styles.dangerBg,
         style,
       ]}
     >
-      {primary ? <><Grad radius={r} /><Shine radius={r} /></> : null}
       {icon ? <Icon name={icon} size={small ? 16 : 19} color={fg} width={2.4} /> : null}
       <Txt size={small ? 12.5 : 14.5} font="head" color={fg} numberOfLines={1}>{label}</Txt>
       {locked ? <ProTag /> : null}
