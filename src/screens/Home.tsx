@@ -7,7 +7,9 @@ import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'r
 import { MenuButton } from '../components/Chrome';
 import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
+import { GoalSheet as GoalIdeasSheet } from '../components/GoalSheet';
 import { HabitSheet } from '../components/HabitSheet';
+import { Goal, GOALS } from '../constants/goals';
 import { Icon } from '../components/Icon';
 import { Shimmer } from '../components/Shimmer';
 import { MeditateIcon } from '../components/MeditateIcon';
@@ -83,6 +85,8 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
   const [choose, setChoose] = useState(false); // the nav's habits button: Add a habit or Edit habits
   const [list, setList] = useState<'habits' | 'todo'>('habits'); // Your habits: the Habits or the To-do tab (Pro)
   const [addTask, setAddTask] = useState(false);
+  const [first, setFirst] = useState(false); // the add habit form, from the no-habits view
+  const [startGoal, setStartGoal] = useState<Goal | null>(null); // a goal idea tapped in the no-habits view
   useEffect(() => { if (!pro) setList('habits'); }, [pro]);
   const askSeen = useRef(habitAsk);
   useEffect(() => {
@@ -157,15 +161,45 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
           </View>
           {/* this week: a pill per day with three rings, outside in: your habits (green), a workout
               (orange) and meditation (lavender) that day; the legend underneath */}
-          <WeekCard
+          {empty ? null : <WeekCard
             days={weekKeys().map((day) => {
               const future = day > k, c = future ? { d: 0, n: 0 } : countsFor(habits, day);
               return { day, future, d: c.d, n: c.n, work: !future && essDone('workout', day), calm: !future && essDone('meditate', day) };
             })}
             onDay={setDayOpen}
-          />
+          />}
         </View>
 
+        {empty ? (
+          // No habits yet: a short headline, one big Add a habit button and goal ideas underneath
+          <View style={styles.emptyBox}>
+            <View style={{ gap: 8, alignItems: 'center' }}>
+              <Txt size={24} font="head" lh={1.25} center>{E.emptyTitle}</Txt>
+              <Txt size={14} color={colors.muted} center lh={1.5}>{E.emptySub}</Txt>
+            </View>
+            <Press onPress={() => setFirst(true)} buzz to={0.97} style={styles.addBig} accessibilityLabel={E.addOne}>
+              <Grad radius={24} stops={['#8B5CF6', '#6D28D9', '#4C1D95']} x1={0} y1={0} x2={1} y2={1} />
+              <Shimmer id="addBig" strength={0.4} />
+              <View style={styles.addPlus}><Icon name="plus" size={20} color="#4C1D95" width={3} /></View>
+              <Txt size={17} font="head" color="#FFFFFF">{E.addOne}</Txt>
+            </Press>
+            <View style={{ gap: 12, alignSelf: 'stretch' }}>
+              <View style={styles.ideasHead}>
+                <View style={styles.ideasLine} />
+                <Txt size={13} font="semibold" color={colors.muted}>{E.ideasHead}</Txt>
+                <View style={styles.ideasLine} />
+              </View>
+              <View style={styles.ideas}>
+                {GOALS.map((g) => (
+                  <Press key={g.id} onPress={() => setStartGoal(g)} to={0.95} style={styles.idea} accessibilityLabel={g.title}>
+                    <View style={styles.ideaIc}><Icon name={g.icon} size={14} color="#C4B5FD" width={2.2} /></View>
+                    <Txt size={13.5} font="semibold">{g.short}</Txt>
+                  </Press>
+                ))}
+              </View>
+            </View>
+          </View>
+        ) : (
         <View style={styles.section}>
             <View style={styles.headRow}>
               <GradText size={22} font="head" trail={list === 'todo' ? E.yoursTodoRest : E.yoursRest} stops={HEAD_GRAD} style={{ flex: 1 }}>{E.yoursGrad}</GradText>
@@ -196,21 +230,13 @@ export function HomeScreen({ onOpen, onMenu, onAddHabit, habitAsk = 0, top, bott
               </View>
             ) : null}
 
-            {list === 'habits' && empty ? (
-              <View style={{ gap: 12 }}>
-                <Txt size={14} color={colors.muted}>{E.emptyLine}</Txt>
-                <Press onPress={onAddHabit} buzz to={0.97} style={styles.addFull} accessibilityLabel={E.add}>
-                  <Grad radius={20} stops={['#6D28D9', '#4C1D95', '#2E1065']} x1={0} y1={0} x2={1} y2={1} />
-                  <Shimmer />
-                  <Icon name="plus" size={18} color="#FFFFFF" width={2.6} />
-                  <Txt size={16} font="semibold" color="#FFFFFF">{E.add}</Txt>
-                </Press>
-              </View>
-            ) : null}
 
             {list === 'habits' ? mine.map((s, i) => <HabitCard key={s.h.id} s={s} tint={TINTS[i % TINTS.length]} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />) : null}
           </View>
+        )}
       </ScrollView>
+      {first ? <HabitSheet habit={null} task={false} onClose={() => setFirst(false)} /> : null}
+      {startGoal ? <GoalIdeasSheet start={startGoal} onClose={() => setStartGoal(null)} onManual={() => { setStartGoal(null); setFirst(true); }} /> : null}
       <ExploreChip onOpen={onOpen} bottom={bottom - 40} />
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
@@ -634,6 +660,14 @@ const styles = StyleSheet.create({
   xCard: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, padding: 14, borderRadius: 24, overflow: 'hidden', borderWidth: 1 },
   xIc: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   xGo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  emptyBox: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 22, paddingVertical: 12 },
+  addBig: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, alignSelf: 'stretch', height: 64, borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(216,180,254,0.45)', boxShadow: '0px 16px 36px -14px rgba(124,58,237,0.8)' },
+  addPlus: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F3FF' },
+  ideasHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  ideasLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
+  ideas: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  idea: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingLeft: 6, paddingRight: 14, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
+  ideaIc: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.16)' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   gridCard: { width: '48%', flexGrow: 1, gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   gridIc: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },

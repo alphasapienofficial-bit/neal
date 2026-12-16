@@ -59,13 +59,14 @@ function Reveal({ i, children }: { i: number; children: React.ReactNode }) {
   return <Animated.View style={{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>{children}</Animated.View>;
 }
 
-export function GoalSheet({ onClose, onManual }: { onClose: () => void; onManual: () => void }) {
+export function GoalSheet({ onClose, onManual, start }: { onClose: () => void; onManual: () => void; start?: Goal }) {
   const { habits, setHabits, pro, openPro, toast, celebrate } = useStore();
-  const [goal, setGoal] = useState<Goal | null>(null);
-  const [stage, setStage] = useState<Stage>('pick');
-  const [on, setOn] = useState<boolean[]>([]);
   const have = habits.habits.filter((h) => !isTask(h));
   const exists = (n: string) => have.some((h) => h.name.toLowerCase() === n.toLowerCase());
+  // opened from a goal idea: straight to building that goal's habits
+  const [goal, setGoal] = useState<Goal | null>(start || null);
+  const [stage, setStage] = useState<Stage>(start ? 'gen' : 'pick');
+  const [on, setOn] = useState<boolean[]>(start ? start.habits.map((h) => !exists(h.name)) : []);
 
   const choose = (g: Goal) => { setGoal(g); setOn(g.habits.map((h) => !exists(h.name))); setStage('gen'); };
   const picked = goal ? goal.habits.filter((h, i) => on[i] && !exists(h.name)) : [];
