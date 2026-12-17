@@ -371,13 +371,21 @@ function ExploreLabel() {
 }
 
 // The apps, as a grid of cards in a sheet.
+type Ico = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
 type GroupX = 'workout' | 'calm' | 'work' | 'nutrition';
 const GROUPS_X: { id: GroupX; tabs: Tab[] }[] = [
-  { id: 'workout', tabs: ['workout', 'steps'] },
-  { id: 'calm', tabs: ['meditate', 'breathe', 'sleep'] },
+  { id: 'workout', tabs: ['workout'] },
+  { id: 'calm', tabs: ['meditate', 'breathe'] },
   { id: 'work', tabs: ['focus'] },
-  { id: 'nutrition', tabs: ['food', 'recipes'] },
+  { id: 'nutrition', tabs: ['recipes'] },
 ];
+// each section's tab: an icon and its colour
+const GROUP_LOOK: Record<GroupX, { Ic: Ico; tint: string; stops: string[] }> = {
+  workout: { Ic: Dumbbell, tint: '#FB923C', stops: ['#FDBA74', '#F97316', '#C2410C'] },
+  calm: { Ic: Flower2, tint: '#A78BFA', stops: ['#C4B5FD', '#8B5CF6', '#6D28D9'] },
+  work: { Ic: Briefcase, tint: '#F87171', stops: ['#FCA5A5', '#EF4444', '#B91C1C'] },
+  nutrition: { Ic: Apple, tint: '#34D399', stops: ['#6EE7B7', '#10B981', '#047857'] },
+};
 const SNACKS = SNACK_IDS.map((id) => RECIPES.find((r) => r.id === id)).filter(Boolean) as Recipe[];
 const statOf = (r: Recipe) => { const m = /about (\d+) kcal, (\d+) g protein/.exec(r.meta || ''); return m ? E.snackStat(m[1], m[2]) : ''; };
 const SNACK_TINTS = ['#FBBF24', '#34D399', '#F97316', '#F472B6', '#60A5FA'];
@@ -451,14 +459,16 @@ function ExploreSheet({ onClose, onOpen, onSnack }: { onClose: () => void; onOpe
               {(['sleep', 'food', 'steps'] as const).map((k2) => <LogChip key={k2} kind={k2} onPress={() => { close(); setTimeout(() => onOpen(k2), 280); }} />)}
             </View>
           </View>
-          {/* Workout, Calm, Productivity and Nutrition; the open one has a white pill */}
+          {/* All apps: a heading, then the four sections as small tiles; the open one fills with its colour */}
+          <GradText size={18} font="head" lead={E.allApps.split(' ')[0] + ' '} stops={HEAD_GRAD}>{E.allApps.split(' ').slice(1).join(' ')}</GradText>
           <View style={styles.xTabs}>
             {GROUPS_X.map((x) => {
-              const on = x.id === g;
+              const on = x.id === g, L = GROUP_LOOK[x.id];
               return (
-                <Press key={x.id} onPress={() => setG(x.id)} to={0.97} style={styles.xTab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={E.exploreGroups[x.id]}>
-                  <View pointerEvents="none" style={[styles.xTabFill, { opacity: on ? 1 : 0 }]} />
-                  <Txt size={12.5} font="semibold" color={on ? '#0A0A0A' : colors.muted} numberOfLines={1} adjustsFontSizeToFit>{E.exploreGroups[x.id]}</Txt>
+                <Press key={x.id} onPress={() => setG(x.id)} to={0.95} style={[styles.xTab, on ? { borderColor: `${L.tint}99`, boxShadow: `0px 10px 22px -12px ${L.tint}` } : null]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={E.exploreGroups[x.id]}>
+                  {on ? <Grad radius={18} stops={L.stops} x1={0} y1={0} x2={1} y2={1} /> : null}
+                  <L.Ic size={19} color={on ? '#FFFFFF' : L.tint} strokeWidth={2.2} />
+                  <Txt size={11.5} font="semibold" color={on ? '#FFFFFF' : 'rgba(235,235,245,0.7)'} numberOfLines={1} adjustsFontSizeToFit>{E.exploreGroups[x.id]}</Txt>
                 </Press>
               );
             })}
@@ -541,7 +551,6 @@ function GoalSheet({ onClose, onMaint }: { onClose: () => void; onMaint: () => v
 
 // One habit: a colour of its own, a big round tick, its name and time and, for daily habits, the streak.
 const TINTS = ['#A78BFA', '#60A5FA', '#F472B6', '#FBBF24', '#34D399', '#FB923C'];
-type Ico = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
 // An icon and colour picked from the habit's name; anything else gets a sparkle in the list colour.
 const ICONS: [RegExp, Ico, string][] = [
   [/meditat|mindful|calm|pray/i, Flower2, '#34D399'],
@@ -782,9 +791,8 @@ const styles = StyleSheet.create({
   checkRing: { ...StyleSheet.absoluteFillObject, borderRadius: 18, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)' },
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
   checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 18, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 14px -4px rgba(34,197,94,0.8)' },
-  xTabs: { flexDirection: 'row', padding: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  xTab: { flex: 1, height: 38, paddingHorizontal: 4, borderRadius: 99, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  xTabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#F5F5F7' },
+  xTabs: { flexDirection: 'row', gap: 8 },
+  xTab: { flex: 1, height: 64, gap: 5, paddingHorizontal: 4, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#111116', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   xCard: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, padding: 14, borderRadius: 24, overflow: 'hidden', borderWidth: 1 },
   xIc: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   xGo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
