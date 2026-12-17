@@ -404,7 +404,7 @@ export const content = {
     left: (k: string) => `${k} kcal left today`,
     over: (k: string) => `${k} kcal over today`,
   },
-  log: { head: 'Log', empty: 'Log', name: { sleep: 'Sleep', food: 'Cal', steps: 'Steps' } as Record<string, string>, full: { sleep: 'Sleep', food: 'Calories', steps: 'Steps' } as Record<string, string>, action: { sleep: 'Log sleep', food: 'Log calories', steps: 'Log steps' } as Record<string, string> },
+  log: { head: 'Log', empty: 'Log', add: 'Add', name: { sleep: 'Sleep', food: 'Cal', steps: 'Steps' } as Record<string, string>, full: { sleep: 'Sleep', food: 'Calories', steps: 'Steps' } as Record<string, string>, action: { sleep: 'Log sleep', food: 'Log calories', steps: 'Log steps' } as Record<string, string> },
   steps: {
     today: 'Today', logTitle: 'Log steps', unit: 'steps', save: 'Save', saved: (n: string) => `${n} steps saved`, cleared: 'Steps cleared',
     ofGoal: (g: string) => `of ${g}`, km: 'km', kcal: 'kcal', goal: 'Goal', goalTitle: 'Daily step goal', addN: (n: string) => `Add ${n} steps`,

@@ -311,9 +311,8 @@ function ExploreChip({ onOpen, bottom }: { onOpen: (t: Tab) => void; bottom: num
   return (
     <>
       <Press onPress={() => setOpen(true)} to={0.95} style={[styles.explore, { bottom }]} accessibilityLabel={E.explore}>
-        <Grad radius={99} stops={['#1E1E24', '#111115', '#0A0A0C']} x1={0} y1={0} x2={1} y2={1} />
         <View style={styles.exploreIcons}>
-          {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: `${x.tint}33` }]}><x.Ic size={12} color={x.tint} strokeWidth={2.4} /></View>)}
+          {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: x.tint }]}><x.Ic size={12} color="#FFFFFF" strokeWidth={2.6} /></View>)}
         </View>
         <ExploreLabel />
       </Press>
@@ -362,10 +361,10 @@ function ExploreLabel() {
     <>
       <View style={styles.exploreLabel}>
         <Animated.View style={{ opacity: op, transform: [{ translateY: y }] }}>
-          <Txt size={13} font="semibold" numberOfLines={1}>{label}</Txt>
+          <Txt size={13} font="semibold" color="#0A0A0A" numberOfLines={1}>{label}</Txt>
         </Animated.View>
       </View>
-      <Animated.View style={[styles.exploreGo, { transform: [{ translateX: nudge }] }]}><Icon name="chev" size={13} color="#0A0A0A" width={2.6} /></Animated.View>
+      <Animated.View style={[styles.exploreGo, { transform: [{ translateX: nudge }] }]}><Icon name="chev" size={13} color="#FFFFFF" width={2.6} /></Animated.View>
     </>
   );
 }
@@ -755,11 +754,11 @@ const styles = StyleSheet.create({
   cardBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: GREEN },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
-  explore: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingLeft: 6, paddingRight: 5, borderRadius: 99, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 12px 26px -12px rgba(0,0,0,0.95)', zIndex: 5 },
+  explore: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingLeft: 6, paddingRight: 5, borderRadius: 99, overflow: 'hidden', backgroundColor: '#F5F5F7', borderWidth: 1, borderColor: '#FFFFFF', boxShadow: '0px 12px 26px -12px rgba(0,0,0,0.95)', zIndex: 5 },
   exploreLabel: { minWidth: 84, height: 20, overflow: 'hidden', justifyContent: 'center' },
-  exploreGo: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F7' },
+  exploreGo: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0A0A0A' },
   exploreIcons: { flexDirection: 'row' },
-  exploreDot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginRight: -8, borderWidth: 2, borderColor: '#141418' },
+  exploreDot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginRight: -8, borderWidth: 2, borderColor: '#F5F5F7' },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   choiceIc: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   legendRing: { width: 10, height: 10, borderRadius: 5, borderWidth: 2.2 },

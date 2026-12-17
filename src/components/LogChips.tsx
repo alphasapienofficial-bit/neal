@@ -74,7 +74,13 @@ export function LogChip({ kind, onPress, variant = 'tile', bottom }: { kind: Log
         <Ic size={22} color={tint} strokeWidth={2.2} />
         <Txt size={13.5} font="medium" color="rgba(245,245,247,0.92)" numberOfLines={1} style={{ flex: 1 }}>{L.full[kind]}</Txt>
       </View>
-      <Txt size={19} font="head" numberOfLines={1} adjustsFontSizeToFit color={value ? colors.fg : 'rgba(245,245,247,0.35)'}>{value || '–'}</Txt>
+      {value ? <Txt size={19} font="head" numberOfLines={1} adjustsFontSizeToFit>{value}</Txt> : (
+        // nothing logged yet: an Add button in the tile's colour
+        <View style={[styles.add, { backgroundColor: tint }]}>
+          <Icon name="plus" size={13} color="#0A0A0A" width={3} />
+          <Txt size={12.5} font="head" color="#0A0A0A">{L.add}</Txt>
+        </View>
+      )}
       <View style={styles.tileBar}><View style={[styles.fill, { width: `${Math.round(pct * 100)}%`, backgroundColor: tint, opacity: pct ? 1 : 0 }]} /></View>
     </Press>
   );
@@ -91,6 +97,7 @@ export function CaloriesSheet({ onClose }: { onClose: () => void }) {
 
 const styles = StyleSheet.create({
   tile: { flex: 1, gap: 12, paddingHorizontal: 13, paddingTop: 14, paddingBottom: 15, borderRadius: 22, borderWidth: 1, overflow: 'hidden', backgroundColor: '#0B0B10' },
+  add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 30, borderRadius: 99, alignSelf: 'flex-start', paddingHorizontal: 12 },
   tileBar: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
   tileGo: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   tileTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
