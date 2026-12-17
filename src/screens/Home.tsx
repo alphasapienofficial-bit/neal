@@ -99,8 +99,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
     if (habitAsk === askSeen.current) return;
     askSeen.current = habitAsk;
     if (list === 'todo') { setAddTask(true); return; }
-    if (habits.habits.some((h) => !isTask(h))) setChoose(true);
-    else onAddHabit();
+    onAddHabit(); // editing lives under Manage
   }, [habitAsk]); // eslint-disable-line react-hooks/exhaustive-deps
   const [dayOpen, setDayOpen] = useState('');
   const [editMode, setEditMode] = useState(false); // the Edit habits sheet
@@ -159,11 +158,11 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
 
   return (
     <View style={{ flex: 1 }}>
-      <Glow height={winH} />
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom - NAV_H + 130 }]} showsVerticalScrollIndicator={false}>
         {/* the hero: brand, greeting and the apps. With no habits yet it is a card in the middle of the screen
             with an add button; once there is one it slides up and sits at the top with curved bottom corners. */}
         <View style={[styles.hero, { paddingTop: top }, empty && { minHeight: Math.round(winH * 0.62), justifyContent: 'space-between', paddingBottom: 26 }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
+          <Glow height={heroH || 600} />
           <View style={styles.head}>
             <View style={styles.heroTop}>
               {empty ? <View /> : brand}
@@ -171,12 +170,8 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
             </View>
             {empty ? null : (
               <View style={{ gap: 6, marginTop: 4 }}>
-                {/* Good morning, Name 👋: the name in the violet gradient (from Google, when signed in) */}
-                {first_ ? (
-                  <GradText size={26} font="head" lh={1.2} lead={content.greet[g] + ', '} trail=" 👋" stops={HEAD_GRAD}>{first_}</GradText>
-                ) : (
-                  <Txt size={26} font="head" lh={1.2}>{content.greet[g] + ' 👋'}</Txt>
-                )}
+                {/* Good morning, Name: the second word in the violet gradient */}
+                <GradText size={26} font="head" lh={1.2} lead={content.greet[g].split(' ')[0] + ' '} trail={first_ ? `, ${first_}` : ''} stops={HEAD_GRAD}>{content.greet[g].split(' ').slice(1).join(' ')}</GradText>
                 <Txt size={14.5} color="rgba(235,235,245,0.68)">{content.greetSub}</Txt>
               </View>
             )}
@@ -200,21 +195,6 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
             })}
             onDay={setDayOpen}
           />}
-          {/* Today's Log: Sleep, Calories and Steps as tiles whose bar fills as you log; tap one to log */}
-          {empty ? null : (
-            <View style={{ gap: 12 }}>
-              <View style={styles.secHead}>
-                <Txt size={20} font="head" style={{ flex: 1 }}>{content.logHead}</Txt>
-                <Press onPress={() => setDayOpen(k)} to={0.95} hitSlop={8} style={styles.link} accessibilityLabel={content.logMore}>
-                  <Txt size={14} font="semibold" color="#A78BFA">{content.logMore}</Txt>
-                  <Icon name="chev" size={13} color="#A78BFA" width={2.6} />
-                </Press>
-              </View>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                {(['sleep', 'food', 'steps'] as const).map((k2) => <LogChip key={k2} kind={k2} onPress={() => onLog(k2)} />)}
-              </View>
-            </View>
-          )}
         </View>
 
         {empty ? (
@@ -222,7 +202,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
         ) : (
         <View style={styles.section}>
             <View style={styles.secHead}>
-              <Txt size={22} font="head" style={{ flex: 1 }}>{list === 'todo' ? content.todosHead : content.habitsHead}</Txt>
+              <GradText size={22} font="head" lead={(list === 'todo' ? content.todosHead : content.habitsHead).split(' ')[0] + ' '} stops={HEAD_GRAD} style={{ flex: 1 }}>{(list === 'todo' ? content.todosHead : content.habitsHead).split(' ').slice(1).join(' ')}</GradText>
               {list === 'habits' && mine.length ? (
                 <Press onPress={() => setEditMode(true)} to={0.95} hitSlop={8} style={styles.link} accessibilityLabel={content.manage}>
                   <Txt size={14} font="semibold" color="#A78BFA">{content.manage}</Txt>
@@ -464,6 +444,13 @@ function ExploreSheet({ onClose, onOpen, onSnack }: { onClose: () => void; onOpe
     <Sheet onClose={onClose} title={E.explore}>
       {(close: () => void) => (
         <View style={{ gap: 16 }}>
+          {/* Today's Log: Sleep, Calories and Steps; tap one to log */}
+          <View style={{ gap: 10 }}>
+            <GradText size={18} font="head" lead={content.logHead.split(' ')[0] + ' '} stops={HEAD_GRAD}>{content.logHead.split(' ').slice(1).join(' ')}</GradText>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(['sleep', 'food', 'steps'] as const).map((k2) => <LogChip key={k2} kind={k2} onPress={() => { close(); setTimeout(() => onOpen(k2), 280); }} />)}
+            </View>
+          </View>
           {/* Workout, Calm, Productivity and Nutrition; the open one has a white pill */}
           <View style={styles.xTabs}>
             {GROUPS_X.map((x) => {
@@ -646,7 +633,7 @@ function WeekCard({ days, onDay }: { days: WeekDay[]; onDay: (d: string) => void
       <View pointerEvents="none" style={styles.weekEdge} />
       <View style={styles.weekHead}>
         <CalendarDays size={20} color="#F5F5F7" strokeWidth={2} />
-        <Txt size={17} font="semibold" style={{ flex: 1 }}>{content.weekTitle}</Txt>
+        <GradText size={17} font="semibold" lead={content.weekTitle.split(' ')[0] + ' '} stops={HEAD_GRAD} style={{ flex: 1 }}>{content.weekTitle.split(' ').slice(1).join(' ')}</GradText>
         <Txt size={13.5} color="rgba(235,235,245,0.72)">{`${now.getDate()} ${MONTHS[now.getMonth()]}, ${WEEK[now.getDay()].slice(0, 3)}`}</Txt>
       </View>
       <View style={styles.week}>
@@ -687,30 +674,41 @@ function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string;
   );
 }
 
-// The page behind Home: deep purple at the top fading to near-black, with a violet haze top right and a
-// fainter one on the left.
+// The hero's light: a soft white glow from the top right on black, and a thin lit edge along the bottom.
+// The hero's surface: black flowing into a deep, dark purple towards the bottom right, a soft violet haze in
+// the top right, faint arcs and a thin violet light along the bottom edge.
 function Glow({ height }: { height: number }) {
   const { width } = useWindowDimensions();
+  const cx = width * 1.02, cy = -height * 0.08;
   return (
     <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
-        <LinearGradient id="pageBg" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#140A2A" />
-          <Stop offset="0.45" stopColor="#0B0617" />
-          <Stop offset="1" stopColor="#060409" />
+        <LinearGradient id="obs" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#000000" />
+          <Stop offset="0.55" stopColor="#07040D" />
+          <Stop offset="1" stopColor="#1A0B2E" />
         </LinearGradient>
-        <RadialGradient id="pg1" cx="85%" cy="6%" r="55%">
-          <Stop offset="0" stopColor="#7C3AED" stopOpacity="0.32" />
-          <Stop offset="1" stopColor="#7C3AED" stopOpacity="0" />
+        <RadialGradient id="g1" cx="88%" cy="8%" r="60%">
+          <Stop offset="0" stopColor="#4C1D95" stopOpacity="0.38" />
+          <Stop offset="1" stopColor="#4C1D95" stopOpacity="0" />
         </RadialGradient>
-        <RadialGradient id="pg2" cx="0%" cy="38%" r="45%">
-          <Stop offset="0" stopColor="#6D28D9" stopOpacity="0.14" />
-          <Stop offset="1" stopColor="#6D28D9" stopOpacity="0" />
+        <RadialGradient id="g2" cx="0%" cy="100%" r="60%">
+          <Stop offset="0" stopColor="#000000" stopOpacity="0.7" />
+          <Stop offset="1" stopColor="#000000" stopOpacity="0" />
         </RadialGradient>
+        <LinearGradient id="heroEdge" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#A78BFA" stopOpacity="0" />
+          <Stop offset="0.5" stopColor="#C4B5FD" stopOpacity="0.55" />
+          <Stop offset="1" stopColor="#A78BFA" stopOpacity="0" />
+        </LinearGradient>
       </Defs>
-      <Rect width={width} height={height} fill="url(#pageBg)" />
-      <Rect width={width} height={height} fill="url(#pg1)" />
-      <Rect width={width} height={height} fill="url(#pg2)" />
+      <Rect width={width} height={height} fill="url(#obs)" />
+      <Rect width={width} height={height} fill="url(#g1)" />
+      <Rect width={width} height={height} fill="url(#g2)" />
+      {[0.32, 0.5, 0.68, 0.86].map((r, i) => (
+        <Circle key={r} cx={cx} cy={cy} r={width * r} stroke="#C4B5FD" strokeOpacity={0.06 - i * 0.012} strokeWidth={1} fill="none" />
+      ))}
+      <Rect x={width * 0.15} y={height - 1.5} width={width * 0.7} height={1.5} fill="url(#heroEdge)" />
     </Svg>
   );
 }
@@ -722,7 +720,7 @@ const styles = StyleSheet.create({
   cardMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 },
   hIc: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   wrap: { flexGrow: 1, gap: 28, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 4, gap: 24 },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 24, gap: 22, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(167,139,250,0.14)' },
   brandMark: { width: 11, height: 11, borderRadius: 3, overflow: 'hidden', transform: [{ rotate: '45deg' }] },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36, marginBottom: 0 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -92,7 +92,7 @@ function Main() {
   // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
     // Home with habits: a + that adds one, or offers Add a habit / Edit habits
-    if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.nav.habit, icon: 'plus', run: () => setHabitAsk((n) => n + 1) } : null;
+    if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.fab.addHabit, icon: 'plus', run: () => setHabitAsk((n) => n + 1) } : null;
     if (tab === 'study' || tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'recipes') return { label: content.fab.addRecipe, icon: 'plus', run: () => setRecipeAdd((n) => n + 1) };
