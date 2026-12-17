@@ -8,6 +8,7 @@ import { colors, VIOLET, VIOLET_SOLID } from '../../constants/theme';
 import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
 import { better, fmtSet, liveCount, liveElapsed, liveNow, pauseLive, sessionKcal, stored } from '../../helpers/gym';
+import { useEssentials } from '../../helpers/essentials';
 import { fin, isTask, toggle } from '../../helpers/habits';
 import { useStore } from '../../store';
 import { Fab } from '../Fab';
@@ -34,6 +35,7 @@ const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(
 // The workout in progress lives in gym.live, so leaving keeps it for Resume and a new one starts clean.
 export function Session({ onEnd }: { onEnd: () => void }) {
   const { gym, setGym, confirm, celebrate, profile, toast, habits, setHabits } = useStore();
+  const ess = useEssentials();
   const live = liveNow(gym);
   const [ses] = useState<Ses>(() => { const l = liveNow(gym); return { quick: l?.quick, pid: l?.pid, day: l?.day }; });
   const sesSets = (name: string) => live?.sets[name] || [];
@@ -153,7 +155,9 @@ export function Session({ onEnd }: { onEnd: () => void }) {
   };
   // A habit called Workout or Exercise that is due and not done today: after the summary shows, ask
   // whether this workout should tick it.
-  const askHabit = () => {
+  // First Essentials: ask before ticking Workout for today. Then any older habit named like a workout.
+  const askHabit = () => ess.ask('workout', askOld);
+  const askOld = () => {
     const t = today();
     const match = habits.habits.filter((h) => !isTask(h) && /work\s*out|exercis/i.test(h.name) && h.next <= t && !fin(h, t));
     if (!match.length) return;
@@ -168,7 +172,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
         setHabits(() => next);
         if (msg) toast(msg);
       },
-    }), 1400);
+    }), 600);
   };
   const [ending, setEnding] = useState(false);
   const askFinish = () => {

@@ -1,6 +1,7 @@
 // The calm log, shared by Meditate and Breathe: minutes and sessions per day.
 import { content } from '../constants/content';
 import { CalmLog } from '../constants/types';
+import { useEssentials } from './essentials';
 import { useStore } from '../store';
 import { addDays, today } from './dates';
 
@@ -14,6 +15,7 @@ export function calmStreak(calm: CalmLog) {
 // Saves a session of `secs` seconds (a minute or more) and says so. Breathing minutes are also kept apart (b).
 export function useSaveCalm(kind: 'meditate' | 'breathe') {
   const { setCalm, toast } = useStore();
+  const ess = useEssentials();
   return (secs: number) => {
     const min = Math.floor(secs / 60);
     if (min < 1) return;
@@ -22,6 +24,7 @@ export function useSaveCalm(kind: 'meditate' | 'breathe') {
       c[k] = { min: (was?.min || 0) + min, n: (was?.n || 0) + 1, b: (was?.b || 0) + (kind === 'breathe' ? min : 0) };
     });
     toast(content.meditate.saved(min));
+    if (kind === 'meditate') ess.ask('meditate'); // then ask to tick Meditate in Essentials
   };
 }
 

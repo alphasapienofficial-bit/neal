@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
+import { ESS_RE } from '../helpers/essentials';
 import { colors, VIOLET } from '../constants/theme';
 import { Habit } from '../constants/types';
 import { addDays, clock, key, nice, parse, pad, today, uid } from '../helpers/dates';
@@ -50,6 +51,7 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
   const save = async (close: () => void) => {
     const n = name.trim();
     if (!n) { setErr(isT ? S.errTask : S.errHabit); input.current?.focus(); return; }
+    if (!isT && ESS_RE.test(n)) { setErr(content.ess.already(/meditat/i.test(n) ? content.ess.names.meditate : content.ess.names.workout)); input.current?.focus(); return; }
     const t = today(), next = rep === '1d' ? t : date;
     if (!habit) {
       const count = habits.habits.filter((h) => isTask(h) === isT).length;
@@ -100,7 +102,7 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
             <View style={{ gap: 8 }}>
               <Label>{S.picks}</Label>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
-                {content.picks.map((p, i) => (
+                {content.picks.filter((p) => !ESS_RE.test(p.n)).map((p, i) => (
                   <Chip key={p.n} small label={p.n} on={pick === i} onPress={() => { setPick(i); setName(p.n); setRep(p.r); setErr(''); }} />
                 ))}
               </ScrollView>

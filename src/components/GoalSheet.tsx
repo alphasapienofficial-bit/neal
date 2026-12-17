@@ -5,7 +5,8 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
-import { Goal, GOALS } from '../constants/goals';
+import { Goal, GOALS as ALL_GOALS } from '../constants/goals';
+import { ESS_RE } from '../helpers/essentials';
 import { colors, VIOLET } from '../constants/theme';
 import { clock, today, uid } from '../helpers/dates';
 import { isTask, repText } from '../helpers/habits';
@@ -17,6 +18,10 @@ import { Press } from './Press';
 import { Sheet } from './Sheet';
 import { Label, Txt } from './Txt';
 import { Btn } from './ui';
+
+// Workout and Meditate live in Essentials, so goals don't suggest them
+const clean = (g: Goal): Goal => ({ ...g, habits: g.habits.filter((h) => !ESS_RE.test(h.name)) });
+const GOALS = ALL_GOALS.map(clean);
 
 const G = content.goals;
 type Stage = 'pick' | 'gen' | 'review';
@@ -64,11 +69,11 @@ export function GoalSheet({ onClose, onManual, start }: { onClose: () => void; o
   const have = habits.habits.filter((h) => !isTask(h));
   const exists = (n: string) => have.some((h) => h.name.toLowerCase() === n.toLowerCase());
   // opened from a goal idea: straight to building that goal's habits
-  const [goal, setGoal] = useState<Goal | null>(start || null);
+  const [goal, setGoal] = useState<Goal | null>(start ? clean(start) : null);
   const [stage, setStage] = useState<Stage>(start ? 'gen' : 'pick');
-  const [on, setOn] = useState<boolean[]>(start ? start.habits.map((h) => !exists(h.name)) : []);
+  const [on, setOn] = useState<boolean[]>(start ? clean(start).habits.map((h) => !exists(h.name)) : []);
 
-  const choose = (g: Goal) => { setGoal(g); setOn(g.habits.map((h) => !exists(h.name))); setStage('gen'); };
+  const choose = (g0: Goal) => { const g = clean(g0); setGoal(g); setOn(g.habits.map((h) => !exists(h.name))); setStage('gen'); };
   const picked = goal ? goal.habits.filter((h, i) => on[i] && !exists(h.name)) : [];
   const over = !pro && have.length + picked.length > FREE_ITEMS;
 

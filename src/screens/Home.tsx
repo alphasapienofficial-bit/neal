@@ -9,6 +9,7 @@ import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
 import { HabitSheet } from '../components/HabitSheet';
 import { Cta } from '../components/Cta';
+import { EssKey, useEssentials } from '../helpers/essentials';
 import { Shimmer } from '../components/Shimmer';
 import { Obsidian } from '../components/Obsidian';
 import { useHead, useObsidian } from '../components/useLook';
@@ -88,7 +89,11 @@ const runOf = (has: (day: string) => boolean) => {
 export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, top, bottom }: { onOpen: (t: Tab) => void; onLog: (k: LogKind) => void; onMenu: () => void; onAddHabit: () => void; habitAsk?: number; top: number; bottom: number }) {
   const HG = useHead(), obs = useObsidian();
   const { habits, setHabits, toast, celebrate, confirm, gym, calm, focus, prefs, setPrefs, pro, openPro } = useStore();
-  const essDone = (id: EssId, day: string) => handOf(prefs, day)[id] ?? fromSession(id, day, gym, calm, focus);
+  // Essentials count only when ticked (by hand, or confirmed after a session)
+  const essDone = (id: EssId, day: string) => !!handOf(prefs, day)[id];
+  const ess = useEssentials();
+  const [essPick, setEssPick] = useState<EssKey | null>(null);
+  const tickEss = (id: EssKey) => { if (essDone(id, k)) ess.set(id, k, false); else setEssPick(id); };
   // a ticked habit about working out or meditating also fills that day's ring
   const habitHit = (re: RegExp, day: string) => habits.habits.some((h) => !isTask(h) && re.test(h.name) && fin(h, day));
   const [editing, setEditing] = useState<Habit | null>(null);
@@ -227,17 +232,40 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
             ) : null}
 
 
-            {list === 'habits' ? mine.map((s, i) => <HabitCard key={s.h.id} s={s} i={i} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />) : null}
+            {list === 'habits' ? (
+              <View style={{ gap: 10 }}>
+                {/* Essentials first: Workout and Meditate for everyone */}
+                <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2 }}>{content.ess.head.toUpperCase()}</Txt>
+                {(['workout', 'meditate'] as const).map((id) => (
+                  <EssCard key={id} id={id} done={essDone(id, k)} onTick={() => tickEss(id)} onOpen={() => onOpen(id)} />
+                ))}
+                {mine.length ? <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2, marginTop: 8 }}>{content.ess.yours.toUpperCase()}</Txt> : null}
+                {mine.map((s, i) => <HabitCard key={s.h.id} s={s} i={i} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
+              </View>
+            ) : null}
           </View>
         )}
       </ScrollView>
       {first ? <HabitSheet habit={null} task={false} onClose={() => setFirst(false)} /> : null}
       {empty ? null : <ExploreChip onOpen={onOpen} bottom={bottom - NAV_H - 8} />}
+      {essPick ? (
+        // Workout or Meditate not done yet: start it now, or mark today as done
+        <Sheet onClose={() => setEssPick(null)} eyebrow={content.ess.head} title={content.ess.names[essPick]} footer={(close) => (
+          <View style={{ gap: 10 }}>
+            <Btn label={content.ess.start[essPick]} icon="play" onPress={() => { const id = essPick; close(); setTimeout(() => onOpen(id), 260); }} />
+            <Btn label={content.ess.markDone} kind="ghost" icon="check" onPress={() => { ess.set(essPick, k, true); close(); }} />
+          </View>
+        )}>
+          <Txt size={14.5} color={colors.muted} lh={1.5}>{content.ess.pickText[essPick]}</Txt>
+        </Sheet>
+      ) : null}
       {dayOpen ? (
         <Sheet onClose={() => setDayOpen('')} title={dayOpen === k ? E.today : nice(dayOpen)}>
           <View style={{ gap: 8 }}>
-            <DayRow name={E.legendWork} done={essDone('workout', dayOpen)} />
-            <DayRow name={E.items.meditate} done={essDone('meditate', dayOpen)} />
+            <Txt size={13} font="semibold" color={colors.muted}>{content.ess.head}</Txt>
+            {(['workout', 'meditate'] as const).map((id) => (
+              <DayRow key={id} name={content.ess.names[id]} done={essDone(id, dayOpen)} onPress={() => ess.set(id, dayOpen, !essDone(id, dayOpen))} />
+            ))}
             <Txt size={13} font="semibold" color={colors.muted} style={{ marginTop: 8 }}>{E.yours}</Txt>
             {habits.habits.filter((h) => !isTask(h)).length
               ? habits.habits.filter((h) => !isTask(h)).map((h) => <DayRow key={h.id} name={h.name} done={fin(h, dayOpen)} />)
@@ -598,6 +626,28 @@ function ListSwitch({ list, pro, onPick, counts }: { list: 'habits' | 'todo'; pr
   );
 }
 
+// An Essential as a card, like a habit card: its icon, name, a line about today, and the round tick.
+const ESS_LOOK: Record<EssKey, [Ico, string]> = { workout: [Dumbbell, '#FB923C'], meditate: [Flower2, '#A78BFA'] };
+function EssCard({ id, done, onTick, onOpen }: { id: EssKey; done: boolean; onTick: () => void; onOpen: () => void }) {
+  const obs = useObsidian();
+  const [Ic, tint] = ESS_LOOK[id];
+  const c = done ? GREEN : tint;
+  return (
+    <View style={[styles.card, obs && styles.cardObs, done && styles.cardDone]}>
+      {obs && !done ? <Obsidian /> : null}
+      {done ? <View pointerEvents="none" style={styles.cardBar} /> : null}
+      <Press onPress={onOpen} to={0.99} style={styles.cardMain} accessibilityLabel={content.ess.start[id]}>
+        <View style={[styles.hIc, { backgroundColor: `${c}24`, borderColor: `${c}40` }]}><Ic size={24} color={c} strokeWidth={2.2} /></View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Txt size={16.5} font="semibold" numberOfLines={1}>{content.ess.names[id]}</Txt>
+          <Txt size={13} color="rgba(235,235,245,0.62)" numberOfLines={1}>{done ? content.ess.subOn : id === 'workout' ? content.ess.subWorkout : content.ess.subMeditate}</Txt>
+        </View>
+      </Press>
+      <Check done={done} label={content.ess.names[id]} onPress={onTick} />
+    </View>
+  );
+}
+
 // A habit as a card: its icon in a tinted circle, the name and when, and a round tick on the right.
 // Done: the card turns green with a green bar on its left edge.
 function HabitCard({ s, i, onTick, onEdit }: { s: ReturnType<typeof status>; i: number; onTick: () => void; onEdit: () => void }) {
@@ -632,7 +682,15 @@ function HabitCard({ s, i, onTick, onEdit }: { s: ReturnType<typeof status>; i: 
 }
 
 // One line in the day sheet: done or not.
-function DayRow({ name, done }: { name: string; done: boolean }) {
+function DayRow({ name, done, onPress }: { name: string; done: boolean; onPress?: () => void }) {
+  if (onPress) return (
+    // a row you can tick: Essentials in the day sheet
+    <Press onPress={onPress} buzz to={0.98} style={styles.dayRow} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={name}>
+      <View style={[styles.dot, done && styles.checkOn]}>{done ? <Icon name="check" size={12} color="#FFFFFF" width={3.2} /> : null}</View>
+      <Txt size={14} font="medium" color={done ? colors.fg : colors.muted} style={{ flex: 1 }} numberOfLines={1}>{name}</Txt>
+      <Txt size={12} font="semibold" color={done ? GREEN : colors.faint}>{done ? E.doneWord : E.notDone}</Txt>
+    </Press>
+  );
   return (
     <View style={styles.dayRow}>
       <View style={[styles.dot, done && styles.checkOn]}>{done ? <Icon name="check" size={12} color="#FFFFFF" width={3.2} /> : null}</View>

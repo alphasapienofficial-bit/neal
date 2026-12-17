@@ -404,6 +404,14 @@ export const content = {
     left: (k: string) => `${k} kcal left today`,
     over: (k: string) => `${k} kcal over today`,
   },
+  ess: {
+    head: 'Essentials', yours: 'Your habits', names: { workout: 'Workout', meditate: 'Meditate' } as Record<string, string>,
+    subOn: 'Done today', subWorkout: 'Start a workout or mark it done', subMeditate: 'Meditate or mark it done',
+    askTitle: (n: string) => `Mark ${n} as done?`, askText: 'It counts for today in your Essentials.', markDone: 'Mark as done',
+    start: { workout: 'Start workout', meditate: 'Start meditating' } as Record<string, string>,
+    pickText: { workout: 'Do a workout now, or mark today as done if you already did one.', meditate: 'Meditate now, or mark today as done if you already did.' } as Record<string, string>,
+    already: (n: string) => `${n} is already in your Essentials at the top of your habits.`, alreadyTitle: 'Already in Essentials',
+  },
   log: { head: 'Log', empty: 'Log', add: 'Add', name: { sleep: 'Sleep', food: 'Cal', steps: 'Steps' } as Record<string, string>, full: { sleep: 'Sleep', food: 'Calories', steps: 'Steps' } as Record<string, string>, action: { sleep: 'Log sleep', food: 'Log calories', steps: 'Log steps' } as Record<string, string> },
   steps: {
     today: 'Today', logTitle: 'Log steps', unit: 'steps', save: 'Save', saved: (n: string) => `${n} steps saved`, cleared: 'Steps cleared',
