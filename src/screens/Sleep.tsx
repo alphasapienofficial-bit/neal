@@ -66,9 +66,11 @@ export function SleepLogDialog({ day, onClose }: { day?: string; onClose: () => 
     } });
   };
   // Clear: back to the usual times, and the saved night (if any) is removed.
-  const clear = () => {
-    setEdit({ bed: '23:00', wake: '07:00' });
-    if (sleep[d]) { setSleep((s) => { delete s[d]; }); toast(Z.cleared); }
+  // Clear removes that night and closes the sheet, so the default 23:00 to 07:00 times never look like a saved night
+  const clear = (close: () => void) => {
+    setSleep((s) => { delete s[d]; });
+    toast(Z.cleared);
+    close();
   };
   const save = (close: () => void) => {
     setSleep((s) => { s[d] = { bed: edit.bed, wake: edit.wake }; });
@@ -78,7 +80,7 @@ export function SleepLogDialog({ day, onClose }: { day?: string; onClose: () => 
   return (
     <Sheet onClose={onClose} eyebrow={Z.title} title={d === t ? Z.logLast : Z.logFor(d)} footer={(close) => (
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Btn label={Z.clear} kind="ghost" onPress={clear} style={{ flex: 1 }} />
+        {sleep[d] ? <Btn label={Z.clear} kind="ghost" onPress={() => clear(close)} style={{ flex: 1 }} /> : null}
         <Btn label={Z.save} onPress={() => save(close)} style={{ flex: 1.4 }} />
       </View>
     )}>
