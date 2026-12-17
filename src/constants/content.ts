@@ -15,6 +15,7 @@ export const content = {
     { q: 'Well done is better than well said.', by: 'Benjamin Franklin' },
   ],
   app: { name: 'Revybe', eyebrow: 'REVYBE' },
+  greetSub: 'Build habits. Stay active. Feel better.', logHead: "Today's Log", logMore: 'View details', habitsHead: 'Your Habits', todosHead: 'Your To-dos', manage: 'Manage', weekTitle: 'This Week',
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
   navShort: { home: 'Home', workout: 'Workout', calm: 'Calm', pomodoro: 'Productivity', track: 'Nutrition', settings: 'Settings' } as Record<string, string>,
   tabShort: { habits: 'Habits', todo: 'To-do', workout: 'Workout', breathe: 'Breathe', meditate: 'Meditate', food: 'Calories', sleep: 'Sleep', study: 'Study', focus: 'Work', recipes: 'Recipes', steps: 'Steps' } as Record<string, string>,
@@ -403,7 +404,7 @@ export const content = {
     left: (k: string) => `${k} kcal left today`,
     over: (k: string) => `${k} kcal over today`,
   },
-  log: { head: 'Log', empty: 'Log', name: { sleep: 'Sleep', food: 'Cal', steps: 'Steps' } as Record<string, string>, action: { sleep: 'Log sleep', food: 'Log calories', steps: 'Log steps' } as Record<string, string> },
+  log: { head: 'Log', empty: 'Log', name: { sleep: 'Sleep', food: 'Cal', steps: 'Steps' } as Record<string, string>, full: { sleep: 'Sleep', food: 'Calories', steps: 'Steps' } as Record<string, string>, action: { sleep: 'Log sleep', food: 'Log calories', steps: 'Log steps' } as Record<string, string> },
   steps: {
     today: 'Today', logTitle: 'Log steps', unit: 'steps', save: 'Save', saved: (n: string) => `${n} steps saved`, cleared: 'Steps cleared',
     ofGoal: (g: string) => `of ${g}`, km: 'km', kcal: 'kcal', goal: 'Goal', goalTitle: 'Daily step goal', addN: (n: string) => `Add ${n} steps`,

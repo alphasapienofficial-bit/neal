@@ -27,10 +27,10 @@ export function useBackup() {
   // sign in, then restore if there is a backup and this phone has no habits yet, otherwise back up
   const signIn = () => run(async () => {
     if (!pro) { openPro(M.backupPro); return; }
-    let who: { email: string } | null = null;
+    let who: { email: string; name: string } | null = null;
     try { who = await googleIn(); } catch (e) { toast(M.signInFail); return; }
     if (!who) return;
-    setPrefs((p) => { p.sync = { email: who!.email, at: 0, hash: '' }; });
+    setPrefs((p) => { p.sync = { email: who!.email, at: 0, hash: '', name: who!.name }; });
     try {
       const got = await download();
       if (got && !habits.habits.length) { applyBackup(got.data, setHabits, setGym); toast(M.backupRestored, 'good'); return; }

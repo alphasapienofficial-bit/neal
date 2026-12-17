@@ -19,6 +19,11 @@ import { Txt } from './Txt';
 
 export type LogKind = 'sleep' | 'food' | 'steps';
 const L = content.log;
+// a tint blended into near-black, as a solid colour
+const mix = (hex: string, a: number) => {
+  const n = parseInt(hex.slice(1, 7), 16), base = [10, 9, 14];
+  return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * a + base[i] * (1 - a)).toString(16).padStart(2, '0')).join('');
+};
 const META: Record<LogKind, { Ic: React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>; tint: string }> = {
   sleep: { Ic: Moon, tint: '#22D3EE' },
   food: { Ic: Flame, tint: '#FBBF24' },
@@ -63,14 +68,14 @@ export function LogChip({ kind, onPress, variant = 'tile', bottom }: { kind: Log
     );
   }
   return (
-    <Press onPress={onPress} to={0.94} buzz style={[styles.tile, { borderColor: `${tint}4D`, backgroundColor: `${tint}12` }]} accessibilityLabel={L.action[kind]} accessibilityRole="button">
+    <Press onPress={onPress} to={0.95} buzz style={[styles.tile, { borderColor: `${tint}80`, boxShadow: `0px 12px 26px -16px ${tint}` }]} accessibilityLabel={L.action[kind]} accessibilityRole="button">
+      <Grad radius={22} stops={[mix(tint, 0.3), mix(tint, 0.12), mix(tint, 0.06)]} x1={0} y1={0} x2={1} y2={1} />
       <View style={styles.tileTop}>
-        <Ic size={15} color={tint} strokeWidth={2.4} />
-        <Txt size={12.5} font="semibold" color="rgba(245,245,247,0.9)" numberOfLines={1} style={{ flex: 1 }}>{L.name[kind]}</Txt>
-        <View style={[styles.tileGo, { backgroundColor: tint }]}><Icon name="plus" size={11} color="#0A0A0A" width={3.2} /></View>
+        <Ic size={22} color={tint} strokeWidth={2.2} />
+        <Txt size={13.5} font="medium" color="rgba(245,245,247,0.92)" numberOfLines={1} style={{ flex: 1 }}>{L.full[kind]}</Txt>
       </View>
-      {value ? <Txt size={13.5} font="head" numberOfLines={1} adjustsFontSizeToFit>{value}</Txt> : null}
-      {bar}
+      <Txt size={19} font="head" numberOfLines={1} adjustsFontSizeToFit color={value ? colors.fg : 'rgba(245,245,247,0.35)'}>{value || '–'}</Txt>
+      <View style={styles.tileBar}><View style={[styles.fill, { width: `${Math.round(pct * 100)}%`, backgroundColor: tint, opacity: pct ? 1 : 0 }]} /></View>
     </Press>
   );
 }
@@ -85,7 +90,8 @@ export function CaloriesSheet({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  tile: { flex: 1, gap: 8, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 18, borderWidth: 1, boxShadow: '0px 8px 18px -10px rgba(0,0,0,0.9)' },
+  tile: { flex: 1, gap: 12, paddingHorizontal: 13, paddingTop: 14, paddingBottom: 15, borderRadius: 22, borderWidth: 1, overflow: 'hidden', backgroundColor: '#0B0B10' },
+  tileBar: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
   tileGo: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   tileTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bar: { height: 5, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.09)', overflow: 'hidden' },

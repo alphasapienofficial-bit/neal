@@ -30,13 +30,14 @@ const setup = () => {
 };
 
 // Shows Google's account picker. Ties RevenueCat to the same Google account, so Pro follows it to a new phone.
-export async function signIn(): Promise<{ email: string } | null> {
+export async function signIn(): Promise<{ email: string; name: string } | null> {
   setup();
   await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
   const r = await GoogleSignin.signIn();
   if (r.type !== 'success') return null;
   try { await Purchases.logIn(r.data.user.id); } catch (e) {}
-  return { email: r.data.user.email };
+  const u = r.data.user;
+  return { email: u.email, name: u.givenName || (u.name || '').split(' ')[0] || '' };
 }
 
 export async function signOut() {
