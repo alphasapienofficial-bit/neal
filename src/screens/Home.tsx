@@ -1,6 +1,6 @@
 // Home: a hero (Revybe, the greeting and Explore apps: a sideways row of app cards, each with a bar for how
 // much you did this week), then Your habits: this week's day pills and your habit cards.
-import { ClipboardList, ListChecks, Apple, Brain, Briefcase, CalendarDays, Droplet, Flower2, PenLine, Smartphone, Sun, BookOpen, Cookie, Dumbbell, Footprints, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
+import { ListTodo, Apple, Brain, Briefcase, CalendarDays, Droplet, Flower2, PenLine, Smartphone, Sun, BookOpen, Cookie, Dumbbell, Footprints, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -48,6 +48,7 @@ const APPS: { tab: Tab; name: string; Ic: IconC; tint: string }[] = [
   { tab: 'meditate', name: E.apps.meditate, Ic: MeditateIcon, tint: '#A5B4FC' },
   { tab: 'breathe', name: E.apps.breathe, Ic: Wind, tint: '#60A5FA' },
   { tab: 'focus', name: E.apps.focus, Ic: TomatoIcon, tint: '#F87171' },
+  { tab: 'todo', name: E.apps.todo, Ic: ListTodo, tint: '#60A5FA' },
   { tab: 'food', name: E.apps.food, Ic: Flame, tint: '#FBBF24' },
   { tab: 'sleep', name: E.apps.sleep, Ic: Moon, tint: '#22D3EE' },
   { tab: 'recipes', name: E.apps.recipes, Ic: BookOpen, tint: '#A3E635' },
@@ -98,16 +99,13 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
   const habitHit = (re: RegExp, day: string) => habits.habits.some((h) => !isTask(h) && re.test(h.name) && fin(h, day));
   const [editing, setEditing] = useState<Habit | null>(null);
   const [choose, setChoose] = useState(false); // the nav's habits button: Add a habit or Edit habits
-  const [list, setList] = useState<'habits' | 'todo'>('habits'); // Your habits: the Habits or the To-do tab (Pro)
-  const [addTask, setAddTask] = useState(false);
   const [first, setFirst] = useState(false); // the add habit form, from the no-habits view
-  useEffect(() => { if (!pro) setList('habits'); }, [pro]);
   const askSeen = useRef(habitAsk);
   useEffect(() => {
     if (habitAsk === askSeen.current) return;
     askSeen.current = habitAsk;
-    if (list === 'todo') { setAddTask(true); return; }
-    onAddHabit(); // editing lives under Manage
+    if (habits.habits.some((h) => !isTask(h))) setChoose(true); // Add a habit or Edit habits
+    else onAddHabit();
   }, [habitAsk]); // eslint-disable-line react-hooks/exhaustive-deps
   const [dayOpen, setDayOpen] = useState('');
   const [editMode, setEditMode] = useState(false); // the Edit habits sheet
@@ -119,8 +117,6 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
   const k = today();
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
-  const todos = habits.habits.filter((h) => isTask(h)).map((h) => status(habits, h));
-  const pickList = (t: 'habits' | 'todo') => { if (t === 'todo' && !pro) { openPro(E.todoPro); return; } setList(t); };
   const todayC = countsFor(habits, k);
   // No habits yet: an add button in place of this week. The switch follows the habit count one step behind
   // so it can glide instead of jumping.
@@ -178,8 +174,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
             </View>
             {empty ? null : (
               <View style={{ gap: 6, marginTop: 4 }}>
-                {/* Good morning, Name: the second word in the violet gradient */}
-                <GradText size={26} font="head" lh={1.2} lead={content.greet[g].split(' ')[0] + ' '} trail={first_ ? `, ${first_}` : ''} stops={HG}>{content.greet[g].split(' ').slice(1).join(' ')}</GradText>
+                <GradText size={28} font="head" lh={1.2} stops={HG}>{E.heroTitle}</GradText>
                 <Txt size={14.5} color="rgba(235,235,245,0.68)">{content.greetSub}</Txt>
               </View>
             )}
@@ -209,30 +204,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
           <AppCarousel onOpen={onOpen} width={winW - 40} />
         ) : (
         <View style={styles.section}>
-            <View style={styles.secHead}>
-              <GradText size={22} font="head" lead={(list === 'todo' ? content.todosHead : content.habitsHead).split(' ')[0] + ' '} stops={HG} style={{ flex: 1 }}>{(list === 'todo' ? content.todosHead : content.habitsHead).split(' ').slice(1).join(' ')}</GradText>
-              {list === 'habits' && mine.length ? (
-                <Press onPress={() => setEditMode(true)} to={0.95} hitSlop={8} style={styles.link} accessibilityLabel={content.manage}>
-                  <Txt size={14} font="semibold" color="#A78BFA">{content.manage}</Txt>
-                  <Icon name="chev" size={13} color="#A78BFA" width={2.6} />
-                </Press>
-              ) : null}
-            </View>
-
-            {/* Habits and To-do; To-do is Pro */}
-            <ListSwitch list={list} pro={pro} onPick={pickList} counts={[mine.filter((s) => s.done).length + '/' + mine.length, String(todos.filter((s) => !s.done).length)]} />
-
-            {list === 'todo' ? (
-              <View style={{ gap: 10 }}>
-                {todos.length ? null : <Txt size={14} color={colors.muted}>{E.todoEmpty}</Txt>}
-                {todos.map((s, i) => <HabitCard key={s.h.id} s={s} i={i + 2} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
-                {/* the first to-do comes from this button; after that the + button adds them */}
-                {todos.length ? null : <Cta label={E.addTodo} onPress={() => setAddTask(true)} id="addTodo" />}
-              </View>
-            ) : null}
-
-
-            {list === 'habits' ? (
+            {(
               <View style={{ gap: 10 }}>
                 {/* Essentials first: Workout and Meditate for everyone */}
                 <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2 }}>{content.ess.head.toUpperCase()}</Txt>
@@ -242,7 +214,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
                 {mine.length ? <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2, marginTop: 8 }}>{content.ess.yours.toUpperCase()}</Txt> : null}
                 {mine.map((s, i) => <HabitCard key={s.h.id} s={s} i={i} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
               </View>
-            ) : null}
+            )}
           </View>
         )}
       </ScrollView>
@@ -317,7 +289,6 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
           )}
         </Sheet>
       ) : null}
-      {addTask ? <HabitSheet habit={null} task onClose={() => setAddTask(false)} /> : null}
       {editing ? <HabitSheet key={editing.id} habit={editing} task={false} onClose={() => setEditing(null)} /> : null}
     </View>
   );
@@ -401,7 +372,7 @@ type GroupX = 'workout' | 'calm' | 'work' | 'nutrition';
 const GROUPS_X: { id: GroupX; tabs: Tab[] }[] = [
   { id: 'workout', tabs: ['workout'] },
   { id: 'calm', tabs: ['meditate', 'breathe'] },
-  { id: 'work', tabs: ['focus'] },
+  { id: 'work', tabs: ['focus', 'todo'] },
   { id: 'nutrition', tabs: ['recipes'] },
 ];
 // each section's tab: an icon and its colour
@@ -599,33 +570,6 @@ const iconFor = (name: string, i: number): [Ico, string] => {
   return m ? [m[1], m[2]] : [Sparkles, TINTS[i % TINTS.length]];
 };
 
-// Habits | To-do: a white pill slides under the open one. Each side has an icon and a small count
-// (habits done today out of all, to-dos left).
-function ListSwitch({ list, pro, onPick, counts }: { list: 'habits' | 'todo'; pro: boolean; onPick: (t: 'habits' | 'todo') => void; counts: [string, string] }) {
-  const [w, setW] = useState(0);
-  const x = useRef(new Animated.Value(list === 'todo' ? 1 : 0)).current;
-  useEffect(() => { Animated.spring(x, { toValue: list === 'todo' ? 1 : 0, useNativeDriver: true, speed: 16, bounciness: 6 }).start(); }, [list, x]);
-  const half = (w - 10) / 2;
-  return (
-    <View style={styles.lists} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {w ? <Animated.View pointerEvents="none" style={[styles.listPill, { width: half, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, half] }) }] }]} /> : null}
-      {(['habits', 'todo'] as const).map((t, i) => {
-        const on = list === t;
-        const Ic = t === 'habits' ? ListChecks : ClipboardList;
-        return (
-          <Press key={t} onPress={() => onPick(t)} to={0.97} style={styles.listTab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t === 'habits' ? E.tabHabits : E.tabTodo}>
-            <Ic size={17} color={on ? '#0A0A0A' : 'rgba(235,235,245,0.6)'} strokeWidth={2.3} />
-            <Txt size={14.5} font="semibold" color={on ? '#0A0A0A' : 'rgba(235,235,245,0.7)'}>{t === 'habits' ? E.tabHabits : E.tabTodo}</Txt>
-            {t === 'todo' && !pro
-              ? <View style={styles.proBadge}><Txt size={10} font="bold" color="#F5C04A" style={{ letterSpacing: 0.4 }}>PRO</Txt></View>
-              : <View style={[styles.listCount, on && { backgroundColor: 'rgba(0,0,0,0.08)' }]}><Txt size={11} font="bold" color={on ? '#3F3F46' : 'rgba(235,235,245,0.55)'}>{counts[i]}</Txt></View>}
-          </Press>
-        );
-      })}
-    </View>
-  );
-}
-
 // An Essential as a card, like a habit card: its icon, name, a line about today, and the round tick.
 const ESS_LOOK: Record<EssKey, [Ico, string]> = { workout: [Dumbbell, '#FB923C'], meditate: [Flower2, '#A78BFA'] };
 function EssCard({ id, done, onTick, onOpen }: { id: EssKey; done: boolean; onTick: () => void; onOpen: () => void }) {
@@ -650,7 +594,7 @@ function EssCard({ id, done, onTick, onOpen }: { id: EssKey; done: boolean; onTi
 
 // A habit as a card: its icon in a tinted circle, the name and when, and a round tick on the right.
 // Done: the card turns green with a green bar on its left edge.
-function HabitCard({ s, i, onTick, onEdit }: { s: ReturnType<typeof status>; i: number; onTick: () => void; onEdit: () => void }) {
+export function HabitCard({ s, i, onTick, onEdit }: { s: ReturnType<typeof status>; i: number; onTick: () => void; onEdit: () => void }) {
   const obs = useObsidian();
   const off = !s.due && !s.done;
   const run = streak(s.h);

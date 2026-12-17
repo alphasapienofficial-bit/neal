@@ -18,7 +18,7 @@ export const content = {
   greetSub: 'Build habits. Stay active. Feel better.', logHead: "Today's Log", logMore: 'View details', habitsHead: 'Your Habits', todosHead: 'Your To-dos', manage: 'Manage', weekTitle: 'This Week',
   greet: { night: 'Good night', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
   navShort: { home: 'Home', workout: 'Workout', calm: 'Calm', pomodoro: 'Productivity', track: 'Nutrition', settings: 'Settings' } as Record<string, string>,
-  tabShort: { habits: 'Habits', todo: 'To-do', workout: 'Workout', breathe: 'Breathe', meditate: 'Meditate', food: 'Calories', sleep: 'Sleep', study: 'Study', focus: 'Work', recipes: 'Recipes', steps: 'Steps' } as Record<string, string>,
+  tabShort: { habits: 'Habits', todo: 'To-do', workout: 'Workout', breathe: 'Breathe', meditate: 'Meditate', food: 'Calories', sleep: 'Sleep', study: 'Study', focus: 'Pomodoro', recipes: 'Recipes', steps: 'Steps' } as Record<string, string>,
   form: { task: 'Task', duration: 'Duration', rhythm: 'Rhythm' },
   calmTabs: { meditate: 'Meditate', breathe: 'Breathe' },
   lastLine: {
@@ -30,8 +30,8 @@ export const content = {
   sectionSummary: { health: 'Health today', productivity: 'Focus today', workouts: 'workouts this week', calm: 'calm today', kcal: 'kcal eaten', sleep: 'last night', focused: 'focused', sessions: 'sessions', week: 'this week' },
   essentials: {
     appsGrad: 'Essential', appsRest: ' apps', exploreGroups: { workout: 'Workout', calm: 'Calm', work: 'Productivity', nutrition: 'Nutrition' } as Record<string, string>, snacksHead: 'Quick snacks', allApps: 'All Apps', snackStat: (k: string, p: string) => `${k} kcal · ${p} g protein`, carouselGrad: 'Explore', carouselRest: ' apps', emptyEyebrow: 'DAY ONE STARTS NOW', emptyTitle: 'Build your first habit', emptySub: 'Small daily steps add up. Start with one and grow from there.', addOne: 'Add a habit', ideasHead: 'Not sure what to add?', explore: 'Explore apps', emptyLine: 'Start with one small habit. Revybe keeps you on track.',
-    appDesc: { workout: 'Train with plans or quick sessions', meditate: 'A quiet timer for stillness', breathe: 'Guided breathing rhythms', focus: 'Deep work in focused rounds', food: 'Log meals and calories', sleep: 'Track bedtime and wake', recipes: 'Healthy meals and quick snacks', steps: 'Log your daily steps' } as Record<string, string>, todayCount: (d: number, n: number) => `${d} of ${n} today`, appsHead: 'What will you work on today?', weekGrad: 'This', weekRest: ' week',
-    apps: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breathe', focus: 'Pomodoro', food: 'Track Calories', sleep: 'Log Sleep', recipes: 'Recipes', steps: 'Log Steps' } as Record<string, string>,
+    appDesc: { workout: 'Train with plans or quick sessions', meditate: 'A quiet timer for stillness', breathe: 'Guided breathing rhythms', focus: 'Deep work in focused rounds', food: 'Log meals and calories', sleep: 'Track bedtime and wake', recipes: 'Healthy meals and quick snacks', steps: 'Log your daily steps', todo: 'Tasks for today, ticked off' } as Record<string, string>, todayCount: (d: number, n: number) => `${d} of ${n} today`, appsHead: 'What will you work on today?', weekGrad: 'This', weekRest: ' week',
+    apps: { workout: 'Workout', meditate: 'Meditate', breathe: 'Breathe', focus: 'Pomodoro', food: 'Track Calories', sleep: 'Log Sleep', recipes: 'Recipes', steps: 'Log Steps', todo: 'To-do' } as Record<string, string>,
     status: { week: (n: number) => `${n} this week`, min: (n: number) => `${n} min today`, kcal: (k: string) => `${k} kcal today`, noSleep: 'Not logged' },
     title: 'Essential habits', yours: 'Your habits', titleGrad: 'Essential', titleRest: ' habits', yoursGrad: 'Your', yoursRest: ' habits', yoursTodoRest: ' to-dos', today: 'Today', doneWord: 'Done', notDone: 'Not done',
     dayLabel: (d: string, x: number, n: number) => `${d}: ${x} of ${n} done`, add: 'Add your habits', thisWeek: 'This week', streakDays: (n: number) => `${n} day streak`, summary: 'Summary', sumSub: 'What you have done this week',
@@ -50,7 +50,7 @@ export const content = {
     start: { workout: 'Start', meditate: 'Start', breathe: 'Start', focus: 'Start' } as Record<string, string>,
     startLabel: { workout: 'Start a workout', meditate: 'Start meditating', breathe: 'Start breath work', focus: 'Start a focus session' } as Record<string, string>,
     heroFirst: 'Let\'s build your first habit today.', heroToday: (d: number, n: number) => (d >= n ? (n === 1 ? 'Today\'s habit is done. Lovely.' : `All ${n} habits done today. Lovely.`) : `${d} of ${n} ${n === 1 ? 'habit' : 'habits'} done today`), heroFree: 'Nothing due today. Enjoy it.',
-    tabHabits: 'Habits', tabTodo: 'To-do', todoEmpty: 'Nothing on your list yet. Add what needs doing today.', addTodo: 'Add a to-do', todoPro: 'A to-do list',
+    tabHabits: 'Habits', tabTodo: 'To-do', todoEmpty: 'Nothing on your list yet. Add what needs doing today.', addTodo: 'Add a to-do', todoPro: 'A to-do list', todoLockTitle: 'Your to-do list', todoLockText: 'Keep the day\'s tasks in one place and tick them off as you go. To-do is part of Revybe Pro.', todoUnlock: 'Unlock To-do', todoLeft: (n: number) => `${n} left today`, heroTitle: 'Habits',
     exploreHead: 'Explore', exploreSub: 'Jump into an app', chooseTitle: 'Your habits', chooseAdd: 'Add a habit', chooseAddSub: 'Start something new to track', chooseEdit: 'Edit habits', chooseEditSub: 'Rename, reorder or remove',
     legendHabits: 'Habits', weekOf: (x: string) => `${x} this week`,
     wkWork: (n: number) => `${n} of 3 sessions`, wkMin: (n: number, g: number) => `${n} of ${g} min`, wkFocus: (n: number) => `${n} of 10 rounds`, wkDays: (n: number) => `${n} of 7 days logged`, wkNights: (n: number) => `${n} of 7 nights`, wkKcal: (a: string, b: string) => `${a} of ${b} kcal`,
@@ -65,7 +65,7 @@ export const content = {
   },
   nav: { habit: 'Add or edit habits', settings: 'Settings', home: 'Home', productivity: 'Productivity', health: 'Health', pomodoro: 'Pomodoro', meditateNav: 'Meditate', habits: 'Habits', todo: 'To-do', study: 'Study', focus: 'Work', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', breathe: 'Breathe', food: 'Track Calories', recipes: 'Recipes' } as Record<string, string>,
   subs: { habits: 'Small things, every day', todo: 'What needs doing today', study: 'Pomodoro and flashcards', focus: 'One task, zero distractions', workout: 'Train and track progress', sleep: 'Rest and recover', meditate: 'Sit, settle, be still', breathe: 'Guided breathing', food: 'Log what you eat today', recipes: 'Cook something good, or add your own' } as Record<string, string>,
-  titles: { home: '', habits: 'Habits', todo: 'Habits', study: 'Productivity', focus: 'Productivity', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', breathe: 'Breathe', food: 'Track Calories', recipes: 'Healthy Recipes' },
+  titles: { home: '', habits: 'Habits', todo: 'Productivity', study: 'Productivity', focus: 'Productivity', workout: 'Workout', sleep: 'Sleep', meditate: 'Meditate', breathe: 'Breathe', food: 'Track Calories', recipes: 'Healthy Recipes' },
   start: {
     eyebrow: 'Revybe',
     ask: 'What do you want to do today?',

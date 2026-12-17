@@ -28,14 +28,14 @@ export const GROUPS: Record<Group, Tab[]> = {
   home: ['home'],
   workout: ['workout'],
   calm: ['meditate', 'breathe'],
-  pomodoro: ['focus'],
+  pomodoro: ['focus', 'todo'],
   track: ['recipes'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
   home: [],
   workout: [],
   calm: ['meditate', 'breathe'],
-  pomodoro: [],
+  pomodoro: ['focus', 'todo'],
   track: [],
 };
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';

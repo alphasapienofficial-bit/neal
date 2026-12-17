@@ -28,6 +28,7 @@ import { FocusScreen } from './screens/Focus';
 import { FoodScreen } from './screens/Food';
 import { SleepLogDialog } from './screens/Sleep';
 import { StepsSheet } from './screens/Steps';
+import { TodoScreen } from './screens/Todo';
 import { CaloriesSheet, LogChip, LogKind } from './components/LogChips';
 import { StudyScreen } from './screens/Study';
 import { NotesScreen } from './screens/Notes';
@@ -58,6 +59,7 @@ function Main() {
   const [workoutPlan, setWorkoutPlan] = useState(0);
   const [calmPlay, setCalmPlay] = useState(0);
   const [breathePlay, setBreathePlay] = useState(0);
+  const [todoAdd, setTodoAdd] = useState(0);
   const [logOpen, setLogOpen] = useState<LogKind | ''>(''); // the Sleep, Calories or Steps sheet
   const [cardAdd, setCardAdd] = useState(0);
   const [studyView, setStudyView] = useState<'pomo' | 'cards'>('pomo');
@@ -92,7 +94,8 @@ function Main() {
   // and on Home a + that offers habit, to-do, workout plan or recipe.
   const fab = (() => {
     // Home with habits: a + that adds one, or offers Add a habit / Edit habits
-    if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.fab.addHabit, icon: 'plus', run: () => setHabitAsk((n) => n + 1) } : null;
+    if (tab === 'home') return st.habits.habits.some((h) => !isTask(h)) ? { label: content.nav.habit, icon: 'plus', run: () => setHabitAsk((n) => n + 1) } : null;
+    if (tab === 'todo') return { label: content.home.addTodo, icon: 'plus', run: () => setTodoAdd((n) => n + 1) };
     if (tab === 'study' || tab === 'focus') return { label: content.fab.startFocus, icon: 'play', run: () => setFocusAsk((n) => n + 1) };
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'recipes') return { label: content.fab.addRecipe, icon: 'plus', run: () => setRecipeAdd((n) => n + 1) };
@@ -124,6 +127,7 @@ function Main() {
           <Animated.View style={styles.body}>
             <View style={page('home')} pointerEvents={pe('home')} {...ax('home')}><HomeScreen onOpen={go} onLog={setLogOpen} onMenu={() => setMenu(true)} onAddHabit={() => addItem(false)} habitAsk={habitAsk} top={insets.top + 10} bottom={bottom} /></View>
             <View style={page('focus')} pointerEvents={pe('focus')} {...ax('focus')}><FocusScreen visible={tab === 'focus'} bottom={navSpace} ask={focusAsk} /></View>
+            <View style={page('todo')} pointerEvents={pe('todo')} {...ax('todo')}><TodoScreen add={todoAdd} bottom={bottom} /></View>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
             <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={navSpace} visible={tab === 'meditate'} onTab={go} /></View>
             <View style={page('breathe')} pointerEvents={pe('breathe')} {...ax('breathe')}><BreatheScreen play={breathePlay} bottom={navSpace} visible={tab === 'breathe'} onTab={go} /></View>
