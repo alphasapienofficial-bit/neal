@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-export function Shimmer({ id = 'shim', strength = 0.3 }: { id?: string; strength?: number }) {
+export function Shimmer({ id = 'shim', strength = 0.3, color = '#FFFFFF' }: { id?: string; strength?: number; color?: string }) {
   const x = useRef(new Animated.Value(0)).current;
   const [w, setW] = useState(0);
   useEffect(() => {
@@ -25,11 +25,11 @@ export function Shimmer({ id = 'shim', strength = 0.3 }: { id?: string; strength
           <Svg width={band} height="100%">
             <Defs>
               <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
-                <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity={0.08} />
-                <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={strength} />
-                <Stop offset="0.65" stopColor="#FFFFFF" stopOpacity={0.08} />
-                <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+                <Stop offset="0" stopColor={color} stopOpacity={0} />
+                <Stop offset="0.35" stopColor={color} stopOpacity={0.08} />
+                <Stop offset="0.5" stopColor={color} stopOpacity={strength} />
+                <Stop offset="0.65" stopColor={color} stopOpacity={0.08} />
+                <Stop offset="1" stopColor={color} stopOpacity={0} />
               </LinearGradient>
             </Defs>
             <Rect width={band} height="100%" fill={`url(#${id})`} />

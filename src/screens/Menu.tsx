@@ -38,8 +38,7 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
 
 
 export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabit: (h: Habit) => void }) {
-  const { pro, openPro, restore, confirm, wipe, toast, prefs, setPrefs } = useStore();
-  const look = prefs.theme || 'violet';
+  const { pro, openPro, restore, confirm, wipe, toast } = useStore();
   const insets = useSafeAreaInsets();
   const bk = useBackup();
   const [what, setWhat] = useState(false);
@@ -100,30 +99,6 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                   </View>
                 </Press>
               )}
-
-              <Label>{M.look}</Label>
-              {/* Theme: two cards with a small preview of each look */}
-              <View style={styles.looks}>
-                {(['violet', 'obsidian'] as const).map((t) => {
-                  const on = look === t;
-                  return (
-                    <Press key={t} to={0.96} onPress={() => setPrefs((p) => { p.theme = t; })} style={[styles.lookCard, on && styles.lookOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={M.looks[t]}>
-                      <View style={styles.lookPrev}>
-                        <Grad radius={14} stops={t === 'violet' ? ['#000000', '#120822', '#2A1150'] : ['#1A1A1C', '#050506', '#000000']} x1={0} y1={0} x2={1} y2={1} />
-                        <View style={[styles.lookBar, { backgroundColor: t === 'violet' ? '#A855F7' : '#E4E4E7', width: '55%' }]} />
-                        <View style={[styles.lookBar, { backgroundColor: 'rgba(255,255,255,0.18)', width: '80%' }]} />
-                        <View style={{ flexDirection: 'row', gap: 4 }}>
-                          {['#22C55E', '#FB923C', '#8B5CF6'].map((c) => <View key={c} style={[styles.lookDot, { borderColor: c }]} />)}
-                        </View>
-                      </View>
-                      <View style={styles.lookRow}>
-                        <Txt size={14} font="semibold" style={{ flex: 1 }}>{M.looks[t]}</Txt>
-                        <View style={[styles.lookRadio, on && styles.lookRadioOn]}>{on ? <Icon name="check" size={11} color="#0A0A0A" width={3.4} /> : null}</View>
-                      </View>
-                    </Press>
-                  );
-                })}
-              </View>
 
               <Label>{M.backup}</Label>
               <View style={styles.group}>

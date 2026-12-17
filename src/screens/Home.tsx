@@ -1,6 +1,6 @@
 // Home: a hero (Revybe, the greeting and Explore apps: a sideways row of app cards, each with a bar for how
 // much you did this week), then Your habits: this week's day pills and your habit cards.
-import { Apple, Brain, Briefcase, CalendarDays, Droplet, Flower2, PenLine, Smartphone, Sun, BookOpen, Cookie, Dumbbell, Footprints, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
+import { ClipboardList, ListChecks, Apple, Brain, Briefcase, CalendarDays, Droplet, Flower2, PenLine, Smartphone, Sun, BookOpen, Cookie, Dumbbell, Footprints, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -9,6 +9,7 @@ import { GradText } from '../components/GradText';
 import { Grad, Shine } from '../components/Grad';
 import { HabitSheet } from '../components/HabitSheet';
 import { Cta } from '../components/Cta';
+import { Shimmer } from '../components/Shimmer';
 import { Obsidian } from '../components/Obsidian';
 import { useHead, useObsidian } from '../components/useLook';
 import { LogChip, LogKind } from '../components/LogChips';
@@ -163,7 +164,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
       <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom - NAV_H + 130 }]} showsVerticalScrollIndicator={false}>
         {/* the hero: brand, greeting and the apps. With no habits yet it is a card in the middle of the screen
             with an add button; once there is one it slides up and sits at the top with curved bottom corners. */}
-        <View style={[styles.hero, obs && { borderColor: 'rgba(255,255,255,0.1)' }, { paddingTop: top }, empty && { minHeight: Math.round(winH * 0.62), justifyContent: 'space-between', paddingBottom: 26 }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
+        <View style={[styles.hero, { paddingTop: top }, empty && { minHeight: Math.round(winH * 0.62), justifyContent: 'space-between', paddingBottom: 26 }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
           <Glow height={heroH || 600} />
           <View style={styles.head}>
             <View style={styles.heroTop}>
@@ -214,18 +215,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
             </View>
 
             {/* Habits and To-do; To-do is Pro */}
-            <View style={styles.lists}>
-              {(['habits', 'todo'] as const).map((t) => {
-                const on = list === t;
-                return (
-                  <Press key={t} onPress={() => pickList(t)} to={0.97} style={styles.listTab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t === 'habits' ? E.tabHabits : E.tabTodo}>
-                    <View pointerEvents="none" style={[styles.listFill, obs && { backgroundColor: '#F5F5F7' }, { opacity: on ? 1 : 0 }]} />
-                    <Txt size={15} font="semibold" color={on ? '#1A1033' : 'rgba(235,235,245,0.7)'}>{t === 'habits' ? E.tabHabits : E.tabTodo}</Txt>
-                    {t === 'todo' && !pro ? <View style={styles.proBadge}><Txt size={10.5} font="bold" color="#F5C04A" style={{ letterSpacing: 0.4 }}>PRO</Txt></View> : null}
-                  </Press>
-                );
-              })}
-            </View>
+            <ListSwitch list={list} pro={pro} onPick={pickList} counts={[mine.filter((s) => s.done).length + '/' + mine.length, String(todos.filter((s) => !s.done).length)]} />
 
             {list === 'todo' ? (
               <View style={{ gap: 10 }}>
@@ -314,7 +304,8 @@ function ExploreChip({ onOpen, bottom }: { onOpen: (t: Tab) => void; bottom: num
   return (
     <>
       <Press onPress={() => setOpen(true)} to={0.95} buzz style={[styles.explore, { bottom }, obs && styles.exploreObs]} accessibilityLabel={E.explore}>
-        <Grad radius={99} stops={obs ? ['#FFFFFF', '#F4F4F5', '#E4E4E7'] : ['#FFFFFF', '#F5F2FF', '#E7E0FF']} x1={0} y1={0} x2={1} y2={1} />
+        <Grad radius={99} stops={['#FFFFFF', '#F4F4F5', '#E4E4E7']} x1={0} y1={0} x2={1} y2={1} />
+        <Shimmer id="exploreShim" strength={0.28} color="#8B5CF6" />
         <View style={styles.exploreIcons}>
           {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: x.tint }]}><x.Ic size={14} color="#FFFFFF" strokeWidth={2.5} /></View>)}
         </View>
@@ -580,6 +571,33 @@ const iconFor = (name: string, i: number): [Ico, string] => {
   return m ? [m[1], m[2]] : [Sparkles, TINTS[i % TINTS.length]];
 };
 
+// Habits | To-do: a white pill slides under the open one. Each side has an icon and a small count
+// (habits done today out of all, to-dos left).
+function ListSwitch({ list, pro, onPick, counts }: { list: 'habits' | 'todo'; pro: boolean; onPick: (t: 'habits' | 'todo') => void; counts: [string, string] }) {
+  const [w, setW] = useState(0);
+  const x = useRef(new Animated.Value(list === 'todo' ? 1 : 0)).current;
+  useEffect(() => { Animated.spring(x, { toValue: list === 'todo' ? 1 : 0, useNativeDriver: true, speed: 16, bounciness: 6 }).start(); }, [list, x]);
+  const half = (w - 10) / 2;
+  return (
+    <View style={styles.lists} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w ? <Animated.View pointerEvents="none" style={[styles.listPill, { width: half, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, half] }) }] }]} /> : null}
+      {(['habits', 'todo'] as const).map((t, i) => {
+        const on = list === t;
+        const Ic = t === 'habits' ? ListChecks : ClipboardList;
+        return (
+          <Press key={t} onPress={() => onPick(t)} to={0.97} style={styles.listTab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t === 'habits' ? E.tabHabits : E.tabTodo}>
+            <Ic size={17} color={on ? '#0A0A0A' : 'rgba(235,235,245,0.6)'} strokeWidth={2.3} />
+            <Txt size={14.5} font="semibold" color={on ? '#0A0A0A' : 'rgba(235,235,245,0.7)'}>{t === 'habits' ? E.tabHabits : E.tabTodo}</Txt>
+            {t === 'todo' && !pro
+              ? <View style={styles.proBadge}><Txt size={10} font="bold" color="#F5C04A" style={{ letterSpacing: 0.4 }}>PRO</Txt></View>
+              : <View style={[styles.listCount, on && { backgroundColor: 'rgba(0,0,0,0.08)' }]}><Txt size={11} font="bold" color={on ? '#3F3F46' : 'rgba(235,235,245,0.55)'}>{counts[i]}</Txt></View>}
+          </Press>
+        );
+      })}
+    </View>
+  );
+}
+
 // A habit as a card: its icon in a tinted circle, the name and when, and a round tick on the right.
 // Done: the card turns green with a green bar on its left edge.
 function HabitCard({ s, i, onTick, onEdit }: { s: ReturnType<typeof status>; i: number; onTick: () => void; onEdit: () => void }) {
@@ -650,8 +668,7 @@ function WeekCard({ days, onDay }: { days: WeekDay[]; onDay: (d: string) => void
   return (
     <View style={[styles.weekCard, obs && styles.weekCardObs]}>
       {obs ? <><View pointerEvents="none" style={styles.obsBase} /><Obsidian /></> : <Grad radius={28} stops={['#1A1030', '#120A22', '#1C0F38']} x1={0} y1={0} x2={0.4} y2={1} />}
-      <View pointerEvents="none" style={[styles.weekEdge, obs && styles.weekEdgeObs]} />
-      <View style={styles.weekHead}>
+            <View style={styles.weekHead}>
         <CalendarDays size={20} color="#F5F5F7" strokeWidth={2} />
         <GradText size={17} font="semibold" lead={content.weekTitle.split(' ')[0] + ' '} stops={HG} style={{ flex: 1 }}>{content.weekTitle.split(' ').slice(1).join(' ')}</GradText>
         <Txt size={13.5} color="rgba(235,235,245,0.72)">{`${now.getDate()} ${MONTHS[now.getMonth()]}, ${WEEK[now.getDay()].slice(0, 3)}`}</Txt>
@@ -662,7 +679,7 @@ function WeekCard({ days, onDay }: { days: WeekDay[]; onDay: (d: string) => void
       {/* what the rings mean: small badges under the days */}
       <View style={styles.legend}>
         {([[GREEN, E.legendHabits], [MARK.work, E.legendWork], [MARK.calm, E.legendCalm]] as const).map(([c, t]) => (
-          <View key={t} style={[styles.legendItem, { backgroundColor: `${c}1A`, borderColor: `${c}40` }]}>
+          <View key={t} style={styles.legendItem}>
             <View style={[styles.legendRing, { borderColor: c }]} />
             <Txt size={11.5} font="medium" color="rgba(245,245,247,0.88)">{t}</Txt>
           </View>
@@ -703,29 +720,22 @@ function Glow({ height }: { height: number }) {
   const { width } = useWindowDimensions();
   const cx = width * 1.02, cy = -height * 0.08;
   if (obs) return (
-    // Obsidian: pure black, a cold white sheen from the top left, a faint diagonal glint and a thin white edge
+    // Obsidian: pure black with one soft white sheen in the top left and a hairline along the bottom
     <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
-        <LinearGradient id="obsSheen" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.09" />
-          <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity="0.025" />
+        <RadialGradient id="obsSheen" cx="10%" cy="0%" r="75%">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.08" />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-        </LinearGradient>
-        <LinearGradient id="obsGlint" x1="0" y1="0" x2="1" y2="0.6">
-          <Stop offset="0.38" stopColor="#FFFFFF" stopOpacity="0" />
-          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.04" />
-          <Stop offset="0.62" stopColor="#FFFFFF" stopOpacity="0" />
-        </LinearGradient>
+        </RadialGradient>
         <LinearGradient id="obsEdge" x1="0" y1="0" x2="1" y2="0">
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
-          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.35" />
+          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.22" />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </LinearGradient>
       </Defs>
       <Rect width={width} height={height} fill="#000000" />
       <Rect width={width} height={height} fill="url(#obsSheen)" />
-      <Rect width={width} height={height} fill="url(#obsGlint)" />
-      <Rect x={width * 0.15} y={height - 1.2} width={width * 0.7} height={1.2} fill="url(#obsEdge)" />
+      <Rect x={width * 0.1} y={height - 1} width={width * 0.8} height={1} fill="url(#obsEdge)" />
     </Svg>
   );
   return (
@@ -762,10 +772,12 @@ function Glow({ height }: { height: number }) {
 }
 
 const styles = StyleSheet.create({
-  weekCardObs: { backgroundColor: '#050506', borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 18px 40px -24px rgba(0,0,0,1)' },
+  listPill: { position: 'absolute', top: 5, bottom: 5, left: 5, borderRadius: 99, backgroundColor: '#F5F5F7', boxShadow: '0px 6px 16px -8px rgba(255,255,255,0.45)' },
+  listCount: { minWidth: 22, height: 20, paddingHorizontal: 6, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  weekCardObs: { backgroundColor: '#050506', borderColor: 'rgba(255,255,255,0.08)', boxShadow: 'none' },
   weekEdgeObs: { backgroundColor: 'rgba(255,255,255,0.35)', boxShadow: '0px 0px 12px 1px rgba(255,255,255,0.18)' },
   obsBase: { ...StyleSheet.absoluteFillObject, backgroundColor: '#060607' },
-  dayNowObs: { backgroundColor: '#F5F5F7', borderColor: '#FFFFFF', boxShadow: '0px 0px 20px -6px rgba(255,255,255,0.55)' },
+  dayNowObs: { backgroundColor: '#F5F5F7', boxShadow: '0px 6px 18px -8px rgba(255,255,255,0.5)' },
   cardObs: { backgroundColor: '#070708', borderColor: 'rgba(255,255,255,0.09)' },
   secHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -773,7 +785,7 @@ const styles = StyleSheet.create({
   cardMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 },
   hIc: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   wrap: { flexGrow: 1, gap: 28, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 24, gap: 22, overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: '#07070A', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(167,139,250,0.14)' },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 24, gap: 22, overflow: 'hidden', borderBottomLeftRadius: 36, borderBottomRightRadius: 36, backgroundColor: '#000000', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.07)' },
   brandMark: { width: 11, height: 11, borderRadius: 3, overflow: 'hidden', transform: [{ rotate: '45deg' }] },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36, marginBottom: 0 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -785,7 +797,7 @@ const styles = StyleSheet.create({
   section: { gap: 14 },
   go: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingLeft: 14, paddingRight: 10, borderRadius: 99, backgroundColor: '#F5F5F7' },
   week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, alignItems: 'center', gap: 5, paddingTop: 10, paddingBottom: 9, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  day: { flex: 1, alignItems: 'center', gap: 5, paddingTop: 10, paddingBottom: 9, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.035)' },
   dayNow: { backgroundColor: '#F4F1FF', borderColor: '#FFFFFF', boxShadow: '0px 0px 22px -4px rgba(196,181,253,0.65)' },
   weekHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -810,11 +822,11 @@ const styles = StyleSheet.create({
   legendRing: { width: 10, height: 10, borderRadius: 5, borderWidth: 2.2 },
   marks: { flexDirection: 'row', gap: 3 },
   mark: { width: 6, height: 6, borderRadius: 3 },
-  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 11, borderRadius: 99, borderWidth: 1 },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendTick: { width: 11, height: 11, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
-  lists: { flexDirection: 'row', padding: 5, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  listTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, borderRadius: 99, overflow: 'hidden' },
+  lists: { flexDirection: 'row', padding: 5, height: 56, borderRadius: 99, backgroundColor: '#0C0C0E', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  listTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 99 },
   listFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#EDE9FE' },
   proBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: 'rgba(245,192,74,0.14)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.55)' },
   weekCard: { gap: 16, padding: 16, borderRadius: 28, overflow: 'hidden', backgroundColor: '#140C26', borderWidth: 1, borderColor: 'rgba(167,139,250,0.28)', boxShadow: '0px 18px 40px -22px rgba(124,58,237,0.8)' },
