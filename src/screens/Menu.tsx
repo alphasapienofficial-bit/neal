@@ -38,7 +38,8 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
 
 
 export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabit: (h: Habit) => void }) {
-  const { pro, openPro, restore, confirm, wipe, toast } = useStore();
+  const { pro, openPro, restore, confirm, wipe, toast, prefs, setPrefs } = useStore();
+  const look = prefs.theme || 'violet';
   const insets = useSafeAreaInsets();
   const bk = useBackup();
   const [what, setWhat] = useState(false);
@@ -99,6 +100,30 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                   </View>
                 </Press>
               )}
+
+              <Label>{M.look}</Label>
+              {/* Theme: two cards with a small preview of each look */}
+              <View style={styles.looks}>
+                {(['violet', 'obsidian'] as const).map((t) => {
+                  const on = look === t;
+                  return (
+                    <Press key={t} to={0.96} onPress={() => setPrefs((p) => { p.theme = t; })} style={[styles.lookCard, on && styles.lookOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={M.looks[t]}>
+                      <View style={styles.lookPrev}>
+                        <Grad radius={14} stops={t === 'violet' ? ['#000000', '#120822', '#2A1150'] : ['#1A1A1C', '#050506', '#000000']} x1={0} y1={0} x2={1} y2={1} />
+                        <View style={[styles.lookBar, { backgroundColor: t === 'violet' ? '#A855F7' : '#E4E4E7', width: '55%' }]} />
+                        <View style={[styles.lookBar, { backgroundColor: 'rgba(255,255,255,0.18)', width: '80%' }]} />
+                        <View style={{ flexDirection: 'row', gap: 4 }}>
+                          {['#22C55E', '#FB923C', '#8B5CF6'].map((c) => <View key={c} style={[styles.lookDot, { borderColor: c }]} />)}
+                        </View>
+                      </View>
+                      <View style={styles.lookRow}>
+                        <Txt size={14} font="semibold" style={{ flex: 1 }}>{M.looks[t]}</Txt>
+                        <View style={[styles.lookRadio, on && styles.lookRadioOn]}>{on ? <Icon name="check" size={11} color="#0A0A0A" width={3.4} /> : null}</View>
+                      </View>
+                    </Press>
+                  );
+                })}
+              </View>
 
               <Label>{M.backup}</Label>
               <View style={styles.group}>
@@ -169,6 +194,15 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
 }
 
 const styles = StyleSheet.create({
+  looks: { flexDirection: 'row', gap: 10, marginBottom: 8 },
+  lookCard: { flex: 1, gap: 10, padding: 10, borderRadius: 20, backgroundColor: colors.surf2, borderWidth: 1.5, borderColor: colors.line },
+  lookOn: { borderColor: '#F5F5F7' },
+  lookPrev: { height: 86, borderRadius: 14, overflow: 'hidden', padding: 10, gap: 7, justifyContent: 'flex-end', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  lookBar: { height: 6, borderRadius: 3 },
+  lookDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5 },
+  lookRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2 },
+  lookRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: colors.lineHi, alignItems: 'center', justifyContent: 'center' },
+  lookRadioOn: { backgroundColor: '#F5F5F7', borderColor: '#F5F5F7' },
   whatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   whatTick: { width: 20, height: 20, borderRadius: 10, marginTop: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.good },
   whatNot: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },

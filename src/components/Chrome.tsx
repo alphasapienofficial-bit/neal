@@ -141,7 +141,7 @@ export function BottomNav({ tab, onGroup, add, bar = true }: { tab: Tab; onGroup
       </> : null}
       {add && add.icon === 'plus' ? (
         // above the nav; on Home (no nav) it sits clear of the Explore apps chip
-        <Fab label={add.label} onPress={add.run} style={[styles.fabAt, { bottom: bar ? insets.bottom + 12 + 58 + 14 + (add.lift || 0) : insets.bottom + 14 + 40 + 16 }]} />
+        <Fab label={add.label} onPress={add.run} style={[styles.fabAt, { bottom: bar ? insets.bottom + 12 + 58 + 14 + (add.lift || 0) : insets.bottom + 16 + 48 + 14 }]} />
       ) : null}
     </View>
   );
