@@ -737,7 +737,6 @@ function Glow({ height }: { height: number }) {
       </Defs>
       <Rect width={width} height={height} fill="#000000" />
       <Rect width={width} height={height} fill="url(#obsSheen)" />
-      <Rect x={width * 0.1} y={height - 1} width={width * 0.8} height={1} fill="url(#obsEdge)" />
     </Svg>
   );
   return (
@@ -786,8 +785,8 @@ const styles = StyleSheet.create({
   weekEdge: { position: 'absolute', left: '15%', right: '15%', bottom: 0, height: 1.5, backgroundColor: 'rgba(196,181,253,0.6)', boxShadow: '0px 0px 14px 2px rgba(167,139,250,0.5)' },
   cardMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 },
   hIc: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  wrap: { flexGrow: 1, gap: 28, paddingHorizontal: 20 },
-  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 24, gap: 22, overflow: 'hidden', borderBottomLeftRadius: 36, borderBottomRightRadius: 36, backgroundColor: '#000000', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.07)' },
+  wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
+  hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 0, gap: 22, backgroundColor: '#000000' }, // no border or rounded edge: it runs straight into the habits below
   brandMark: { width: 11, height: 11, borderRadius: 3, overflow: 'hidden', transform: [{ rotate: '45deg' }] },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36, marginBottom: 0 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
