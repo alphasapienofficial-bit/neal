@@ -840,8 +840,6 @@ const styles = StyleSheet.create({
   weekCard: { gap: 16, padding: 16, borderRadius: 28, overflow: 'hidden', backgroundColor: '#140C26', borderWidth: 1, borderColor: 'rgba(167,139,250,0.28)', boxShadow: '0px 18px 40px -22px rgba(124,58,237,0.8)' },
   weekScore: { height: 24, paddingHorizontal: 10, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   addFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
-  essCard: { minHeight: 64, gap: 12 },
-  essIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   progChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(34,197,94,0.1)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.3)' },
   month: { gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   monthHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
