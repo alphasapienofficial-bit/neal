@@ -208,9 +208,11 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
               <View style={{ gap: 10 }}>
                 {/* Essentials first: Workout and Meditate for everyone */}
                 <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2 }}>{content.ess.head.toUpperCase()}</Txt>
-                {(['workout', 'meditate'] as const).map((id) => (
-                  <EssCard key={id} id={id} done={essDone(id, k)} onTick={() => tickEss(id)} onOpen={() => onOpen(id)} />
-                ))}
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {(['workout', 'meditate'] as const).map((id) => (
+                    <EssCard key={id} id={id} done={essDone(id, k)} onTick={() => tickEss(id)} onOpen={() => onOpen(id)} />
+                  ))}
+                </View>
                 {mine.length ? <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2, marginTop: 8 }}>{content.ess.yours.toUpperCase()}</Txt> : null}
                 {mine.map((s, i) => <HabitCard key={s.h.id} s={s} i={i} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
               </View>
@@ -577,17 +579,18 @@ function EssCard({ id, done, onTick, onOpen }: { id: EssKey; done: boolean; onTi
   const [Ic, tint] = ESS_LOOK[id];
   const c = done ? GREEN : tint;
   return (
-    <View style={[styles.card, obs && styles.cardObs, done && styles.cardDone]}>
+    // half-width tile: icon and tick on top, the name and a short line under them
+    <View style={[styles.essCard, obs && styles.cardObs, done && styles.cardDone]}>
       {obs && !done ? <Obsidian /> : null}
-      {done ? <View pointerEvents="none" style={styles.cardBar} /> : null}
-      <Press onPress={onOpen} to={0.99} style={styles.cardMain} accessibilityLabel={content.ess.start[id]}>
-        <View style={[styles.hIc, { backgroundColor: `${c}24`, borderColor: `${c}40` }]}><Ic size={24} color={c} strokeWidth={2.2} /></View>
-        <View style={{ flex: 1, gap: 3 }}>
-          <Txt size={16.5} font="semibold" numberOfLines={1}>{content.ess.names[id]}</Txt>
-          <Txt size={13} color="rgba(235,235,245,0.62)" numberOfLines={1}>{done ? content.ess.subOn : id === 'workout' ? content.ess.subWorkout : content.ess.subMeditate}</Txt>
-        </View>
+      {done ? <View pointerEvents="none" style={styles.essBar} /> : null}
+      <View style={styles.essTop}>
+        <Press onPress={onOpen} to={0.95} style={[styles.essIc, { backgroundColor: `${c}24`, borderColor: `${c}40` }]} accessibilityLabel={content.ess.start[id]}><Ic size={22} color={c} strokeWidth={2.2} /></Press>
+        <Check done={done} label={content.ess.names[id]} onPress={onTick} />
+      </View>
+      <Press onPress={onOpen} to={0.98} style={{ gap: 2 }} accessibilityLabel={content.ess.start[id]}>
+        <Txt size={16} font="semibold" numberOfLines={1}>{content.ess.names[id]}</Txt>
+        <Txt size={12.5} color={done ? GREEN : 'rgba(235,235,245,0.6)'} numberOfLines={1}>{done ? content.ess.subOn : content.ess.subShort}</Txt>
       </Press>
-      <Check done={done} label={content.ess.names[id]} onPress={onTick} />
     </View>
   );
 }
@@ -773,6 +776,10 @@ function Glow({ height }: { height: number }) {
 }
 
 const styles = StyleSheet.create({
+  essCard: { flex: 1, gap: 12, padding: 14, borderRadius: 22, overflow: 'hidden', backgroundColor: '#100C1A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  essTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  essIc: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  essBar: { position: 'absolute', left: 0, right: 0, top: 0, height: 3, backgroundColor: GREEN },
   listPill: { position: 'absolute', top: 5, bottom: 5, left: 5, borderRadius: 99, backgroundColor: '#F5F5F7', boxShadow: '0px 6px 16px -8px rgba(255,255,255,0.45)' },
   listCount: { minWidth: 22, height: 20, paddingHorizontal: 6, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   weekCardObs: { backgroundColor: '#050506', borderColor: 'rgba(255,255,255,0.08)', boxShadow: 'none' },

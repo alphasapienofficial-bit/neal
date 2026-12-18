@@ -406,7 +406,7 @@ export const content = {
   },
   ess: {
     head: 'Essentials', yours: 'Your habits', names: { workout: 'Workout', meditate: 'Meditate' } as Record<string, string>,
-    subOn: 'Done today', subWorkout: 'Start a workout or mark it done', subMeditate: 'Meditate or mark it done',
+    subOn: 'Done today', subShort: 'Not done yet', subWorkout: 'Start a workout or mark it done', subMeditate: 'Meditate or mark it done',
     askTitle: (n: string) => `Mark ${n} as done?`, askText: 'It counts for today in your Essentials.', markDone: 'Mark as done',
     start: { workout: 'Start workout', meditate: 'Start meditating' } as Record<string, string>,
     pickText: { workout: 'Do a workout now, or mark today as done if you already did one.', meditate: 'Meditate now, or mark today as done if you already did.' } as Record<string, string>,
