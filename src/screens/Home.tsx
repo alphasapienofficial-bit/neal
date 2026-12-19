@@ -305,10 +305,10 @@ function ExploreChip({ onOpen, bottom }: { onOpen: (t: Tab) => void; bottom: num
   return (
     <>
       <Press onPress={() => setOpen(true)} to={0.95} buzz style={[styles.explore, { bottom }, obs && styles.exploreObs]} accessibilityLabel={E.explore}>
-        <Grad radius={99} stops={['#FFFFFF', '#F4F4F5', '#E4E4E7']} x1={0} y1={0} x2={1} y2={1} />
-        <Shimmer id="exploreShim" strength={0.28} color="#8B5CF6" />
+        <Obsidian />
+        <Shimmer id="exploreShim" strength={0.16} />
         <View style={styles.exploreIcons}>
-          {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: x.tint }]}><x.Ic size={14} color="#FFFFFF" strokeWidth={2.5} /></View>)}
+          {APPS.slice(0, 3).map((x) => <View key={x.tab} style={[styles.exploreDot, { backgroundColor: x.tint }]}><x.Ic size={13} color="#FFFFFF" strokeWidth={2.5} /></View>)}
         </View>
         <ExploreLabel obs={obs} />
       </Press>
@@ -357,12 +357,11 @@ function ExploreLabel({ obs }: { obs: boolean }) {
     <>
       <View style={styles.exploreLabel}>
         <Animated.View style={{ opacity: op, transform: [{ translateY: y }] }}>
-          <Txt size={13} font="head" color="#0A0A0A" numberOfLines={1}>{label}</Txt>
+          <Txt size={12.5} font="head" color="#F5F5F7" numberOfLines={1}>{label}</Txt>
         </Animated.View>
       </View>
       <Animated.View style={[styles.exploreGo, { transform: [{ translateX: nudge }] }]}>
-        <Grad radius={16} stops={obs ? ['#3F3F46', '#18181B', '#000000'] : ['#A78BFA', '#7C3AED', '#5B21B6']} x1={0} y1={0} x2={1} y2={1} />
-        <Icon name="chev" size={14} color="#FFFFFF" width={2.8} />
+        <Icon name="chev" size={13} color="#0A0A0A" width={2.8} />
       </Animated.View>
     </>
   );
@@ -672,8 +671,8 @@ function WeekCard({ days, onDay }: { days: WeekDay[]; onDay: (d: string) => void
     <View style={[styles.weekCard, obs && styles.weekCardObs]}>
       {obs ? <><View pointerEvents="none" style={styles.obsBase} /><Obsidian /></> : <Grad radius={28} stops={['#1A1030', '#120A22', '#1C0F38']} x1={0} y1={0} x2={0.4} y2={1} />}
             <View style={styles.weekHead}>
-        <CalendarDays size={20} color="#F5F5F7" strokeWidth={2} />
-        <GradText size={17} font="semibold" lead={content.weekTitle.split(' ')[0] + ' '} stops={HG} style={{ flex: 1 }}>{content.weekTitle.split(' ').slice(1).join(' ')}</GradText>
+        <CalendarDays size={17} color="#F5F5F7" strokeWidth={2} />
+        <GradText size={15} font="semibold" lead={content.weekTitle.split(' ')[0] + ' '} stops={HG} style={{ flex: 1 }}>{content.weekTitle.split(' ').slice(1).join(' ')}</GradText>
         <Txt size={13.5} color="rgba(235,235,245,0.72)">{`${now.getDate()} ${MONTHS[now.getMonth()]}, ${WEEK[now.getDay()].slice(0, 3)}`}</Txt>
       </View>
       <View style={styles.week}>
@@ -684,7 +683,7 @@ function WeekCard({ days, onDay }: { days: WeekDay[]; onDay: (d: string) => void
         {([[GREEN, E.legendHabits], [MARK.work, E.legendWork], [MARK.calm, E.legendCalm]] as const).map(([c, t]) => (
           <View key={t} style={styles.legendItem}>
             <View style={[styles.legendRing, { borderColor: c }]} />
-            <Txt size={11.5} font="medium" color="rgba(245,245,247,0.88)">{t}</Txt>
+            <Txt size={11} font="medium" color="rgba(245,245,247,0.88)">{t}</Txt>
           </View>
         ))}
       </View>
@@ -703,9 +702,9 @@ function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string;
   const base = isToday ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.09)';
   return (
     <Press onPress={onPress} disabled={future} to={0.94} style={[styles.day, isToday && (obs ? styles.dayNowObs : styles.dayNow), future && { opacity: 0.45 }]} accessibilityLabel={E.dayLabel(nice(day), d, n)}>
-      <Txt size={11.5} font="medium" color={isToday ? (obs ? '#0A0A0A' : '#1A1033') : 'rgba(235,235,245,0.6)'}>{WEEK[date.getDay()].slice(0, 1)}</Txt>
-      <Txt size={16} font="semibold" color={isToday ? (obs ? '#0A0A0A' : '#1A1033') : colors.fg}>{String(date.getDate())}</Txt>
-      <Svg width={30} height={30} viewBox="0 0 36 36">
+      <Txt size={10.5} font="medium" color={isToday ? (obs ? '#0A0A0A' : '#1A1033') : 'rgba(235,235,245,0.6)'}>{WEEK[date.getDay()].slice(0, 1)}</Txt>
+      <Txt size={14} font="semibold" color={isToday ? (obs ? '#0A0A0A' : '#1A1033') : colors.fg}>{String(date.getDate())}</Txt>
+      <Svg width={24} height={24} viewBox="0 0 36 36">
         <Circle cx={18} cy={18} r={15.5} stroke={base} strokeWidth={3.5} fill="none" />
         {pct > 0 ? <Circle cx={18} cy={18} r={15.5} stroke={GREEN} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`${pct * 97.4} 97.4`} transform="rotate(-90 18 18)" /> : null}
         <Circle cx={18} cy={18} r={10.5} stroke={work ? MARK.work : base} strokeWidth={3.5} fill="none" />
@@ -803,10 +802,10 @@ const styles = StyleSheet.create({
   head: { gap: 2 },
   section: { gap: 14 },
   go: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingLeft: 14, paddingRight: 10, borderRadius: 99, backgroundColor: '#F5F5F7' },
-  week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, alignItems: 'center', gap: 5, paddingTop: 10, paddingBottom: 9, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.035)' },
+  week: { flexDirection: 'row', gap: 5 },
+  day: { flex: 1, alignItems: 'center', gap: 3, paddingTop: 7, paddingBottom: 6, borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.035)' },
   dayNow: { backgroundColor: '#F4F1FF', borderColor: '#FFFFFF', boxShadow: '0px 0px 22px -4px rgba(196,181,253,0.65)' },
-  weekHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  weekHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sumIc: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(216,180,254,0.12)', marginRight: 2 },
   maintRow: { flexDirection: 'row', alignItems: 'center', height: 40, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.04)' },
@@ -818,25 +817,25 @@ const styles = StyleSheet.create({
   cardBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: GREEN },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 99, backgroundColor: 'rgba(251,146,60,0.14)' },
-  explore: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingLeft: 7, paddingRight: 7, borderRadius: 99, overflow: 'hidden', backgroundColor: '#FFFFFF', boxShadow: '0px 14px 30px -10px rgba(124,58,237,0.65), inset 0px 1px 0px rgba(255,255,255,1)', zIndex: 5 },
-  exploreObs: { boxShadow: '0px 14px 30px -12px rgba(255,255,255,0.35), inset 0px 1px 0px rgba(255,255,255,1)' },
+  explore: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingLeft: 6, paddingRight: 6, borderRadius: 99, overflow: 'hidden', backgroundColor: '#050506', borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)', boxShadow: '0px 12px 28px -10px rgba(0,0,0,1), 0px 0px 18px -6px rgba(255,255,255,0.25)', zIndex: 5 },
+  exploreObs: {},
   exploreLabel: { minWidth: 96, height: 20, overflow: 'hidden', justifyContent: 'center', marginLeft: 4 },
-  exploreGo: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  exploreGo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F7' },
   exploreIcons: { flexDirection: 'row' },
-  exploreDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginRight: -9, borderWidth: 2.5, borderColor: '#FFFFFF' },
+  exploreDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: -8, borderWidth: 2, borderColor: '#050506' },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   choiceIc: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
-  legendRing: { width: 10, height: 10, borderRadius: 5, borderWidth: 2.2 },
+  legendRing: { width: 9, height: 9, borderRadius: 5, borderWidth: 2 },
   marks: { flexDirection: 'row', gap: 3 },
   mark: { width: 6, height: 6, borderRadius: 3 },
-  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendTick: { width: 11, height: 11, borderRadius: 6, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   lists: { flexDirection: 'row', padding: 5, height: 56, borderRadius: 99, backgroundColor: '#0C0C0E', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   listTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 99 },
   listFill: { ...StyleSheet.absoluteFillObject, borderRadius: 99, backgroundColor: '#EDE9FE' },
   proBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: 'rgba(245,192,74,0.14)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.55)' },
-  weekCard: { gap: 16, padding: 16, borderRadius: 28, overflow: 'hidden', backgroundColor: '#140C26', borderWidth: 1, borderColor: 'rgba(167,139,250,0.28)', boxShadow: '0px 18px 40px -22px rgba(124,58,237,0.8)' },
+  weekCard: { gap: 12, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#140C26', borderWidth: 1, borderColor: 'rgba(167,139,250,0.28)' },
   weekScore: { height: 24, paddingHorizontal: 10, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   addFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
   progChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(34,197,94,0.1)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.3)' },
