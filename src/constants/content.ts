@@ -407,6 +407,7 @@ export const content = {
   parts: {
     when: 'When', names: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night', any: 'Anytime' } as Record<string, string>,
     routine: { morning: 'Morning routine', afternoon: 'Afternoon routine', evening: 'Evening routine', night: 'Night routine', any: 'Anytime' } as Record<string, string>,
+    overdue: 'Overdue', cheers: { workout: ['Workout done', 'Strong work today.'], meditate: ['Meditation done', 'A calmer mind, ticked off.'], ess: ['All essentials done', 'Workout and Meditate, both done today.'], all: ['All habits done', 'Every habit for today is complete.'] } as Record<string, string[]>, routineDone: (r: string) => `${r} done`, routineText: 'Every habit in this routine is ticked.',
     focus: 'In focus', focusNow: (p: string) => `${p} · now`, more: (n: number) => `${n} more in this routine`, done: 'Mark as done', later: 'Later', allDone: 'All done for now',
   },
   ess: {
@@ -1015,5 +1016,5 @@ export const content = {
     askText: 'Revybe can remind you at the time you set, even when the app is closed.',
   },
 
-  common: { cancel: 'Cancel', ok: 'OK', save: 'Save', remove: 'Remove', close: 'Close', done: 'Done', back: 'Back' },
+  common: { dismiss: 'Dismiss', cancel: 'Cancel', ok: 'OK', save: 'Save', remove: 'Remove', close: 'Close', done: 'Done', back: 'Back' },
 };

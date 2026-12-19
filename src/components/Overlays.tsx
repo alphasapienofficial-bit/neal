@@ -80,10 +80,14 @@ export function SuccessDialog() {
         <Animated.View style={[styles.okTick, { transform: [{ scale: pop }] }]}><Icon name="check" size={30} color="#FFFFFF" width={3.4} /></Animated.View>
         <Txt size={20} font="display" lh={1.25} center>{c.title}</Txt>
         {c.text ? <Txt size={14.5} color={colors.muted} lh={1.5} center>{c.text}</Txt> : null}
-        <View style={[styles.dialogBtns, { alignSelf: 'stretch' }]}>
+        {c.dismiss ? (
+          <Pressable onPress={closeSuccess} hitSlop={12} style={{ paddingVertical: 6, paddingHorizontal: 16 }} accessibilityRole="button" accessibilityLabel={content.common.dismiss}>
+            <Txt size={14.5} font="semibold" color={colors.muted}>{content.common.dismiss}</Txt>
+          </Pressable>
+        ) : <View style={[styles.dialogBtns, { alignSelf: 'stretch' }]}>
           {c.alt ? <Btn label={c.alt.label} kind="ghost" onPress={() => { closeSuccess(); c.alt?.run(); }} style={{ flex: 1 }} /> : null}
           <Btn label={c.ok || content.common.done} onPress={closeSuccess} style={{ flex: 1 }} />
-        </View>
+        </View>}
       </Animated.View>
     </Animated.View>
   );

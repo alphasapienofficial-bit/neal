@@ -14,7 +14,7 @@ import { emptyHabits, readHabits, tidy } from '../helpers/habits';
 import { loadAll, save, StoreKey, wipeAll } from './storage';
 
 export type Confirm = { title: string; text?: string; ok: string; danger?: boolean; onOk: () => void };
-export type Success = { title: string; text?: string; ok?: string; alt?: { label: string; run: () => void } };
+export type Success = { title: string; text?: string; ok?: string; alt?: { label: string; run: () => void }; dismiss?: boolean }; // dismiss: only a text Dismiss button
 type Mut<T> = (draft: T) => T | void;
 
 type Store = {

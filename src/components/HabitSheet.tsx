@@ -5,7 +5,7 @@ import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
 import { ESS_RE } from '../helpers/essentials';
-import { Part, PART_TIME, PARTS, partOf } from '../helpers/parts';
+import { Part, PARTS, partOf } from '../helpers/parts';
 import { PART_ICON } from './PartIcon';
 import { colors, VIOLET } from '../constants/theme';
 import { Habit } from '../constants/types';
@@ -28,7 +28,7 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
   const [name, setName] = useState(habit?.name || '');
   const [time, setTime] = useState(habit ? habit.time : ''); // no reminder until one is set
   const [part, setPart] = useState<Part>(habit ? partOf(habit) : 'any'); // its routine; picking one sets the reminder below
-  const choosePart = (p: Part) => { setPart(p); setTime(PART_TIME[p]); };
+  const choosePart = (p: Part) => setPart(p); // the reminder stays blank until you pick a time
   const [rep, setRep] = useState(habit ? habit.rep : isT ? 'once' : '1d');
   const [date, setDate] = useState(habit && habit.next > today() ? habit.next : today());
   const [err, setErr] = useState('');

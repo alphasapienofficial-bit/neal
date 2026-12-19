@@ -31,8 +31,8 @@ import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { CalmLog, FocusData, GymData, Habit, Prefs, Recipe, Tab } from '../constants/types';
 import { TomatoIcon } from '../components/TomatoIcon';
-import { addDays, clock, fmtK, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
-import { countsFor, fin, isTask, repText, status, streak, toggle } from '../helpers/habits';
+import { addDays, clock, pad, fmtK, greeting, nice, parse, today, WEEK, weekKeys } from '../helpers/dates';
+import { countsFor, fin, isTask, repText, Status, status, streak, toggle } from '../helpers/habits';
 import { bodyBurn, eatenOn } from '../helpers/food';
 import { useStore } from '../store';
 
@@ -91,7 +91,7 @@ const runOf = (has: (day: string) => boolean) => {
 
 export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, top, bottom }: { onOpen: (t: Tab) => void; onLog: (k: LogKind) => void; onMenu: () => void; onAddHabit: () => void; habitAsk?: number; top: number; bottom: number }) {
   const HG = useHead(), obs = useObsidian();
-  const { habits, setHabits, toast, celebrate, confirm, gym, calm, focus, prefs, setPrefs, pro, openPro } = useStore();
+  const { habits, setHabits, toast, celebrate, confirm, gym, calm, focus, prefs, setPrefs, pro, openPro, success } = useStore();
   // Essentials count only when ticked (by hand, or confirmed after a session)
   const essDone = (id: EssId, day: string) => !!handOf(prefs, day)[id];
   const ess = useEssentials();
@@ -120,19 +120,40 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
 
-  // Focus: when you open the app, the first undone habit for this part of the day comes up in a sheet
-  // (or, if none, the first undone Anytime habit). Once per part of the day.
+  // Focus: every time you open the app, the first undone habit for this part of the day comes up (even if
+  // its time has passed, then marked Overdue), or else the first undone habit. Nothing undone: no sheet.
   const [focusId, setFocusId] = useState<string | null>(null);
   const focusCheck = useRef<() => void>(() => {});
   focusCheck.current = () => {
-    const p = partNow(), seen = `${k}:${p}`;
-    if (prefs.focusSeen === seen || focusId) return;
+    if (focusId) return;
+    const p = partNow();
     const open = mine.filter((s) => s.due && !s.done);
-    const pick = open.find((s) => partOf(s.h) === p) || open.find((s) => partOf(s.h) === 'any');
-    if (!pick) return;
-    setPrefs((x) => { x.focusSeen = seen; });
-    setTimeout(() => setFocusId(pick.h.id), 900);
+    const pick = open.find((s) => partOf(s.h) === p) || open[0];
+    if (pick) setTimeout(() => setFocusId(pick.h.id), 700);
   };
+  const nowHM = (() => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; })();
+  const late = (s: Status) => s.due && !s.done && (s.h.next < k || (!!s.h.time && nowHM > s.h.time));
+
+  // Cheers: a small success card when Workout, Meditate, both Essentials, a routine or every habit gets done
+  const snap = {
+    workout: essDone('workout', k), meditate: essDone('meditate', k),
+    parts: Object.fromEntries(PARTS.map((p) => { const l = mine.filter((s) => partOf(s.h) === p); return [p, l.length > 0 && l.every((s) => s.done)]; })) as Record<string, boolean>,
+    all: mine.length > 0 && mine.every((s) => s.done),
+  };
+  const prevSnap = useRef(snap), bornAt = useRef(Date.now()).current;
+  useEffect(() => {
+    const a = prevSnap.current, C = content.parts.cheers;
+    prevSnap.current = snap;
+    if (Date.now() - bornAt < 3000) return; // saved data arriving at launch isn't something you just did
+    const cheer = (t: string[]) => success({ title: t[0], text: t[1], dismiss: true });
+    if (!a.all && snap.all) return cheer(C.all);
+    const doneP = PARTS.find((p) => !a.parts[p] && snap.parts[p]);
+    if (doneP) return cheer([content.parts.routineDone(content.parts.routine[doneP]), content.parts.routineText]);
+    if ((!a.workout || !a.meditate) && snap.workout && snap.meditate) return cheer(C.ess);
+    if (!a.workout && snap.workout) return cheer(C.workout);
+    if (!a.meditate && snap.meditate) return cheer(C.meditate);
+  }, [snap.workout, snap.meditate, snap.all, JSON.stringify(snap.parts)]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // saved habits can arrive a moment after Home first draws, so look again while the app is just opening
   const openedAt = useRef(Date.now()).current;
   useEffect(() => { if (Date.now() - openedAt < 4000) focusCheck.current(); }, [habits.habits.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -250,7 +271,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
                         <Txt size={14} font="semibold" style={{ flex: 1 }}>{content.parts.routine[p]}</Txt>
                         <Txt size={12} font="semibold" color={done === list.length ? GREEN : colors.muted}>{`${done}/${list.length}`}</Txt>
                       </View>
-                      {list.map((s) => <HabitCard key={s.h.id} s={s} i={mine.indexOf(s)} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
+                      {list.map((s) => <HabitCard key={s.h.id} s={s} i={mine.indexOf(s)} late={late(s)} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
                     </View>
                   );
                 })}
@@ -281,8 +302,9 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
               <Txt size={22} font="head" center lh={1.25}>{s.h.name}</Txt>
               <View style={styles.focusWhen}>
                 <P size={14} color={PART_TINT[p]} strokeWidth={2.4} />
-                <Txt size={13} font="semibold" color="rgba(235,235,245,0.8)">{s.when || content.parts.names[p]}</Txt>
+                <Txt size={13} font="semibold" color="rgba(235,235,245,0.8)">{s.h.time ? clock(s.h.time) : content.parts.names[p]}</Txt>
               </View>
+              {late(s) ? <View style={styles.overdue}><Txt size={12} font="bold" color="#F87171">{content.parts.overdue.toUpperCase()}</Txt></View> : null}
               {rest.length ? <Txt size={12.5} color={colors.muted}>{content.parts.more(rest.length)}</Txt> : null}
             </View>
           </Sheet>
@@ -660,7 +682,7 @@ function EssCard({ id, done, onTick, onOpen }: { id: EssKey; done: boolean; onTi
 
 // A habit as a card: its icon in a tinted circle, the name and when, and a round tick on the right.
 // Done: the card turns green with a green bar on its left edge.
-export function HabitCard({ s, i, onTick, onEdit }: { s: ReturnType<typeof status>; i: number; onTick: () => void; onEdit: () => void }) {
+export function HabitCard({ s, i, onTick, onEdit, late }: { s: ReturnType<typeof status>; i: number; onTick: () => void; onEdit: () => void; late?: boolean }) {
   const obs = useObsidian();
   const off = !s.due && !s.done;
   const run = streak(s.h);
@@ -676,7 +698,8 @@ export function HabitCard({ s, i, onTick, onEdit }: { s: ReturnType<typeof statu
         <View style={{ flex: 1, gap: 1 }}>
           <Txt size={15} font="semibold" numberOfLines={1}>{s.h.name}</Txt>
           <View style={styles.subRow}>
-            <Txt size={13} color={s.tag ? '#FBBF24' : 'rgba(235,235,245,0.62)'} numberOfLines={1} style={{ flexShrink: 1 }}>{sub}</Txt>
+            {late ? <Txt size={12.5} font="bold" color="#F87171">{content.parts.overdue}</Txt> : null}
+            <Txt size={13} color={late ? 'rgba(248,113,113,0.75)' : s.tag ? '#FBBF24' : 'rgba(235,235,245,0.62)'} numberOfLines={1} style={{ flexShrink: 1 }}>{late ? (s.h.time ? clock(s.h.time) : repText(s.h.rep)) : sub}</Txt>
             {run > 1 ? (
               <View style={styles.streak} accessibilityLabel={E.streakDays(run)}>
                 <Flame size={11} color="#FB923C" strokeWidth={2.6} />
@@ -839,6 +862,7 @@ function Glow({ height }: { height: number }) {
 }
 
 const styles = StyleSheet.create({
+  overdue: { height: 24, paddingHorizontal: 10, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(248,113,113,0.14)', borderWidth: 1, borderColor: 'rgba(248,113,113,0.4)' },
   routine: { gap: 8, padding: 8, paddingTop: 10, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.025)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
   routineHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
   routineIc: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

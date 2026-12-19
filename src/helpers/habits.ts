@@ -18,7 +18,7 @@ export function readHabits(o: any): HabitsData {
     v: 3,
     habits: o.habits.filter((h: any) => h && h.id && h.name).map((h: any) => ({
       id: String(h.id), name: String(h.name), kind: h.kind || 'h', time: h.time || '', rep: h.rep || '1d',
-      next: h.next || today(), log: trim(h.log), ...(h.goal ? { goal: Number(h.goal) } : {}), ...(h.undo ? { undo: h.undo } : {}),
+      next: h.next || today(), log: trim(h.log), ...(h.goal ? { goal: Number(h.goal) } : {}), ...(h.part ? { part: String(h.part) } : {}), ...(h.undo ? { undo: h.undo } : {}),
     })),
     days: trim(o.days),
     snooze: o.snooze && typeof o.snooze === 'object' ? o.snooze : {},
