@@ -583,14 +583,12 @@ function EssCard({ id, done, onTick, onOpen }: { id: EssKey; done: boolean; onTi
     <View style={[styles.essCard, obs && styles.cardObs, done && styles.cardDone]}>
       {obs && !done ? <Obsidian /> : null}
       {done ? <View pointerEvents="none" style={styles.essBar} /> : null}
-      <View style={styles.essTop}>
-        <Press onPress={onOpen} to={0.95} style={[styles.essIc, { backgroundColor: `${c}24`, borderColor: `${c}40` }]} accessibilityLabel={content.ess.start[id]}><Ic size={22} color={c} strokeWidth={2.2} /></Press>
-        <Check done={done} label={content.ess.names[id]} onPress={onTick} />
-      </View>
-      <Press onPress={onOpen} to={0.98} style={{ gap: 2 }} accessibilityLabel={content.ess.start[id]}>
-        <Txt size={16} font="semibold" numberOfLines={1}>{content.ess.names[id]}</Txt>
-        <Txt size={12.5} color={done ? GREEN : 'rgba(235,235,245,0.6)'} numberOfLines={1}>{done ? content.ess.subOn : content.ess.subShort}</Txt>
+      {/* one line: icon, name, tick */}
+      <Press onPress={onOpen} to={0.98} style={styles.essMain} accessibilityLabel={content.ess.start[id]}>
+        <View style={[styles.essIc, { backgroundColor: `${c}24`, borderColor: `${c}40` }]}><Ic size={18} color={c} strokeWidth={2.3} /></View>
+        <Txt size={15} font="semibold" numberOfLines={1} style={{ flex: 1 }}>{content.ess.names[id]}</Txt>
       </Press>
+      <Check done={done} label={content.ess.names[id]} onPress={onTick} />
     </View>
   );
 }
@@ -609,9 +607,9 @@ export function HabitCard({ s, i, onTick, onEdit }: { s: ReturnType<typeof statu
       {obs && !s.done ? <Obsidian /> : null}
       {s.done ? <View pointerEvents="none" style={styles.cardBar} /> : null}
       <Press onPress={onEdit} to={0.99} style={styles.cardMain} accessibilityLabel={E.edit(s.h.name)}>
-        <View style={[styles.hIc, { backgroundColor: `${c}24`, borderColor: `${c}40` }]}><Ic size={24} color={c} strokeWidth={2.2} /></View>
-        <View style={{ flex: 1, gap: 3 }}>
-          <Txt size={16.5} font="semibold" numberOfLines={1}>{s.h.name}</Txt>
+        <View style={[styles.hIc, { backgroundColor: `${c}24`, borderColor: `${c}40` }]}><Ic size={18} color={c} strokeWidth={2.3} /></View>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Txt size={15} font="semibold" numberOfLines={1}>{s.h.name}</Txt>
           <View style={styles.subRow}>
             <Txt size={13} color={s.tag ? '#FBBF24' : 'rgba(235,235,245,0.62)'} numberOfLines={1} style={{ flexShrink: 1 }}>{sub}</Txt>
             {run > 1 ? (
@@ -658,7 +656,7 @@ function Check({ done, disabled, label, onPress }: { done: boolean; disabled?: b
     <Press onPress={onPress} disabled={disabled} to={0.85} hitSlop={8} style={styles.check} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !!disabled }} accessibilityLabel={label}>
       <View pointerEvents="none" style={styles.checkRing} />
       <Animated.View pointerEvents="none" style={[styles.checkFill, { opacity: pop.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ scale: pop }] }]}>
-        <Icon name="check" size={17} color="#FFFFFF" width={3.4} />
+        <Icon name="check" size={14} color="#FFFFFF" width={3.4} />
       </Animated.View>
     </Press>
   );
@@ -776,10 +774,11 @@ function Glow({ height }: { height: number }) {
 }
 
 const styles = StyleSheet.create({
-  essCard: { flex: 1, gap: 12, padding: 14, borderRadius: 22, overflow: 'hidden', backgroundColor: '#100C1A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  essTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  essIc: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  essBar: { position: 'absolute', left: 0, right: 0, top: 0, height: 3, backgroundColor: GREEN },
+  essCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 60, paddingLeft: 11, paddingRight: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#100C1A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  essMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
+  essTop: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  essIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  essBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: GREEN },
   listPill: { position: 'absolute', top: 5, bottom: 5, left: 5, borderRadius: 99, backgroundColor: '#F5F5F7', boxShadow: '0px 6px 16px -8px rgba(255,255,255,0.45)' },
   listCount: { minWidth: 22, height: 20, paddingHorizontal: 6, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   weekCardObs: { backgroundColor: '#050506', borderColor: 'rgba(255,255,255,0.08)', boxShadow: 'none' },
@@ -790,8 +789,8 @@ const styles = StyleSheet.create({
   secHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   weekEdge: { position: 'absolute', left: '15%', right: '15%', bottom: 0, height: 1.5, backgroundColor: 'rgba(196,181,253,0.6)', boxShadow: '0px 0px 14px 2px rgba(167,139,250,0.5)' },
-  cardMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  hIc: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  cardMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  hIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   wrap: { flexGrow: 1, gap: 20, paddingHorizontal: 20 },
   hero: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 0, gap: 22, backgroundColor: '#000000' }, // no border or rounded edge: it runs straight into the habits below
   brandMark: { width: 11, height: 11, borderRadius: 3, overflow: 'hidden', transform: [{ rotate: '45deg' }] },
@@ -848,12 +847,12 @@ const styles = StyleSheet.create({
   mBlock: { borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.06)' },
   mOn: { backgroundColor: GREEN },
   mNow: { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)' },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 80, paddingLeft: 14, paddingRight: 16, paddingVertical: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#100C1A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingLeft: 11, paddingRight: 12, paddingVertical: 8, borderRadius: 20, overflow: 'hidden', backgroundColor: '#100C1A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   cardDone: { backgroundColor: '#0B2416', borderColor: 'rgba(34,197,94,0.35)' },
-  check: { width: 36, height: 36 },
-  checkRing: { ...StyleSheet.absoluteFillObject, borderRadius: 18, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)' },
+  check: { width: 28, height: 28 },
+  checkRing: { ...StyleSheet.absoluteFillObject, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)' },
   checkOn: { backgroundColor: GREEN, borderColor: GREEN },
-  checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 18, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 14px -4px rgba(34,197,94,0.8)' },
+  checkFill: { ...StyleSheet.absoluteFillObject, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 12px -4px rgba(34,197,94,0.8)' },
   xTabs: { flexDirection: 'row', gap: 8 },
   xTab: { flex: 1, height: 64, gap: 5, paddingHorizontal: 4, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#111116', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   xCard: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, padding: 14, borderRadius: 24, overflow: 'hidden', borderWidth: 1 },
