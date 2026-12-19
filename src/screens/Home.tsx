@@ -2,7 +2,7 @@
 // much you did this week), then Your habits: this week's day pills and your habit cards.
 import { ListTodo, Apple, Brain, Briefcase, CalendarDays, Droplet, Flower2, PenLine, Smartphone, Sun, BookOpen, Cookie, Dumbbell, Footprints, Flame, Moon, Sparkles, TrendingUp, Wind } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { Animated, Easing, LayoutAnimation, ScrollView, StyleSheet, useWindowDimensions, Vibration, View, AppState } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { MenuButton, NAV_H } from '../components/Chrome';
 import { GradText } from '../components/GradText';
@@ -10,6 +10,8 @@ import { Grad, Shine } from '../components/Grad';
 import { HabitSheet } from '../components/HabitSheet';
 import { Cta } from '../components/Cta';
 import { EssKey, useEssentials } from '../helpers/essentials';
+import { partNow, partOf, PARTS } from '../helpers/parts';
+import { PART_ICON, PART_TINT } from '../components/PartIcon';
 import { Shimmer } from '../components/Shimmer';
 import { Obsidian } from '../components/Obsidian';
 import { useHead, useObsidian } from '../components/useLook';
@@ -117,6 +119,28 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
   const k = today();
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
+
+  // Focus: when you open the app, the first undone habit for this part of the day comes up in a sheet
+  // (or, if none, the first undone Anytime habit). Once per part of the day.
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const focusCheck = useRef<() => void>(() => {});
+  focusCheck.current = () => {
+    const p = partNow(), seen = `${k}:${p}`;
+    if (prefs.focusSeen === seen || focusId) return;
+    const open = mine.filter((s) => s.due && !s.done);
+    const pick = open.find((s) => partOf(s.h) === p) || open.find((s) => partOf(s.h) === 'any');
+    if (!pick) return;
+    setPrefs((x) => { x.focusSeen = seen; });
+    setTimeout(() => setFocusId(pick.h.id), 900);
+  };
+  // saved habits can arrive a moment after Home first draws, so look again while the app is just opening
+  const openedAt = useRef(Date.now()).current;
+  useEffect(() => { if (Date.now() - openedAt < 4000) focusCheck.current(); }, [habits.habits.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    focusCheck.current();
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') focusCheck.current(); });
+    return () => sub?.remove?.();
+  }, []);
   const todayC = countsFor(habits, k);
   // No habits yet: an add button in place of this week. The switch follows the habit count one step behind
   // so it can glide instead of jumping.
@@ -214,7 +238,22 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
                   ))}
                 </View>
                 {mine.length ? <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2, marginTop: 8 }}>{content.ess.yours.toUpperCase()}</Txt> : null}
-                {mine.map((s, i) => <HabitCard key={s.h.id} s={s} i={i} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
+                {/* your habits grouped into routines: Morning, Afternoon, Evening, Night, Anytime */}
+                {PARTS.map((p) => {
+                  const list = mine.filter((s) => partOf(s.h) === p);
+                  if (!list.length) return null;
+                  const P = PART_ICON[p], done = list.filter((s) => s.done).length;
+                  return (
+                    <View key={p} style={styles.routine}>
+                      <View style={styles.routineHead}>
+                        <View style={[styles.routineIc, { backgroundColor: `${PART_TINT[p]}22` }]}><P size={14} color={PART_TINT[p]} strokeWidth={2.4} /></View>
+                        <Txt size={14} font="semibold" style={{ flex: 1 }}>{content.parts.routine[p]}</Txt>
+                        <Txt size={12} font="semibold" color={done === list.length ? GREEN : colors.muted}>{`${done}/${list.length}`}</Txt>
+                      </View>
+                      {list.map((s) => <HabitCard key={s.h.id} s={s} i={mine.indexOf(s)} onTick={() => tickHabit(s.h)} onEdit={() => setEditing(s.h)} />)}
+                    </View>
+                  );
+                })}
               </View>
             )}
           </View>
@@ -222,6 +261,33 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
       </ScrollView>
       {first ? <HabitSheet habit={null} task={false} onClose={() => setFirst(false)} /> : null}
       {empty ? null : <ExploreChip onOpen={onOpen} bottom={bottom - NAV_H - 8} />}
+      {focusId ? (() => {
+        const s = mine.find((x) => x.h.id === focusId);
+        if (!s) return null;
+        const p = partOf(s.h), P = PART_ICON[p];
+        const [Ic, tint] = iconFor(s.h.name, mine.indexOf(s));
+        const rest = mine.filter((x) => x.h.id !== s.h.id && x.due && !x.done && partOf(x.h) === p);
+        return (
+          <Sheet onClose={() => setFocusId(null)} eyebrow={content.parts.focus} title={content.parts.routine[p]} footer={(close) => (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Btn label={content.parts.later} kind="ghost" onPress={close} style={{ flex: 1 }} />
+              <Btn label={content.parts.done} icon="check" style={{ flex: 1.5 }} onPress={() => { tickHabit(s.h); if (rest.length) setFocusId(rest[0].h.id); else close(); }} />
+            </View>
+          )}>
+            {/* the habit, big: its icon, name and when */}
+            <View style={styles.focusCard}>
+              <Obsidian />
+              <View style={[styles.focusIc, { backgroundColor: `${tint}22`, borderColor: `${tint}55` }]}><Ic size={34} color={tint} strokeWidth={2} /></View>
+              <Txt size={22} font="head" center lh={1.25}>{s.h.name}</Txt>
+              <View style={styles.focusWhen}>
+                <P size={14} color={PART_TINT[p]} strokeWidth={2.4} />
+                <Txt size={13} font="semibold" color="rgba(235,235,245,0.8)">{s.when || content.parts.names[p]}</Txt>
+              </View>
+              {rest.length ? <Txt size={12.5} color={colors.muted}>{content.parts.more(rest.length)}</Txt> : null}
+            </View>
+          </Sheet>
+        );
+      })() : null}
       {essPick ? (
         // Workout or Meditate not done yet: start it now, or mark today as done
         <Sheet onClose={() => setEssPick(null)} eyebrow={content.ess.head} title={content.ess.names[essPick]} footer={(close) => (
@@ -773,6 +839,12 @@ function Glow({ height }: { height: number }) {
 }
 
 const styles = StyleSheet.create({
+  routine: { gap: 8, padding: 8, paddingTop: 10, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.025)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
+  routineHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  routineIc: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  focusCard: { alignItems: 'center', gap: 10, paddingVertical: 24, paddingHorizontal: 16, borderRadius: 24, overflow: 'hidden', backgroundColor: '#070708', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  focusIc: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', borderWidth: 1, marginBottom: 4 },
+  focusWhen: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 12, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
   essCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 60, paddingLeft: 11, paddingRight: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#100C1A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   essMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
   essTop: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },

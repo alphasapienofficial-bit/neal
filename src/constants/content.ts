@@ -404,6 +404,11 @@ export const content = {
     left: (k: string) => `${k} kcal left today`,
     over: (k: string) => `${k} kcal over today`,
   },
+  parts: {
+    when: 'When', names: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night', any: 'Anytime' } as Record<string, string>,
+    routine: { morning: 'Morning routine', afternoon: 'Afternoon routine', evening: 'Evening routine', night: 'Night routine', any: 'Anytime' } as Record<string, string>,
+    focus: 'In focus', focusNow: (p: string) => `${p} · now`, more: (n: number) => `${n} more in this routine`, done: 'Mark as done', later: 'Later', allDone: 'All done for now',
+  },
   ess: {
     head: 'Essentials', yours: 'Your habits', names: { workout: 'Workout', meditate: 'Meditate' } as Record<string, string>,
     subOn: 'Done today', subShort: 'Not done yet', subWorkout: 'Start a workout or mark it done', subMeditate: 'Meditate or mark it done',

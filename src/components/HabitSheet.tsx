@@ -5,6 +5,8 @@ import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { askToNotify, canNotify } from '../api/notifications';
 import { content } from '../constants/content';
 import { ESS_RE } from '../helpers/essentials';
+import { Part, PART_TIME, PARTS, partOf } from '../helpers/parts';
+import { PART_ICON } from './PartIcon';
 import { colors, VIOLET } from '../constants/theme';
 import { Habit } from '../constants/types';
 import { addDays, clock, key, nice, parse, pad, today, uid } from '../helpers/dates';
@@ -25,6 +27,8 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
   const word = isT ? 'task' : 'habit';
   const [name, setName] = useState(habit?.name || '');
   const [time, setTime] = useState(habit ? habit.time : ''); // no reminder until one is set
+  const [part, setPart] = useState<Part>(habit ? partOf(habit) : 'any'); // its routine; picking one sets the reminder below
+  const choosePart = (p: Part) => { setPart(p); setTime(PART_TIME[p]); };
   const [rep, setRep] = useState(habit ? habit.rep : isT ? 'once' : '1d');
   const [date, setDate] = useState(habit && habit.next > today() ? habit.next : today());
   const [err, setErr] = useState('');
@@ -62,9 +66,10 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
         const h = d.habits.find((x) => x.id === habit.id);
         if (!h) return;
         h.name = n; h.time = time; h.rep = rep; delete h.undo;
+        if (!isT) h.part = part;
         h.next = rep === '1d' ? (h.log[t] ? addDays(t, 1) : t) : next;
         delete d.snooze[h.id];
-      } else d.habits.push({ id: uid(), name: n, kind: 'h', time, rep, next, log: {} });
+      } else d.habits.push({ id: uid(), name: n, kind: 'h', time, rep, next, log: {}, ...(isT ? {} : { part }) });
     });
     toast(habit ? S.saved : S.added(n));
     close();
@@ -106,6 +111,23 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
                   <Chip key={p.n} small label={p.n} on={pick === i} onPress={() => { setPick(i); setName(p.n); setRep(p.r); setErr(''); }} />
                 ))}
               </ScrollView>
+            </View>
+          ) : null}
+          {/* When: the part of the day, as radio chips. It groups the habit on Home and sets the reminder below */}
+          {!isT ? (
+            <View style={{ gap: 8 }}>
+              <Label>{content.parts.when}</Label>
+              <View style={styles.parts}>
+                {PARTS.map((p) => {
+                  const on = part === p, P = PART_ICON[p];
+                  return (
+                    <Press key={p} onPress={() => choosePart(p)} to={0.95} style={[styles.part, on && styles.partOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={content.parts.names[p]}>
+                      <P size={16} color={on ? '#0A0A0A' : 'rgba(235,235,245,0.7)'} strokeWidth={2.2} />
+                      <Txt size={11} font="semibold" color={on ? '#0A0A0A' : 'rgba(235,235,245,0.75)'} numberOfLines={1} adjustsFontSizeToFit>{content.parts.names[p]}</Txt>
+                    </Press>
+                  );
+                })}
+              </View>
             </View>
           ) : null}
           {/* a reminder time (none until set) and, for habits, how often it repeats, side by side */}
@@ -165,6 +187,9 @@ export function HabitSheet({ habit, task, onClose }: { habit: Habit | null; task
 }
 
 const styles = StyleSheet.create({
+  parts: { flexDirection: 'row', gap: 6 },
+  part: { flex: 1, height: 58, gap: 4, paddingHorizontal: 2, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  partOn: { backgroundColor: '#F5F5F7', borderColor: '#F5F5F7' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   choice: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   choiceOn: { borderColor: 'rgba(247,247,247,0.28)' },
