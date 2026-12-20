@@ -46,13 +46,21 @@ function useLog(kind: LogKind) {
   return { value: n ? fmtK(n) : '', pct: Math.min(1, n / goal) };
 }
 
-export function LogChip({ kind, onPress, variant = 'tile', bottom }: { kind: LogKind; onPress: () => void; variant?: 'tile' | 'pill'; bottom?: number }) {
+export function LogChip({ kind, onPress, variant = 'tile', bottom }: { kind: LogKind; onPress: () => void; variant?: 'tile' | 'pill' | 'chip'; bottom?: number }) {
   const { Ic, tint } = META[kind];
   const { value, pct } = useLog(kind);
   const bar = (
     <View style={[styles.bar, variant === 'pill' && styles.barPill]}>
       <View style={[styles.fill, { width: `${Math.round(pct * 100)}%`, backgroundColor: tint, opacity: pct ? 1 : 0 }]} />
     </View>
+  );
+  if (variant === 'chip') return (
+    // a simple chip: icon and today's number (or the name), with a thin bar along the bottom
+    <Press onPress={onPress} to={0.95} buzz style={[styles.chip, { borderColor: `${tint}55` }]} accessibilityLabel={L.action[kind]} accessibilityRole="button">
+      <Ic size={15} color={tint} strokeWidth={2.4} />
+      <Txt size={13} font="semibold" color={value ? colors.fg : 'rgba(235,235,245,0.75)'} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>{value || L.full[kind]}</Txt>
+      <View pointerEvents="none" style={styles.chipBar}><View style={{ height: '100%', width: `${Math.round(pct * 100)}%`, backgroundColor: tint }} /></View>
+    </Press>
   );
   if (variant === 'pill') {
     return (
@@ -96,6 +104,8 @@ export function CaloriesSheet({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  chip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40, paddingHorizontal: 10, borderRadius: 99, overflow: 'hidden', backgroundColor: '#0C0C0E', borderWidth: 1 },
+  chipBar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2.5, backgroundColor: 'rgba(255,255,255,0.06)' },
   tile: { flex: 1, gap: 12, paddingHorizontal: 13, paddingTop: 14, paddingBottom: 15, borderRadius: 22, borderWidth: 1, overflow: 'hidden', backgroundColor: '#0B0B10' },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 30, borderRadius: 99, alignSelf: 'flex-start', paddingHorizontal: 12 },
   tileBar: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },

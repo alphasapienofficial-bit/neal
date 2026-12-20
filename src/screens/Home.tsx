@@ -119,6 +119,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
   const k = today();
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
+  const today_ = mine.filter((s) => s.due || s.done); // habits that apply today; others hide until their day
 
   // Focus: every time you open the app, the first undone habit for this part of the day comes up (even if
   // its time has passed, then marked Overdue), or else the first undone habit. Nothing undone: no sheet.
@@ -137,8 +138,8 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
   // Cheers: a small success card when Workout, Meditate, both Essentials, a routine or every habit gets done
   const snap = {
     workout: essDone('workout', k), meditate: essDone('meditate', k),
-    parts: Object.fromEntries(PARTS.map((p) => { const l = mine.filter((s) => partOf(s.h) === p); return [p, l.length > 0 && l.every((s) => s.done)]; })) as Record<string, boolean>,
-    all: mine.length > 0 && mine.every((s) => s.done),
+    parts: Object.fromEntries(PARTS.map((p) => { const l = today_.filter((s) => partOf(s.h) === p); return [p, l.length > 0 && l.every((s) => s.done)]; })) as Record<string, boolean>,
+    all: today_.length > 0 && today_.every((s) => s.done),
   };
   const prevSnap = useRef(snap), bornAt = useRef(Date.now()).current;
   useEffect(() => {
@@ -207,7 +208,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom - NAV_H + 130 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.wrap, { paddingBottom: bottom + 60 }]} showsVerticalScrollIndicator={false}>
         {/* the hero: brand, greeting and the apps. With no habits yet it is a card in the middle of the screen
             with an add button; once there is one it slides up and sits at the top with curved bottom corners. */}
         <View style={[styles.hero, { paddingTop: top }, empty && { minHeight: Math.round(winH * 0.62), justifyContent: 'space-between', paddingBottom: 26 }]} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
@@ -252,6 +253,10 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
             {(
               <View style={{ gap: 10 }}>
                 {/* Essentials first: Workout and Meditate for everyone */}
+                {/* Today's Log: Sleep, Calories and Steps as simple chips; tap one to log */}
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 6 }}>
+                  {(['sleep', 'food', 'steps'] as const).map((k2) => <LogChip key={k2} kind={k2} variant="chip" onPress={() => onLog(k2)} />)}
+                </View>
                 <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2 }}>{content.ess.head.toUpperCase()}</Txt>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   {(['workout', 'meditate'] as const).map((id) => (
@@ -261,7 +266,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
                 {mine.length ? <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2, marginTop: 8 }}>{content.ess.yours.toUpperCase()}</Txt> : null}
                 {/* your habits grouped into routines: Morning, Afternoon, Evening, Night, Anytime */}
                 {PARTS.map((p) => {
-                  const list = mine.filter((s) => partOf(s.h) === p);
+                  const list = today_.filter((s) => partOf(s.h) === p);
                   if (!list.length) return null;
                   const P = PART_ICON[p], done = list.filter((s) => s.done).length;
                   return (
@@ -281,7 +286,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
         )}
       </ScrollView>
       {first ? <HabitSheet habit={null} task={false} onClose={() => setFirst(false)} /> : null}
-      {empty ? null : <ExploreChip onOpen={onOpen} bottom={bottom - NAV_H - 8} />}
+      {/* Explore apps is hidden for now */}
       {focusId ? (() => {
         const s = mine.find((x) => x.h.id === focusId);
         if (!s) return null;
