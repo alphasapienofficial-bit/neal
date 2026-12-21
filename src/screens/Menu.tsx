@@ -39,7 +39,6 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
 
 export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabit: (h: Habit) => void }) {
   const { pro, openPro, restore, confirm, wipe, toast, prefs, setPrefs } = useStore();
-  const grid = prefs.homeView === 'grid';
   const insets = useSafeAreaInsets();
   const bk = useBackup();
   const [what, setWhat] = useState(false);
@@ -100,13 +99,6 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                   </View>
                 </Press>
               )}
-
-              <Label>{M.homeLabel}</Label>
-              {/* the week grid on Home: a switch */}
-              <View style={styles.group}>
-                <Item icon="cal" label={content.parts.gridView} onPress={() => setPrefs((p) => { p.homeView = grid ? 'stack' : 'grid'; })}
-                  right={<View style={[styles.sw, grid && styles.swOn]} accessibilityRole="switch" accessibilityState={{ checked: grid }}><View style={[styles.knob, grid && styles.knobOn]} /></View>} />
-              </View>
 
               <Label>{M.backup}</Label>
               <View style={styles.group}>

@@ -408,7 +408,7 @@ export const content = {
     when: 'When', names: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night', any: 'Anytime' } as Record<string, string>,
     routine: { morning: 'Morning routine', afternoon: 'Afternoon routine', evening: 'Evening routine', night: 'Night routine', any: 'Anytime' } as Record<string, string>,
     overdue: 'Overdue', cheers: { workout: ['Workout done', 'Strong work today.'], meditate: ['Meditation done', 'A calmer mind, ticked off.'], ess: ['All essentials done', 'Workout and Meditate, both done today.'], all: ['All habits done', 'Every habit for today is complete.'] } as Record<string, string[]>, routineDone: (r: string) => `${r} done`, routineText: 'Every habit in this routine is ticked.',
-    gridHead: 'Habits', gridView: 'Week grid on Home', gridSub: 'Tick each habit by day',
+    more2: 'Explore more', weekSheet: 'Your progress',
     focus: 'In focus', focusNow: (p: string) => `${p} · now`, more: (n: number) => `${n} more in this routine`, done: 'Mark as done', later: 'Later', allDone: 'All done for now',
   },
   ess: {

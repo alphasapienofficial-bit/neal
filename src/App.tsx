@@ -133,7 +133,7 @@ function Main() {
             <View style={page('breathe')} pointerEvents={pe('breathe')} {...ax('breathe')}><BreatheScreen play={breathePlay} bottom={navSpace} visible={tab === 'breathe'} onTab={go} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={recipeAdd} bottom={bottom} /></View>
           </Animated.View>
-          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14 + (chipFor ? 54 : 0)} />
+          <FocusPill show={tab !== 'focus'} onOpen={() => go('focus')} lift={NAV_H + 14 + (chipFor || tab === 'home' ? 54 : 0)} />
           {chipFor ? <LogChip kind={chipFor} variant="pill" onPress={() => setLogOpen(chipFor)} bottom={NAV_H + insets.bottom + 6} /> : null}
           <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {logOpen === 'sleep' ? <SleepLogDialog onClose={() => setLogOpen('')} /> : null}
