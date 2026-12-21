@@ -412,7 +412,7 @@ export const content = {
     focus: 'In focus', focusNow: (p: string) => `${p} · now`, more: (n: number) => `${n} more in this routine`, done: 'Mark as done', later: 'Later', allDone: 'All done for now',
   },
   ess: {
-    head: 'Essentials', yours: 'Your habits', names: { workout: 'Workout', meditate: 'Meditate' } as Record<string, string>,
+    head: 'Essentials', title: 'Essential habits', yours: 'Your habits', names: { workout: 'Workout', meditate: 'Meditate' } as Record<string, string>,
     subOn: 'Done today', subShort: 'Not done yet', subWorkout: 'Start a workout or mark it done', subMeditate: 'Meditate or mark it done',
     askTitle: (n: string) => `Mark ${n} as done?`, askText: 'It counts for today in your Essentials.', markDone: 'Mark as done',
     start: { workout: 'Start workout', meditate: 'Start meditating' } as Record<string, string>,

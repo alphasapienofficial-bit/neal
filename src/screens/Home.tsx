@@ -263,13 +263,13 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
             {(
               <View style={{ gap: 10 }}>
                 {/* Essentials first: Workout and Meditate for everyone */}
-                <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2 }}>{content.ess.head.toUpperCase()}</Txt>
+                <GradText size={16} font="head" stops={PURPLE_WHITE}>{content.ess.title}</GradText>
                 <View style={{ gap: 8 }}>
                   {(['workout', 'meditate'] as const).map((id) => (
                     <EssCard key={id} id={id} done={essDone(id, k)} onTick={() => tickEss(id)} onOpen={() => onOpen(id)} />
                   ))}
                 </View>
-                {mine.length ? <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2, marginTop: 8 }}>{content.ess.yours.toUpperCase()}</Txt> : null}
+                {mine.length ? <GradText size={16} font="head" stops={PURPLE_WHITE} style={{ marginTop: 10 }}>{content.ess.yours}</GradText> : null}
                 {/* your habits grouped into routines: Morning, Afternoon, Evening, Night, Anytime */}
                 {PARTS.map((p) => {
                   const list = today_.filter((s) => partOf(s.h) === p);
@@ -834,6 +834,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 // One day of the week as a rounded pill: its name, its date and a ring that fills as the day's habits get
 // done (green with a tick when all are done). Today has a brighter edge.
+// section headings on Home: white fading into soft purple
+const PURPLE_WHITE = ['#FFFFFF', '#E9D5FF', '#A78BFA'];
 const MARK = { work: '#FB923C', calm: '#8B5CF6' };
 function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string; isToday: boolean; future: boolean; d: number; n: number; work?: boolean; calm?: boolean; onPress: () => void }) {
   const obs = useObsidian();
