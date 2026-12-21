@@ -835,7 +835,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 // One day of the week as a rounded pill: its name, its date and a ring that fills as the day's habits get
 // done (green with a tick when all are done). Today has a brighter edge.
 // section headings on Home: white fading into soft purple
-const PURPLE_WHITE = ['#FFFFFF', '#E9D5FF', '#A78BFA'];
+const PURPLE_WHITE = ['#7C3AED', '#A78BFA', '#E9D5FF']; // dark purple to light purple
 const MARK = { work: '#FB923C', calm: '#8B5CF6' };
 function Day({ day, isToday, future, d, n, work, calm, onPress }: { day: string; isToday: boolean; future: boolean; d: number; n: number; work?: boolean; calm?: boolean; onPress: () => void }) {
   const obs = useObsidian();
