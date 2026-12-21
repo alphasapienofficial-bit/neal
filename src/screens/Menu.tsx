@@ -38,7 +38,8 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
 
 
 export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabit: (h: Habit) => void }) {
-  const { pro, openPro, restore, confirm, wipe, toast } = useStore();
+  const { pro, openPro, restore, confirm, wipe, toast, prefs, setPrefs } = useStore();
+  const grid = prefs.homeView === 'grid';
   const insets = useSafeAreaInsets();
   const bk = useBackup();
   const [what, setWhat] = useState(false);
@@ -99,6 +100,13 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
                   </View>
                 </Press>
               )}
+
+              <Label>{M.homeLabel}</Label>
+              {/* the week grid on Home: a switch */}
+              <View style={styles.group}>
+                <Item icon="cal" label={content.parts.gridView} onPress={() => setPrefs((p) => { p.homeView = grid ? 'stack' : 'grid'; })}
+                  right={<View style={[styles.sw, grid && styles.swOn]} accessibilityRole="switch" accessibilityState={{ checked: grid }}><View style={[styles.knob, grid && styles.knobOn]} /></View>} />
+              </View>
 
               <Label>{M.backup}</Label>
               <View style={styles.group}>
@@ -169,6 +177,10 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
 }
 
 const styles = StyleSheet.create({
+  sw: { width: 44, height: 26, borderRadius: 13, padding: 3, backgroundColor: 'rgba(255,255,255,0.14)' },
+  swOn: { backgroundColor: '#22C55E' },
+  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF' },
+  knobOn: { transform: [{ translateX: 18 }] },
   looks: { flexDirection: 'row', gap: 10, marginBottom: 8 },
   lookCard: { flex: 1, gap: 10, padding: 10, borderRadius: 20, backgroundColor: colors.surf2, borderWidth: 1.5, borderColor: colors.line },
   lookOn: { borderColor: '#F5F5F7' },

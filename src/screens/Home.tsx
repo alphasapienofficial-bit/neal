@@ -119,7 +119,18 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
   const k = today();
 
   const mine = habits.habits.filter((h) => !isTask(h)).map((h) => status(habits, h));
-  const today_ = mine.filter((s) => s.due || s.done); // habits that apply today; others hide until their day
+  const today_ = mine.filter((s) => s.due || s.done);
+  const grid = prefs.homeView === 'grid'; // Settings: the week grid instead of This Week and the cards
+  // tick a habit on any day of the week: today goes through the usual tick, other days just flip that day
+  const tickOn = (h: Habit, day: string) => {
+    if (day === k) { tickHabit(h); return; }
+    Vibration.vibrate(15);
+    const next = JSON.parse(JSON.stringify(habits));
+    const x = next.habits.find((y: Habit) => y.id === h.id);
+    if (!x) return;
+    if (fin(x, day)) delete x.log[day]; else x.log[day] = x.goal || 1;
+    setHabits(() => next);
+  }; // habits that apply today; others hide until their day
 
   // Focus: every time you open the app, the first undone habit for this part of the day comes up (even if
   // its time has passed, then marked Overdue), or else the first undone habit. Nothing undone: no sheet.
@@ -237,7 +248,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
               <Txt size={14.5} color="rgba(235,235,245,0.62)" lh={1.5}>{E.emptySub}</Txt>
               <Cta label={E.addOne} onPress={onAddHabit} id="addBig" style={{ marginTop: 10 }} />
             </View>
-          ) : <WeekCard
+          ) : grid ? null : <WeekCard
             days={weekKeys().map((day) => {
               const future = day > k, c = future ? { d: 0, n: 0 } : countsFor(habits, day);
               return { day, future, d: c.d, n: c.n, work: !future && (essDone('workout', day) || habitHit(WORK_RE, day)), calm: !future && (essDone('meditate', day) || habitHit(CALM_RE, day)) };
@@ -257,6 +268,15 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
                 <View style={{ flexDirection: 'row', gap: 8, marginBottom: 6 }}>
                   {(['sleep', 'food', 'steps'] as const).map((k2) => <LogChip key={k2} kind={k2} variant="chip" onPress={() => onLog(k2)} />)}
                 </View>
+                {grid ? (
+                  <WeekGrid
+                    days={weekKeys()}
+                    rows={[
+                      ...(['workout', 'meditate'] as const).map((id) => ({ key: id, name: content.ess.names[id], look: ESS_LOOK[id], ess: true, on: (d: string) => essDone(id, d), tick: (d: string) => ess.set(id, d, !essDone(id, d)), edit: () => onOpen(id) })),
+                      ...mine.map((s, i) => ({ key: s.h.id, name: s.h.name, look: iconFor(s.h.name, i), ess: false, on: (d: string) => fin(s.h, d), tick: (d: string) => tickOn(s.h, d), edit: () => setEditing(s.h) })),
+                    ]}
+                  />
+                ) : <>
                 <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2 }}>{content.ess.head.toUpperCase()}</Txt>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   {(['workout', 'meditate'] as const).map((id) => (
@@ -280,6 +300,7 @@ export function HomeScreen({ onOpen, onLog, onMenu, onAddHabit, habitAsk = 0, to
                     </View>
                   );
                 })}
+                </>}
               </View>
             )}
           </View>
@@ -664,6 +685,51 @@ const iconFor = (name: string, i: number): [Ico, string] => {
   return m ? [m[1], m[2]] : [Sparkles, TINTS[i % TINTS.length]];
 };
 
+// The week grid: one row per Essential and habit, one round checkbox per day. Column headers are the
+// day and date; today's column is lit. Future days can't be ticked yet.
+type GridRow = { key: string; name: string; look: [Ico, string]; ess: boolean; on: (d: string) => boolean; tick: (d: string) => void; edit: () => void };
+function WeekGrid({ days, rows }: { days: string[]; rows: GridRow[] }) {
+  const k = today();
+  return (
+    <View style={styles.grid}>
+      <Obsidian />
+      <View style={styles.gridRow}>
+        <Txt size={12} font="bold" color={colors.muted} style={[styles.gridName, { letterSpacing: 1.1 }]}>{content.parts.gridHead.toUpperCase()}</Txt>
+        {days.map((d) => {
+          const dt = parse(d), now = d === k;
+          return (
+            <View key={d} style={[styles.gridHead, now && styles.gridHeadNow]}>
+              <Txt size={10} font="semibold" color={now ? '#0A0A0A' : 'rgba(235,235,245,0.55)'}>{WEEK[dt.getDay()].slice(0, 2)}</Txt>
+              <Txt size={13} font="bold" color={now ? '#0A0A0A' : colors.fg}>{String(dt.getDate())}</Txt>
+            </View>
+          );
+        })}
+      </View>
+      {rows.map((r, i) => {
+        const [Ic, tint] = r.look;
+        return (
+          <View key={r.key} style={[styles.gridRow, styles.gridLine, i === 2 && styles.gridSplit]}>
+            <Press onPress={r.edit} to={0.98} style={styles.gridName} accessibilityLabel={r.name}>
+              <View style={[styles.gridIc, { backgroundColor: `${tint}22` }]}><Ic size={13} color={tint} strokeWidth={2.4} /></View>
+              <Txt size={13} font="semibold" numberOfLines={1} style={{ flex: 1 }}>{r.name}</Txt>
+            </Press>
+            {days.map((d) => {
+              const on = r.on(d), future = d > k;
+              return (
+                <Press key={d} onPress={future ? undefined : () => r.tick(d)} disabled={future} to={0.85} style={styles.gridCell} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: future }} accessibilityLabel={`${r.name} ${d}`}>
+                  <View style={[styles.gridBox, on && styles.gridBoxOn, future && styles.gridBoxOff, d === k && !on && { borderColor: 'rgba(255,255,255,0.55)' }]}>
+                    {on ? <Icon name="check" size={12} color="#FFFFFF" width={3.4} /> : null}
+                  </View>
+                </Press>
+              );
+            })}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 // An Essential as a card, like a habit card: its icon, name, a line about today, and the round tick.
 const ESS_LOOK: Record<EssKey, [Ico, string]> = { workout: [Dumbbell, '#FB923C'], meditate: [Flower2, '#A78BFA'] };
 function EssCard({ id, done, onTick, onOpen }: { id: EssKey; done: boolean; onTick: () => void; onOpen: () => void }) {
@@ -867,6 +933,18 @@ function Glow({ height }: { height: number }) {
 }
 
 const styles = StyleSheet.create({
+  grid: { borderRadius: 22, overflow: 'hidden', paddingVertical: 6, backgroundColor: '#070708', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  gridRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, minHeight: 48 },
+  gridLine: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.05)' },
+  gridSplit: { borderTopColor: 'rgba(255,255,255,0.14)' },
+  gridName: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 7, paddingRight: 4 },
+  gridIc: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  gridHead: { width: 32, alignItems: 'center', paddingVertical: 5, borderRadius: 12 },
+  gridHeadNow: { backgroundColor: '#F5F5F7' },
+  gridCell: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
+  gridBox: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.6, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  gridBoxOn: { backgroundColor: GREEN, borderColor: GREEN },
+  gridBoxOff: { borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.1)' },
   overdue: { height: 24, paddingHorizontal: 10, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(248,113,113,0.14)', borderWidth: 1, borderColor: 'rgba(248,113,113,0.4)' },
   routine: { gap: 8, padding: 8, paddingTop: 10, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.025)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
   routineHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },

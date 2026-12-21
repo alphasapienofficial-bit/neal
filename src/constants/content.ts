@@ -408,6 +408,7 @@ export const content = {
     when: 'When', names: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night', any: 'Anytime' } as Record<string, string>,
     routine: { morning: 'Morning routine', afternoon: 'Afternoon routine', evening: 'Evening routine', night: 'Night routine', any: 'Anytime' } as Record<string, string>,
     overdue: 'Overdue', cheers: { workout: ['Workout done', 'Strong work today.'], meditate: ['Meditation done', 'A calmer mind, ticked off.'], ess: ['All essentials done', 'Workout and Meditate, both done today.'], all: ['All habits done', 'Every habit for today is complete.'] } as Record<string, string[]>, routineDone: (r: string) => `${r} done`, routineText: 'Every habit in this routine is ticked.',
+    gridHead: 'Habits', gridView: 'Week grid on Home', gridSub: 'Tick each habit by day',
     focus: 'In focus', focusNow: (p: string) => `${p} · now`, more: (n: number) => `${n} more in this routine`, done: 'Mark as done', later: 'Later', allDone: 'All done for now',
   },
   ess: {
@@ -976,7 +977,7 @@ export const content = {
     proPerks: ['Unlimited habits and a to-do list', 'Workout plans and your own exercises', 'Longer focus, meditation and breathing', 'Track every meal and add your own recipes', 'Backup and restore with Google'],
     proBtn: 'See Pro plans',
     backup: 'Backup & sync', backupPro: 'Back up and restore with Google', backupOn: 'Continue with Google', backupHint: 'Back up to your Google account and restore on any phone.', backupWhat: 'What is backed up', backupItems: ['Up to 30 habits, with the last 60 days of ticks', 'Up to 5 workout plans and which one is active', 'Up to 20 of your own exercises', 'Personal bests for up to 50 exercises', 'Your name and a masked email (like th•••@gmail.com), to recognise your account'], backupNot: 'Not backed up: to-dos, food, sleep, notes, flash cards, recipes and session history. They stay on this phone.',
-    backupLast: (t: string) => `Last backup ${t}`, backupNever: 'Not backed up yet', look: 'Theme', looks: { violet: 'Violet', obsidian: 'Obsidian' } as Record<string, string>, backupNow: 'Back up now', backupAuto: 'Backs up by itself when you leave the app, about twice a day.', backupRestore: 'Restore from backup', backupOut: 'Sign out', backupDelete: 'Delete my backup',
+    backupLast: (t: string) => `Last backup ${t}`, backupNever: 'Not backed up yet', look: 'Theme', looks: { violet: 'Violet', obsidian: 'Obsidian' } as Record<string, string>, homeLabel: 'Home', backupNow: 'Back up now', backupAuto: 'Backs up by itself when you leave the app, about twice a day.', backupRestore: 'Restore from backup', backupOut: 'Sign out', backupDelete: 'Delete my backup',
     backupDone: 'Backed up', backupFail: 'Could not back up. Try again in a moment.', backupNone: 'No backup found for this account', backupRestored: 'Backup restored',
     restoreTitle: 'Restore your backup?', restoreText: (t: string) => `This puts back your habits, plans and personal bests from ${t}. Habits on this phone are replaced.`, restoreOk: 'Restore',
     delBackupTitle: 'Delete your backup?', delBackupText: 'This removes your backup from the cloud. Data on this phone stays.', delBackupOk: 'Delete', delBackupDone: 'Backup deleted',
