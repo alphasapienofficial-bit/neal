@@ -37,7 +37,7 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
 }
 
 
-export function Menu({ onClose, onEditHabit, page, bottom = 0 }: { onClose: () => void; onEditHabit: (h: Habit) => void; page?: boolean; bottom?: number }) {
+export function Menu({ onClose, page, bottom = 0 }: { onClose: () => void; page?: boolean; bottom?: number }) {
   const { pro, openPro, restore, confirm, wipe, toast, prefs, setPrefs } = useStore();
   const insets = useSafeAreaInsets();
   const bk = useBackup();
@@ -58,7 +58,6 @@ export function Menu({ onClose, onEditHabit, page, bottom = 0 }: { onClose: () =
   return (
     <Wrap page={page}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.wrap, page ? { backgroundColor: 'transparent' } : { transform: [{ translateX: x }] }]}>
-        <View style={[StyleSheet.absoluteFill, { height: 360 }]}><Glow spots={[{ x: 80, y: 0, r: 70, color: '#DFDFDF', a: 0.3 }]} /></View>
         <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.inner, page ? { paddingTop: 4, paddingBottom: bottom } : { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30 }]}>
           {(
             <>

@@ -1,7 +1,7 @@
 // Workout: a big centred Start orb with small Progress and Calories pills under it.
 // Tapping the orb flips it, and the start options fill the screen with a centred close button on top.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -22,6 +22,7 @@ import { colors, VIOLET } from '../constants/theme';
 import { Plan } from '../constants/types';
 import { MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
 import { allPlans, archiveLive, burnOn, CUR, exCount, fmtSet, getPlan, liveCount, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
+import { Portal } from '../components/Portal';
 import { useStore } from '../store';
 
 const W = content.workout;
@@ -115,6 +116,8 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
               {!pro ? <ProTag /> : <Txt size={13} font="bold" color={colors.accentSoft}>{W.cont}</Txt>}
             </Card>
           ) : null}
+          {/* a clear break between carrying on and starting something new */}
+          {act ? <Txt size={12} font="bold" color={colors.muted} style={styles.orNew}>{W.orNew.toUpperCase()}</Txt> : null}
           <Card onPress={onQuick} style={styles.opt} label={W.quick}>
             <View style={styles.optIc}><Grad radius={16} /><Icon name="bolt" size={22} color={colors.onAccent} /></View>
             <View style={{ flex: 1 }}>
@@ -200,7 +203,13 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
   const [builder, setBuilder] = useState<{ id: string | null } | null>(null);
   const flow = useStartFlow();
   // Starting a workout always begins a fresh one; an unfinished one from today is replaced.
-  const quick = () => { setGym((g) => { archiveLive(g); g.quick = []; g.live = newLive({ quick: true }); }); setRunning(true); flow.done(); };
+  // A black screen with a spinner covers this screen while the workout opens
+  const [loading, setLoading] = useState(false);
+  const launch = () => {
+    setLoading(true);
+    setTimeout(() => { setRunning(true); flow.done(); setTimeout(() => setLoading(false), 500); }, 350);
+  };
+  const quick = () => { setGym((g) => { archiveLive(g); g.quick = []; g.live = newLive({ quick: true }); }); launch(); };
   const startPlan = (id: string, day: number) => {
     setGym((g) => {
       if (!stored(g, id)) { const p = getPlan(g, id); if (p) g.plans.push(p); }
@@ -208,8 +217,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
       archiveLive(g);
       g.live = newLive({ pid: id, day });
     });
-    setRunning(true);
-    flow.done();
+    launch();
   };
 
   // Past midnight, yesterday's unfinished workout moves to history.
@@ -261,11 +269,6 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
                 <Txt size={13} font="bold">{W.progress}</Txt>
                 <View style={styles.pillN}><Txt size={11} font="bold" color={colors.onAccent}>{`${trained}/7`}</Txt></View>
               </Press>
-              <Press onPress={() => setBurn(true)} style={styles.pill} accessibilityLabel={W.burnTitle}>
-                <Icon name="flame" size={15} color={colors.accentSoft} />
-                <Txt size={13} font="bold">{`${fmtK(burnt)} kcal`}</Txt>
-                <Icon name="plus" size={13} color={colors.muted} width={2.4} />
-              </Press>
             </StageRow>
             <LastLine text={last ? `${W.lastWorkout} · ${last.label} · ${shortDate(last.d)}` : content.lastLine.noWorkout} />
           </>
@@ -277,11 +280,18 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
       {burn ? <BurnSheet onClose={() => setBurn(false)} /> : null}
       {builder ? <PlanBuilder id={builder.id} onClose={() => setBuilder(null)} onSaved={() => {}} /> : null}
       {running ? <Session onEnd={() => setRunning(false)} /> : null}
+      {loading ? (
+        <Portal>
+          <View style={styles.loader}><ActivityIndicator size="large" color="#FFFFFF" /></View>
+        </Portal>
+      ) : null}
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  loader: { ...StyleSheet.absoluteFillObject, zIndex: 200, elevation: 200, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' },
+  orNew: { letterSpacing: 1.2, marginTop: 14, marginBottom: 2, paddingHorizontal: 4 },
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 16 },
   orb: { alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0px 28px 60px -22px rgba(0,0,0,0.95)' },
   ring: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },

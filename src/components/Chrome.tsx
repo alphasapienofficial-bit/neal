@@ -5,11 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { Apple, BookOpen, Briefcase, CircleCheckBig, Dumbbell, Flame, Footprints, House, ListTodo, Moon, Settings, Wind } from 'lucide-react-native';
+import { BookOpen, Dumbbell, Flame, Flower2, Footprints, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Fab } from './Fab';
 import { Grad, Shine } from './Grad';
-import { MeditateIcon } from './MeditateIcon';
 import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
@@ -40,17 +39,13 @@ export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find(
 
 type IconC = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
 const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
-  habits: { Ic: CircleCheckBig, color: '#4ADE80' },
-  todo: { Ic: ListTodo, color: '#60A5FA' },
   workout: { Ic: Dumbbell, color: '#FB923C' },
   breathe: { Ic: Wind, color: '#60A5FA' },
-  meditate: { Ic: MeditateIcon, color: '#A5B4FC' },
+  meditate: { Ic: Flower2, color: '#A5B4FC' },
   food: { Ic: Flame, color: '#FBBF24' },
   sleep: { Ic: Moon, color: '#22D3EE' },
   steps: { Ic: Footprints, color: '#34D399' },
   recipes: { Ic: BookOpen, color: '#34D399' },
-  study: { Ic: BookOpen, color: '#F87171' },
-  focus: { Ic: Briefcase, color: '#F87171' },
 };
 
 // Top of every page except Home: the section's name, then its pages as equal tabs across the width;
@@ -85,7 +80,7 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
 const N = content.navShort;
 const NAV: { id: Group; Ic: IconC; label: string }[] = [
   { id: 'workout', Ic: Dumbbell, label: N.workout },
-  { id: 'calm', Ic: MeditateIcon, label: N.calm },
+  { id: 'calm', Ic: Flower2, label: N.calm },
   { id: 'track', Ic: Flame, label: N.track },
   { id: 'settings', Ic: Settings, label: N.settings },
 ];
