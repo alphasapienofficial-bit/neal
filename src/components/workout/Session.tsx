@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
-import { kindOf, partOf } from '../../constants/exercises';
+import { kindOf, partOf, PART_TINT } from '../../constants/exercises';
 import { colors, VIOLET, VIOLET_SOLID } from '../../constants/theme';
 import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
@@ -33,8 +33,6 @@ type Ses = Pick<Live, 'quick' | 'pid' | 'day'>;
 const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(g, s.pid || null)?.days[s.day || 0]?.items || []);
 
 // The workout in progress lives in gym.live, so leaving keeps it for Resume and a new one starts clean.
-// each muscle group's colour, for the exercise cards
-const PART_TINT: Record<string, string> = { Chest: '#F87171', Back: '#60A5FA', Legs: '#34D399', Glutes: '#F472B6', Shoulders: '#FBBF24', Biceps: '#A78BFA', Triceps: '#C084FC', Forearms: '#818CF8', Core: '#FB923C', Cardio: '#22D3EE', 'Full Body': '#E879F9' };
 const tintOf = (name: string) => PART_TINT[partOf(name)] || '#A1A1AA';
 
 export function Session({ onEnd }: { onEnd: () => void }) {

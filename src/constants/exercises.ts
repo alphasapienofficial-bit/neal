@@ -48,6 +48,8 @@ function kindFor(name: string, eq: string, ty: string): Kind {
 
 export const BY_NAME: Record<string, Exercise> = Object.fromEntries(LIB.map((x) => [x.name, x]));
 export const PARTS = ['All', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Legs', 'Glutes', 'Core', 'Full Body'];
+// each muscle group's colour, for exercise cards and the library's group list
+export const PART_TINT: Record<string, string> = { Chest: '#F87171', Back: '#60A5FA', Legs: '#34D399', Glutes: '#F472B6', Shoulders: '#FBBF24', Biceps: '#A78BFA', Triceps: '#C084FC', Forearms: '#818CF8', Core: '#FB923C', Cardio: '#22D3EE', 'Full Body': '#E879F9', Yours: '#F5C04A' };
 export const KIND_TXT = { r: 'Weight & reps', b: 'Reps', t: 'Time', c: 'Cardio' } as const;
 export const partOf = (name: string) => BY_NAME[name]?.part || 'Custom';
 export const kindOf = (name: string) => BY_NAME[name]?.kind || 'r';

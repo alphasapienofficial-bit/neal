@@ -22,13 +22,14 @@ type Props = {
   tall?: boolean; // fill most of the screen even with little content
   dismissable?: boolean;
   closeRef?: React.MutableRefObject<(() => void) | null>;
+  fixed?: boolean; // the middle doesn't scroll; the content lays out its own scrolling areas (tall sheets)
   lockScroll?: boolean; // stop the middle scrolling (while something inside is being dragged)
 };
 
 // The one bottom sheet used everywhere. It rises from the bottom; when the keyboard opens the whole sheet
 // sits on top of it and shrinks to the space left (header and footer stay put, the middle scrolls), so
 // nothing is pushed off screen. Keyboard height comes from react-native-keyboard-controller.
-export function Sheet({ onClose, title, eyebrow, children, footer, tall, dismissable = true, closeRef, lockScroll }: Props) {
+export function Sheet({ onClose, title, eyebrow, children, footer, tall, dismissable = true, closeRef, lockScroll, fixed }: Props) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const y = useRef(new Animated.Value(height)).current;
@@ -95,7 +96,7 @@ export function Sheet({ onClose, title, eyebrow, children, footer, tall, dismiss
                 </View>
               ) : null}
             </View>
-            <ScrollView
+            {fixed ? <View style={[styles.grow, styles.innerFixed]}>{body}</View> : <ScrollView
               keyboardShouldPersistTaps="handled"
               scrollEnabled={!lockScroll}
               showsVerticalScrollIndicator={false}
@@ -104,7 +105,7 @@ export function Sheet({ onClose, title, eyebrow, children, footer, tall, dismiss
               contentContainerStyle={styles.inner}
             >
               {body}
-            </ScrollView>
+            </ScrollView>}
             {foot ? <View style={[styles.foot, { paddingBottom: 14 + insets.bottom }]}>{foot}</View> : null}
           </Animated.View>
         </Reanimated.View>
@@ -129,5 +130,6 @@ const styles = StyleSheet.create({
   headTxt: { flex: 1, gap: 4 },
   x: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   inner: { gap: 16, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 },
+  innerFixed: { gap: 12, paddingHorizontal: 16, paddingTop: 8, minHeight: 0 },
   foot: { paddingHorizontal: 20, paddingTop: 12, gap: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.sheet },
 });
