@@ -120,4 +120,4 @@ export type Note = { id: string; kind: 'text' | 'list'; text: string; items: Not
 
 /* ---------- app ---------- */
 export type Prefs = { pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid'; weekShut?: boolean; sync?: { email: string; at: number; hash: string; name?: string }; theme?: 'violet' | 'obsidian'; focusSeen?: string; ess?: Record<string, Partial<Record<'workout' | 'meditate' | 'breathe' | 'focus', boolean>>> }; // ess: essential habits ticked or unticked by hand, by day
-export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'meditate' | 'breathe' | 'food' | 'recipes' | 'steps';
+export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'meditate' | 'breathe' | 'food' | 'recipes' | 'steps' | 'settings';

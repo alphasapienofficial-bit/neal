@@ -23,22 +23,20 @@ export function Mark() {
 
 // Sections in the nav. GROUPS: every page that belongs to a section (it lights that section's nav button).
 // TAB_ROW: the pages offered as tabs at the top of the section.
-export type Group = 'home' | 'workout' | 'calm' | 'pomodoro' | 'track';
+export type Group = 'workout' | 'calm' | 'track' | 'settings';
 export const GROUPS: Record<Group, Tab[]> = {
-  home: ['home'],
   workout: ['workout'],
   calm: ['meditate', 'breathe'],
-  pomodoro: ['focus', 'todo'],
-  track: ['recipes'],
+  track: ['food'],
+  settings: ['settings'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
-  home: [],
   workout: [],
   calm: ['meditate', 'breathe'],
-  pomodoro: ['focus', 'todo'],
   track: [],
+  settings: [],
 };
-export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'home';
+export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'workout';
 
 type IconC = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
 const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
@@ -57,7 +55,7 @@ const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
 
 // Top of every page except Home: the section's name, then its pages as equal tabs across the width;
 // the open one is white.
-export function TopBar({ tab, onTab, onMenu }: { tab: Tab; onTab: (t: Tab) => void; onMenu: () => void }) {
+export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
   const g = groupOf(tab);
   const row = TAB_ROW[g];
@@ -65,7 +63,6 @@ export function TopBar({ tab, onTab, onMenu }: { tab: Tab; onTab: (t: Tab) => vo
     <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
       <View style={styles.titleRow}>
         <Txt size={28} font="head" style={{ flex: 1 }}>{content.navShort[g]}</Txt>
-        <MenuButton onPress={onMenu} />
       </View>
       {row.length ? <View style={styles.tabs}>
         {row.map((p) => {
@@ -87,11 +84,10 @@ export function TopBar({ tab, onTab, onMenu }: { tab: Tab; onTab: (t: Tab) => vo
 
 const N = content.navShort;
 const NAV: { id: Group; Ic: IconC; label: string }[] = [
-  { id: 'home', Ic: House, label: N.home },
   { id: 'workout', Ic: Dumbbell, label: N.workout },
   { id: 'calm', Ic: MeditateIcon, label: N.calm },
-  { id: 'pomodoro', Ic: Briefcase, label: N.pomodoro },
-  { id: 'track', Ic: Apple, label: N.track },
+  { id: 'track', Ic: Flame, label: N.track },
+  { id: 'settings', Ic: Settings, label: N.settings },
 ];
 
 // The round menu button (two lines) at the top right of every screen; it opens the settings menu.

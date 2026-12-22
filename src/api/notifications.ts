@@ -75,6 +75,9 @@ const android = (buttons: boolean) => ({
   ] : [],
 });
 
+// Habits and to-dos are set aside while Revybe focuses on fitness.
+export const HABITS_ON = false;
+
 // Rebuilds every habit and to-do reminder for the next two weeks. The focus alert is left alone.
 export async function syncReminders(data: HabitsData) {
   try {
@@ -82,6 +85,7 @@ export async function syncReminders(data: HabitsData) {
     const ids = await notifee.getTriggerNotificationIds();
     await notifee.cancelTriggerNotifications(ids.filter((id) => id !== FOCUS_ID));
     await createChannel();
+    if (!HABITS_ON) return; // habits are off in this version: clear old reminders, set none
     const list = upcoming(data, 14);
     await Promise.all(list.map(async (r) => notifee.createTriggerNotification(
       { id: r.id, title: r.title, body: content.notify.body, data: { habitId: r.habitId }, android: android(true) },

@@ -115,7 +115,7 @@ function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; on
 
 // mode 'calories': the tracker and meals. mode 'recipes': all recipes in a grid.
 // embedded: drawn inside Home's Log calories sheet (no scroll view of its own), with a link to Recipes.
-export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: 'calories' | 'recipes'; add: number; bottom: number; embedded?: boolean; onRecipes?: () => void }) {
+export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: 'calories' | 'recipes' | 'both'; add: number; bottom: number; embedded?: boolean; onRecipes?: () => void }) {
   const { width } = useWindowDimensions();
   const rw = Math.floor((Math.min(width, 560) - 40 - 12) / 2);
   const { food, setFood, gym, profile, recipes, pro, openPro, confirm, toast } = useStore();
@@ -145,7 +145,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
 
   const body = (
       <>
-        {mode === 'calories' ? <>
+        {mode !== 'recipes' ? <>
         <View style={styles.card}>
           <Obsidian />
           <View style={styles.head}>
@@ -193,9 +193,10 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
             <Icon name="arrow" size={18} color={colors.fg} width={2.4} />
           </Press>
         ) : null}
-        </> : <>
+        </> : null}
+        {mode !== 'calories' ? <>
 
-        <View style={styles.head}>
+        <View style={[styles.head, mode === 'both' && { marginTop: 10 }]}>
           <Label>{R.recipes}</Label>
           <Press onPress={addRecipe} style={styles.addChip} accessibilityLabel={R.addRecipe}>
             <Icon name="plus" size={13} color={colors.accentSoft} width={2.6} />
@@ -213,7 +214,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
             </Press>
           ))}
         </View>
-        </>}
+        </> : null}
       </>
   );
   return (

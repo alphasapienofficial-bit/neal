@@ -37,7 +37,7 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
 }
 
 
-export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabit: (h: Habit) => void }) {
+export function Menu({ onClose, onEditHabit, page, bottom = 0 }: { onClose: () => void; onEditHabit: (h: Habit) => void; page?: boolean; bottom?: number }) {
   const { pro, openPro, restore, confirm, wipe, toast, prefs, setPrefs } = useStore();
   const insets = useSafeAreaInsets();
   const bk = useBackup();
@@ -49,26 +49,26 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
     Animated.timing(x, { toValue: 0, duration: 300, easing: Easing.bezier(0.2, 0.9, 0.3, 1), useNativeDriver: true }).start();
   }, [x]);
   const close = () => Animated.timing(x, { toValue: width, duration: 220, easing: Easing.in(Easing.ease), useNativeDriver: true }).start(onClose);
-  useBack(() => close());
+  useBack(() => close(), !page);
 
   const exportData = async () => {
     try { await Share.share({ title: 'Revybe data', message: await exportAll() }); } catch (e) {}
   };
 
   return (
-    <Portal>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.wrap, { transform: [{ translateX: x }] }]}>
+    <Wrap page={page}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.wrap, page ? { backgroundColor: 'transparent' } : { transform: [{ translateX: x }] }]}>
         <View style={[StyleSheet.absoluteFill, { height: 360 }]}><Glow spots={[{ x: 80, y: 0, r: 70, color: '#DFDFDF', a: 0.3 }]} /></View>
-        <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.inner, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30 }]}>
+        <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.inner, page ? { paddingTop: 4, paddingBottom: bottom } : { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30 }]}>
           {(
             <>
-              <View style={styles.head}>
+              {page ? null : <View style={styles.head}>
                 <View style={{ flex: 1 }}>
                   <Txt size={26} font="display">{M.title}</Txt>
                   <Txt size={13} color={colors.muted}>{longDay()}</Txt>
                 </View>
                 <Press onPress={close} style={styles.closeBtn}><Txt size={14} font="bold">{M.close}</Txt></Press>
-              </View>
+              </View>}
 
               {pro ? (
                 <Press to={0.98} onPress={() => manageSubscription().catch(() => {})} style={styles.proOn} accessibilityLabel={content.pro.manage}>
@@ -164,9 +164,11 @@ export function Menu({ onClose, onEditHabit }: { onClose: () => void; onEditHabi
           </View>
         </Sheet>
       ) : null}
-    </Portal>
+    </Wrap>
   );
 }
+// As a tab the settings draw in place; opened on their own they float over everything.
+const Wrap = ({ page, children }: { page?: boolean; children: React.ReactNode }) => (page ? <>{children}</> : <Portal>{children}</Portal>);
 
 const styles = StyleSheet.create({
   sw: { width: 44, height: 26, borderRadius: 13, padding: 3, backgroundColor: 'rgba(255,255,255,0.14)' },
