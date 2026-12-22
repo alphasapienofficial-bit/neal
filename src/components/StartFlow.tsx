@@ -1,7 +1,7 @@
 // The start flow shared by Workout, Pomodoro, Meditate and Breathe: a big black orb ("Start …, Tap to begin")
 // that flips round into a full-screen panel asking how you want to begin. The panel holds whatever choices
 // the screen needs; when one of them starts the session, call `done()` and the panel is gone at once.
-import React, { ReactNode, useRef, useState } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,9 +29,25 @@ export function useStartFlow() {
 }
 
 // The orb. `stops` colours the round play button in the middle.
-export function StartOrb({ size, flip, title, sub, onPress, stops }: { size: number; flip: Animated.Value; title: string; sub: string; onPress: () => void; stops?: readonly string[] }) {
+export function StartOrb({ size, flip, title, sub, onPress, stops, breathe }: { size: number; flip: Animated.Value; title: string; sub: string; onPress: () => void; stops?: readonly string[]; breathe?: boolean }) {
+  // breathe: the orb slowly swells and settles (about 4 s in and out), with a soft halo that grows and fades
+  const b = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!breathe) return;
+    const ease = Easing.inOut(Easing.sin);
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(b, { toValue: 1, duration: 2200, easing: ease, useNativeDriver: true }),
+      Animated.timing(b, { toValue: 0, duration: 2200, easing: ease, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [breathe, b]);
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>
+      {breathe ? (
+        <Animated.View pointerEvents="none" style={[styles.halo, { width: size, height: size, borderRadius: size / 2, opacity: b.interpolate({ inputRange: [0, 1], outputRange: [0, 0.5] }), transform: [{ scale: b.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.1] }) }] }]} />
+      ) : null}
+      <Animated.View style={breathe ? { transform: [{ scale: b.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] } : undefined}>
       <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
         <Press onPress={onPress} to={0.95} style={[styles.orb, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={title}>
           <Grad radius={size / 2} stops={['#2A2A33', '#141418', '#070709', '#000000']} x1={0.15} y1={0} x2={0.85} y2={1} />
@@ -53,6 +69,7 @@ export function StartOrb({ size, flip, title, sub, onPress, stops }: { size: num
           <Txt size={22} font="display" spacing={-0.02} center>{title}</Txt>
           <Txt size={13} color={colors.muted} center numberOfLines={1}>{sub}</Txt>
         </Press>
+      </Animated.View>
       </Animated.View>
     </View>
   );
@@ -85,6 +102,7 @@ export function StartPanel({ flip, onClose, eyebrow, title, children }: { flip: 
 }
 
 const styles = StyleSheet.create({
+  halo: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.04)', boxShadow: '0px 0px 40px 4px rgba(255,255,255,0.12)' },
   orb: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24, boxShadow: '0px 28px 60px -22px rgba(0,0,0,0.95)' },
   orbIc: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: '0px 12px 30px -8px rgba(229,229,229,0.43)' },
   panel: { backgroundColor: '#030305', zIndex: 42, elevation: 42 },

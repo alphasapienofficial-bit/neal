@@ -50,12 +50,14 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
   const [steps, setSteps] = useState(0);
   const [secs, setSecs] = useState(0);
   const [here, setHere] = useState<Pt | null>(null);
-  const distRef = useRef(0), sensor = useRef(false), stepBase = useRef(0), stepNow = useRef(0), watch = useRef<number | null>(null);
+  const routeRef = useRef<Pt[]>([]), firstGood = useRef(false), distRef = useRef(0), sensor = useRef(false), stepBase = useRef(0), stepNow = useRef(0), watch = useRef<number | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // step sensor events: steps since this stretch began, added to what came before a pause
   useEffect(() => {
+    // ask through the app's own permission step, and use Google Play location when the phone has it
+    Geolocation.setRNConfiguration({ skipPermissionRequests: true, authorizationLevel: 'whenInUse', locationProvider: 'auto' });
     const sub = DeviceEventEmitter.addListener('steps', (n: number) => { stepNow.current = n; setSteps(stepBase.current + n); });
     Steps?.isAvailable().then((ok) => { sensor.current = ok; }).catch(() => {});
     return () => { sub.remove(); stop(); };
@@ -74,25 +76,32 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
     stepBase.current = steps; stepNow.current = 0;
     Steps?.start();
     tick.current = setInterval(() => setSecs((s) => s + 1), 1000);
+    // Show where you are straight away from a quick, rough fix (network or last known),
+    // then follow precise GPS updates. Rough readings move the dot but don't add distance.
+    const onFix = ({ coords }: { coords: { latitude: number; longitude: number; accuracy: number } }) => {
+      const p = { latitude: coords.latitude, longitude: coords.longitude };
+      const good = !coords.accuracy || coords.accuracy <= 35;
+      setHere(p);
+      const r = routeRef.current, last = r[r.length - 1];
+      if (!last) { routeRef.current = [p]; firstGood.current = good; } // the first fix starts the route, however rough
+      else if (good) {
+        if (!firstGood.current) { routeRef.current = [p]; firstGood.current = true; } // swap a rough start for the first precise one
+        else {
+          const m = metres(last, p);
+          if (m < 3) return; // standing still
+          distRef.current += m;
+          setDist(distRef.current);
+          if (!sensor.current) setSteps(Math.round(distRef.current / 0.76)); // no step sensor: estimate from distance
+          routeRef.current = [...r, p];
+        }
+      } else return; // rough reading: move the dot only
+      setRoute(routeRef.current);
+    };
+    Geolocation.getCurrentPosition(onFix, () => {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
     watch.current = Geolocation.watchPosition(
-      ({ coords }) => {
-        if (coords.accuracy && coords.accuracy > 30) return; // skip rough fixes
-        const p = { latitude: coords.latitude, longitude: coords.longitude };
-        setHere(p);
-        setRoute((r) => {
-          const last = r[r.length - 1];
-          if (last) {
-            const m = metres(last, p);
-            if (m < 3) return r; // standing still
-            distRef.current += m;
-            setDist(distRef.current);
-            if (!sensor.current) setSteps(Math.round(distRef.current / 0.76)); // no step sensor: estimate from distance
-          }
-          return [...r, p];
-        });
-      },
-      () => toast(K.noFix),
-      { enableHighAccuracy: true, distanceFilter: 3, interval: 3000, fastestInterval: 2000 },
+      onFix,
+      (e) => { if (e.code === 1) toast(K.noLocation); else if (e.code === 2) toast(K.noFix); },
+      { enableHighAccuracy: true, distanceFilter: 0, interval: 3000, fastestInterval: 1000, maximumAge: 5000, timeout: 30000 },
     );
     setPhase('run');
   };

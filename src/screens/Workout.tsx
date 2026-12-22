@@ -128,15 +128,6 @@ function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild }: { flip
             </View>
             <Icon name="chev" size={18} color={colors.muted} />
           </Card>
-          {/* a walk with the map, steps, distance and pace */}
-          <Card onPress={onWalk} style={styles.opt} label={W.walk}>
-            <View style={[styles.optIc, styles.walkIc]}><Footprints size={22} color="#34D399" strokeWidth={2.2} /></View>
-            <View style={{ flex: 1 }}>
-              <Txt size={17} font="bold">{W.walk}</Txt>
-              <Txt size={13} color={colors.muted}>{W.walkSub}</Txt>
-            </View>
-            <Icon name="chev" size={18} color={colors.muted} />
-          </Card>
           <Card onPress={() => gate() && setPlans(!plans)} style={[styles.opt, plans && styles.optOn]}>
             <View style={[styles.optIc, styles.optIc2]}><Icon name="plans" size={22} color={colors.accentSoft} /></View>
             <View style={{ flex: 1 }}>
@@ -202,6 +193,12 @@ function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild }: { flip
               })()}
             </View>
           ) : null}
+          {/* a small extra at the bottom: go for a walk instead */}
+          <Press onPress={onWalk} to={0.96} style={styles.walkPill} accessibilityLabel={W.walk}>
+            <Footprints size={16} color="#34D399" strokeWidth={2.3} />
+            <Txt size={13.5} font="semibold">{W.walk}</Txt>
+            <Icon name="chev" size={14} color={colors.muted} />
+          </Press>
     </StartPanel>
   );
 }
@@ -262,7 +259,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
         size={size}
         bottom={bottom}
         object={
-          <StartOrb size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={flow.open} />
+          <StartOrb size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={flow.open} breathe />
         }
         below={
           <>
@@ -324,7 +321,7 @@ const styles = StyleSheet.create({
   optOn: { borderColor: 'rgba(247,247,247,0.25)' },
   optIc: { width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   optIc2: { backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
-  walkIc: { backgroundColor: 'rgba(52,211,153,0.12)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.4)' },
+  walkPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 8, height: 40, paddingHorizontal: 16, marginTop: 10, borderRadius: 99, backgroundColor: 'rgba(52,211,153,0.08)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.3)' },
   plHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
   plBody: { gap: 12, paddingHorizontal: 16, paddingBottom: 16 },
   row: { flexDirection: 'row', gap: 10 },

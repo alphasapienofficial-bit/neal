@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { BookOpen, Dumbbell, Flame, Flower2, Footprints, Moon, Settings, Wind } from 'lucide-react-native';
+import { MeditateIcon } from './MeditateIcon';
+import { BookOpen, Dumbbell, Flame, Footprints, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Fab } from './Fab';
 import { Grad, Shine } from './Grad';
@@ -41,7 +42,7 @@ type IconC = React.ComponentType<{ size?: number; color: string; strokeWidth?: n
 const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
   workout: { Ic: Dumbbell, color: '#FB923C' },
   breathe: { Ic: Wind, color: '#60A5FA' },
-  meditate: { Ic: Flower2, color: '#A5B4FC' },
+  meditate: { Ic: MeditateIcon, color: '#A5B4FC' },
   food: { Ic: Flame, color: '#FBBF24' },
   sleep: { Ic: Moon, color: '#22D3EE' },
   steps: { Ic: Footprints, color: '#34D399' },
@@ -80,7 +81,7 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
 const N = content.navShort;
 const NAV: { id: Group; Ic: IconC; label: string }[] = [
   { id: 'workout', Ic: Dumbbell, label: N.workout },
-  { id: 'calm', Ic: Flower2, label: N.calm },
+  { id: 'calm', Ic: MeditateIcon, label: N.calm },
   { id: 'track', Ic: Flame, label: N.track },
   { id: 'settings', Ic: Settings, label: N.settings },
 ];
