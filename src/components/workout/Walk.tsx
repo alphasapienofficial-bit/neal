@@ -1,11 +1,11 @@
-// Go for a walk: a full screen with the map on top and steps, distance, pace and time below.
-// Start walking asks for location and activity permission, then follows you on the map with GPS
+// Go for a walk: a full screen with your route drawn on top and steps, distance, pace and time below.
+// Start walking asks for location and activity permission, then draws your path from GPS
 // (distance and pace) and counts steps with the phone's own step sensor. Finish adds the steps to today.
 import Geolocation from '@react-native-community/geolocation';
 import { Footprints } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { DeviceEventEmitter, NativeModules, PermissionsAndroid, Platform, StyleSheet, View } from 'react-native';
-import MapView, { Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+import Svg, { Circle, Defs, Pattern, Polyline, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
 import { colors } from '../../constants/theme';
@@ -50,7 +50,8 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
   const [steps, setSteps] = useState(0);
   const [secs, setSecs] = useState(0);
   const [here, setHere] = useState<Pt | null>(null);
-  const distRef = useRef(0), sensor = useRef(false), stepBase = useRef(0), stepNow = useRef(0), watch = useRef<number | null>(null), map = useRef<MapView>(null);
+  const distRef = useRef(0), sensor = useRef(false), stepBase = useRef(0), stepNow = useRef(0), watch = useRef<number | null>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // step sensor events: steps since this stretch began, added to what came before a pause
@@ -89,7 +90,6 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
           }
           return [...r, p];
         });
-        map.current?.animateCamera({ center: p, zoom: 17 }, { duration: 600 });
       },
       () => toast(K.noFix),
       { enableHighAccuracy: true, distanceFilter: 3, interval: 3000, fastestInterval: 2000 },
@@ -113,16 +113,13 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
   return (
     <Portal>
       <View style={[StyleSheet.absoluteFill, styles.wrap]}>
-        {/* the map, dark, with your route in green */}
-        <View style={styles.mapBox}>
-          <MapView ref={map} provider={PROVIDER_GOOGLE} style={StyleSheet.absoluteFill} customMapStyle={DARK_MAP}
-            showsUserLocation showsMyLocationButton={false} toolbarEnabled={false}
-            initialRegion={{ latitude: 20.59, longitude: 78.96, latitudeDelta: 30, longitudeDelta: 30 }}>
-            {route.length > 1 ? <Polyline coordinates={route} strokeColor="#34D399" strokeWidth={5} /> : null}
-          </MapView>
-          {!here ? (
-            <View pointerEvents="none" style={styles.mapHint}>
-              <Txt size={13} font="semibold" color="rgba(255,255,255,0.8)">{phase === 'idle' ? K.mapIdle : K.mapFinding}</Txt>
+        {/* your path so far, drawn as a glowing green line on a dotted grid, scaled to fit */}
+        <View style={styles.routeBox} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+          <RouteArt pts={route} w={box.w} h={box.h} top={insets.top + 64} live={phase === 'run'} />
+          {route.length < 2 ? (
+            <View pointerEvents="none" style={styles.routeHint}>
+              <Footprints size={34} color="rgba(52,211,153,0.5)" strokeWidth={1.8} />
+              <Txt size={13.5} font="semibold" color="rgba(255,255,255,0.7)" center>{phase === 'idle' ? K.mapIdle : here ? K.mapMove : K.mapFinding}</Txt>
             </View>
           ) : null}
           <Press onPress={leave} style={[styles.close, { top: insets.top + 10 }]} accessibilityLabel={K.close}><Icon name="close" size={20} width={2.4} /></Press>
@@ -164,23 +161,49 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-// Google's dark map style, close to the app's black
-const DARK_MAP = [
-  { elementType: 'geometry', stylers: [{ color: '#121214' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#8A8A93' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#121214' }] },
-  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2A2A2F' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#1C1C20' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3A3A40' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0B1A24' }] },
-  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-];
+// Fits the GPS points into the box (north up, same scale both ways) and draws them.
+function RouteArt({ pts, w, h, top, live }: { pts: Pt[]; w: number; h: number; top: number; live: boolean }) {
+  if (!w || !h) return null;
+  const pad = 36, lat0 = pts[0]?.latitude || 0, k = Math.cos((lat0 * Math.PI) / 180);
+  const xy = pts.map((p) => [p.longitude * k * 111320, -p.latitude * 110540]);
+  const xs = xy.map((p) => p[0]), ys = xy.map((p) => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const aw = w - pad * 2, ah = h - top - pad; // room for the route below the close button
+  const span = Math.max(maxX - minX, maxY - minY, 60); // at least 60 m across, so a short walk isn't blown up
+  const sc = Math.min(aw, ah) / span;
+  const ox = pad + (aw - (maxX - minX) * sc) / 2, oy = top + (ah - (maxY - minY) * sc) / 2;
+  const line = xy.map(([x, y]) => `${(ox + (x - minX) * sc).toFixed(1)},${(oy + (y - minY) * sc).toFixed(1)}`).join(' ');
+  const first = line.split(' ')[0]?.split(',').map(Number), last = line.split(' ').pop()?.split(',').map(Number);
+  return (
+    <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+      <Defs>
+        <Pattern id="dots" width={22} height={22} patternUnits="userSpaceOnUse">
+          <Circle cx={11} cy={11} r={1.1} fill="rgba(255,255,255,0.09)" />
+        </Pattern>
+      </Defs>
+      <Rect width={w} height={h} fill="url(#dots)" />
+      {pts.length > 1 ? (
+        <>
+          <Polyline points={line} fill="none" stroke="rgba(52,211,153,0.16)" strokeWidth={16} strokeLinecap="round" strokeLinejoin="round" />
+          <Polyline points={line} fill="none" stroke="rgba(52,211,153,0.35)" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
+          <Polyline points={line} fill="none" stroke="#6EE7B7" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+          {first ? <Circle cx={first[0]} cy={first[1]} r={6} fill="#000" stroke="#6EE7B7" strokeWidth={2.5} /> : null}
+        </>
+      ) : null}
+      {last && pts.length ? (
+        <>
+          {live ? <Circle cx={last[0]} cy={last[1]} r={14} fill="rgba(52,211,153,0.22)" /> : null}
+          <Circle cx={last[0]} cy={last[1]} r={7} fill="#34D399" stroke="#FFFFFF" strokeWidth={2.5} />
+        </>
+      ) : null}
+    </Svg>
+  );
+}
 
 const styles = StyleSheet.create({
   wrap: { zIndex: 60, elevation: 60, backgroundColor: '#000000' },
-  mapBox: { flex: 1, overflow: 'hidden', borderBottomLeftRadius: 28, borderBottomRightRadius: 28, backgroundColor: '#121214' },
-  mapHint: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
+  routeBox: { flex: 1, overflow: 'hidden', borderBottomLeftRadius: 28, borderBottomRightRadius: 28, backgroundColor: '#0A0A0C', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.06)' },
+  routeHint: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 40 },
   close: { position: 'absolute', left: 16, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.7)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
   panel: { gap: 16, paddingTop: 20, paddingHorizontal: 20 },
   stepsRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },

@@ -145,12 +145,6 @@ if (keys) {
     .replace(/(buildTypes[\s\S]*release \{[\s\S]*?)signingConfig signingConfigs\.debug/, '$1signingConfig signingConfigs.release'));
 }
 
-// Go for a walk: Google Maps reads its key from the MAPS_API_KEY secret (never kept in git).
-if (!process.env.MAPS_API_KEY) console.log('::warning::MAPS_API_KEY is not set, so the walk map will be blank.');
-patch(`${main}/AndroidManifest.xml`, (x) => x.replace('</application>', `    <meta-data android:name="com.google.android.geo.API_KEY" android:value="\${MAPS_API_KEY}" />
-    </application>`));
-patch('android/app/build.gradle', (x) => x.replace(/defaultConfig \{/, 'defaultConfig {\n        manifestPlaceholders += [MAPS_API_KEY: (System.getenv("MAPS_API_KEY") ?: "")]'));
-
 // Go for a walk: counts steps with the phone's own step sensor and sends them to the app as 'steps' events.
 const pkgDir = `${main}/java/com/alphasapien/revybe`;
 mkdirSync(pkgDir, { recursive: true });

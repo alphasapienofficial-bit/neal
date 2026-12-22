@@ -423,7 +423,7 @@ export const content = {
   walk: {
     steps: 'Steps', distance: 'Distance', pace: 'Pace', time: 'Time', live: 'LIVE',
     start: 'Start walking', pause: 'Pause', resume: 'Resume', finish: 'Finish', close: 'Close walk',
-    mapIdle: 'Tap Start walking to find you on the map', mapFinding: 'Finding your location…',
+    mapIdle: 'Tap Start walking and your route will draw here', mapFinding: 'Finding your location…', mapMove: 'Start moving to draw your route',
     noLocation: 'Allow location to track your walk', noFix: 'Can’t get your location. Turn on GPS.',
     savedTitle: 'Walk saved', savedText: (s: string, km: string, t: string) => `${s} steps · ${km} km in ${t}. Added to today’s steps.`,
   },
@@ -590,7 +590,7 @@ export const content = {
     how: 'How do you want to train?',
     tap: 'Tap to begin',
     next: (n: string) => `Next: ${n}`,
-    walk: 'Go for a walk', walkSub: 'Map, steps, distance and pace',
+    walk: 'Go for a walk', walkSub: 'Route, steps, distance and pace',
     orNew: 'Or start fresh',
     quick: 'Quick workout',
     quickSub: 'Start empty, add as you go',
