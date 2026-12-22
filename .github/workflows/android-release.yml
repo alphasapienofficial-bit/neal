@@ -70,6 +70,8 @@ jobs:
         run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Build the signed AAB and APK
+        env:
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
         run: |
           set -o pipefail
           for attempt in 1 2 3; do

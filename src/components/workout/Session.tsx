@@ -33,6 +33,10 @@ type Ses = Pick<Live, 'quick' | 'pid' | 'day'>;
 const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(g, s.pid || null)?.days[s.day || 0]?.items || []);
 
 // The workout in progress lives in gym.live, so leaving keeps it for Resume and a new one starts clean.
+// each muscle group's colour, for the exercise cards
+const PART_TINT: Record<string, string> = { Chest: '#F87171', Back: '#60A5FA', Legs: '#34D399', Glutes: '#F472B6', Shoulders: '#FBBF24', Biceps: '#A78BFA', Triceps: '#C084FC', Forearms: '#818CF8', Core: '#FB923C', Cardio: '#22D3EE', 'Full Body': '#E879F9' };
+const tintOf = (name: string) => PART_TINT[partOf(name)] || '#A1A1AA';
+
 export function Session({ onEnd }: { onEnd: () => void }) {
   const { gym, setGym, confirm, celebrate, profile, toast, habits, setHabits } = useStore();
   const ess = useEssentials();
@@ -213,15 +217,22 @@ export function Session({ onEnd }: { onEnd: () => void }) {
           {items.length ? items.map(({ name, kind }, i) => {
             const d = isDone(gym, name), isNext = !edit && nxt?.name === name, n = setsToday(gym, name).length;
             return (
+              // An exercise card: a circle in its muscle group's colour with its number (a tick once done),
+              // the name with an UP NEXT tag on the next one, and the muscle group with sets logged so far
               <Press key={name} to={0.98} disabled={edit} onPress={() => setCur(name)} style={[styles.ex, isNext && styles.exNext, d && styles.exDone]}>
-                <Obsidian />
-                <View style={[styles.numC, isNext && styles.numNext, d && styles.numDone]}>
-                  {d ? <Icon name="check" size={15} color={colors.white} width={3.2} />
-                    : <Txt size={13} font="display" color="#FFFFFF">{i + 1}</Txt>}
+                {d ? null : <Obsidian />}
+                {d ? <View pointerEvents="none" style={styles.exBar} /> : null}
+                <View style={[styles.numC, { backgroundColor: `${tintOf(name)}24`, borderColor: `${tintOf(name)}66` }, d && styles.numDone]}>
+                  {d ? <Icon name="check" size={16} color={colors.white} width={3.2} />
+                    : <Txt size={15} font="head" color={tintOf(name)}>{i + 1}</Txt>}
                 </View>
-                <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                  <Txt size={15} font="semibold" numberOfLines={1} color={colors.fg}>{name}</Txt>
-                  <Txt size={12} color={d ? GREEN : colors.muted} numberOfLines={1}>{d ? `${partOf(name)} · ${W.doneWord}` : partOf(name)}</Txt>
+                <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
+                  {isNext ? <Txt size={10} font="bold" color="#FFFFFF" style={styles.upNext}>{W.upNextTag}</Txt> : null}
+                  <Txt size={15.5} font="semibold" numberOfLines={1} color={colors.fg}>{name}</Txt>
+                  <View style={styles.exSub}>
+                    <View style={[styles.partChip, { backgroundColor: `${tintOf(name)}1F` }]}><Txt size={11} font="semibold" color={d ? GREEN : tintOf(name)}>{partOf(name)}</Txt></View>
+                    {n ? <Txt size={11.5} color={d ? '#86EFAC' : colors.muted}>{`${n} ${n === 1 ? 'set' : 'sets'}${d ? ' · ' + W.doneWord : ''}`}</Txt> : null}
+                  </View>
                 </View>
                 {edit ? (
                   <View style={styles.er}>
@@ -229,9 +240,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
                     <Press disabled={i >= items.length - 1} onPress={() => move(i, 1)} style={[styles.erBtn, i >= items.length - 1 && { opacity: 0.3 }]}><Icon name="down" size={16} /></Press>
                     <Press onPress={() => removeAt(name)} style={styles.erBtn}><Icon name="close" size={15} color={colors.danger} /></Press>
                   </View>
-                ) : d ? (
-                  <View style={styles.doneSets}><Txt size={11.5} font="bold" color="#86EFAC">{`${n} ${n === 1 ? 'set' : 'sets'}`}</Txt></View>
-                ) : !d ? (
+                ) : d ? null : !d ? (
                   // Every exercise not done yet has Start, or Continue once a set is logged.
                   <Press onPress={() => setCur(name)} to={0.94} style={styles.startBtn} accessibilityLabel={`${n ? W.cont : W.start} ${name}`}>
                     <Grad radius={99} stops={['#FFFFFF', '#E9E9EB']} />
@@ -365,15 +374,17 @@ const styles = StyleSheet.create({
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
   addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 36px -10px rgba(229,229,229,0.43)' },
   list: { gap: 10, paddingTop: 4 },
-  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
-  exNext: { borderColor: 'rgba(255,255,255,0.22)' },
-  exDone: { borderColor: 'rgba(34,197,94,0.5)', backgroundColor: 'rgba(8,40,22,0.85)', boxShadow: '0px 10px 26px -14px rgba(34,197,94,0.6)' },
+  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 74, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  exBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: GREEN },
+  exSub: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  partChip: { paddingHorizontal: 8, height: 20, borderRadius: 99, justifyContent: 'center' },
+  upNext: { alignSelf: 'flex-start', letterSpacing: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.14)' },
+  exNext: { borderColor: 'rgba(255,255,255,0.38)', boxShadow: '0px 12px 28px -16px rgba(255,255,255,0.35)' },
+  exDone: { borderColor: 'rgba(34,197,94,0.4)', backgroundColor: '#0A2214' },
   introTrack: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   introFill: { height: 8, borderRadius: 99, overflow: 'hidden' },
   okRing: { alignSelf: 'center', width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: '#22C55E', boxShadow: '0px 0px 30px 4px rgba(34,197,94,0.5)' },
-  doneSets: { paddingHorizontal: 10, height: 26, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(34,197,94,0.18)' },
-  numC: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: VIOLET_SOLID }, // purple circle, dark purple number
-  numNext: { boxShadow: '0px 6px 14px -4px rgba(238,238,238,0.36)' },
+  numC: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1 }, // purple circle, dark purple number
   numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: '0px 6px 14px -5px rgba(34,197,94,0.7)' },
   startBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 99, overflow: 'hidden' },
   er: { flexDirection: 'row', gap: 6 },

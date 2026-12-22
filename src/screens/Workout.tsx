@@ -16,6 +16,8 @@ import { useBack } from '../components/useBack';
 import { BurnSheet } from '../components/workout/BurnSheet';
 import { PlanBuilder } from '../components/workout/PlanBuilder';
 import { Session } from '../components/workout/Session';
+import { WalkScreen } from '../components/workout/Walk';
+import { Footprints } from 'lucide-react-native';
 import { content } from '../constants/content';
 import { kindOf } from '../constants/exercises';
 import { colors, VIOLET } from '../constants/theme';
@@ -96,7 +98,7 @@ function ProgressSheet({ onClose }: { onClose: () => void }) {
 }
 
 // The full-screen start options. It flips in from the orb.
-function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animated.Value; onClose: () => void; onQuick: () => void; onPlan: (id: string, day: number) => void; onBuild: (id: string | null) => void }) {
+function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild }: { flip: Animated.Value; onClose: () => void; onQuick: () => void; onWalk: () => void; onPlan: (id: string, day: number) => void; onBuild: (id: string | null) => void }) {
   const { gym, pro, openPro } = useStore();
   const [plans, setPlans] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
@@ -123,6 +125,15 @@ function StartScreen({ flip, onClose, onQuick, onPlan, onBuild }: { flip: Animat
             <View style={{ flex: 1 }}>
               <Txt size={17} font="bold">{W.quick}</Txt>
               <Txt size={13} color={colors.muted}>{W.quickSub}</Txt>
+            </View>
+            <Icon name="chev" size={18} color={colors.muted} />
+          </Card>
+          {/* a walk with the map, steps, distance and pace */}
+          <Card onPress={onWalk} style={styles.opt} label={W.walk}>
+            <View style={[styles.optIc, styles.walkIc]}><Footprints size={22} color="#34D399" strokeWidth={2.2} /></View>
+            <View style={{ flex: 1 }}>
+              <Txt size={17} font="bold">{W.walk}</Txt>
+              <Txt size={13} color={colors.muted}>{W.walkSub}</Txt>
             </View>
             <Icon name="chev" size={18} color={colors.muted} />
           </Card>
@@ -200,6 +211,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
   const { width, height } = useWindowDimensions();
   const [progress, setProgress] = useState(false);
   const [running, setRunning] = useState(false);
+  const [walking, setWalking] = useState(false);
   const [builder, setBuilder] = useState<{ id: string | null } | null>(null);
   const flow = useStartFlow();
   // Starting a workout always begins a fresh one; an unfinished one from today is replaced.
@@ -209,6 +221,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
     setLoading(true);
     setTimeout(() => { setRunning(true); flow.done(); setTimeout(() => setLoading(false), 500); }, 350);
   };
+  const walk = () => { setLoading(true); setTimeout(() => { setWalking(true); flow.done(); setTimeout(() => setLoading(false), 500); }, 350); };
   const quick = () => { setGym((g) => { archiveLive(g); g.quick = []; g.live = newLive({ quick: true }); }); launch(); };
   const startPlan = (id: string, day: number) => {
     setGym((g) => {
@@ -275,11 +288,12 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
         }
       />
 
-      {flow.shown ? <StartScreen flip={flow.flip} onClose={flow.close} onQuick={quick} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} /> : null}
+      {flow.shown ? <StartScreen flip={flow.flip} onClose={flow.close} onQuick={quick} onWalk={walk} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} /> : null}
       {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
       {burn ? <BurnSheet onClose={() => setBurn(false)} /> : null}
       {builder ? <PlanBuilder id={builder.id} onClose={() => setBuilder(null)} onSaved={() => {}} /> : null}
       {running ? <Session onEnd={() => setRunning(false)} /> : null}
+      {walking ? <WalkScreen onClose={() => setWalking(false)} /> : null}
       {loading ? (
         <Portal>
           <View style={styles.loader}><ActivityIndicator size="large" color="#FFFFFF" /></View>
@@ -310,6 +324,7 @@ const styles = StyleSheet.create({
   optOn: { borderColor: 'rgba(247,247,247,0.25)' },
   optIc: { width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   optIc2: { backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
+  walkIc: { backgroundColor: 'rgba(52,211,153,0.12)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.4)' },
   plHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
   plBody: { gap: 12, paddingHorizontal: 16, paddingBottom: 16 },
   row: { flexDirection: 'row', gap: 10 },

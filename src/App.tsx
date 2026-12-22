@@ -15,7 +15,6 @@ import { content } from './constants/content';
 import { Tab } from './constants/types';
 import { FoodScreen } from './screens/Food';
 import { StepsSheet } from './screens/Steps';
-import { StepsPill } from './components/StepsPill';
 import { BreatheScreen } from './screens/Breathe';
 import { MeditateScreen } from './screens/Meditate';
 import { Menu } from './screens/Menu';
@@ -84,7 +83,6 @@ function Main() {
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="both" add={foodAdd} bottom={bottom} /></View>
             <View style={page('settings')} pointerEvents={pe('settings')} {...ax('settings')}><Menu page bottom={bottom} onClose={() => setTab('workout')} /></View>
           </Animated.View>
-          {tab === 'workout' ? <StepsPill onPress={() => setSteps(true)} bottom={NAV_H + insets.bottom + 6} /> : null}
           <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {steps ? <StepsSheet onClose={() => setSteps(false)} /> : null}
 

@@ -16,6 +16,10 @@ const patch = (file, fn) => {
 patch(`${main}/AndroidManifest.xml`, (x) => x.replace('<application', `<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
 
     <application`));
 
@@ -140,5 +144,70 @@ if (keys) {
         }`)
     .replace(/(buildTypes[\s\S]*release \{[\s\S]*?)signingConfig signingConfigs\.debug/, '$1signingConfig signingConfigs.release'));
 }
+
+// Go for a walk: Google Maps reads its key from the MAPS_API_KEY secret (never kept in git).
+if (!process.env.MAPS_API_KEY) console.log('::warning::MAPS_API_KEY is not set, so the walk map will be blank.');
+patch(`${main}/AndroidManifest.xml`, (x) => x.replace('</application>', `    <meta-data android:name="com.google.android.geo.API_KEY" android:value="\${MAPS_API_KEY}" />
+    </application>`));
+patch('android/app/build.gradle', (x) => x.replace(/defaultConfig \{/, 'defaultConfig {\n        manifestPlaceholders += [MAPS_API_KEY: (System.getenv("MAPS_API_KEY") ?: "")]'));
+
+// Go for a walk: counts steps with the phone's own step sensor and sends them to the app as 'steps' events.
+const pkgDir = `${main}/java/com/alphasapien/revybe`;
+mkdirSync(pkgDir, { recursive: true });
+writeFileSync(`${pkgDir}/StepCounterModule.kt`, `package com.alphasapien.revybe
+
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import com.facebook.react.ReactPackage
+import com.facebook.react.bridge.NativeModule
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.modules.core.DeviceEventManagerModule
+import com.facebook.react.uimanager.ViewManager
+
+class StepCounterModule(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx), SensorEventListener {
+  private val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+  private val sensor: Sensor? = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+  private var base = -1f
+
+  override fun getName() = "StepCounter"
+
+  @ReactMethod fun isAvailable(p: Promise) { p.resolve(sensor != null) }
+
+  @ReactMethod fun start() {
+    if (sensor == null) return
+    base = -1f
+    sm.unregisterListener(this)
+    sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+  }
+
+  @ReactMethod fun stop() { sm.unregisterListener(this) }
+
+  @ReactMethod fun addListener(name: String) {}
+  @ReactMethod fun removeListeners(count: Double) {}
+
+  override fun onSensorChanged(e: SensorEvent) {
+    val total = e.values[0]
+    if (base < 0f) base = total
+    if (!ctx.hasActiveReactInstance()) return
+    ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java).emit("steps", (total - base).toDouble())
+  }
+
+  override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+
+  override fun invalidate() { sm.unregisterListener(this); super.invalidate() }
+}
+
+class StepCounterPackage : ReactPackage {
+  override fun createNativeModules(ctx: ReactApplicationContext): List<NativeModule> = listOf(StepCounterModule(ctx))
+  override fun createViewManagers(ctx: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
+}
+`);
+patch(`${pkgDir}/MainApplication.kt`, (x) => x.replace(/PackageList\(this\)\.packages\.apply \{/, 'PackageList(this).packages.apply {\n          add(StepCounterPackage())'));
 
 console.log('android prepared');
