@@ -1,7 +1,7 @@
 // Workout: a big centred Start orb with small Progress and Calories pills under it.
 // Tapping the orb flips it, and the start options fill the screen with a centred close button on top.
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -17,12 +17,13 @@ import { BurnSheet } from '../components/workout/BurnSheet';
 import { PlanBuilder } from '../components/workout/PlanBuilder';
 import { Session } from '../components/workout/Session';
 import { WalkScreen } from '../components/workout/Walk';
+import { Spinner } from '../components/Spinner';
 import { Footprints } from 'lucide-react-native';
 import { content } from '../constants/content';
 import { kindOf } from '../constants/exercises';
 import { colors, VIOLET } from '../constants/theme';
 import { Plan } from '../constants/types';
-import { MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
+import { addDays, MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
 import { allPlans, archiveLive, burnOn, CUR, exCount, fmtSet, getPlan, liveCount, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
 import { Portal } from '../components/Portal';
 import { useStore } from '../store';
@@ -277,7 +278,13 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
               <Press onPress={() => setProgress(true)} style={styles.pill} accessibilityLabel={W.progress}>
                 <Icon name="dumbbell" size={15} color={colors.accentSoft} />
                 <Txt size={13} font="bold">{W.progress}</Txt>
-                <View style={styles.pillN}><Txt size={11} font="bold" color={colors.onAccent}>{`${trained}/7`}</Txt></View>
+                {/* the last 7 days, oldest first: a filled box for each day you trained */}
+                <View style={styles.days}>
+                  {[6, 5, 4, 3, 2, 1, 0].map((b) => {
+                    const k = addDays(today(), -b), did = trainedOn(gym, k);
+                    return <View key={k} style={[styles.dayBox, did && styles.dayBoxOn, !b && !did && styles.dayBoxToday]} />;
+                  })}
+                </View>
               </Press>
             </StageRow>
             <LastLine text={last ? `${W.lastWorkout} · ${last.label} · ${shortDate(last.d)}` : content.lastLine.noWorkout} />
@@ -293,7 +300,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
       {walking ? <WalkScreen onClose={() => setWalking(false)} /> : null}
       {loading ? (
         <Portal>
-          <View style={styles.loader}><ActivityIndicator size="large" color="#FFFFFF" /></View>
+          <View style={styles.loader}><Spinner /></View>
         </Portal>
       ) : null}
     </>
@@ -310,8 +317,11 @@ const styles = StyleSheet.create({
   pills: { flexDirection: 'row', gap: 10, marginTop: 14 },
   resumeBtn: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 14, height: 56, paddingLeft: 11, paddingRight: 16, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: 'rgba(247,247,247,0.23)', boxShadow: '0px 12px 28px -12px rgba(229,229,229,0.36)' },
   resumeIc: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingHorizontal: 14, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line},
-  pillN: { height: 20, paddingHorizontal: 7, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.accent },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: 12, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  days: { flexDirection: 'row', gap: 3, marginLeft: 2 },
+  dayBox: { width: 9, height: 14, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  dayBoxOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF', boxShadow: '0px 0px 6px rgba(255,255,255,0.45)' },
+  dayBoxToday: { borderColor: 'rgba(255,255,255,0.6)' },
   start: { backgroundColor: '#030305', zIndex: 42, elevation: 42 },
   startInner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 12 },
   closeC: { position: 'absolute', alignSelf: 'center', zIndex: 2, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },

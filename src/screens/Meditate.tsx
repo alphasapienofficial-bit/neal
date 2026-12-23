@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Flower2 } from 'lucide-react-native';
-import { LastLine, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { LastLine, StartCapsule, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, Ring, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
@@ -70,7 +70,7 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
         <StartStage
           size={orbSize}
           bottom={bottom}
-          object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startMeditate} sub={content.workout.tap} onPress={flow.open} stops={INDIGO} />}
+          object={<StartCapsule size={orbSize} flip={flow.flip} title={content.fab.startMeditate} sub={content.workout.tap} onPress={flow.open} stops={INDIGO} />}
           below={
             <>
               <LastLine text={last ? content.lastLine.meditate(last.m, shortDate(last.d)) : content.lastLine.noMeditate} />
