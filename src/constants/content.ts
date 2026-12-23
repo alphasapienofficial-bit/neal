@@ -806,7 +806,7 @@ export const content = {
     explore: 'Explore Healthy Recipes',
     exploreSub: 'Cook something good, or add your own',
     exploreChip: 'Explore recipes', recipesTitle: 'Recipes',
-    logOf: (e: string, t: string) => `${e} of ${t} kcal`, logOver: (e: string, t: string) => `${e} kcal · over ${t}`, logGo: 'Log', pickMeal: 'Choose meal',
+    logOf: (e: string, t: string) => `${e} of ${t} kcal`, logOver: (e: string, t: string) => `${e} kcal · over ${t}`, logGo: 'Log', pickMeal: 'Choose meal', leftLabel: 'Left today', overLabel: 'Over by', targetLabel: 'Target',
     proTitle: 'Track your calories',
     tracker: 'Calorie tracker',
     logFood: 'Log food',

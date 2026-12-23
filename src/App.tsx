@@ -57,7 +57,7 @@ function Main() {
 
   // The round button beside the nav: play on Workout, Meditate and Breathe; + on Calories logs food.
   const fab = (() => {
-    if (tab === 'food') return { label: content.fab.addFood, icon: 'plus', run: () => setFoodAdd((n) => n + 1) };
+    if (tab === 'food') return null; // Calories logs from its own button
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
     if (tab === 'meditate') return { label: content.fab.startMeditate, icon: 'play', run: () => setCalmPlay((n) => n + 1) };
     if (tab === 'breathe') return { label: content.fab.startMeditate, icon: 'play', run: () => setBreathePlay((n) => n + 1) };

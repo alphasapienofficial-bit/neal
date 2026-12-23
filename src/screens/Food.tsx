@@ -94,7 +94,7 @@ function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; on
 // mode 'calories': the tracker and meals. mode 'recipes': all recipes in a grid.
 // embedded: drawn inside Home's Log calories sheet (no scroll view of its own), with a link to Recipes.
 // The thick Log calories button. Its rounded border fills up with what you've eaten against your target
-// (green, or amber once you're over). Tap it to open a row underneath: a meal dropdown (with Add meal at
+// (in white). Tap it to open a row underneath: a meal dropdown (with Add meal at
 // the end) and a Log button that opens the food picker for that meal.
 function LogBar({ pct, eaten, out, meals, locked, onLog, onAddMeal }: { pct: number; eaten: number; out: number; meals: Meal[]; locked: (m: Meal) => boolean; onLog: (m: Meal) => void; onAddMeal: () => void }) {
   const { food, pro } = useStore();
@@ -112,7 +112,7 @@ function LogBar({ pct, eaten, out, meals, locked, onLog, onAddMeal }: { pct: num
         {w ? (
           <Svg pointerEvents="none" width={w} height={H} style={StyleSheet.absoluteFill}>
             <Rect x={sw / 2} y={sw / 2} width={w - sw} height={H - sw} rx={rx} stroke="rgba(255,255,255,0.1)" strokeWidth={sw} fill="none" />
-            {pct > 0 ? <Rect x={sw / 2} y={sw / 2} width={w - sw} height={H - sw} rx={rx} stroke={over ? '#FBBF24' : '#4ADE80'} strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={`${per * Math.min(1, pct)} ${per}`} /> : null}
+            {pct > 0 ? <Rect x={sw / 2} y={sw / 2} width={w - sw} height={H - sw} rx={rx} stroke="#FFFFFF" strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={`${per * Math.min(1, pct)} ${per}`} /> : null}
           </Svg>
         ) : null}
         <View style={styles.lbIc}><Icon name="plus" size={18} color="#000000" width={3} /></View>
@@ -209,13 +209,20 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
       <>
         {mode !== 'recipes' ? <>
         <LogBar pct={pct} eaten={b.eaten} out={b.out} meals={mealsOn(food, today())} locked={locked} onLog={log} onAddMeal={() => (pro ? setNewMeal('') : openPro(content.pro.mealLimit))} />
-        {/* your daily target, tap to change it */}
-        <Press onPress={() => setMaint(true)} style={styles.target} accessibilityLabel={Q.target}>
-          <Txt size={12.5} color={left >= 0 ? colors.muted : '#FBBF24'}>{left >= 0 ? Q.left(fmtK(left)) : Q.over(fmtK(-left))}</Txt>
-          <View style={styles.tDot} />
-          <Txt size={12.5} color={colors.muted}>{Q.targetOf(fmtK(b.out))}</Txt>
-          <Icon name="edit" size={11} color={colors.muted} />
-        </Press>
+        {/* what's left today, and your daily target (tap to change it) */}
+        <View style={styles.infoRow}>
+          <View style={styles.info}>
+            <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 1 }}>{(left >= 0 ? C.leftLabel : C.overLabel).toUpperCase()}</Txt>
+            <View style={styles.infoVal}><Txt size={17} font="head" color={left >= 0 ? colors.fg : '#FBBF24'}>{fmtK(Math.abs(left))}</Txt><Txt size={11} color={colors.muted}>kcal</Txt></View>
+          </View>
+          <Press onPress={() => setMaint(true)} to={0.96} style={styles.info} accessibilityLabel={Q.target}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 1 }}>{C.targetLabel.toUpperCase()}</Txt>
+              <Icon name="edit" size={12} color={colors.muted} />
+            </View>
+            <View style={styles.infoVal}><Txt size={17} font="head">{fmtK(b.out)}</Txt><Txt size={11} color={colors.muted}>kcal</Txt></View>
+          </Press>
+        </View>
 
         {onRecipes ? (
           <Press to={0.97} onPress={onRecipes} style={styles.explore} accessibilityLabel={C.explore}>
@@ -254,7 +261,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
   return (
     <>
       {embedded ? <View style={styles.embed}>{body}</View> : (
-        <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+        <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, mode === 'calories' && styles.center, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
           {body}
         </KeyboardAwareScrollView>
       )}
@@ -280,6 +287,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
 
 const styles = StyleSheet.create({
   embed: { gap: 14 },
+  center: { flexGrow: 1, justifyContent: 'center' },
   lb: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 20, overflow: 'hidden', backgroundColor: '#0B0B0D' },
   lbIc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', boxShadow: '0px 6px 16px -6px rgba(255,255,255,0.5)' },
   lbRow: { flexDirection: 'row', gap: 8 },
@@ -297,8 +305,9 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   card: { gap: 10, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  target: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 7, paddingVertical: 6, paddingHorizontal: 10 },
-  tDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.faint },
+  infoRow: { flexDirection: 'row', gap: 8, alignSelf: 'center', width: '78%' },
+  info: { flex: 1, gap: 4, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  infoVal: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
   big: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   bar: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 99, overflow: 'hidden' },
