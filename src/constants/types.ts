@@ -41,7 +41,7 @@ export type FocusData = {
 /* ---------- workouts ---------- */
 export type Kind = 'r' | 'b' | 't' | 'c'; // r weight and reps, b reps only (bodyweight), t timed hold, c cardio minutes
 export type Exercise = { name: string; part: string; eq: string; kind: Kind };
-export type PlanItem = { name: string; kind: Kind };
+export type PlanItem = { name: string; kind: Kind; part?: string }; // part: the muscle group, for your own exercises
 export type PlanDay = { name: string; items: PlanItem[] };
 export type Plan = { id: string; name: string; src: string | null; next: number; days: PlanDay[] };
 export type Curated = { id: string; name: string; tag: string; blurb: string; days: [string, string[]][] };

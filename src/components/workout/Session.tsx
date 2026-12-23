@@ -26,6 +26,7 @@ import { Dialog } from '../Dialog';
 import { Obsidian } from '../Obsidian';
 import { ExerciseSheet } from './ExerciseSheet';
 import { LibrarySheet } from './LibrarySheet';
+import { Spinner } from '../Spinner';
 
 const W = content.session;
 const GREEN = '#22C55E';
@@ -66,15 +67,22 @@ export function Session({ onEnd }: { onEnd: () => void }) {
   const eyebrow = ses.quick ? longDay() : plan ? `${plan.name} · Day ${(ses.day || 0) + 1} of ${plan.days.length}` : '';
   const done = items.filter((x) => isDone(gym, x.name)).length;
   const anySets = !!live && liveCount(live) > 0;
-  // the two muscle groups with the most sets this session ("& 2 more" if there are others);
-  // before any sets, the groups this workout covers
+  // the two muscle groups with the most exercises in this workout ("& 2 more" if there are others).
+  // When the list changes, a small spinner shows for a moment before the new groups appear.
   const hit = (() => {
     const by: Record<string, number> = {};
-    Object.entries(live?.sets || {}).forEach(([n, ss]) => { if (ss.length) by[partOf(n)] = (by[partOf(n)] || 0) + ss.length; });
-    if (!Object.keys(by).length) items.forEach((x) => { by[partOf(x.name)] = (by[partOf(x.name)] || 0); });
+    items.forEach((x) => { const p = partOf(x.name); by[p] = (by[p] || 0) + 1; });
     const g = Object.keys(by).sort((a, b) => by[b] - by[a]);
     return { top: g.length ? g.slice(0, 2).join(' & ') : '–', more: g.length > 2 ? W.andMore(g.length - 2) : '' };
   })();
+  const [hitBusy, setHitBusy] = useState(false);
+  const firstHit = useRef(true);
+  useEffect(() => {
+    if (firstHit.current) { firstHit.current = false; return; }
+    setHitBusy(true);
+    const t = setTimeout(() => setHitBusy(false), 650);
+    return () => clearTimeout(t);
+  }, [hit.top, hit.more]);
 
   // Resuming picks the clock back up where it was left.
   useEffect(() => { setGym((g) => { if (g.live) pauseLive(g.live, false); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -224,10 +232,19 @@ export function Session({ onEnd }: { onEnd: () => void }) {
             ].map(({ Ic, v, u, l, wide }: { Ic: typeof Flame; v: string; u: string; l: string; wide?: boolean }) => (
               <View key={l} style={[styles.stat, wide && { flex: 1.7 }]}>
                 <Ic size={15} color={ON} strokeWidth={2.4} />
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3, flexWrap: 'wrap' }}>
-                  <Txt size={wide ? 14 : 19} lh={wide ? 1.5 : undefined} font="head" color={ON} numberOfLines={1}>{v}</Txt>
-                  {u ? <Txt size={11} font="bold" color={ON_SOFT}>{u}</Txt> : null}
-                </View>
+                {wide && hitBusy ? (
+                  <View style={{ height: 24, justifyContent: 'center' }}><Spinner size={20} thick={3.5} stops={[ON, 'rgba(11,8,22,0.55)']} track="rgba(11,8,22,0.15)" /></View>
+                ) : wide ? (
+                  <View style={{ height: 24, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <Txt size={13.5} font="head" color={ON} numberOfLines={1} style={{ flexShrink: 1 }}>{v}</Txt>
+                    {u ? <Txt size={10.5} font="bold" color={ON_SOFT} numberOfLines={1}>{u}</Txt> : null}
+                  </View>
+                ) : (
+                  <View style={{ height: 24, flexDirection: 'row', alignItems: 'baseline', gap: 2 }}>
+                    <Txt size={19} font="head" color={ON}>{v}</Txt>
+                    {u ? <Txt size={11} font="bold" color={ON_SOFT}>{u}</Txt> : null}
+                  </View>
+                )}
                 <Txt size={10.5} font="semibold" color={ON_SOFT} numberOfLines={1}>{l}</Txt>
               </View>
             ))}
@@ -389,7 +406,7 @@ const styles = StyleSheet.create({
   closeC: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   hero: { gap: 12, paddingVertical: 16 },
   stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, gap: 3, paddingVertical: 10, paddingHorizontal: 11, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  stat: { flex: 1, height: 82, justifyContent: 'space-between', gap: 3, paddingVertical: 10, paddingHorizontal: 11, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 22, paddingHorizontal: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.3)' },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#15803D' },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },

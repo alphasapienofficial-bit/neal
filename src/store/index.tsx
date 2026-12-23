@@ -11,6 +11,7 @@ import { emptyFood, readFood } from '../helpers/food';
 import { readFocus } from '../helpers/focus';
 import { emptyGym, readGym } from '../helpers/gym';
 import { emptyHabits, readHabits, tidy } from '../helpers/habits';
+import { registerMine } from '../constants/exercises';
 import { loadAll, save, StoreKey, wipeAll } from './storage';
 
 export type Confirm = { title: string; text?: string; ok: string; danger?: boolean; onOk: () => void };
@@ -117,6 +118,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [habits, _setHabits] = useState<HabitsData>(emptyHabits());
   const [focus, _setFocus] = useState<FocusData>(readFocus(null, false));
   const [gym, _setGym] = useState<GymData>(emptyGym());
+  registerMine(gym.mine); // your own exercises' muscle groups, for partOf
   const [food, _setFood] = useState<FoodData>(emptyFood());
   const [profile, _setProfile] = useState<Profile>({});
   const [recipes, _setRecipes] = useState<MyRecipes>({ add: [], del: [] });

@@ -45,18 +45,20 @@ export function LibrarySheet({ target, items, onAdd, onRemove, onClose }: { targ
   const [group, setGroup] = useState(groups[mine.length ? 1 : 0]);
   const [q, setQ] = useState('');
   const [own, setOwn] = useState<string | null>(null); // your own exercise's name while adding one
+  const [ownPart, setOwnPart] = useState('Chest'); // and the muscle group it works
   const right = useRef<ScrollView>(null);
-  const startOwn = (v: string) => (pro ? setOwn(v) : openPro(L.ownPro)); // your own exercises are Pro
+  const startOwn = (v: string) => { if (!pro) { openPro(L.ownPro); return; } setOwnPart(group === YOURS ? 'Chest' : group); setOwn(v); }; // your own exercises are Pro
   const query = q.trim().toLowerCase();
 
-  // adds an exercise that is not in the library; it counts as cardio when the Cardio group is open
+  // adds an exercise that is not in the library, in the muscle group you picked (Cardio logs time and distance)
   const addOwn = (n: string) => {
     const name = n.trim();
     if (!name) return;
     if (!pro) { openPro(L.ownPro); return; }
     const known = mine.some((x) => x.name.toLowerCase() === name.toLowerCase());
     if (!known && mine.length >= 20) { toast(L.ownFull); return; }
-    const item: PlanItem = { name, kind: group === 'Cardio' ? 'c' : 'r' };
+    const part = own === null ? (group === YOURS ? 'Chest' : group) : ownPart;
+    const item: PlanItem = { name, kind: part === 'Cardio' ? 'c' : 'r', part };
     if (!known) setGym((g) => { g.mine = [...(g.mine || []), item]; });
     onAdd(item);
     setOwn(null);
@@ -64,7 +66,7 @@ export function LibrarySheet({ target, items, onAdd, onRemove, onClose }: { targ
     success({ title: L.ownMadeTitle, text: L.ownMadeText(name, target) });
   };
 
-  const inGroup = (g: string) => (g === YOURS ? mine.map((x) => ({ ...x, part: YOURS })) : LIB.filter((x) => x.part === g));
+  const inGroup = (g: string) => (g === YOURS ? mine.map((x) => ({ ...x, part: YOURS })) : [...mine.filter((x) => x.part === g).map((x) => ({ ...x, part: g })), ...LIB.filter((x) => x.part === g)]);
   const cards = useMemo(() => {
     if (query) return [...mine.map((x) => ({ ...x, part: YOURS })), ...LIB].filter((x) => x.name.toLowerCase().includes(query));
     return inGroup(group);
@@ -95,7 +97,16 @@ export function LibrarySheet({ target, items, onAdd, onRemove, onClose }: { targ
         </Press>
       ) : (
         <View style={styles.ownForm}>
-          <Field accent="#FB923C" placeholder={group === 'Cardio' ? L.ownPhCardio : L.ownPh} value={own} onChangeText={setOwn} autoFocus returnKeyType="done" onSubmitEditing={() => addOwn(own)} />
+          <Field accent="#FB923C" placeholder={ownPart === 'Cardio' ? L.ownPhCardio : L.ownPh} value={own} onChangeText={setOwn} autoFocus returnKeyType="done" onSubmitEditing={() => addOwn(own)} />
+          {/* which muscle group it works */}
+          <Txt size={12} font="semibold" color={colors.muted}>{L.ownPart}</Txt>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
+            {groups.filter((g) => g !== YOURS).map((g) => (
+              <Press key={g} onPress={() => setOwnPart(g)} to={0.94} style={[styles.partChip, g === ownPart && styles.partChipOn]} accessibilityState={{ selected: g === ownPart }} accessibilityLabel={g}>
+                <Txt size={12.5} font="semibold" color={g === ownPart ? '#000000' : colors.fg}>{g}</Txt>
+              </Press>
+            ))}
+          </ScrollView>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn label={L.ownSave} small onPress={() => addOwn(own)} style={{ flex: 1 }} />
             <Btn label={L.cancel} small kind="ghost" onPress={() => setOwn(null)} style={{ flex: 1 }} />
@@ -185,5 +196,7 @@ const styles = StyleSheet.create({
   ownPro: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: '#000000' },
   ownPlus: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000' },
   ownIc: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 6px 16px -4px rgba(124,58,237,0.8)' },
+  partChip: { height: 32, paddingHorizontal: 12, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  partChipOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
   ownForm: { gap: 10, padding: 12, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
 });

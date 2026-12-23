@@ -51,8 +51,11 @@ export const PARTS = ['All', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 
 // each muscle group's colour, for exercise cards and the library's group list
 export const PART_TINT: Record<string, string> = { Chest: '#F87171', Back: '#60A5FA', Legs: '#34D399', Glutes: '#F472B6', Shoulders: '#FBBF24', Biceps: '#A78BFA', Triceps: '#C084FC', Forearms: '#818CF8', Core: '#FB923C', Cardio: '#22D3EE', 'Full Body': '#E879F9', Yours: '#F5C04A' };
 export const KIND_TXT = { r: 'Weight & reps', b: 'Reps', t: 'Time', c: 'Cardio' } as const;
-export const partOf = (name: string) => BY_NAME[name]?.part || 'Custom';
-export const kindOf = (name: string) => BY_NAME[name]?.kind || 'r';
+// your own exercises, by name: the muscle group you picked and what they log (kept in step with gym.mine by the store)
+const CUSTOM: Record<string, { part?: string; kind: Kind }> = {};
+export const registerMine = (mine: { name: string; kind: Kind; part?: string }[] = []) => { mine.forEach((x) => { CUSTOM[x.name] = { part: x.part, kind: x.kind }; }); };
+export const partOf = (name: string) => BY_NAME[name]?.part || CUSTOM[name]?.part || 'Custom';
+export const kindOf = (name: string) => BY_NAME[name]?.kind || CUSTOM[name]?.kind || 'r';
 
 export const CURATED: Curated[] = [
   {id:"ppl", name:"Push Pull Legs", tag:"3 days", blurb:"Push muscles, pull muscles, then legs.", days:[

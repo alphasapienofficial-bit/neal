@@ -23,7 +23,7 @@ import { content } from '../constants/content';
 import { kindOf } from '../constants/exercises';
 import { colors, VIOLET } from '../constants/theme';
 import { Plan } from '../constants/types';
-import { addDays, MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
+import { MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
 import { allPlans, archiveLive, burnOn, CUR, exCount, fmtSet, getPlan, liveCount, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
 import { Portal } from '../components/Portal';
 import { useStore } from '../store';
@@ -278,11 +278,15 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
               <Press onPress={() => setProgress(true)} style={styles.pill} accessibilityLabel={W.progress}>
                 <Icon name="dumbbell" size={15} color={colors.accentSoft} />
                 <Txt size={13} font="bold">{W.progress}</Txt>
-                {/* the last 7 days, oldest first: a filled box for each day you trained */}
+                {/* this week, a dot per day: white with a black tick if you trained, dark if not */}
                 <View style={styles.days}>
-                  {[6, 5, 4, 3, 2, 1, 0].map((b) => {
-                    const k = addDays(today(), -b), did = trainedOn(gym, k);
-                    return <View key={k} style={[styles.dayBox, did && styles.dayBoxOn, !b && !did && styles.dayBoxToday]} />;
+                  {weekKeys().map((k) => {
+                    const did = trainedOn(gym, k), now = k === today(), later = k > today();
+                    return (
+                      <View key={k} style={[styles.dayDot, did && styles.dayDotOn, now && !did && styles.dayDotNow, later && { opacity: 0.45 }]}>
+                        {did ? <Icon name="check" size={9} color="#000000" width={3.6} /> : null}
+                      </View>
+                    );
                   })}
                 </View>
               </Press>
@@ -318,10 +322,10 @@ const styles = StyleSheet.create({
   resumeBtn: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 14, height: 56, paddingLeft: 11, paddingRight: 16, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: 'rgba(247,247,247,0.23)', boxShadow: '0px 12px 28px -12px rgba(229,229,229,0.36)' },
   resumeIc: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: 12, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  days: { flexDirection: 'row', gap: 3, marginLeft: 2 },
-  dayBox: { width: 9, height: 14, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
-  dayBoxOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF', boxShadow: '0px 0px 6px rgba(255,255,255,0.45)' },
-  dayBoxToday: { borderColor: 'rgba(255,255,255,0.6)' },
+  days: { flexDirection: 'row', gap: 3, marginLeft: 3 },
+  dayDot: { width: 15, height: 15, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
+  dayDotOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF', boxShadow: '0px 0px 6px rgba(255,255,255,0.4)' },
+  dayDotNow: { borderColor: 'rgba(255,255,255,0.75)', borderWidth: 1.5 },
   start: { backgroundColor: '#030305', zIndex: 42, elevation: 42 },
   startInner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 12 },
   closeC: { position: 'absolute', alignSelf: 'center', zIndex: 2, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
