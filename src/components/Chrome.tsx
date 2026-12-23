@@ -32,7 +32,7 @@ export const GROUPS: Record<Group, Tab[]> = {
 };
 const TAB_ROW: Record<Group, Tab[]> = {
   workout: [],
-  calm: ['meditate', 'breathe'],
+  calm: [], // Calm's Meditate and Breathe tabs sit under the orb instead
   track: [],
   settings: [],
 };

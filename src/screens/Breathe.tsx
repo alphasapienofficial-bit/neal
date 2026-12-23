@@ -2,6 +2,7 @@
 // shrinks as you breathe out. A session of a minute or more is saved to the calm log.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { CalmTabs } from './Meditate';
 import { LastLine, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { Grad } from '../components/Grad';
 import { Tab } from '../constants/types';
@@ -103,6 +104,7 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
           object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} sub={content.workout.tap} onPress={flow.open} stops={BLUE} />}
           below={
             <>
+              <CalmTabs tab="breathe" onTab={onTab} />
               <LastLine text={lastB ? content.lastLine.breathe(lastB.m, shortDate(lastB.d)) : content.lastLine.noBreathe} />
             </>
           }

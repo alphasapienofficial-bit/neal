@@ -9,6 +9,7 @@ import { LastLine, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow 
 import { BigButton, Controls, Field, FormCard, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
+import { Press } from '../components/Press';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { calmStreak, lastCalm, useSaveCalm } from '../helpers/calm';
@@ -18,6 +19,22 @@ import { Tab } from '../constants/types';
 
 // the sliding tabs under the orb, shared with Breathe
 export const CALM_TABS: { id: Tab; label: string }[] = [{ id: 'meditate', label: content.calmTabs.meditate }, { id: 'breathe', label: content.calmTabs.breathe }];
+
+// Small Meditate / Breathe switch under the orb, text only; the open one is white.
+export function CalmTabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+  return (
+    <View style={styles.ctabs}>
+      {CALM_TABS.map((t) => {
+        const on = t.id === tab;
+        return (
+          <Press key={t.id} onPress={() => onTab(t.id)} to={0.95} style={[styles.ctab, on && styles.ctabOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label}>
+            <Txt size={12.5} font="semibold" color={on ? '#000000' : colors.muted}>{t.label}</Txt>
+          </Press>
+        );
+      })}
+    </View>
+  );
+}
 
 const T = content.meditate;
 export const INDIGO = ['#C7D2FE', '#818CF8', '#6366F1'] as const;
@@ -77,6 +94,7 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
           object={<StartOrb breathe size={orbSize} flip={flow.flip} title={content.fab.startMeditate} sub={content.workout.tap} onPress={flow.open} stops={INDIGO} />}
           below={
             <>
+              <CalmTabs tab="meditate" onTab={onTab} />
               <LastLine text={last ? content.lastLine.meditate(last.m, shortDate(last.d)) : content.lastLine.noMeditate} />
             </>
           }
@@ -97,6 +115,9 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
 }
 
 const styles = StyleSheet.create({
+  ctabs: { flexDirection: 'row', alignSelf: 'center', gap: 2, padding: 3, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  ctab: { height: 30, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center' },
+  ctabOn: { backgroundColor: '#FFFFFF' },
   cap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 26, overflow: 'hidden', boxShadow: '0px 28px 60px -22px rgba(0,0,0,0.95)' },
   capGlow: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(165,180,252,0.45)', backgroundColor: 'rgba(99,102,241,0.08)', boxShadow: '0px 0px 46px 6px rgba(99,102,241,0.25)' },
   capTrack: { position: 'absolute', bottom: 16, height: 4, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },

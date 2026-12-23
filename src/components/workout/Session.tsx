@@ -37,31 +37,19 @@ const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(
 
 const H_ON = '#FFFFFF', H_SOFT = 'rgba(255,255,255,0.58)';
 
-// A shimmer that keeps crossing the hero: a wide, soft diagonal band of light with a brighter core,
-// plus a thin glint running along the top edge. It stops while the workout is paused.
-function HeroSweep() {
-  const x = useRef(new Animated.Value(0)).current;
+// The live dot: a small green dot with a ring that keeps spreading out and fading, like a radar ping.
+function RadarDot({ on }: { on: boolean }) {
+  const p = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(x, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-      Animated.delay(700),
-      Animated.timing(x, { toValue: 0, duration: 0, useNativeDriver: true }),
-    ]));
+    if (!on) { p.setValue(0); return; }
+    const loop = Animated.loop(Animated.timing(p, { toValue: 1, duration: 1500, easing: Easing.out(Easing.quad), useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
-  }, [x]);
-  const band = x.interpolate({ inputRange: [0, 1], outputRange: [-220, 560] });
+  }, [on, p]);
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 28, overflow: 'hidden' }]}>
-      <Animated.View style={[styles.sweep, { transform: [{ translateX: band }, { rotate: '20deg' }] }]}>
-        <Grad stops={['rgba(255,255,255,0)', 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0)']} x1={0} y1={0} x2={1} y2={0} />
-      </Animated.View>
-      <Animated.View style={[styles.sweepCore, { transform: [{ translateX: band }, { rotate: '20deg' }] }]}>
-        <Grad stops={['rgba(255,255,255,0)', 'rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} x1={0} y1={0} x2={1} y2={0} />
-      </Animated.View>
-      <Animated.View style={[styles.glint, { transform: [{ translateX: band }] }]}>
-        <Grad stops={['rgba(255,255,255,0)', 'rgba(255,255,255,0.9)', 'rgba(255,255,255,0)']} x1={0} y1={0} x2={1} y2={0} />
-      </Animated.View>
+    <View style={styles.radar}>
+      {on ? <Animated.View style={[styles.radarRing, { opacity: p.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }), transform: [{ scale: p.interpolate({ inputRange: [0, 1], outputRange: [1, 3] }) }] }]} /> : null}
+      <View style={[styles.liveDot, !on && { backgroundColor: H_SOFT }]} />
     </View>
   );
 }
@@ -250,11 +238,9 @@ export function Session({ onEnd }: { onEnd: () => void }) {
         {/* The hero: what you're doing, then calories, time and sets so far, then how many exercises are done */}
         <View style={styles.hero}>
           <Obsidian />
-          {/* while the workout is running, a soft light sweeps across the card */}
-          {!paused ? <HeroSweep /> : null}
           <View style={styles.heroTop}>
             <Txt size={11.5} font="bold" spacing={0.12} color={H_SOFT} numberOfLines={1} style={{ flex: 1 }}>{eyebrow.toUpperCase()}</Txt>
-            {anySets ? <View style={styles.livePill}><View style={[styles.liveDot, paused && { backgroundColor: H_SOFT }]} /><Txt size={10.5} font="bold" color={H_ON}>{paused ? W.pausedTag : W.liveTag}</Txt></View> : null}
+            {anySets ? <View style={styles.livePill}><RadarDot on={!paused} /><Txt size={10.5} font="bold" color={H_ON}>{paused ? W.pausedTag : W.liveTag}</Txt></View> : null}
           </View>
           <Txt size={26} lh={1.12} font="display" spacing={-0.03} color={H_ON} numberOfLines={2}>{label}</Txt>
           <View style={styles.stats}>
@@ -438,13 +424,12 @@ const styles = StyleSheet.create({
   wrap: { backgroundColor: colors.bg, zIndex: 40, elevation: 40, paddingHorizontal: 16, gap: 12 },
   closeC: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   hero: { gap: 12, paddingVertical: 16, paddingHorizontal: 18, borderRadius: 28, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 18px 40px -20px rgba(0,0,0,0.9)' },
-  sweep: { position: 'absolute', top: -80, bottom: -80, left: 0, width: 190 },
-  sweepCore: { position: 'absolute', top: -80, bottom: -80, left: 70, width: 50 },
-  glint: { position: 'absolute', top: 0, left: 20, width: 150, height: 1.5 },
+  radar: { width: 8, height: 8, alignItems: 'center', justifyContent: 'center' },
+  radarRing: { position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: '#22C55E' },
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, height: 82, justifyContent: 'space-between', paddingVertical: 10, paddingHorizontal: 11, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 22, paddingHorizontal: 8, borderRadius: 99, backgroundColor: 'rgba(34,197,94,0.14)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.4)' },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22C55E' },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#22C55E' },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },
   clock: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 12, height: 58, paddingHorizontal: 7, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 14px 30px -14px rgba(0,0,0,0.9)' },
   clockTxt: { minWidth: 74, textAlign: 'center' },
