@@ -24,8 +24,8 @@ import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
 import { colors, font, VIOLET_SOLID } from '../constants/theme';
 import { Meal, Profile, Recipe } from '../constants/types';
-import { fmtK, longDay, today, uid } from '../helpers/dates';
-import { balance, bodyBurn, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
+import { fmtK, longDay, nice, today, uid, weekKeys, WEEK } from '../helpers/dates';
+import { balance, bodyBurn, eatenOn, loggedOn, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
 import { useStore } from '../store';
 
 const R = content.food, Q = content.quickFood, C = content.cal, G = content.goalSetup;
@@ -37,9 +37,9 @@ const ICONS: Record<string, { Ic: typeof Coffee; tint: string }> = {
 const OTHER = { Ic: Cookie, tint: '#7DD3FC' };
 
 // What's in a meal, with steppers; extra meals can be removed here.
-function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; onClose: () => void }) {
+function MealSheet({ meal, day, onLog, onClose }: { meal: Meal; day: string; onLog: () => void; onClose: () => void }) {
   const { food, setFood, confirm } = useStore();
-  const k = today();
+  const k = day;
   const items = food.log[k]?.[meal] || [];
   const typed = food.quick?.[k]?.[meal] || 0;
   const extra = food.extra.some((x) => x.id === meal);
@@ -99,7 +99,7 @@ function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; on
 // weeks (7,700 kcal a kg), capped at 1,000 kcal a day, and never below 1,200 (women) or 1,500 (men) a day to eat.
 export const goalReady = (P: Profile) => !!(P.sex && P.age && P.weightKg && P.heightCm && P.loseKg && P.weeks);
 const KCAL_PER_KG = 7700, MAX_DEFICIT = 1000;
-const GREEN = '#4ADE80', YELLOW = '#FACC15', RED = '#F87171';
+const GREEN = '#4ADE80', YELLOW = '#FACC15', RED = '#F87171', BLUE = '#60A5FA';
 export function dailyGoal(P: Profile) {
   const maint = bodyBurn(P).kcal, floor = P.sex === 'female' ? 1200 : 1500;
   const want = P.loseKg && P.weeks ? Math.round((P.loseKg * KCAL_PER_KG) / (P.weeks * 7)) : 0;
@@ -186,7 +186,7 @@ function GoalSetup({ onDone }: { onDone: () => void }) {
 // eaten against today's food budget (body burn − your daily deficit goal + workout). Tap Food eaten to
 // log by meal; type workout calories, or add today's workout or walk with one tap.
 function Tracker({ eaten, onFood, onEdit, onWorkout }: { eaten: number; onFood: () => void; onEdit: () => void; onWorkout?: () => void }) {
-  const { profile, gym, setGym } = useStore();
+  const { profile, gym, setGym, food } = useStore();
   const k = today();
   const { maint, deficit: goal } = dailyGoal(profile);
   const burnt = manualOn(gym, k);
@@ -208,7 +208,20 @@ function Tracker({ eaten, onFood, onEdit, onWorkout }: { eaten: number; onFood: 
   });
   const balanceNow = maint + burnt - eaten; // positive: deficit, negative: surplus
   const budget = maint - goal + burnt, left = budget - eaten;
-  const status = balanceNow < 0 ? 'over' : balanceNow >= goal ? 'on' : 'close';
+  // Which message to show:
+  //  empty – nothing logged yet today
+  //  over  – surplus (red)
+  //  close – a deficit, but smaller than your goal (yellow)
+  //  great – at or up to 20% past your goal (green)
+  //  low   – far past your goal: more than 20% beyond it, or under the safe minimum, judged from 6 pm (blue)
+  //  on    – far past your goal earlier in the day, with room left to eat (green)
+  const floor = profile.sex === 'female' ? 1200 : 1500, evening = new Date().getHours() >= 18;
+  const logged = loggedOn(food, k);
+  const status = !logged ? 'empty'
+    : balanceNow < 0 ? 'over'
+    : balanceNow < goal ? 'close'
+    : evening && (balanceNow > goal * 1.2 || eaten < floor) ? 'low'
+    : balanceNow <= goal * 1.2 ? 'great' : 'on';
   // The bar runs from nothing eaten to everything you burn today (body + workout); the line marks your food
   // budget, i.e. where your target deficit starts. Green: deficit at or beyond target. Yellow: still a deficit,
   // but short of target. Red: surplus.
@@ -216,14 +229,16 @@ function Tracker({ eaten, onFood, onEdit, onWorkout }: { eaten: number; onFood: 
   const pct = burnTotal > 0 ? Math.min(1, eaten / burnTotal) : 1;
   const mark = burnTotal > 0 ? Math.max(0, Math.min(1, budget / burnTotal)) : 1;
   const walk30 = Math.round(3.5 * (profile.weightKg || 70) * 0.5);
-  const tone = status === 'over' ? RED : status === 'close' ? YELLOW : GREEN;
+  const tone = status === 'over' ? RED : status === 'close' ? YELLOW : status === 'low' ? BLUE : status === 'empty' ? colors.fg : GREEN;
+  const M = C.st[status];
   return (
     <View style={styles.tCard}>
       <Obsidian />
       <View style={{ alignItems: 'center', gap: 2 }}>
-        <Txt size={28} font="display" color={tone} center>{status === 'over' ? C.stOver : status === 'on' ? C.stOn : C.stClose}</Txt>
-        <Txt size={14.5} color={colors.muted} center>{status === 'over' ? C.surplus : C.deficit}</Txt>
-        <Txt size={46} font="head" color={tone} center lh={1.2}>{`${fmtK(Math.abs(balanceNow))} kcal`}</Txt>
+        <Txt size={28} font="display" color={tone} center>{M.title}</Txt>
+        <Txt size={14.5} color={colors.muted} center lh={1.4} style={{ paddingHorizontal: 8 }}>{M.sub}</Txt>
+        <Txt size={46} font="head" color={tone} center lh={1.2}>{`${fmtK(status === 'empty' ? budget : Math.abs(balanceNow))} kcal`}</Txt>
+        {M.unit ? <Txt size={12.5} color={colors.muted} center>{M.unit}</Txt> : null}
       </View>
       <View style={{ gap: 6 }}>
         <View style={styles.tBarWrap}>
@@ -236,7 +251,7 @@ function Tracker({ eaten, onFood, onEdit, onWorkout }: { eaten: number; onFood: 
           </View>
         ) : null}
       </View>
-      <Txt size={16} font="semibold" center color={left >= 0 ? colors.fg : tone}>{left >= 0 ? C.canEat(fmtK(left)) : C.overBudget(fmtK(-left))}</Txt>
+      {status !== 'empty' ? <Txt size={16} font="semibold" center color={left >= 0 ? colors.fg : tone}>{left >= 0 ? C.canEat(fmtK(left)) : C.overBudget(fmtK(-left))}</Txt> : null}
       {left < 0 ? (
         <View style={styles.tip}>
           <Txt size={13.5} color="#FDE68A" center lh={1.45}>{C.tip(fmtK(walk30))}</Txt>
@@ -274,11 +289,68 @@ function Tracker({ eaten, onFood, onEdit, onWorkout }: { eaten: number; onFood: 
   );
 }
 
+// This week, Monday to Sunday: each day's deficit (green, "−420") or surplus (red, "+180") against what you
+// burnt, from the days you logged food. Tap a day to log it. Below: the week's total and roughly how much fat
+// that is (7,700 kcal a kg), plus a nudge to log the days left blank.
+function ThisWeek({ onDay }: { onDay: (k: string) => void }) {
+  const { food, gym, profile } = useStore();
+  const t = today();
+  const { maint } = dailyGoal(profile);
+  const days = weekKeys().map((k) => {
+    const future = k > t, has = !future && loggedOn(food, k);
+    const d = has ? maint + manualOn(gym, k) - eatenOn(food, k) : 0;
+    return { k, future, has, d };
+  });
+  const tracked = days.filter((x) => x.has), blank = days.filter((x) => !x.future && !x.has && x.k !== t).length;
+  const total = tracked.reduce((a, x) => a + x.d, 0);
+  const fat = Math.abs(total) / KCAL_PER_KG;
+  const done = t >= days[6].k; // Sunday: the week is complete
+  return (
+    <View style={styles.wk}>
+      <Obsidian />
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+        <Txt size={16} font="head">{C.weekTitle}</Txt>
+        <Txt size={11.5} color={colors.muted}>{C.weekUnit}</Txt>
+      </View>
+      <View style={styles.wkRow}>
+        {days.map((x, i) => {
+          const now = x.k === t;
+          return (
+            <Press key={x.k} disabled={x.future} onPress={() => onDay(x.k)} to={0.94} style={[styles.wkDay, now && styles.wkNow, x.future && { opacity: 0.4 }]} accessibilityLabel={nice(x.k)}>
+              <Txt size={11} font="bold" color={now ? colors.fg : colors.muted}>{WEEK[(i + 1) % 7].slice(0, 1)}</Txt>
+              {x.has ? (
+                <Txt size={12} font="bold" color={x.d >= 0 ? GREEN : RED} numberOfLines={1} adjustsFontSizeToFit>{`${x.d >= 0 ? '−' : '+'}${fmtK(Math.abs(x.d))}`}</Txt>
+              ) : (
+                <Txt size={12} color={colors.faint}>{x.future ? '' : '–'}</Txt>
+              )}
+            </Press>
+          );
+        })}
+      </View>
+      {tracked.length ? (
+        <View style={{ gap: 4 }}>
+          <Txt size={15} font="semibold" color={total >= 0 ? GREEN : RED}>
+            {total >= 0 ? (done ? C.weekLost(fmtK(total), fat.toFixed(2)) : C.weekSoFar(fmtK(total), fat.toFixed(2))) : C.weekGain(fmtK(-total), fat.toFixed(2))}
+          </Txt>
+          <Txt size={12} color={colors.muted} lh={1.45}>{C.weekNote}</Txt>
+        </View>
+      ) : (
+        <Txt size={13} color={colors.muted}>{C.weekEmpty}</Txt>
+      )}
+      {blank ? (
+        <View style={styles.wkNudge}>
+          <Txt size={12.5} style={{ flex: 1 }} lh={1.4}>{C.weekBlank(blank)}</Txt>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 // Today's meals in a sheet: Breakfast, Lunch, Dinner (and any you added), each with its calories,
 // a Log button and a clear button; tap a meal to see what's in it. Add meal and Clear today below.
-function MealsSheet({ onClose, locked, onLog, onView, onAddMeal }: { onClose: () => void; locked: (m: Meal) => boolean; onLog: (m: Meal) => void; onView: (m: Meal) => void; onAddMeal: () => void }) {
+function MealsSheet({ day, onClose, locked, onLog, onView, onAddMeal }: { day: string; onClose: () => void; locked: (m: Meal) => boolean; onLog: (m: Meal) => void; onView: (m: Meal) => void; onAddMeal: () => void }) {
   const { food, setFood, confirm, toast, pro } = useStore();
-  const k = today();
+  const k = day;
   const meals = mealsOn(food, k);
   const kcal = (m: Meal) => mealKcal(food, k, m) + (food.quick?.[k]?.[m] || 0);
   const total = meals.reduce((a, m) => a + kcal(m), 0);
@@ -291,7 +363,7 @@ function MealsSheet({ onClose, locked, onLog, onView, onAddMeal }: { onClose: ()
     onOk: () => { setFood((d) => { delete d.log[k]; if (d.quick) delete d.quick[k]; }); toast(C.cleared); },
   });
   return (
-    <Sheet onClose={onClose} eyebrow={longDay()} title={C.mealsTitle} footer={(close) => <Btn label={C.saveTotal(fmtK(total))} onPress={close} />}>
+    <Sheet onClose={onClose} eyebrow={k === today() ? longDay() : nice(k)} title={k === today() ? C.mealsTitle : C.mealsOn(nice(k))} footer={(close) => <Btn label={C.saveTotal(fmtK(total))} onPress={close} />}>
       <View style={styles.mList}>
         {meals.map((m, i) => {
           const { Ic, tint } = ICONS[m] || OTHER, n = kcal(m);
@@ -362,7 +434,9 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout }
   const [wizard, setWizard] = useState(false);
   const [logging, setLogging] = useState<Meal | null>(null);
   const [viewing, setViewing] = useState<Meal | null>(null);
-  const [meals, setMeals] = useState(false); // today's meals sheet
+  const [meals, setMeals] = useState(false); // the meals sheet
+  const [day, setDay] = useState(today()); // the day being logged (today, or an earlier day this week)
+  const openMeals = (k: string) => { setDay(k); setMeals(true); };
   const [setupOpen, setSetupOpen] = useState(false); // editing your details and goal
   const [newMeal, setNewMeal] = useState<string | null>(null);
   const saveMeal = () => {
@@ -386,7 +460,10 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout }
         {setupOpen || !goalReady(profile) ? (
           <GoalSetup onDone={() => setSetupOpen(false)} />
         ) : (
-          <Tracker eaten={b.eaten} onFood={() => setMeals(true)} onEdit={() => setSetupOpen(true)} onWorkout={onWorkout} />
+          <View style={{ gap: 14 }}>
+            <Tracker eaten={b.eaten} onFood={() => openMeals(today())} onEdit={() => setSetupOpen(true)} onWorkout={onWorkout} />
+            <ThisWeek onDay={openMeals} />
+          </View>
         )}
 
         {onRecipes ? (
@@ -435,9 +512,9 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout }
       {adding ? <RecipeForm r={null} onClose={() => setAdding(false)} /> : null}
       {maint ? <MaintSheet onClose={() => setMaint(false)} onCalc={() => setWizard(true)} /> : null}
       {wizard ? <MaintWizard onClose={() => setWizard(false)} /> : null}
-      {meals ? <MealsSheet onClose={() => setMeals(false)} locked={locked} onLog={log} onView={(m) => setViewing(m)} onAddMeal={() => (pro ? setNewMeal('') : openPro(content.pro.mealLimit))} /> : null}
-      {logging ? <AddFoodSheet day={today()} meal={logging} onClose={() => setLogging(null)} /> : null}
-      {viewing ? <MealSheet key={viewing} meal={viewing} onClose={() => setViewing(null)} onLog={() => setLogging(viewing)} /> : null}
+      {meals ? <MealsSheet day={day} onClose={() => setMeals(false)} locked={locked} onLog={log} onView={(m) => setViewing(m)} onAddMeal={() => (pro ? setNewMeal('') : openPro(content.pro.mealLimit))} /> : null}
+      {logging ? <AddFoodSheet day={day} meal={logging} onClose={() => setLogging(null)} /> : null}
+      {viewing ? <MealSheet key={viewing} day={day} meal={viewing} onClose={() => setViewing(null)} onLog={() => setLogging(viewing)} /> : null}
       {newMeal !== null ? (
         <Dialog onClose={() => setNewMeal(null)} eyebrow={Q.today} title={C.newMeal}>
           <Field accent="#FBBF24" value={newMeal} onChangeText={setNewMeal} placeholder={C.mealNamePh} autoFocus maxLength={30} returnKeyType="done" onSubmitEditing={saveMeal} />
@@ -473,6 +550,11 @@ const styles = StyleSheet.create({
   fakeField: { flexDirection: 'row', alignItems: 'center', height: 52, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   sugg: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   editBtn: { alignSelf: 'center', height: 44, paddingHorizontal: 20, borderRadius: 22, justifyContent: 'center', borderWidth: 1, borderColor: colors.lineHi },
+  wk: { gap: 12, padding: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
+  wkRow: { flexDirection: 'row', gap: 5 },
+  wkDay: { flex: 1, alignItems: 'center', gap: 5, paddingVertical: 9, paddingHorizontal: 2, borderRadius: 12, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  wkNow: { borderColor: '#FFFFFF' },
+  wkNudge: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: colors.line },
   kBadge: { paddingHorizontal: 9, height: 26, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi },
   mList: { borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   mRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: 12 },
