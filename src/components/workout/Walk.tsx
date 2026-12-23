@@ -43,7 +43,7 @@ async function askPermissions() {
 
 export function WalkScreen({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  const { setGym, toast, success } = useStore();
+  const { setGym, toast, success, profile } = useStore();
   const [phase, setPhase] = useState<'idle' | 'run' | 'pause'>('idle');
   const [route, setRoute] = useState<Pt[]>([]);
   const [dist, setDist] = useState(0); // metres
@@ -110,6 +110,8 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
     stop();
     const n = steps, km = dist / 1000;
     if (n > 0) setGym((g) => { g.steps = { ...(g.steps || {}) }; g.steps[today()] = Math.min(100000, (g.steps[today()] || 0) + n); });
+    // keep the walk so Calories can offer its burn (about 0.5 kcal per kg per km walked)
+    if (km > 0.05 || n > 0) setGym((g) => { g.walks = [{ t: Date.now(), d: today(), km: Math.round(km * 100) / 100, sec: secs, steps: n, kcal: Math.round(0.5 * (profile.weightKg || 70) * km) }, ...(g.walks || [])].slice(0, 60); });
     onClose();
     if (n > 0 || km > 0.05) setTimeout(() => success({ title: K.savedTitle, text: K.savedText(fmtK(n), km.toFixed(2), clock(secs)), dismiss: true }), 300);
   };

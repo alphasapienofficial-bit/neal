@@ -50,7 +50,7 @@ export type Curated = { id: string; eq: Equip; goals: Goal[]; name: string; tag:
 export type SetEntry = { w: number; r: number; d: string }; // weight kg, reps or seconds, date key
 export type ExRecord = { last?: SetEntry; best?: SetEntry; log?: SetEntry[] };
 export type Session = { t: number; d: string; label: string; plan: string; dur: number; sets: number; vol: number; ex: number; kcal: number; part?: boolean }; // part: left unfinished
-export type BurnEntry = { n: string; k: number; t: number };
+export type BurnEntry = { n: string; k: number; t: number; src?: string }; // src: the workout ('s'+time) or walk ('w'+time) it came from
 // The workout in progress today. Only this decides which exercise cards show sets or a tick, so a new
 // workout always starts clean. It is dropped when the workout is finished or the day changes.
 export type Live = { quick?: boolean; pid?: string; day?: number; d: string; t0: number; clock: number; end?: number; pausedAt?: number; pausedMs?: number; sets: Record<string, SetEntry[]>; done: string[] }; // end: time of the last logged set
@@ -66,6 +66,7 @@ export type GymData = {
   mine?: PlanItem[]; // your own exercises (up to 20), reusable in any plan or workout
   steps?: Record<string, number>; // steps logged by hand, by day
   stepGoal?: number;
+  walks?: { t: number; d: string; km: number; sec: number; steps: number; kcal: number }[]; // finished walks (last 60)
 };
 
 /* ---------- food ---------- */

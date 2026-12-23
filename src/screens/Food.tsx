@@ -7,6 +7,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
 import { Portal } from '../components/Portal';
+import { BurnSheet, burnSuggestions } from '../components/workout/BurnSheet';
 import { useBack } from '../components/useBack';
 import { AddFoodSheet, MaintSheet, MaintWizard } from '../components/food/CalorieSheets';
 import { Dialog } from '../components/Dialog';
@@ -22,7 +23,7 @@ import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
 import { colors, font, VIOLET_SOLID } from '../constants/theme';
 import { Meal, Recipe } from '../constants/types';
-import { fmtK, today, uid } from '../helpers/dates';
+import { fmtK, longDay, today, uid } from '../helpers/dates';
 import { balance, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
 import { useStore } from '../store';
 
@@ -93,70 +94,121 @@ function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; on
 
 // mode 'calories': the tracker and meals. mode 'recipes': all recipes in a grid.
 // embedded: drawn inside Home's Log calories sheet (no scroll view of its own), with a link to Recipes.
-// The thick Log calories button. Its rounded border fills up with what you've eaten against your target
-// (in white). Tap it to open a row underneath: a meal dropdown (with Add meal at
-// the end) and a Log button that opens the food picker for that meal.
-function LogBar({ pct, eaten, out, meals, locked, onLog, onAddMeal }: { pct: number; eaten: number; out: number; meals: Meal[]; locked: (m: Meal) => boolean; onLog: (m: Meal) => void; onAddMeal: () => void }) {
-  const { food, pro } = useStore();
-  const [open, setOpen] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const [sel, setSel] = useState<Meal>(pro ? mealNow() : 'breakfast');
-  const [w, setW] = useState(0);
-  const H = 68, sw = 4, over = out > 0 && eaten > out;
-  const rx = (H - sw) / 2, per = 2 * (w - sw - (H - sw)) + Math.PI * (H - sw);
-  const { Ic, tint } = ICONS[sel] || OTHER;
+// The thick Log calories button; it opens today's meals.
+function LogButton({ onPress }: { onPress: () => void }) {
   return (
-    <View style={{ gap: 10 }}>
-      <Press onPress={() => { setOpen(!open); setMenu(false); }} to={0.98} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[styles.lb, { height: H, borderRadius: H / 2 }]} accessibilityLabel={C.logBtn} accessibilityState={{ expanded: open }}>
-        <Obsidian />
-        {w ? (
-          <Svg pointerEvents="none" width={w} height={H} style={StyleSheet.absoluteFill}>
-            <Rect x={sw / 2} y={sw / 2} width={w - sw} height={H - sw} rx={rx} stroke="rgba(255,255,255,0.1)" strokeWidth={sw} fill="none" />
-            {pct > 0 ? <Rect x={sw / 2} y={sw / 2} width={w - sw} height={H - sw} rx={rx} stroke="#FFFFFF" strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={`${per * Math.min(1, pct)} ${per}`} /> : null}
-          </Svg>
-        ) : null}
-        <View style={styles.lbIc}><Icon name="plus" size={18} color="#000000" width={3} /></View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt size={16} font="head">{C.logBtn}</Txt>
-          <Txt size={12} color={over ? '#FBBF24' : colors.muted}>{over ? C.logOver(fmtK(eaten), fmtK(out)) : C.logOf(fmtK(eaten), fmtK(out))}</Txt>
-        </View>
-        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={18} color={colors.muted} /></View>
-      </Press>
-      {open ? (
-        <View style={{ gap: 8 }}>
-          <View style={styles.lbRow}>
-            <Press onPress={() => setMenu(!menu)} to={0.97} style={styles.lbDrop} accessibilityLabel={C.pickMeal} accessibilityState={{ expanded: menu }}>
-              <Ic size={17} color={tint} strokeWidth={2.2} />
-              <Txt size={14.5} font="semibold" numberOfLines={1} style={{ flex: 1 }}>{mealName(food, sel)}</Txt>
-              <View style={{ transform: [{ rotate: menu ? '180deg' : '0deg' }] }}><Icon name="down" size={16} color={colors.muted} /></View>
-            </Press>
-            <Press onPress={() => onLog(sel)} to={0.94} style={styles.lbGo} accessibilityLabel={`${C.logGo} ${mealName(food, sel)}`}>
-              <Txt size={15} font="head" color="#000000">{C.logGo}</Txt>
-            </Press>
+    <Press onPress={onPress} to={0.98} style={styles.lb} accessibilityLabel={C.logBtn}>
+      <Obsidian />
+      <View style={styles.lbIc}><Icon name="plus" size={18} color="#000000" width={3} /></View>
+      <Txt size={17} font="head" style={{ flex: 1 }}>{C.logBtn}</Txt>
+      <Icon name="chev" size={18} color={colors.muted} />
+    </Press>
+  );
+}
+
+// Today in one card, read top to bottom: what's left (or over), a bar of eaten against today's budget,
+// then where the budget comes from: Target + Burnt = budget. Target and Burnt open their editors;
+// a dot on Burnt means a workout or walk is waiting to be added.
+function Summary({ eaten, body, burned, waiting, onTarget, onBurnt }: { eaten: number; body: number; burned: number; waiting: number; onTarget: () => void; onBurnt: () => void }) {
+  const budget = body + burned, left = budget - eaten, over = left < 0, pct = budget ? Math.min(1, eaten / budget) : 0;
+  return (
+    <View style={styles.sum}>
+      <Obsidian />
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+        <Txt size={30} font="head" color={over ? '#FBBF24' : colors.fg}>{fmtK(Math.abs(left))}</Txt>
+        <Txt size={14} font="semibold" color={over ? '#FBBF24' : colors.muted}>{over ? C.sumOver : C.sumLeft}</Txt>
+      </View>
+      <View style={styles.sumBar}><View style={[styles.sumBarFill, { width: `${pct * 100}%` }, over && { backgroundColor: '#FBBF24' }]} /></View>
+      <Txt size={12.5} color={colors.muted}>{C.sumEaten(fmtK(eaten), fmtK(budget))}</Txt>
+      <View style={styles.sumRule} />
+      <View style={styles.eq}>
+        <Press onPress={onTarget} to={0.95} style={styles.eqItem} accessibilityLabel={C.targetLabel}>
+          <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 0.8 }}>{C.targetLabel.toUpperCase()}</Txt>
+          <View style={styles.eqVal}><Txt size={16} font="head">{fmtK(body)}</Txt><Icon name="edit" size={11} color={colors.muted} /></View>
+        </Press>
+        <Txt size={16} font="head" color={colors.faint}>+</Txt>
+        <Press onPress={onBurnt} to={0.95} style={styles.eqItem} accessibilityLabel={C.burntLabel}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 0.8 }}>{C.burntLabel.toUpperCase()}</Txt>
+            {waiting ? <View style={styles.waitDot} /> : null}
           </View>
-          {menu ? (
-            <View style={styles.lbMenu}>
-              {meals.map((m) => {
-                const M = ICONS[m] || OTHER, on = m === sel;
-                return (
-                  <Press key={m} onPress={() => { setMenu(false); if (locked(m)) onLog(m); else setSel(m); }} style={[styles.lbItem, on && styles.lbItemOn]} accessibilityState={{ selected: on }} accessibilityLabel={mealName(food, m)}>
-                    <M.Ic size={16} color={M.tint} strokeWidth={2.2} />
-                    <Txt size={14} font={on ? 'bold' : 'medium'} style={{ flex: 1 }} numberOfLines={1}>{mealName(food, m)}</Txt>
-                    {locked(m) ? <ProTag /> : on ? <Icon name="check" size={15} color={colors.fg} width={2.8} /> : null}
-                  </Press>
-                );
-              })}
-              <View style={styles.rule} />
-              <Press onPress={() => { setMenu(false); onAddMeal(); }} style={styles.lbItem} accessibilityLabel={C.newMeal}>
-                <Icon name="plus" size={15} color={colors.accentSoft} width={2.6} />
-                <Txt size={14} font="bold" color={colors.accentSoft} style={{ flex: 1 }}>{C.newMeal}</Txt>
-                {pro ? null : <ProTag />}
-              </Press>
-            </View>
-          ) : null}
+          <View style={styles.eqVal}><Txt size={16} font="head">{fmtK(burned)}</Txt><View style={styles.eqPlus}><Icon name="plus" size={10} color="#000000" width={3.2} /></View></View>
+        </Press>
+        <Txt size={16} font="head" color={colors.faint}>=</Txt>
+        <View style={[styles.eqItem, { alignItems: 'flex-end' }]}>
+          <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 0.8 }}>{C.budgetLabel.toUpperCase()}</Txt>
+          <Txt size={16} font="head">{fmtK(budget)}</Txt>
         </View>
+      </View>
+      {waiting ? (
+        <Press onPress={onBurnt} to={0.97} style={styles.waitRow} accessibilityLabel={C.waiting(waiting)}>
+          <View style={styles.waitDot} />
+          <Txt size={12.5} font="semibold" style={{ flex: 1 }}>{C.waiting(waiting)}</Txt>
+          <Icon name="chev" size={14} color={colors.muted} />
+        </Press>
       ) : null}
     </View>
+  );
+}
+
+// Today's meals in a sheet: Breakfast, Lunch, Dinner (and any you added), each with its calories,
+// a Log button and a clear button; tap a meal to see what's in it. Add meal and Clear today below.
+function MealsSheet({ onClose, locked, onLog, onView, onAddMeal }: { onClose: () => void; locked: (m: Meal) => boolean; onLog: (m: Meal) => void; onView: (m: Meal) => void; onAddMeal: () => void }) {
+  const { food, setFood, confirm, toast, pro } = useStore();
+  const k = today();
+  const meals = mealsOn(food, k);
+  const kcal = (m: Meal) => mealKcal(food, k, m) + (food.quick?.[k]?.[m] || 0);
+  const what = (m: Meal) => (food.log[k]?.[m] || []).map((e) => entryInfo(food, e)?.name).filter(Boolean).join(', ');
+  const total = meals.reduce((a, m) => a + kcal(m), 0);
+  const clearMeal = (m: Meal) => confirm({
+    title: C.clearMealTitle(mealName(food, m)), text: C.clearMealText, ok: C.clear, danger: true,
+    onOk: () => { setFood((d) => { if (d.log[k]) delete d.log[k][m]; if (d.quick?.[k]) delete d.quick[k][m]; }); toast(C.clearedMeal(mealName(food, m))); },
+  });
+  const clearDay = () => confirm({
+    title: C.clearTitle, text: C.clearText, ok: C.clear, danger: true,
+    onOk: () => { setFood((d) => { delete d.log[k]; if (d.quick) delete d.quick[k]; }); toast(C.cleared); },
+  });
+  return (
+    <Sheet onClose={onClose} eyebrow={longDay()} title={C.mealsTitle}>
+      <View style={styles.mList}>
+        {meals.map((m, i) => {
+          const { Ic, tint } = ICONS[m] || OTHER, n = kcal(m), w = what(m);
+          return (
+            <View key={m} style={[styles.mRow, i > 0 && styles.mRowLine]}>
+              <Press onPress={() => (locked(m) ? onLog(m) : onView(m))} to={0.98} style={styles.mMain} accessibilityLabel={mealName(food, m)}>
+                <View style={[styles.mIc, { backgroundColor: `${tint}1F` }]}><Ic size={18} color={tint} strokeWidth={2.2} /></View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Txt size={15} font="semibold" numberOfLines={1}>{mealName(food, m)}</Txt>
+                    {locked(m) ? <ProTag /> : null}
+                  </View>
+                  <Txt size={12} color={colors.muted} numberOfLines={1}>{n ? `${fmtK(n)} kcal${w ? ' · ' + w : ''}` : C.nothingYet}</Txt>
+                </View>
+              </Press>
+              {n && !locked(m) ? (
+                <Press onPress={() => clearMeal(m)} hitSlop={6} style={styles.mClear} accessibilityLabel={C.clearMealTitle(mealName(food, m))}>
+                  <Icon name="trash" size={15} color={colors.muted} />
+                </Press>
+              ) : null}
+              <Press onPress={() => onLog(m)} to={0.92} style={styles.mLog} accessibilityLabel={`${C.logGo} ${mealName(food, m)}`}>
+                <Txt size={13} font="head" color="#000000">{C.logGo}</Txt>
+              </Press>
+            </View>
+          );
+        })}
+        <Press onPress={onAddMeal} style={[styles.mRow, styles.mRowLine]} accessibilityLabel={C.newMeal}>
+          <View style={[styles.mIc, { backgroundColor: 'rgba(255,255,255,0.06)' }]}><Icon name="plus" size={16} color={colors.fg} width={2.6} /></View>
+          <Txt size={15} font="semibold" style={{ flex: 1 }}>{C.newMeal}</Txt>
+          {pro ? null : <ProTag />}
+        </Press>
+      </View>
+      {total ? (
+        <Press onPress={clearDay} to={0.96} style={styles.clearBtn} accessibilityLabel={C.clearToday}>
+          <Icon name="trash" size={14} color={colors.danger} />
+          <Txt size={13.5} font="bold" color={colors.danger}>{C.clearToday}</Txt>
+        </Press>
+      ) : null}
+    </Sheet>
   );
 }
 
@@ -188,6 +240,8 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
   const [wizard, setWizard] = useState(false);
   const [logging, setLogging] = useState<Meal | null>(null);
   const [viewing, setViewing] = useState<Meal | null>(null);
+  const [meals, setMeals] = useState(false); // today's meals sheet
+  const [burnOpen, setBurnOpen] = useState(false); // calories burnt sheet
   const [newMeal, setNewMeal] = useState<string | null>(null);
   const saveMeal = () => {
     const nm = (newMeal || '').trim().slice(0, 30);
@@ -197,7 +251,6 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
   };
   const all = useMemo(() => [...recipes.add, ...RECIPES.filter((r) => !recipes.del.includes(r.id))], [recipes]);
   const b = balance(food, gym, profile, today());
-  const left = b.out - b.eaten, pct = b.out ? Math.min(1, b.eaten / b.out) : 0;
   const addRecipe = () => (pro ? setAdding(true) : openPro(R.proWhy));
   // Free: breakfast only. Every other meal, and adding meals, is Pro.
   const locked = (m: Meal) => !pro && m !== 'breakfast';
@@ -208,21 +261,8 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
   const body = (
       <>
         {mode !== 'recipes' ? <>
-        <LogBar pct={pct} eaten={b.eaten} out={b.out} meals={mealsOn(food, today())} locked={locked} onLog={log} onAddMeal={() => (pro ? setNewMeal('') : openPro(content.pro.mealLimit))} />
-        {/* what's left today, and your daily target (tap to change it) */}
-        <View style={styles.infoRow}>
-          <View style={styles.info}>
-            <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 1 }}>{(left >= 0 ? C.leftLabel : C.overLabel).toUpperCase()}</Txt>
-            <View style={styles.infoVal}><Txt size={17} font="head" color={left >= 0 ? colors.fg : '#FBBF24'}>{fmtK(Math.abs(left))}</Txt><Txt size={11} color={colors.muted}>kcal</Txt></View>
-          </View>
-          <Press onPress={() => setMaint(true)} to={0.96} style={styles.info} accessibilityLabel={Q.target}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 1 }}>{C.targetLabel.toUpperCase()}</Txt>
-              <Icon name="edit" size={12} color={colors.muted} />
-            </View>
-            <View style={styles.infoVal}><Txt size={17} font="head">{fmtK(b.out)}</Txt><Txt size={11} color={colors.muted}>kcal</Txt></View>
-          </Press>
-        </View>
+        <LogButton onPress={() => setMeals(true)} />
+        <Summary eaten={b.eaten} body={b.body} burned={b.burned} waiting={burnSuggestions(gym).length} onTarget={() => setMaint(true)} onBurnt={() => setBurnOpen(true)} />
 
         {onRecipes ? (
           <Press to={0.97} onPress={onRecipes} style={styles.explore} accessibilityLabel={C.explore}>
@@ -270,6 +310,8 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
       {adding ? <RecipeForm r={null} onClose={() => setAdding(false)} /> : null}
       {maint ? <MaintSheet onClose={() => setMaint(false)} onCalc={() => setWizard(true)} /> : null}
       {wizard ? <MaintWizard onClose={() => setWizard(false)} /> : null}
+      {meals ? <MealsSheet onClose={() => setMeals(false)} locked={locked} onLog={log} onView={(m) => setViewing(m)} onAddMeal={() => (pro ? setNewMeal('') : openPro(content.pro.mealLimit))} /> : null}
+      {burnOpen ? <BurnSheet onClose={() => setBurnOpen(false)} /> : null}
       {logging ? <AddFoodSheet day={today()} meal={logging} onClose={() => setLogging(null)} /> : null}
       {viewing ? <MealSheet key={viewing} meal={viewing} onClose={() => setViewing(null)} onLog={() => setLogging(viewing)} /> : null}
       {newMeal !== null ? (
@@ -288,14 +330,25 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
 const styles = StyleSheet.create({
   embed: { gap: 14 },
   center: { flexGrow: 1, justifyContent: 'center' },
-  lb: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 20, overflow: 'hidden', backgroundColor: '#0B0B0D' },
+  lb: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 68, paddingLeft: 12, paddingRight: 20, borderRadius: 34, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  sum: { gap: 10, padding: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
+  sumBar: { height: 10, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
+  sumBarFill: { height: '100%', borderRadius: 99, backgroundColor: '#FFFFFF' },
+  sumRule: { height: 1, backgroundColor: colors.line, marginVertical: 2 },
+  eq: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  eqItem: { flex: 1, gap: 3 },
+  eqVal: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  eqPlus: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  waitDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FB923C' },
+  waitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(251,146,60,0.1)', borderWidth: 1, borderColor: 'rgba(251,146,60,0.3)' },
+  mList: { borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  mRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: 12 },
+  mRowLine: { borderTopWidth: 1, borderTopColor: colors.line },
+  mMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  mIc: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  mClear: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2 },
+  mLog: { height: 34, paddingHorizontal: 16, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   lbIc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', boxShadow: '0px 6px 16px -6px rgba(255,255,255,0.5)' },
-  lbRow: { flexDirection: 'row', gap: 8 },
-  lbDrop: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 16, borderRadius: 26, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
-  lbGo: { height: 52, paddingHorizontal: 26, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', boxShadow: '0px 8px 20px -10px rgba(255,255,255,0.6)' },
-  lbMenu: { paddingVertical: 6, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 16px 36px -14px rgba(0,0,0,0.9)' },
-  lbItem: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 46, paddingHorizontal: 16 },
-  lbItemOn: { backgroundColor: 'rgba(255,255,255,0.06)' },
   page: { zIndex: 45, elevation: 45, backgroundColor: colors.bg },
   pageHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 10 },
   pageBack: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
@@ -305,9 +358,6 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   card: { gap: 10, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  infoRow: { flexDirection: 'row', gap: 8, alignSelf: 'center', width: '78%' },
-  info: { flex: 1, gap: 4, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
-  infoVal: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
   big: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   bar: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 99, overflow: 'hidden' },

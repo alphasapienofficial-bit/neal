@@ -1,7 +1,7 @@
 // Calorie maths: what was eaten, what was burnt, and your maintenance.
 import { FOOD_NAMES, FOODDB, UNIT_WORDS } from '../constants/foods';
 import { FoodData, FoodEntry, GymData, Meal, Profile } from '../constants/types';
-import { burnOn } from './gym';
+import { manualOn } from './gym';
 
 export const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner'];
 const NAMES: Record<string, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', pre: 'Pre-workout', post: 'Post-workout' };
@@ -51,7 +51,8 @@ export function maintFor(P: Profile) {
 export const bodyBurn = (P: Profile) => (P.own && P.own >= 1000 ? { kcal: Math.round(P.own), personal: true, own: true } : { ...maintFor(P), own: false });
 
 export function balance(food: FoodData, gym: GymData, P: Profile, k: string) {
-  const eaten = eatenOn(food, k), burned = burnOn(gym, k), body = bodyBurn(P).kcal, out = body + burned;
+  // only calories burnt that you've added count; workouts and walks are offered as suggestions to add
+  const eaten = eatenOn(food, k), burned = manualOn(gym, k), body = bodyBurn(P).kcal, out = body + burned;
   return { eaten, burned, body, out, net: eaten - out, logged: loggedOn(food, k) };
 }
 
