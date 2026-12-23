@@ -659,7 +659,7 @@ export const content = {
     leave: 'End workout',
     finishTitle: 'Finish workout?',
     finishLeft: (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'} not finished yet. Your saved sets are kept.`,
-    liveTag: 'LIVE', pausedTag: 'PAUSED', kcalLabel: 'Burnt (est.)', timeLabel: 'Time', setsLabel: 'Sets',
+    liveTag: 'LIVE', pausedTag: 'PAUSED', kcalLabel: 'Burnt (est.)', musclesLabel: 'Muscles hit', andMore: (n: number) => `& ${n} more`, setsLabel: 'Sets',
     doneOf: (d: number, t: number) => (t ? `${d} of ${t} done` : 'No exercises yet'),
     habitAskTitle: (n: string) => `Mark “${n}” as done?`, habitAskMany: (n: number) => `Mark ${n} workout habits as done?`, habitAskText: 'Nice work. You finished a workout, so this habit can count for today.', habitAskOk: 'Mark done', habitAskNo: 'Not now',
     finishAll: 'All exercises are done. This ends the session and shows your summary.',

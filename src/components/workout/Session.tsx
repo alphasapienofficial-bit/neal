@@ -4,7 +4,7 @@ import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
 import { kindOf, partOf } from '../../constants/exercises';
-import { ArrowRight, Flame, Layers, Play, Timer } from 'lucide-react-native';
+import { ArrowRight, Flame, Layers, Play, Target } from 'lucide-react-native';
 import { colors, VIOLET, VIOLET_SOLID } from '../../constants/theme';
 import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
@@ -66,6 +66,15 @@ export function Session({ onEnd }: { onEnd: () => void }) {
   const eyebrow = ses.quick ? longDay() : plan ? `${plan.name} · Day ${(ses.day || 0) + 1} of ${plan.days.length}` : '';
   const done = items.filter((x) => isDone(gym, x.name)).length;
   const anySets = !!live && liveCount(live) > 0;
+  // the two muscle groups with the most sets this session ("& 2 more" if there are others);
+  // before any sets, the groups this workout covers
+  const hit = (() => {
+    const by: Record<string, number> = {};
+    Object.entries(live?.sets || {}).forEach(([n, ss]) => { if (ss.length) by[partOf(n)] = (by[partOf(n)] || 0) + ss.length; });
+    if (!Object.keys(by).length) items.forEach((x) => { by[partOf(x.name)] = (by[partOf(x.name)] || 0); });
+    const g = Object.keys(by).sort((a, b) => by[b] - by[a]);
+    return { top: g.length ? g.slice(0, 2).join(' & ') : '–', more: g.length > 2 ? W.andMore(g.length - 2) : '' };
+  })();
 
   // Resuming picks the clock back up where it was left.
   useEffect(() => { setGym((g) => { if (g.live) pauseLive(g.live, false); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -210,13 +219,13 @@ export function Session({ onEnd }: { onEnd: () => void }) {
           <View style={styles.stats}>
             {[
               { Ic: Flame, v: `${live ? sessionKcal(Math.round(liveElapsed(live)), profile.weightKg || 70) : 0}`, u: 'kcal', l: W.kcalLabel },
-              { Ic: Timer, v: fmtClock(live ? liveElapsed(live) : 0), u: '', l: W.timeLabel },
+              { Ic: Target, v: hit.top, u: hit.more, l: W.musclesLabel, wide: true },
               { Ic: Layers, v: `${live ? liveCount(live) : 0}`, u: '', l: W.setsLabel },
-            ].map(({ Ic, v, u, l }) => (
-              <View key={l} style={styles.stat}>
+            ].map(({ Ic, v, u, l, wide }: { Ic: typeof Flame; v: string; u: string; l: string; wide?: boolean }) => (
+              <View key={l} style={[styles.stat, wide && { flex: 1.7 }]}>
                 <Ic size={15} color={ON} strokeWidth={2.4} />
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 2 }}>
-                  <Txt size={19} font="head" color={ON}>{v}</Txt>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3, flexWrap: 'wrap' }}>
+                  <Txt size={wide ? 14 : 19} lh={wide ? 1.5 : undefined} font="head" color={ON} numberOfLines={1}>{v}</Txt>
                   {u ? <Txt size={11} font="bold" color={ON_SOFT}>{u}</Txt> : null}
                 </View>
                 <Txt size={10.5} font="semibold" color={ON_SOFT} numberOfLines={1}>{l}</Txt>

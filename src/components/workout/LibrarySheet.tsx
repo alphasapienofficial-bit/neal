@@ -80,17 +80,16 @@ export function LibrarySheet({ target, items, onAdd, onRemove, onClose }: { targ
       {own === null ? (
         // Create your own: a violet-edged card with a glowing icon, a line on what it does, and a plus
         <Press onPress={() => startOwn('')} to={0.97} style={styles.own} accessibilityLabel={L.ownAdd}>
-          <Grad radius={18} stops={['rgba(168,85,247,0.22)', 'rgba(124,58,237,0.06)']} x2={1} y2={0} />
           <View style={styles.ownIc}>
             <Grad radius={13} stops={VIOLET} />
             <Sparkles size={17} color="#FFFFFF" strokeWidth={2.3} />
           </View>
           <View style={{ flex: 1, gap: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Txt size={14} font="semibold">{L.ownAdd}</Txt>
-              {pro ? null : <View style={styles.proBadge}><Txt size={9} font="bold" color="#F5C04A" style={{ letterSpacing: 0.4 }}>PRO</Txt></View>}
+              <Txt size={13} font="head" color="#000000" numberOfLines={1} style={{ flexShrink: 1 }}>{L.ownAdd}</Txt>
+              {pro ? null : <View style={styles.ownPro}><Txt size={9} font="bold" color="#FFFFFF" style={{ letterSpacing: 0.4 }}>PRO</Txt></View>}
             </View>
-            <Txt size={11.5} color={colors.muted} numberOfLines={1}>{L.ownSub}</Txt>
+            <Txt size={11.5} color="rgba(0,0,0,0.55)" numberOfLines={1}>{L.ownSub}</Txt>
           </View>
           <View style={styles.ownPlus}><Icon name="plus" size={16} color="#FFFFFF" width={2.8} /></View>
         </Press>
@@ -182,8 +181,9 @@ const styles = StyleSheet.create({
   pickChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingLeft: 12, paddingRight: 6, borderRadius: 99, backgroundColor: 'rgba(124,58,237,0.16)', borderWidth: 1, borderColor: 'rgba(124,58,237,0.55)' },
   pickX: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
   proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
-  own: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 60, paddingHorizontal: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)' },
-  ownPlus: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  own: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 62, paddingHorizontal: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: '#FFFFFF', boxShadow: '0px 10px 24px -14px rgba(255,255,255,0.5)' },
+  ownPro: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: '#000000' },
+  ownPlus: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000' },
   ownIc: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 6px 16px -4px rgba(124,58,237,0.8)' },
   ownForm: { gap: 10, padding: 12, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
 });
