@@ -34,28 +34,6 @@ const ICONS: Record<string, { Ic: typeof Coffee; tint: string }> = {
 };
 const OTHER = { Ic: Cookie, tint: '#7DD3FC' };
 
-// One meal: name, calories so far and what's in it. Tap the row to see
-// and change what you logged.
-function MealRow({ meal, locked, onOpen }: { meal: Meal; locked?: boolean; onOpen: () => void }) {
-  const { food } = useStore();
-  const k = today();
-  const { Ic, tint } = ICONS[meal] || OTHER;
-  const items = food.log[k]?.[meal] || [];
-  const kc = mealKcal(food, k, meal) + (food.quick?.[k]?.[meal] || 0);
-  const names = items.map((e) => entryInfo(food, e)?.name).filter(Boolean) as string[];
-  return (
-    <Press onPress={onOpen} to={0.98} style={styles.meal} accessibilityLabel={mealName(food, meal)}>
-      <View style={[styles.mealIc, { backgroundColor: '#050505', borderWidth: 1, borderColor: 'rgba(192,192,192,0.16)' }]}><Ic size={18} color={tint} strokeWidth={2.2} /></View>
-      <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-        <Txt size={15.5} font="bold" numberOfLines={1}>{mealName(food, meal)}</Txt>
-        <Txt size={12} color={colors.muted} numberOfLines={1}>{names.length ? names.join(', ') : `${fmtK(kc)} kcal`}</Txt>
-      </View>
-      {kc ? <Txt size={15} font="display">{fmtK(kc)}</Txt> : null}
-      {locked ? <ProTag /> : <Icon name="chev" size={15} color={colors.faint} />}
-    </Press>
-  );
-}
-
 // What's in a meal, with steppers; extra meals can be removed here.
 function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; onClose: () => void }) {
   const { food, setFood, confirm } = useStore();
@@ -230,40 +208,15 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
   const body = (
       <>
         {mode !== 'recipes' ? <>
-        <View style={styles.card}>
-          <Obsidian />
-          <View style={styles.head}>
-            <Label>{Q.today}</Label>
-            <Press onPress={() => setMaint(true)} style={styles.target} accessibilityLabel={Q.target}>
-              <Txt size={12} color={colors.muted}>{Q.targetOf(fmtK(b.out))}</Txt>
-              <Icon name="edit" size={11} color={colors.muted} />
-            </Press>
-          </View>
-          <View style={styles.big}>
-            <Txt size={44} font="display" spacing={-0.03} lh={1.05}>{fmtK(b.eaten)}</Txt>
-            <Txt size={14} color={colors.muted} style={{ marginBottom: 6 }}>kcal</Txt>
-          </View>
-          <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round(pct * 100)}%` }]}><Grad radius={99} /></View></View>
-          <Txt size={13} font="semibold" color={left >= 0 ? '#4ADE80' : '#FBBF24'}>{left >= 0 ? Q.left(fmtK(left)) : Q.over(fmtK(-left))}</Txt>
-        </View>
-
         <LogBar pct={pct} eaten={b.eaten} out={b.out} meals={mealsOn(food, today())} locked={locked} onLog={log} onAddMeal={() => (pro ? setNewMeal('') : openPro(content.pro.mealLimit))} />
+        {/* your daily target, tap to change it */}
+        <Press onPress={() => setMaint(true)} style={styles.target} accessibilityLabel={Q.target}>
+          <Txt size={12.5} color={left >= 0 ? colors.muted : '#FBBF24'}>{left >= 0 ? Q.left(fmtK(left)) : Q.over(fmtK(-left))}</Txt>
+          <View style={styles.tDot} />
+          <Txt size={12.5} color={colors.muted}>{Q.targetOf(fmtK(b.out))}</Txt>
+          <Icon name="edit" size={11} color={colors.muted} />
+        </Press>
 
-        <View style={styles.card}>
-          <Obsidian />
-          {mealsOn(food, today()).map((m, i) => (
-            <View key={m}>
-              {i ? <View style={styles.rule} /> : null}
-              <MealRow meal={m} locked={locked(m)} onOpen={() => (locked(m) ? openPro(content.pro.mealLimit) : setViewing(m))} />
-            </View>
-          ))}
-        </View>
-        {b.eaten > 0 ? (
-          <Press to={0.97} onPress={() => confirm({ title: C.clearTitle, text: C.clearText, ok: C.clear, danger: true, onOk: () => { setFood((f) => { const d = today(); delete f.log[d]; if (f.quick) delete f.quick[d]; }); toast(C.cleared); } })} style={styles.clearBtn} accessibilityLabel={C.clearTitle}>
-            <Icon name="trash" size={15} color={colors.danger} />
-            <Txt size={14} font="bold" color={colors.danger}>{C.clearToday}</Txt>
-          </Press>
-        ) : null}
         {onRecipes ? (
           <Press to={0.97} onPress={onRecipes} style={styles.explore} accessibilityLabel={C.explore}>
             <View style={styles.exploreIc}><Icon name="bowl" size={18} color="#4ADE80" /></View>
@@ -344,7 +297,8 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   card: { gap: 10, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  target: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.06)' },
+  target: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 7, paddingVertical: 6, paddingHorizontal: 10 },
+  tDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.faint },
   big: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   bar: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 99, overflow: 'hidden' },
