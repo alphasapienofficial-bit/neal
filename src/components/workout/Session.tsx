@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
-import { kindOf, partOf, PART_TINT } from '../../constants/exercises';
+import { kindOf, partOf } from '../../constants/exercises';
+import { ArrowRight, Flame, Layers, Play, Timer } from 'lucide-react-native';
 import { colors, VIOLET, VIOLET_SOLID } from '../../constants/theme';
 import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
@@ -33,7 +34,6 @@ type Ses = Pick<Live, 'quick' | 'pid' | 'day'>;
 const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(g, s.pid || null)?.days[s.day || 0]?.items || []);
 
 // The workout in progress lives in gym.live, so leaving keeps it for Resume and a new one starts clean.
-const tintOf = (name: string) => PART_TINT[partOf(name)] || '#A1A1AA';
 
 export function Session({ onEnd }: { onEnd: () => void }) {
   const { gym, setGym, confirm, celebrate, profile, toast, habits, setHabits } = useStore();
@@ -65,7 +65,6 @@ export function Session({ onEnd }: { onEnd: () => void }) {
   const label = ses.quick ? content.workout.quick : plan?.days[ses.day || 0]?.name || '';
   const eyebrow = ses.quick ? longDay() : plan ? `${plan.name} · Day ${(ses.day || 0) + 1} of ${plan.days.length}` : '';
   const done = items.filter((x) => isDone(gym, x.name)).length;
-  const nxt = items.find((x) => !isDone(gym, x.name));
   const anySets = !!live && liveCount(live) > 0;
 
   // Resuming picks the clock back up where it was left.
@@ -201,35 +200,51 @@ export function Session({ onEnd }: { onEnd: () => void }) {
     <Portal>
       <View style={[StyleSheet.absoluteFill, styles.wrap, { paddingTop: insets.top + 6 }]}>
         <Press onPress={leave} style={styles.closeC} accessibilityLabel={W.leave}><Icon name="close" size={20} width={2.4} /></Press>
+        {/* The hero: what you're doing, then calories, time and sets so far, then how many exercises are done */}
         <GradCard style={styles.hero}>
           <View style={styles.heroTop}>
             <Txt size={11.5} font="bold" spacing={0.12} color={ON_SOFT} numberOfLines={1} style={{ flex: 1 }}>{eyebrow.toUpperCase()}</Txt>
+            {anySets ? <View style={styles.livePill}><View style={[styles.liveDot, paused && { backgroundColor: ON_SOFT }]} /><Txt size={10.5} font="bold" color={ON}>{paused ? W.pausedTag : W.liveTag}</Txt></View> : null}
           </View>
-          <Txt size={28} lh={1.12} font="display" spacing={-0.03} color={ON} numberOfLines={2}>{label}</Txt>
+          <Txt size={26} lh={1.12} font="display" spacing={-0.03} color={ON} numberOfLines={2}>{label}</Txt>
+          <View style={styles.stats}>
+            {[
+              { Ic: Flame, v: `${live ? sessionKcal(Math.round(liveElapsed(live)), profile.weightKg || 70) : 0}`, u: 'kcal', l: W.kcalLabel },
+              { Ic: Timer, v: fmtClock(live ? liveElapsed(live) : 0), u: '', l: W.timeLabel },
+              { Ic: Layers, v: `${live ? liveCount(live) : 0}`, u: '', l: W.setsLabel },
+            ].map(({ Ic, v, u, l }) => (
+              <View key={l} style={styles.stat}>
+                <Ic size={15} color={ON} strokeWidth={2.4} />
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 2 }}>
+                  <Txt size={19} font="head" color={ON}>{v}</Txt>
+                  {u ? <Txt size={11} font="bold" color={ON_SOFT}>{u}</Txt> : null}
+                </View>
+                <Txt size={10.5} font="semibold" color={ON_SOFT} numberOfLines={1}>{l}</Txt>
+              </View>
+            ))}
+          </View>
           <View style={styles.heroProg}>
             <View style={styles.prog}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: '100%', borderRadius: 99, backgroundColor: ON }} /></View>
-            <Txt size={12} font="bold" color={ON}>{items.length ? `${done}/${items.length}` : '0'}</Txt>
+            <Txt size={12} font="bold" color={ON}>{W.doneOf(done, items.length)}</Txt>
           </View>
         </GradCard>
         <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 200 + insets.bottom }]} showsVerticalScrollIndicator={false}>
           {items.length ? items.map(({ name, kind }, i) => {
-            const d = isDone(gym, name), isNext = !edit && nxt?.name === name, n = setsToday(gym, name).length;
+            const d = isDone(gym, name), n = setsToday(gym, name).length;
             return (
-              // An exercise card: a circle in its muscle group's colour with its number (a tick once done),
-              // the name with an UP NEXT tag on the next one, and the muscle group with sets logged so far
-              <Press key={name} to={0.98} disabled={edit} onPress={() => setCur(name)} style={[styles.ex, isNext && styles.exNext, d && styles.exDone]}>
+              // An exercise card, all the same height: its number (a tick once done), the name, the muscle group
+              // and sets so far, and a round button: play to start, arrow to carry on. Done cards turn green.
+              <Press key={name} to={0.98} disabled={edit} onPress={() => setCur(name)} style={[styles.ex, n && !d ? styles.exGoing : null, d && styles.exDone]}>
                 {d ? null : <Obsidian />}
-                {d ? <View pointerEvents="none" style={styles.exBar} /> : null}
-                <View style={[styles.numC, { backgroundColor: `${tintOf(name)}24`, borderColor: `${tintOf(name)}66` }, d && styles.numDone]}>
-                  {d ? <Icon name="check" size={16} color={colors.white} width={3.2} />
-                    : <Txt size={15} font="head" color={tintOf(name)}>{i + 1}</Txt>}
+                <View style={[styles.numC, d && styles.numDone]}>
+                  {d ? <Icon name="check" size={17} color={colors.white} width={3.2} />
+                    : <Txt size={15} font="head" color={n ? '#FFFFFF' : 'rgba(255,255,255,0.75)'}>{i + 1}</Txt>}
                 </View>
-                <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
-                  {isNext ? <Txt size={10} font="bold" color="#FFFFFF" style={styles.upNext}>{W.upNextTag}</Txt> : null}
+                <View style={{ flex: 1, gap: 5, minWidth: 0 }}>
                   <Txt size={15.5} font="semibold" numberOfLines={1} color={colors.fg}>{name}</Txt>
                   <View style={styles.exSub}>
-                    <View style={[styles.partChip, { backgroundColor: `${tintOf(name)}1F` }]}><Txt size={11} font="semibold" color={d ? GREEN : tintOf(name)}>{partOf(name)}</Txt></View>
-                    {n ? <Txt size={11.5} color={d ? '#86EFAC' : colors.muted}>{`${n} ${n === 1 ? 'set' : 'sets'}${d ? ' · ' + W.doneWord : ''}`}</Txt> : null}
+                    <Txt size={12} color={d ? '#86EFAC' : colors.muted} numberOfLines={1}>{partOf(name)}</Txt>
+                    {n ? <><View style={[styles.sep, d && { backgroundColor: '#86EFAC' }]} /><Txt size={12} font="semibold" color={d ? '#86EFAC' : '#C4B5FD'}>{`${n} ${n === 1 ? 'set' : 'sets'}`}</Txt></> : null}
                   </View>
                 </View>
                 {edit ? (
@@ -238,14 +253,19 @@ export function Session({ onEnd }: { onEnd: () => void }) {
                     <Press disabled={i >= items.length - 1} onPress={() => move(i, 1)} style={[styles.erBtn, i >= items.length - 1 && { opacity: 0.3 }]}><Icon name="down" size={16} /></Press>
                     <Press onPress={() => removeAt(name)} style={styles.erBtn}><Icon name="close" size={15} color={colors.danger} /></Press>
                   </View>
-                ) : d ? null : !d ? (
-                  // Every exercise not done yet has Start, or Continue once a set is logged.
-                  <Press onPress={() => setCur(name)} to={0.94} style={styles.startBtn} accessibilityLabel={`${n ? W.cont : W.start} ${name}`}>
-                    <Grad radius={99} stops={['#FFFFFF', '#E9E9EB']} />
-                    <Icon name="play" size={11} color="#000000" />
-                    <Txt size={12.5} font="bold" color="#000000">{n ? W.cont : W.start}</Txt>
+                ) : d ? (
+                  <View style={styles.doneTag}><Txt size={11.5} font="bold" color="#86EFAC">{W.doneWord}</Txt></View>
+                ) : n ? (
+                  <Press onPress={() => setCur(name)} to={0.9} style={[styles.goBtn, styles.goOn]} accessibilityLabel={`${W.cont} ${name}`}>
+                    <Grad radius={22} stops={VIOLET} />
+                    <ArrowRight size={19} color="#FFFFFF" strokeWidth={2.6} />
                   </Press>
-                ) : null}
+                ) : (
+                  <Press onPress={() => setCur(name)} to={0.9} style={styles.goBtn} accessibilityLabel={`${W.start} ${name}`}>
+                    <Grad radius={22} stops={['#FFFFFF', '#E4E4E7']} />
+                    <Play size={16} color="#000000" fill="#000000" style={{ marginLeft: 2 }} />
+                  </Press>
+                )}
               </Press>
             );
           }) : (
@@ -358,7 +378,11 @@ export function Session({ onEnd }: { onEnd: () => void }) {
 const styles = StyleSheet.create({
   wrap: { backgroundColor: colors.bg, zIndex: 40, elevation: 40, paddingHorizontal: 16, gap: 12 },
   closeC: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
-  hero: { gap: 8, paddingVertical: 14 },
+  hero: { gap: 12, paddingVertical: 16 },
+  stats: { flexDirection: 'row', gap: 8 },
+  stat: { flex: 1, gap: 3, paddingVertical: 10, paddingHorizontal: 11, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 22, paddingHorizontal: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.3)' },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#15803D' },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },
   clock: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 12, height: 58, paddingHorizontal: 7, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 14px 30px -14px rgba(0,0,0,0.9)' },
   clockTxt: { minWidth: 74, textAlign: 'center' },
@@ -372,19 +396,19 @@ const styles = StyleSheet.create({
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
   addFab: { width: 66, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 16px 36px -10px rgba(229,229,229,0.43)' },
   list: { gap: 10, paddingTop: 4 },
-  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 74, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  exBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: GREEN },
+  ex: { flexDirection: 'row', alignItems: 'center', gap: 13, height: 78, paddingLeft: 14, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  exGoing: { borderColor: 'rgba(167,139,250,0.55)', boxShadow: '0px 12px 30px -16px rgba(124,58,237,0.6)' },
+  sep: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.faint },
+  goBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 8px 18px -8px rgba(255,255,255,0.45)' },
+  goOn: { boxShadow: '0px 8px 20px -6px rgba(124,58,237,0.8)' },
+  doneTag: { paddingHorizontal: 10, height: 26, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(34,197,94,0.14)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.4)' },
   exSub: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  partChip: { paddingHorizontal: 8, height: 20, borderRadius: 99, justifyContent: 'center' },
-  upNext: { alignSelf: 'flex-start', letterSpacing: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.14)' },
-  exNext: { borderColor: 'rgba(255,255,255,0.38)', boxShadow: '0px 12px 28px -16px rgba(255,255,255,0.35)' },
   exDone: { borderColor: 'rgba(34,197,94,0.4)', backgroundColor: '#0A2214' },
   introTrack: { height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   introFill: { height: 8, borderRadius: 99, overflow: 'hidden' },
   okRing: { alignSelf: 'center', width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: '#22C55E', boxShadow: '0px 0px 30px 4px rgba(34,197,94,0.5)' },
-  numC: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1 }, // purple circle, dark purple number
+  numC: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   numDone: { backgroundColor: GREEN, borderColor: GREEN, boxShadow: '0px 6px 14px -5px rgba(34,197,94,0.7)' },
-  startBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 99, overflow: 'hidden' },
   er: { flexDirection: 'row', gap: 6 },
   erBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
   empty: { padding: 24, gap: 4, alignItems: 'center' },

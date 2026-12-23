@@ -6,7 +6,9 @@ import React, { useMemo, useRef, useState } from 'react';
 import { FlatList, Image, ImageSourcePropType, ScrollView, StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
 import { LIB, PART_TINT, PARTS } from '../../constants/exercises';
-import { colors } from '../../constants/theme';
+import { colors, VIOLET } from '../../constants/theme';
+import { Sparkles } from 'lucide-react-native';
+import { Grad } from '../Grad';
 import { PlanItem } from '../../constants/types';
 import { useStore } from '../../store';
 import { Icon } from '../Icon';
@@ -44,7 +46,6 @@ export function LibrarySheet({ target, items, onAdd, onRemove, onClose }: { targ
   const [q, setQ] = useState('');
   const [own, setOwn] = useState<string | null>(null); // your own exercise's name while adding one
   const right = useRef<ScrollView>(null);
-  const [rw, setRw] = useState(0); // the list's width, to size every row for the longest name
   const startOwn = (v: string) => (pro ? setOwn(v) : openPro(L.ownPro)); // your own exercises are Pro
   const query = q.trim().toLowerCase();
 
@@ -70,20 +71,28 @@ export function LibrarySheet({ target, items, onAdd, onRemove, onClose }: { targ
   }, [group, query, mine]); // eslint-disable-line react-hooks/exhaustive-deps
   const has = (n: string) => items.some((y) => y.name === n);
   const toggle = (x: PlanItem) => (has(x.name) ? onRemove(x.name) : onAdd({ name: x.name, kind: x.kind }));
-  // every row is the same height: two lines if the longest name here won't fit on one
-  const longest = cards.reduce((m, x) => Math.max(m, x.name.length), 0);
-  const twoLines = !rw || longest * 7.6 > rw - 14 - 22 - 36 - 10;
-  const rowH = twoLines ? 60 : 46;
+  const ROW_H = 62; // every exercise row is the same size, with room for two lines of name
   const pick = (g: string) => { setGroup(g); setQ(''); right.current?.scrollTo({ y: 0, animated: false }); };
 
   return (
     <Sheet tall fixed onClose={onClose} eyebrow={L.adding(target)} title={L.title} footer={(close) => <Btn label={L.done} onPress={close} />}>
       <Field accent="#FB923C" placeholder={L.search} value={q} onChangeText={setQ} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
       {own === null ? (
+        // Create your own: a violet-edged card with a glowing icon, a line on what it does, and a plus
         <Press onPress={() => startOwn('')} to={0.97} style={styles.own} accessibilityLabel={L.ownAdd}>
-          <View style={styles.ownIc}><Icon name="plus" size={13} color={colors.onAccent} width={3} /></View>
-          <Txt size={13.5} font="semibold" style={{ flex: 1 }}>{L.ownAdd}</Txt>
-          {pro ? null : <View style={styles.proBadge}><Txt size={9} font="bold" color="#F5C04A" style={{ letterSpacing: 0.4 }}>PRO</Txt></View>}
+          <Grad radius={18} stops={['rgba(168,85,247,0.22)', 'rgba(124,58,237,0.06)']} x2={1} y2={0} />
+          <View style={styles.ownIc}>
+            <Grad radius={13} stops={VIOLET} />
+            <Sparkles size={17} color="#FFFFFF" strokeWidth={2.3} />
+          </View>
+          <View style={{ flex: 1, gap: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Txt size={14} font="semibold">{L.ownAdd}</Txt>
+              {pro ? null : <View style={styles.proBadge}><Txt size={9} font="bold" color="#F5C04A" style={{ letterSpacing: 0.4 }}>PRO</Txt></View>}
+            </View>
+            <Txt size={11.5} color={colors.muted} numberOfLines={1}>{L.ownSub}</Txt>
+          </View>
+          <View style={styles.ownPlus}><Icon name="plus" size={16} color="#FFFFFF" width={2.8} /></View>
         </Press>
       ) : (
         <View style={styles.ownForm}>
@@ -123,14 +132,14 @@ export function LibrarySheet({ target, items, onAdd, onRemove, onClose }: { targ
         </ScrollView>
 
         {/* the open group's exercises as cards, two to a row */}
-        <ScrollView ref={right} style={{ flex: 1 }} onLayout={(e) => setRw(e.nativeEvent.layout.width - 14)} contentContainerStyle={styles.listIn} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={right} style={{ flex: 1 }} contentContainerStyle={styles.listIn} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Txt size={13} color={colors.muted} style={{ marginBottom: 2 }}>
             <Txt size={13} font="bold" color={colors.fg}>{L.count(cards.length)}</Txt>{query ? '' : ` · ${group}`}
           </Txt>
           {cards.length ? cards.map((x) => {
             const on = has(x.name);
             return (
-              <Press key={x.name} onPress={() => toggle(x)} to={0.97} style={[styles.row, { height: rowH }, on && styles.rowOn]}
+              <Press key={x.name} onPress={() => toggle(x)} to={0.97} style={[styles.row, { height: ROW_H }, on && styles.rowOn]}
                 accessibilityState={{ selected: on }} accessibilityLabel={on ? L.unpick(x.name) : `Add ${x.name}`}>
                 <View style={[styles.dot, { backgroundColor: tint(x.part) }]} />
                 <Txt size={14} font="semibold" lh={1.25} numberOfLines={2} style={{ flex: 1 }}>{x.name}</Txt>
@@ -173,7 +182,8 @@ const styles = StyleSheet.create({
   pickChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingLeft: 12, paddingRight: 6, borderRadius: 99, backgroundColor: 'rgba(124,58,237,0.16)', borderWidth: 1, borderColor: 'rgba(124,58,237,0.55)' },
   pickX: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
   proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
-  own: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 42, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, borderStyle: 'dashed' },
-  ownIc: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  own: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 60, paddingHorizontal: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)' },
+  ownPlus: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  ownIc: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 6px 16px -4px rgba(124,58,237,0.8)' },
   ownForm: { gap: 10, padding: 12, borderRadius: 18, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
 });
