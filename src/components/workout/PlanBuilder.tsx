@@ -94,7 +94,7 @@ export function PlanBuilder({ id, onClose, onSaved }: { id: string | null; onClo
         <Btn kind="text" small label={content.common.cancel} onPress={tryClose} />
       </Sheet>
       {lib !== null ? (
-        <LibrarySheet target={draft.days[lib]?.name || B.day(lib + 1)} items={draft.days[lib]?.items || []} onAdd={(x) => edit((p) => { if (!p.days[lib].items.some((y) => y.name === x.name)) p.days[lib].items.push(x); })} onClose={() => setLib(null)} />
+        <LibrarySheet target={draft.days[lib]?.name || B.day(lib + 1)} items={draft.days[lib]?.items || []} onAdd={(x) => edit((p) => { if (!p.days[lib].items.some((y) => y.name === x.name)) p.days[lib].items.push(x); })} onRemove={(n) => edit((p) => { p.days[lib].items = p.days[lib].items.filter((y) => y.name !== n); })} onClose={() => setLib(null)} />
       ) : null}
     </>
   );

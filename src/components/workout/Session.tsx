@@ -323,7 +323,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
           </Dialog>
         );
       })() : null}
-      {lib ? <LibrarySheet target={label} items={items} onAdd={(x) => mutItems((it) => { if (!it.some((y) => y.name === x.name)) it.push(x); })} onClose={() => setLib(false)} /> : null}
+      {lib ? <LibrarySheet target={label} items={items} onAdd={(x) => mutItems((it) => { if (!it.some((y) => y.name === x.name)) it.push(x); })} onRemove={(n) => (sesSets(n).length ? toast(content.library.keepLogged(n)) : mutItems((it) => { const k = it.findIndex((y) => y.name === n); if (k > -1) it.splice(k, 1); }))} onClose={() => setLib(false)} /> : null}
       {summary ? (
         <Sheet onClose={onEnd} eyebrow={summary.day} title={W.summary} footer={(close) => <Btn label={W.ok} onPress={close} />}>
           <View style={styles.tiles}>

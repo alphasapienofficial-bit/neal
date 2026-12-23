@@ -1,9 +1,9 @@
 // Pick exercises from the library, for a workout in progress or for a plan day being built.
-// Muscle groups (and Cardio) run down the left; tap one to see its exercises as cards on the right.
-// Searching shows matches from every group. You can also add your own exercise by name.
-import { Dumbbell, HeartPulse, Star } from 'lucide-react-native';
+// Muscle groups (and Cardio) run down the left, each with a body figure lighting up that muscle;
+// tap one to list its exercises on the right, one per row. Tap an exercise to add it, tap again to remove it.
+// What you've picked sits in a strip on top, where you can remove it too. Searching covers every group.
 import React, { useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Image, ImageSourcePropType, ScrollView, StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
 import { LIB, PART_TINT, PARTS } from '../../constants/exercises';
 import { colors } from '../../constants/theme';
@@ -18,8 +18,25 @@ import { Btn, Field } from '../ui';
 const L = content.library;
 const YOURS = 'Yours';
 const tint = (g: string) => PART_TINT[g] || '#A1A1AA';
+const PURPLE = '#7C3AED';
 
-export function LibrarySheet({ target, items, onAdd, onClose }: { target: string; items: PlanItem[]; onAdd: (x: PlanItem) => void; onClose: () => void }) {
+// the body figure for each group (the sprite sheet's nine figures, cut into files)
+const FIG: Record<string, ImageSourcePropType> = {
+  Chest: require('../../assets/muscles/chest.png'),
+  Back: require('../../assets/muscles/back.png'),
+  Shoulders: require('../../assets/muscles/shoulders.png'),
+  Biceps: require('../../assets/muscles/arms.png'),
+  Triceps: require('../../assets/muscles/arms.png'),
+  Forearms: require('../../assets/muscles/arms.png'),
+  Core: require('../../assets/muscles/core.png'),
+  Glutes: require('../../assets/muscles/glutes.png'),
+  Legs: require('../../assets/muscles/legs.png'),
+  'Full Body': require('../../assets/muscles/full.png'),
+  Cardio: require('../../assets/muscles/full.png'),
+  [YOURS]: require('../../assets/muscles/body.png'),
+};
+
+export function LibrarySheet({ target, items, onAdd, onRemove, onClose }: { target: string; items: PlanItem[]; onAdd: (x: PlanItem) => void; onRemove: (name: string) => void; onClose: () => void }) {
   const { success, pro, openPro, gym, setGym, toast } = useStore();
   const mine = gym.mine || []; // your own exercises, saved for reuse (up to 20)
   const groups = [...(mine.length ? [YOURS] : []), ...PARTS.filter((p) => p !== 'All'), 'Cardio'];
@@ -27,6 +44,7 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
   const [q, setQ] = useState('');
   const [own, setOwn] = useState<string | null>(null); // your own exercise's name while adding one
   const right = useRef<ScrollView>(null);
+  const [rw, setRw] = useState(0); // the list's width, to size every row for the longest name
   const startOwn = (v: string) => (pro ? setOwn(v) : openPro(L.ownPro)); // your own exercises are Pro
   const query = q.trim().toLowerCase();
 
@@ -50,6 +68,12 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
     if (query) return [...mine.map((x) => ({ ...x, part: YOURS })), ...LIB].filter((x) => x.name.toLowerCase().includes(query));
     return inGroup(group);
   }, [group, query, mine]); // eslint-disable-line react-hooks/exhaustive-deps
+  const has = (n: string) => items.some((y) => y.name === n);
+  const toggle = (x: PlanItem) => (has(x.name) ? onRemove(x.name) : onAdd({ name: x.name, kind: x.kind }));
+  // every row is the same height: two lines if the longest name here won't fit on one
+  const longest = cards.reduce((m, x) => Math.max(m, x.name.length), 0);
+  const twoLines = !rw || longest * 7.6 > rw - 14 - 22 - 36 - 10;
+  const rowH = twoLines ? 60 : 46;
   const pick = (g: string) => { setGroup(g); setQ(''); right.current?.scrollTo({ y: 0, animated: false }); };
 
   return (
@@ -71,55 +95,56 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
         </View>
       )}
 
+      {/* what you've picked, newest first; tap the x to take one out */}
+      {items.length ? (
+        <FlatList horizontal data={[...items].reverse()} keyExtractor={(x) => x.name} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}
+          renderItem={({ item: x }) => (
+            <Press onPress={() => onRemove(x.name)} to={0.95} style={styles.pickChip} accessibilityLabel={L.unpick(x.name)}>
+              <Txt size={12.5} font="semibold" numberOfLines={1} style={{ maxWidth: 170 }}>{x.name}</Txt>
+              <View style={styles.pickX}><Icon name="close" size={10} color="#FFFFFF" width={3} /></View>
+            </Press>
+          )} />
+      ) : null}
       <View style={styles.split}>
         {/* the muscle groups, each with its count; the open one is lit up */}
         <ScrollView style={styles.rail} contentContainerStyle={styles.railIn} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {groups.map((g) => {
             const on = !query && g === group;
-            const Ic = g === YOURS ? Star : g === 'Cardio' ? HeartPulse : Dumbbell;
             return (
-              <Press key={g} to={0.95} onPress={() => pick(g)} style={[styles.grp, on && styles.grpOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={g}>
-                {on ? <View style={[styles.grpBar, { backgroundColor: tint(g) }]} /> : null}
-                <View style={[styles.grpIc, { backgroundColor: `${tint(g)}${on ? '33' : '1A'}`, borderColor: `${tint(g)}${on ? '99' : '33'}` }]}>
-                  <Ic size={19} color={tint(g)} strokeWidth={2.2} />
+              <Press key={g} to={0.95} onPress={() => pick(g)} style={styles.grp} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={g}>
+                <View style={[styles.fig, on && styles.figOn]}>
+                  <Image source={FIG[g] || FIG[YOURS]} style={styles.figImg} resizeMode="contain" />
                 </View>
                 <Txt size={11.5} font={on ? 'bold' : 'medium'} color={on ? colors.fg : colors.muted} center numberOfLines={2}>{g}</Txt>
-                <Txt size={10} color={on ? tint(g) : colors.faint}>{inGroup(g).length}</Txt>
               </Press>
             );
           })}
         </ScrollView>
 
         {/* the open group's exercises as cards, two to a row */}
-        <ScrollView ref={right} style={{ flex: 1 }} contentContainerStyle={styles.gridIn} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={right} style={{ flex: 1 }} onLayout={(e) => setRw(e.nativeEvent.layout.width - 14)} contentContainerStyle={styles.listIn} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Txt size={13} color={colors.muted} style={{ marginBottom: 2 }}>
             <Txt size={13} font="bold" color={colors.fg}>{L.count(cards.length)}</Txt>{query ? '' : ` · ${group}`}
           </Txt>
-          {cards.length ? (
-            <View style={styles.grid}>
-              {cards.map((x) => {
-                const added = items.some((y) => y.name === x.name);
-                const t = tint(x.part);
-                return (
-                  <View key={x.name} style={[styles.card, added && styles.cardAdded]}>
-                    <View style={[styles.cardTop, { backgroundColor: `${t}14` }]}>
-                      <View style={[styles.tag, { backgroundColor: `${t}26` }]}><Txt size={9.5} font="bold" color={t} style={{ letterSpacing: 0.3 }}>{x.part.toUpperCase()}</Txt></View>
-                      {x.part === YOURS ? (
-                        <Press onPress={() => setGym((g) => { g.mine = (g.mine || []).filter((y) => y.name !== x.name); })} hitSlop={10} accessibilityLabel={L.ownRemove(x.name)}>
-                          <Icon name="close" size={13} color={colors.faint} />
-                        </Press>
-                      ) : null}
-                    </View>
-                    <Txt size={13.5} font="semibold" lh={1.25} numberOfLines={3} style={styles.cardName}>{x.name}</Txt>
-                    <Press disabled={added} onPress={() => onAdd({ name: x.name, kind: x.kind })} to={0.9}
-                      style={[styles.add, added ? styles.addDone : { borderColor: t }]} accessibilityLabel={added ? `${x.name} added` : `Add ${x.name}`}>
-                      {added ? <Icon name="check" size={16} color="#FFFFFF" width={3} /> : <Icon name="plus" size={18} color={t} width={2.8} />}
-                    </Press>
-                  </View>
-                );
-              })}
-            </View>
-          ) : (
+          {cards.length ? cards.map((x) => {
+            const on = has(x.name);
+            return (
+              <Press key={x.name} onPress={() => toggle(x)} to={0.97} style={[styles.row, { height: rowH }, on && styles.rowOn]}
+                accessibilityState={{ selected: on }} accessibilityLabel={on ? L.unpick(x.name) : `Add ${x.name}`}>
+                <View style={[styles.dot, { backgroundColor: tint(x.part) }]} />
+                <Txt size={14} font="semibold" lh={1.25} numberOfLines={2} style={{ flex: 1 }}>{x.name}</Txt>
+                {x.part === YOURS && !on ? (
+                  <Press onPress={() => setGym((g) => { g.mine = (g.mine || []).filter((y) => y.name !== x.name); })} hitSlop={10} accessibilityLabel={L.ownRemove(x.name)}>
+                    <Icon name="close" size={13} color={colors.faint} />
+                  </Press>
+                ) : null}
+                <View style={[styles.plus, on && styles.plusOn]}>
+                  <Icon name={on ? 'check' : 'plus'} size={on ? 15 : 17} color={on ? '#FFFFFF' : colors.fg} width={2.8} />
+                </View>
+              </Press>
+            );
+          }) : (
             <View style={{ paddingVertical: 14, gap: 10 }}>
               <Txt size={14} color={colors.muted}>{L.none}</Txt>
               {q.trim() ? <Btn label={L.ownFromSearch(q.trim())} small icon="plus" onPress={() => addOwn(q)} style={{ alignSelf: 'flex-start' }} /> : null}
@@ -133,21 +158,20 @@ export function LibrarySheet({ target, items, onAdd, onClose }: { target: string
 
 const styles = StyleSheet.create({
   split: { flex: 1, flexDirection: 'row', gap: 10, minHeight: 0, marginHorizontal: -16, borderTopWidth: 1, borderTopColor: colors.line },
-  rail: { width: 82, flexGrow: 0, borderRightWidth: 1, borderRightColor: colors.line },
-  railIn: { paddingVertical: 8, gap: 4 },
-  grp: { alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4, marginHorizontal: 6, borderRadius: 16 },
-  grpOn: { backgroundColor: 'rgba(255,255,255,0.07)' },
-  grpBar: { position: 'absolute', left: -6, top: 14, bottom: 14, width: 3, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
-  grpIc: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  gridIn: { paddingTop: 12, paddingRight: 14, paddingBottom: 20, gap: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  card: { width: '48.5%', minHeight: 132, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  cardAdded: { borderColor: 'rgba(34,197,94,0.45)', backgroundColor: '#0A1A10' },
-  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, paddingVertical: 7 },
-  tag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
-  cardName: { paddingHorizontal: 10, paddingTop: 8, paddingRight: 10, marginBottom: 48 },
-  add: { position: 'absolute', right: 8, bottom: 8, width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, backgroundColor: 'rgba(0,0,0,0.4)' },
-  addDone: { backgroundColor: '#22C55E', borderColor: '#22C55E' },
+  rail: { width: 84, flexGrow: 0, borderRightWidth: 1, borderRightColor: colors.line },
+  railIn: { paddingVertical: 10, gap: 6 },
+  grp: { alignItems: 'center', gap: 5, paddingHorizontal: 4 },
+  fig: { width: 62, height: 70, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ECECF1', borderWidth: 2, borderColor: 'transparent' },
+  figOn: { borderColor: PURPLE, backgroundColor: '#FFFFFF', boxShadow: '0px 6px 16px -6px rgba(124,58,237,0.7)' },
+  figImg: { width: 34, height: 60 },
+  listIn: { paddingTop: 12, paddingRight: 14, paddingBottom: 20, gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 8, borderRadius: 16, backgroundColor: '#0D0D10', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)' },
+  rowOn: { borderColor: 'rgba(124,58,237,0.75)', backgroundColor: 'rgba(124,58,237,0.14)' },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  plus: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)' },
+  plusOn: { backgroundColor: PURPLE, borderColor: PURPLE },
+  pickChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingLeft: 12, paddingRight: 6, borderRadius: 99, backgroundColor: 'rgba(124,58,237,0.16)', borderWidth: 1, borderColor: 'rgba(124,58,237,0.55)' },
+  pickX: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
   proBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(245,192,74,0.16)', borderWidth: 1, borderColor: 'rgba(245,192,74,0.4)' },
   own: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 42, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, borderStyle: 'dashed' },
   ownIc: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },

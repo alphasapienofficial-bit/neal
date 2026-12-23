@@ -714,6 +714,8 @@ export const content = {
     ownPhCardio: 'Cardio name, e.g. Stair climber',
     ownSave: 'Add exercise',
     cancel: 'Cancel',
+    unpick: (n: string) => `Remove ${n}`,
+    keepLogged: (n: string) => `You've logged sets for ${n}, so it stays. Remove it from the workout list.`,
     ownFromSearch: (q: string) => `Add "${q}" as your own`,
     count: (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`,
     toast: (n: string) => `${n} added`,
