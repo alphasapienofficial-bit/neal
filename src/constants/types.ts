@@ -44,7 +44,9 @@ export type Exercise = { name: string; part: string; eq: string; kind: Kind };
 export type PlanItem = { name: string; kind: Kind; part?: string }; // part: the muscle group, for your own exercises
 export type PlanDay = { name: string; items: PlanItem[] };
 export type Plan = { id: string; name: string; src: string | null; next: number; days: PlanDay[] };
-export type Curated = { id: string; name: string; tag: string; blurb: string; days: [string, string[]][] };
+export type Equip = 'none' | 'db' | 'bb' | 'gym';
+export type Goal = 'fat' | 'muscle' | 'fit';
+export type Curated = { id: string; eq: Equip; goals: Goal[]; name: string; tag: string; blurb: string; days: [string, string[]][] };
 export type SetEntry = { w: number; r: number; d: string }; // weight kg, reps or seconds, date key
 export type ExRecord = { last?: SetEntry; best?: SetEntry; log?: SetEntry[] };
 export type Session = { t: number; d: string; label: string; plan: string; dur: number; sets: number; vol: number; ex: number; kcal: number; part?: boolean }; // part: left unfinished
@@ -119,5 +121,5 @@ export type NoteItem = { id: string; text: string; done: boolean };
 export type Note = { id: string; kind: 'text' | 'list'; text: string; items: NoteItem[]; at: number };
 
 /* ---------- app ---------- */
-export type Prefs = { pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid'; weekShut?: boolean; sync?: { email: string; at: number; hash: string; name?: string }; theme?: 'violet' | 'obsidian'; focusSeen?: string; ess?: Record<string, Partial<Record<'workout' | 'meditate' | 'breathe' | 'focus', boolean>>> }; // ess: essential habits ticked or unticked by hand, by day
+export type Prefs = { train?: { eq: Equip; goals: Goal[] }; pro: boolean; asked: boolean; sound: boolean; homeView?: 'stack' | 'grid'; weekShut?: boolean; sync?: { email: string; at: number; hash: string; name?: string }; theme?: 'violet' | 'obsidian'; focusSeen?: string; ess?: Record<string, Partial<Record<'workout' | 'meditate' | 'breathe' | 'focus', boolean>>> }; // ess: essential habits ticked or unticked by hand, by day
 export type Tab = 'home' | 'habits' | 'todo' | 'study' | 'focus' | 'workout' | 'sleep' | 'meditate' | 'breathe' | 'food' | 'recipes' | 'steps' | 'settings';

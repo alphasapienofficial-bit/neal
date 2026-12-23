@@ -420,6 +420,14 @@ export const content = {
     already: (n: string) => `${n} is already in your Essentials at the top of your habits.`, alreadyTitle: 'Already in Essentials',
   },
   log: { head: 'Log', empty: 'Log', add: 'Add', name: { sleep: 'Sleep', food: 'Cal', steps: 'Steps' } as Record<string, string>, full: { sleep: 'Sleep', food: 'Calories', steps: 'Steps' } as Record<string, string>, action: { sleep: 'Log sleep', food: 'Log calories', steps: 'Log steps' } as Record<string, string> },
+  trainSetup: {
+    eyebrow: 'Before we start', title: 'Set up your training', save: 'Save and continue',
+    equipQ: 'What equipment do you have?', goalQ: 'What are you training for?', goalHint: 'Pick one or more.',
+    equip: { none: 'No equipment', db: 'Dumbbells', bb: 'Barbell', gym: 'Full gym' } as Record<string, string>,
+    equipSub: { none: 'Push-ups, squats, planks', db: 'Home strength training', bb: 'Squat, bench, deadlift, rows', gym: 'Machines, cables and free weights' } as Record<string, string>,
+    goal: { muscle: 'Build muscle', fat: 'Fat loss', fit: 'Stay fit' } as Record<string, string>,
+    bestMatch: 'Best match', change: 'Change',
+  },
   walk: {
     steps: 'Steps', distance: 'Distance', pace: 'Pace', time: 'Time', live: 'LIVE',
     start: 'Start walking', pause: 'Pause', resume: 'Resume', finish: 'Finish', close: 'Close walk',
@@ -597,7 +605,7 @@ export const content = {
     resume: 'Resume workout',
     resumeSub: (label: string, d: number, n: number) => `${label} · ${d}/${n} done`,
     plans: 'Choose a plan',
-    plansSub: 'PPL, splits and more',
+    plansSub: 'Picked for your equipment and goals',
     upNext: (p: string) => `Up next · ${p}`,
     dayOf: (i: number, n: number, ex: number) => `Day ${i} of ${n} · ${ex} ${ex === 1 ? 'exercise' : 'exercises'}`,
     cont: 'Continue',

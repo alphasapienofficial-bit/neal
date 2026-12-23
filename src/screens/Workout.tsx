@@ -18,17 +18,19 @@ import { PlanBuilder } from '../components/workout/PlanBuilder';
 import { Session } from '../components/workout/Session';
 import { WalkScreen } from '../components/workout/Walk';
 import { Spinner } from '../components/Spinner';
+import { TrainSetup } from '../components/workout/TrainSetup';
 import { Footprints } from 'lucide-react-native';
 import { content } from '../constants/content';
 import { kindOf } from '../constants/exercises';
 import { colors, VIOLET } from '../constants/theme';
 import { Plan } from '../constants/types';
 import { MON, WEEK, fmtClock, fmtK, parse, plural, shortDate, today, weekKeys } from '../helpers/dates';
-import { allPlans, archiveLive, burnOn, CUR, exCount, fmtSet, getPlan, liveCount, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
+import { exactFor, plansFor, archiveLive, burnOn, CUR, exCount, fmtSet, getPlan, liveCount, liveNow, newLive, stored, trainedOn } from '../helpers/gym';
 import { Portal } from '../components/Portal';
 import { useStore } from '../store';
 
 const W = content.workout;
+const TS = content.trainSetup;
 
 function ProgressSheet({ onClose }: { onClose: () => void }) {
   const { gym } = useStore();
@@ -99,8 +101,10 @@ function ProgressSheet({ onClose }: { onClose: () => void }) {
 }
 
 // The full-screen start options. It flips in from the orb.
-function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild }: { flip: Animated.Value; onClose: () => void; onQuick: () => void; onWalk: () => void; onPlan: (id: string, day: number) => void; onBuild: (id: string | null) => void }) {
-  const { gym, pro, openPro } = useStore();
+function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild, onSetup }: { flip: Animated.Value; onClose: () => void; onQuick: () => void; onWalk: () => void; onPlan: (id: string, day: number) => void; onBuild: (id: string | null) => void; onSetup: () => void }) {
+  const { gym, pro, openPro, prefs } = useStore();
+  const train = prefs.train;
+  const list = plansFor(gym, train);
   const [plans, setPlans] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [pday, setPday] = useState(0);
@@ -139,10 +143,17 @@ function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild }: { flip
           </Card>
           {plans && pro ? (
             <View style={{ gap: 12 }}>
+              {/* your equipment and goals, which pick the plans shown; tap to change them */}
+              {train ? (
+                <Press onPress={onSetup} to={0.97} style={styles.trainChip} accessibilityLabel={TS.change}>
+                  <Txt size={12.5} font="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{`${TS.equip[train.eq]} · ${train.goals.map((g) => TS.goal[g]).join(', ')}`}</Txt>
+                  <Txt size={12.5} font="bold" color={colors.accentSoft}>{TS.change}</Txt>
+                </Press>
+              ) : null}
               {/* create your own first (violet), a divider, then the plans; tap one to see its days below */}
               <FlashList
                 horizontal
-                data={[null, 'div', ...allPlans(gym)] as (Plan | null | 'div')[]}
+                data={[null, 'div', ...list] as (Plan | null | 'div')[]}
                 keyExtractor={(p) => (p === null ? 'new' : p === 'div' ? 'div' : p.id)}
                 showsHorizontalScrollIndicator={false}
                 style={styles.pRow}
@@ -159,16 +170,19 @@ function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild }: { flip
                   </Press>
                 ) : (
                   <Press onPress={() => { const on = sel === p.id; setSel(on ? null : p.id); setPday(stored(gym, p.id) ? p.next || 0 : 0); }} to={0.96} style={[styles.pCard, sel === p.id && styles.pOn]} accessibilityLabel={p.name} accessibilityState={{ selected: sel === p.id }}>
-                    <View style={styles.pIc}><Icon name="plans" size={20} color={colors.accentSoft} /></View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <View style={styles.pIc}><Icon name="plans" size={20} color={colors.accentSoft} /></View>
+                      {CUR[p.id] && exactFor(CUR[p.id], train) ? <View style={styles.best}><Txt size={10} font="bold" color="#000000">{TS.bestMatch.toUpperCase()}</Txt></View> : null}
+                    </View>
                     <View style={{ flex: 1 }} />
                     <Txt size={17} lh={1.2} font="display" numberOfLines={2}>{p.name}</Txt>
                     <Txt size={12} color={colors.muted} lh={1.35} numberOfLines={2}>{CUR[p.id] ? CUR[p.id].blurb : W.yourPlan}</Txt>
-                    <View style={[styles.tag, { alignSelf: 'flex-start', marginTop: 4 }]}><Txt size={11.5} font="bold" color={colors.accentSoft}>{plural(p.days.length, 'day')}</Txt></View>
+                    <View style={[styles.tag, { alignSelf: 'flex-start', marginTop: 4 }]}><Txt size={11.5} font="bold" color={colors.accentSoft} numberOfLines={1}>{CUR[p.id] ? CUR[p.id].tag : plural(p.days.length, 'day')}</Txt></View>
                   </Press>
                 )}
               />
               {(() => {
-                const p = sel ? allPlans(gym).find((x) => x.id === sel) : null;
+                const p = sel ? list.find((x) => x.id === sel) : null;
                 if (!p) return <Txt size={13} color={colors.faint} center>{W.pickPlan}</Txt>;
                 const d = p.days[pday] || p.days[0];
                 return (
@@ -205,7 +219,7 @@ function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild }: { flip
 }
 
 export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play: number; plan?: number; burn: boolean; setBurn: (b: boolean) => void; bottom: number }) {
-  const { gym, setGym } = useStore();
+  const { gym, setGym, prefs } = useStore();
   const { width, height } = useWindowDimensions();
   const [progress, setProgress] = useState(false);
   const [running, setRunning] = useState(false);
@@ -215,6 +229,9 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
   // Starting a workout always begins a fresh one; an unfinished one from today is replaced.
   // A black screen with a spinner covers this screen while the workout opens
   const [loading, setLoading] = useState(false);
+  // the first time, Start workout asks about equipment and goals before showing the options
+  const [setup, setSetup] = useState<null | 'first' | 'change'>(null);
+  const openStart = () => (prefs.train ? flow.open() : setSetup('first'));
   const launch = () => {
     setLoading(true);
     setTimeout(() => { setRunning(true); flow.done(); setTimeout(() => setLoading(false), 500); }, 350);
@@ -237,7 +254,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
   // The nav's play button: first opens the options, then starts a Quick workout.
   useEffect(() => {
     if (!play || running) return;
-    if (flow.shown) quick(); else flow.open();
+    if (flow.shown) quick(); else openStart();
   }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Home's + → Workout plan opens the plan builder.
@@ -260,7 +277,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
         size={size}
         bottom={bottom}
         object={
-          <StartOrb size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={flow.open} breathe />
+          <StartOrb size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={openStart} breathe />
         }
         below={
           <>
@@ -296,7 +313,8 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
         }
       />
 
-      {flow.shown ? <StartScreen flip={flow.flip} onClose={flow.close} onQuick={quick} onWalk={walk} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} /> : null}
+      {flow.shown ? <StartScreen flip={flow.flip} onClose={flow.close} onQuick={quick} onWalk={walk} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} onSetup={() => setSetup('change')} /> : null}
+      {setup ? <TrainSetup onClose={() => setSetup(null)} onSaved={() => { if (setup === 'first') flow.open(); }} /> : null}
       {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
       {burn ? <BurnSheet onClose={() => setBurn(false)} /> : null}
       {builder ? <PlanBuilder id={builder.id} onClose={() => setBuilder(null)} onSaved={() => {}} /> : null}
@@ -340,6 +358,8 @@ const styles = StyleSheet.create({
   plBody: { gap: 12, paddingHorizontal: 16, paddingBottom: 16 },
   row: { flexDirection: 'row', gap: 10 },
   tag: { paddingHorizontal: 9, height: 24, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(247,247,247,0.05)' },
+  trainChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, height: 38, paddingHorizontal: 14, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  best: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, backgroundColor: '#FFFFFF' },
   pRow: { marginHorizontal: -20 },
   pRowIn: { paddingHorizontal: 20, paddingBottom: 4 },
   pCard: { width: 150, height: 200, padding: 14, gap: 6, borderRadius: 24, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },

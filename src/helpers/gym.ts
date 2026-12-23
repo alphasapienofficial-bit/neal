@@ -1,6 +1,6 @@
 // Workout logic: plans, sets, bests and the calories a session burns.
 import { CURATED, kindOf, partOf } from '../constants/exercises';
-import { Curated, GymData, Kind, Live, Plan, SetEntry } from '../constants/types';
+import { Curated, Equip, Goal, GymData, Kind, Live, Plan, SetEntry } from '../constants/types';
 import { today, weekKeys } from './dates';
 
 export const emptyGym = (): GymData => ({ plans: [], active: null, quick: [], ex: {}, done: {}, hist: [], burn: {}, live: null });
@@ -27,6 +27,14 @@ export const fromTpl = (t: Curated): Plan => ({ id: t.id, name: t.name, src: t.i
 export const stored = (g: GymData, id: string | null) => (id ? g.plans.find((p) => p.id === id) : undefined);
 export const getPlan = (g: GymData, id: string) => stored(g, id) || (CUR[id] ? fromTpl(CUR[id]) : undefined);
 export const allPlans = (g: GymData) => [...CURATED.map((c) => getPlan(g, c.id)!), ...g.plans.filter((p) => !CUR[p.id])];
+// The ready-made plans for your equipment whose goals are all among yours, the exact match first,
+// then your own plans. Without answers yet, every ready-made plan.
+export const exactFor = (c: Curated, t?: { eq: Equip; goals: Goal[] }) => !!t && c.eq === t.eq && c.goals.length === t.goals.length && c.goals.every((x) => t.goals.includes(x));
+export function plansFor(g: GymData, t?: { eq: Equip; goals: Goal[] }) {
+  const fit = CURATED.filter((c) => !t || (c.eq === t.eq && c.goals.every((x) => t.goals.includes(x))))
+    .sort((a, b) => Number(exactFor(b, t)) - Number(exactFor(a, t)) || b.goals.length - a.goals.length);
+  return [...fit.map((c) => getPlan(g, c.id)!), ...g.plans.filter((p) => !CUR[p.id])];
+}
 export function exCount(p: Plan) {
   const n = p.days.map((d) => d.items.length).filter(Boolean);
   if (!n.length) return '0';
