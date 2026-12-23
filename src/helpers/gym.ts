@@ -1,5 +1,5 @@
 // Workout logic: plans, sets, bests and the calories a session burns.
-import { CURATED, kindOf } from '../constants/exercises';
+import { CURATED, kindOf, partOf } from '../constants/exercises';
 import { Curated, GymData, Kind, Live, Plan, SetEntry } from '../constants/types';
 import { today, weekKeys } from './dates';
 
@@ -74,6 +74,32 @@ export const setsToday = (g: GymData, name: string) => (g.ex[name]?.log || []).f
 export const isDone = (g: GymData, name: string) => (g.done[today()] || []).includes(name);
 
 // About 5 METs for resistance training at an average 70 kg.
+// Calories for a workout so far, from what you actually did plus the time between sets.
+// Each logged set adds its work: weight sets at about 3 s a rep, harder the heavier the weight is for
+// your body (5 to 8 METs); bodyweight reps at 2.5 s a rep (6 METs); timed holds by their seconds (4 METs);
+// cardio by its minutes (8 METs). The rest of the workout clock (between sets and exercises) counts at
+// 2.5 METs. The clock leaves out paused time, so nothing is added while you're paused.
+export function liveKcal(l: Live | null, kgBody = 70) {
+  if (!l) return 0;
+  const kgB = kgBody > 20 ? kgBody : 70;
+  let work = 0, workSec = 0;
+  Object.entries(l.sets || {}).forEach(([name, ss]) => {
+    const k = kindOf(name), cardioPart = partOf(name) === 'Cardio';
+    (ss || []).forEach((e) => {
+      const reps = Math.max(0, e.r || 0);
+      let sec = 0, met = 0;
+      if (k === 'r') { sec = reps * 3; met = 5 + Math.min(3, ((e.w || 0) / kgB) * 4); }
+      else if (k === 'b') { sec = reps * 2.5; met = 6; }
+      else if (k === 'c') { sec = reps; met = 8; }
+      else { sec = reps; met = cardioPart ? 8 : 4; }
+      sec = Math.min(sec, 3 * 3600); // guard against a mistyped huge entry
+      work += (met * kgB * sec) / 3600;
+      workSec += sec;
+    });
+  });
+  const rest = Math.max(0, liveElapsed(l) - workSec);
+  return Math.round(work + (2.5 * kgB * rest) / 3600);
+}
 export const sessionKcal = (dur: number, kgBody = 70) => Math.round((5 * kgBody * dur) / 3600);
 export const gymKcalOn = (g: GymData, k: string) => g.hist.filter((h) => h.d === k).reduce((a, h) => a + (h.kcal || 0), 0);
 export const manualOn = (g: GymData, k: string) => (g.burn[k] || []).reduce((a, e) => a + (e.k || 0), 0);

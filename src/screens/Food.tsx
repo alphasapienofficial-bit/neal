@@ -4,6 +4,10 @@ import { Coffee, Cookie, Moon, Sun } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Rect } from 'react-native-svg';
+import { Portal } from '../components/Portal';
+import { useBack } from '../components/useBack';
 import { AddFoodSheet, MaintSheet, MaintWizard } from '../components/food/CalorieSheets';
 import { Dialog } from '../components/Dialog';
 import { Sheet } from '../components/Sheet';
@@ -30,9 +34,9 @@ const ICONS: Record<string, { Ic: typeof Coffee; tint: string }> = {
 };
 const OTHER = { Ic: Cookie, tint: '#7DD3FC' };
 
-// One meal: name, calories so far and what's in it, with a Log calories button. Tap the row to see
+// One meal: name, calories so far and what's in it. Tap the row to see
 // and change what you logged.
-function MealRow({ meal, locked, onLog, onOpen }: { meal: Meal; locked?: boolean; onLog: () => void; onOpen: () => void }) {
+function MealRow({ meal, locked, onOpen }: { meal: Meal; locked?: boolean; onOpen: () => void }) {
   const { food } = useStore();
   const k = today();
   const { Ic, tint } = ICONS[meal] || OTHER;
@@ -47,11 +51,7 @@ function MealRow({ meal, locked, onLog, onOpen }: { meal: Meal; locked?: boolean
         <Txt size={12} color={colors.muted} numberOfLines={1}>{names.length ? names.join(', ') : `${fmtK(kc)} kcal`}</Txt>
       </View>
       {kc ? <Txt size={15} font="display">{fmtK(kc)}</Txt> : null}
-      {locked ? <ProTag /> : null}
-      <Press onPress={onLog} to={0.94} style={styles.logBtn} accessibilityLabel={`${C.logBtn}: ${mealName(food, meal)}`}>
-        <Icon name="plus" size={13} color="#FFFFFF" width={2.8} />
-        <Txt size={12.5} font="bold" color="#FFFFFF">{C.logBtn}</Txt>
-      </Press>
+      {locked ? <ProTag /> : <Icon name="chev" size={15} color={colors.faint} />}
     </Press>
   );
 }
@@ -115,6 +115,90 @@ function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; on
 
 // mode 'calories': the tracker and meals. mode 'recipes': all recipes in a grid.
 // embedded: drawn inside Home's Log calories sheet (no scroll view of its own), with a link to Recipes.
+// The thick Log calories button. Its rounded border fills up with what you've eaten against your target
+// (green, or amber once you're over). Tap it to open a row underneath: a meal dropdown (with Add meal at
+// the end) and a Log button that opens the food picker for that meal.
+function LogBar({ pct, eaten, out, meals, locked, onLog, onAddMeal }: { pct: number; eaten: number; out: number; meals: Meal[]; locked: (m: Meal) => boolean; onLog: (m: Meal) => void; onAddMeal: () => void }) {
+  const { food, pro } = useStore();
+  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [sel, setSel] = useState<Meal>(pro ? mealNow() : 'breakfast');
+  const [w, setW] = useState(0);
+  const H = 68, sw = 4, over = out > 0 && eaten > out;
+  const rx = (H - sw) / 2, per = 2 * (w - sw - (H - sw)) + Math.PI * (H - sw);
+  const { Ic, tint } = ICONS[sel] || OTHER;
+  return (
+    <View style={{ gap: 10 }}>
+      <Press onPress={() => { setOpen(!open); setMenu(false); }} to={0.98} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[styles.lb, { height: H, borderRadius: H / 2 }]} accessibilityLabel={C.logBtn} accessibilityState={{ expanded: open }}>
+        <Obsidian />
+        {w ? (
+          <Svg pointerEvents="none" width={w} height={H} style={StyleSheet.absoluteFill}>
+            <Rect x={sw / 2} y={sw / 2} width={w - sw} height={H - sw} rx={rx} stroke="rgba(255,255,255,0.1)" strokeWidth={sw} fill="none" />
+            {pct > 0 ? <Rect x={sw / 2} y={sw / 2} width={w - sw} height={H - sw} rx={rx} stroke={over ? '#FBBF24' : '#4ADE80'} strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={`${per * Math.min(1, pct)} ${per}`} /> : null}
+          </Svg>
+        ) : null}
+        <View style={styles.lbIc}><Icon name="plus" size={18} color="#000000" width={3} /></View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt size={16} font="head">{C.logBtn}</Txt>
+          <Txt size={12} color={over ? '#FBBF24' : colors.muted}>{over ? C.logOver(fmtK(eaten), fmtK(out)) : C.logOf(fmtK(eaten), fmtK(out))}</Txt>
+        </View>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={18} color={colors.muted} /></View>
+      </Press>
+      {open ? (
+        <View style={{ gap: 8 }}>
+          <View style={styles.lbRow}>
+            <Press onPress={() => setMenu(!menu)} to={0.97} style={styles.lbDrop} accessibilityLabel={C.pickMeal} accessibilityState={{ expanded: menu }}>
+              <Ic size={17} color={tint} strokeWidth={2.2} />
+              <Txt size={14.5} font="semibold" numberOfLines={1} style={{ flex: 1 }}>{mealName(food, sel)}</Txt>
+              <View style={{ transform: [{ rotate: menu ? '180deg' : '0deg' }] }}><Icon name="down" size={16} color={colors.muted} /></View>
+            </Press>
+            <Press onPress={() => onLog(sel)} to={0.94} style={styles.lbGo} accessibilityLabel={`${C.logGo} ${mealName(food, sel)}`}>
+              <Txt size={15} font="head" color="#000000">{C.logGo}</Txt>
+            </Press>
+          </View>
+          {menu ? (
+            <View style={styles.lbMenu}>
+              {meals.map((m) => {
+                const M = ICONS[m] || OTHER, on = m === sel;
+                return (
+                  <Press key={m} onPress={() => { setMenu(false); if (locked(m)) onLog(m); else setSel(m); }} style={[styles.lbItem, on && styles.lbItemOn]} accessibilityState={{ selected: on }} accessibilityLabel={mealName(food, m)}>
+                    <M.Ic size={16} color={M.tint} strokeWidth={2.2} />
+                    <Txt size={14} font={on ? 'bold' : 'medium'} style={{ flex: 1 }} numberOfLines={1}>{mealName(food, m)}</Txt>
+                    {locked(m) ? <ProTag /> : on ? <Icon name="check" size={15} color={colors.fg} width={2.8} /> : null}
+                  </Press>
+                );
+              })}
+              <View style={styles.rule} />
+              <Press onPress={() => { setMenu(false); onAddMeal(); }} style={styles.lbItem} accessibilityLabel={C.newMeal}>
+                <Icon name="plus" size={15} color={colors.accentSoft} width={2.6} />
+                <Txt size={14} font="bold" color={colors.accentSoft} style={{ flex: 1 }}>{C.newMeal}</Txt>
+                {pro ? null : <ProTag />}
+              </Press>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// Recipes on a page of their own, opened from the Explore recipes chip on Calories.
+export function RecipesPage({ onClose }: { onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  useBack(onClose);
+  return (
+    <Portal>
+      <View style={[StyleSheet.absoluteFill, styles.page, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.pageHead}>
+          <Press onPress={onClose} style={styles.pageBack} accessibilityLabel={C.back}><Icon name="back" size={20} width={2.4} /></Press>
+          <Txt size={20} font="head" style={{ flex: 1 }}>{C.recipesTitle}</Txt>
+        </View>
+        <FoodScreen mode="recipes" add={0} bottom={insets.bottom + 30} />
+      </View>
+    </Portal>
+  );
+}
+
 export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: 'calories' | 'recipes' | 'both'; add: number; bottom: number; embedded?: boolean; onRecipes?: () => void }) {
   const { width } = useWindowDimensions();
   const rw = Math.floor((Math.min(width, 560) - 40 - 12) / 2);
@@ -163,19 +247,16 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
           <Txt size={13} font="semibold" color={left >= 0 ? '#4ADE80' : '#FBBF24'}>{left >= 0 ? Q.left(fmtK(left)) : Q.over(fmtK(-left))}</Txt>
         </View>
 
+        <LogBar pct={pct} eaten={b.eaten} out={b.out} meals={mealsOn(food, today())} locked={locked} onLog={log} onAddMeal={() => (pro ? setNewMeal('') : openPro(content.pro.mealLimit))} />
+
         <View style={styles.card}>
           <Obsidian />
           {mealsOn(food, today()).map((m, i) => (
             <View key={m}>
               {i ? <View style={styles.rule} /> : null}
-              <MealRow meal={m} locked={locked(m)} onLog={() => log(m)} onOpen={() => (locked(m) ? openPro(content.pro.mealLimit) : setViewing(m))} />
+              <MealRow meal={m} locked={locked(m)} onOpen={() => (locked(m) ? openPro(content.pro.mealLimit) : setViewing(m))} />
             </View>
           ))}
-          <View style={styles.rule} />
-          <Press onPress={() => (pro ? setNewMeal('') : openPro(content.pro.mealLimit))} style={styles.addMeal} accessibilityLabel={C.newMeal}>
-            <Icon name="plus" size={15} color={colors.accentSoft} width={2.6} />
-            <Txt size={14} font="bold" color={colors.accentSoft}>{C.newMeal}</Txt>
-          </Press>
         </View>
         {b.eaten > 0 ? (
           <Press to={0.97} onPress={() => confirm({ title: C.clearTitle, text: C.clearText, ok: C.clear, danger: true, onOk: () => { setFood((f) => { const d = today(); delete f.log[d]; if (f.quick) delete f.quick[d]; }); toast(C.cleared); } })} style={styles.clearBtn} accessibilityLabel={C.clearTitle}>
@@ -246,6 +327,17 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
 
 const styles = StyleSheet.create({
   embed: { gap: 14 },
+  lb: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 20, overflow: 'hidden', backgroundColor: '#0B0B0D' },
+  lbIc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', boxShadow: '0px 6px 16px -6px rgba(255,255,255,0.5)' },
+  lbRow: { flexDirection: 'row', gap: 8 },
+  lbDrop: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 16, borderRadius: 26, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
+  lbGo: { height: 52, paddingHorizontal: 26, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', boxShadow: '0px 8px 20px -10px rgba(255,255,255,0.6)' },
+  lbMenu: { paddingVertical: 6, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 16px 36px -14px rgba(0,0,0,0.9)' },
+  lbItem: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 46, paddingHorizontal: 16 },
+  lbItemOn: { backgroundColor: 'rgba(255,255,255,0.06)' },
+  page: { zIndex: 45, elevation: 45, backgroundColor: colors.bg },
+  pageHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 10 },
+  pageBack: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   clearBtn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 18, borderRadius: 99, backgroundColor: 'rgba(239,68,68,0.08)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.3)' },
   explore: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, backgroundColor: 'rgba(74,222,128,0.07)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.3)' },
   exploreIc: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
@@ -258,8 +350,6 @@ const styles = StyleSheet.create({
   barFill: { height: '100%', borderRadius: 99, overflow: 'hidden' },
   meal: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   mealIc: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  logBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingHorizontal: 12, borderRadius: 99, backgroundColor: VIOLET_SOLID, boxShadow: '0px 0px 14px 0px rgba(124,58,237,0.4)' },
-  addMeal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40 },
   ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   list: { borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },

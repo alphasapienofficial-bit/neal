@@ -8,13 +8,12 @@ import { ArrowRight, Flame, Layers, Play, Target } from 'lucide-react-native';
 import { colors, VIOLET, VIOLET_SOLID } from '../../constants/theme';
 import { GymData, Live, PlanItem, SetEntry } from '../../constants/types';
 import { fmtClock, longDay, plural, today } from '../../helpers/dates';
-import { better, fmtSet, liveCount, liveElapsed, liveNow, pauseLive, sessionKcal, stored } from '../../helpers/gym';
+import { better, fmtSet, liveCount, liveElapsed, liveKcal, liveNow, pauseLive, stored } from '../../helpers/gym';
 import { useEssentials } from '../../helpers/essentials';
 import { fin, isTask, toggle } from '../../helpers/habits';
 import { useStore } from '../../store';
 import { Fab } from '../Fab';
 import { Grad, Shine } from '../Grad';
-import { GradCard, ON, ON_SOFT } from '../GradCard';
 import { Icon } from '../Icon';
 import { Portal } from '../Portal';
 import { Press } from '../Press';
@@ -35,6 +34,29 @@ type Ses = Pick<Live, 'quick' | 'pid' | 'day'>;
 const itemsOf = (g: GymData, s: Ses): PlanItem[] => (s.quick ? g.quick : stored(g, s.pid || null)?.days[s.day || 0]?.items || []);
 
 // The workout in progress lives in gym.live, so leaving keeps it for Resume and a new one starts clean.
+
+const H_ON = '#FFFFFF', H_SOFT = 'rgba(255,255,255,0.58)';
+
+// A slow diagonal band of light that crosses the hero every few seconds, to show the workout is live.
+function HeroSweep() {
+  const x = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(x, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.delay(900),
+      Animated.timing(x, { toValue: 0, duration: 0, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [x]);
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 28, overflow: 'hidden' }]}>
+      <Animated.View style={[styles.sweep, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-160, 520] }) }, { rotate: '18deg' }] }]}>
+        <Grad stops={['rgba(255,255,255,0)', 'rgba(255,255,255,0.13)', 'rgba(255,255,255,0)']} x1={0} y1={0} x2={1} y2={0} />
+      </Animated.View>
+    </View>
+  );
+}
 
 export function Session({ onEnd }: { onEnd: () => void }) {
   const { gym, setGym, confirm, celebrate, profile, toast, habits, setHabits } = useStore();
@@ -67,13 +89,13 @@ export function Session({ onEnd }: { onEnd: () => void }) {
   const eyebrow = ses.quick ? longDay() : plan ? `${plan.name} · Day ${(ses.day || 0) + 1} of ${plan.days.length}` : '';
   const done = items.filter((x) => isDone(gym, x.name)).length;
   const anySets = !!live && liveCount(live) > 0;
-  // the two muscle groups with the most exercises in this workout ("& 2 more" if there are others).
+  // the two muscle groups with the most exercises in this workout ("+2" for any others).
   // When the list changes, a small spinner shows for a moment before the new groups appear.
   const hit = (() => {
     const by: Record<string, number> = {};
     items.forEach((x) => { const p = partOf(x.name); by[p] = (by[p] || 0) + 1; });
     const g = Object.keys(by).sort((a, b) => by[b] - by[a]);
-    return { top: g.length ? g.slice(0, 2).join(' & ') : '–', more: g.length > 2 ? W.andMore(g.length - 2) : '' };
+    return { top: g.length ? g.slice(0, 2).join(', ') : '–', more: g.length > 2 ? `+${g.length - 2}` : '' };
   })();
   const [hitBusy, setHitBusy] = useState(false);
   const firstHit = useRef(true);
@@ -152,7 +174,7 @@ export function Session({ onEnd }: { onEnd: () => void }) {
       if (rec.best && rec.best.d === t && td.some((e) => e.w === rec.best!.w && e.r === rec.best!.r) && (rec.log || []).some((e) => e.d < t)) prs.push(`${name}: ${fmtSet(rec.best, kind)}`);
       rows.push([name, td.length ? td.map((e) => fmtSet(e, kind)).join(' · ') : W.markedDone]);
     });
-    const dur = Math.round(liveElapsed(live)), kcal = sessionKcal(dur, profile.weightKg || 70);
+    const dur = Math.round(liveElapsed(live)), kcal = liveKcal(live, profile.weightKg || 70);
     let next = '';
     setGym((g) => {
       g.hist.unshift({ t: Date.now(), d: t, label, plan: plan ? plan.name : '', dur, sets, vol: Math.round(vol), ex: rows.length, kcal });
@@ -218,42 +240,45 @@ export function Session({ onEnd }: { onEnd: () => void }) {
       <View style={[StyleSheet.absoluteFill, styles.wrap, { paddingTop: insets.top + 6 }]}>
         <Press onPress={leave} style={styles.closeC} accessibilityLabel={W.leave}><Icon name="close" size={20} width={2.4} /></Press>
         {/* The hero: what you're doing, then calories, time and sets so far, then how many exercises are done */}
-        <GradCard style={styles.hero}>
+        <View style={styles.hero}>
+          <Obsidian />
+          {/* while the workout is running, a soft light sweeps across the card */}
+          {anySets && !paused ? <HeroSweep /> : null}
           <View style={styles.heroTop}>
-            <Txt size={11.5} font="bold" spacing={0.12} color={ON_SOFT} numberOfLines={1} style={{ flex: 1 }}>{eyebrow.toUpperCase()}</Txt>
-            {anySets ? <View style={styles.livePill}><View style={[styles.liveDot, paused && { backgroundColor: ON_SOFT }]} /><Txt size={10.5} font="bold" color={ON}>{paused ? W.pausedTag : W.liveTag}</Txt></View> : null}
+            <Txt size={11.5} font="bold" spacing={0.12} color={H_SOFT} numberOfLines={1} style={{ flex: 1 }}>{eyebrow.toUpperCase()}</Txt>
+            {anySets ? <View style={styles.livePill}><View style={[styles.liveDot, paused && { backgroundColor: H_SOFT }]} /><Txt size={10.5} font="bold" color={H_ON}>{paused ? W.pausedTag : W.liveTag}</Txt></View> : null}
           </View>
-          <Txt size={26} lh={1.12} font="display" spacing={-0.03} color={ON} numberOfLines={2}>{label}</Txt>
+          <Txt size={26} lh={1.12} font="display" spacing={-0.03} color={H_ON} numberOfLines={2}>{label}</Txt>
           <View style={styles.stats}>
             {[
-              { Ic: Flame, v: `${live ? sessionKcal(Math.round(liveElapsed(live)), profile.weightKg || 70) : 0}`, u: 'kcal', l: W.kcalLabel },
+              { Ic: Flame, v: `${liveKcal(live, profile.weightKg || 70)}`, u: 'kcal', l: W.kcalLabel },
               { Ic: Target, v: hit.top, u: hit.more, l: W.musclesLabel, wide: true },
               { Ic: Layers, v: `${live ? liveCount(live) : 0}`, u: '', l: W.setsLabel },
             ].map(({ Ic, v, u, l, wide }: { Ic: typeof Flame; v: string; u: string; l: string; wide?: boolean }) => (
               <View key={l} style={[styles.stat, wide && { flex: 1.7 }]}>
-                <Ic size={15} color={ON} strokeWidth={2.4} />
+                <Ic size={15} color={H_ON} strokeWidth={2.4} />
                 {wide && hitBusy ? (
-                  <View style={{ height: 24, justifyContent: 'center' }}><Spinner size={20} thick={3.5} stops={[ON, 'rgba(11,8,22,0.55)']} track="rgba(11,8,22,0.15)" /></View>
+                  <View style={{ height: 24, justifyContent: 'center' }}><Spinner size={20} thick={3.5} stops={['#FFFFFF', 'rgba(255,255,255,0.5)']} track="rgba(255,255,255,0.12)" /></View>
                 ) : wide ? (
                   <View style={{ height: 24, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <Txt size={13.5} font="head" color={ON} numberOfLines={1} style={{ flexShrink: 1 }}>{v}</Txt>
-                    {u ? <Txt size={10.5} font="bold" color={ON_SOFT} numberOfLines={1}>{u}</Txt> : null}
+                    <Txt size={13.5} font="head" color={H_ON} numberOfLines={1} style={{ flexShrink: 1 }}>{v}</Txt>
+                    {u ? <Txt size={10.5} font="bold" color={H_SOFT} numberOfLines={1}>{u}</Txt> : null}
                   </View>
                 ) : (
                   <View style={{ height: 24, flexDirection: 'row', alignItems: 'baseline', gap: 2 }}>
-                    <Txt size={19} font="head" color={ON}>{v}</Txt>
-                    {u ? <Txt size={11} font="bold" color={ON_SOFT}>{u}</Txt> : null}
+                    <Txt size={19} font="head" color={H_ON}>{v}</Txt>
+                    {u ? <Txt size={11} font="bold" color={H_SOFT}>{u}</Txt> : null}
                   </View>
                 )}
-                <Txt size={10.5} font="semibold" color={ON_SOFT} numberOfLines={1}>{l}</Txt>
+                <Txt size={10.5} font="semibold" color={H_SOFT} numberOfLines={1}>{l}</Txt>
               </View>
             ))}
           </View>
           <View style={styles.heroProg}>
-            <View style={styles.prog}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: '100%', borderRadius: 99, backgroundColor: ON }} /></View>
-            <Txt size={12} font="bold" color={ON}>{W.doneOf(done, items.length)}</Txt>
+            <View style={styles.prog}><View style={{ width: `${items.length ? (done / items.length) * 100 : 0}%`, height: '100%', borderRadius: 99, backgroundColor: H_ON }} /></View>
+            <Txt size={12} font="bold" color={H_ON}>{W.doneOf(done, items.length)}</Txt>
           </View>
-        </GradCard>
+        </View>
         <ScrollView contentContainerStyle={[styles.list, { paddingBottom: 200 + insets.bottom }]} showsVerticalScrollIndicator={false}>
           {items.length ? items.map(({ name, kind }, i) => {
             const d = isDone(gym, name), n = setsToday(gym, name).length;
@@ -404,11 +429,12 @@ export function Session({ onEnd }: { onEnd: () => void }) {
 const styles = StyleSheet.create({
   wrap: { backgroundColor: colors.bg, zIndex: 40, elevation: 40, paddingHorizontal: 16, gap: 12 },
   closeC: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
-  hero: { gap: 12, paddingVertical: 16 },
+  hero: { gap: 12, paddingVertical: 16, paddingHorizontal: 18, borderRadius: 28, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 18px 40px -20px rgba(0,0,0,0.9)' },
+  sweep: { position: 'absolute', top: -60, bottom: -60, width: 110 },
   stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, height: 82, justifyContent: 'space-between', gap: 3, paddingVertical: 10, paddingHorizontal: 11, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
-  livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 22, paddingHorizontal: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.3)' },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#15803D' },
+  stat: { flex: 1, height: 82, justifyContent: 'space-between', paddingVertical: 10, paddingHorizontal: 11, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 22, paddingHorizontal: 8, borderRadius: 99, backgroundColor: 'rgba(34,197,94,0.14)', borderWidth: 1, borderColor: 'rgba(34,197,94,0.4)' },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22C55E' },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },
   clock: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 12, height: 58, paddingHorizontal: 7, borderRadius: 99, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 14px 30px -14px rgba(0,0,0,0.9)' },
   clockTxt: { minWidth: 74, textAlign: 'center' },
@@ -416,7 +442,7 @@ const styles = StyleSheet.create({
   clockPaused: { borderColor: 'rgba(247,247,247,0.23)' },
   clockBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf3 },
   heroProg: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: 'rgba(11,8,22,0.18)', overflow: 'hidden' },
+  prog: { flex: 1, height: 6, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' },
   fabs: { position: 'absolute', right: 18, alignItems: 'center', gap: 12, zIndex: 5 },
   editFab: { width: 48, height: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi, boxShadow: '0px 10px 24px rgba(0,0,0,0.6)' },
   editOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
