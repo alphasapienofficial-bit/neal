@@ -820,7 +820,7 @@ export const content = {
     logOf: (e: string, t: string) => `${e} of ${t} kcal`, logOver: (e: string, t: string) => `${e} kcal · over ${t}`, logGo: 'Log', pickMeal: 'Choose meal', targetLabel: 'Target', burntLabel: 'Burnt', budgetLabel: 'Today',
     sumLeft: 'kcal left today', sumOver: 'kcal over today', sumEaten: (e: string, b: string) => `Eaten ${e} of ${b} kcal`,
     waiting: (n: number) => (n === 1 ? '1 workout or walk to add' : `${n} workouts or walks to add`),
-    mealsTitle: "Today's meals", nothingYet: 'Nothing logged yet',
+    nothingYet: 'Nothing logged yet',
     clearMealTitle: (m: string) => `Clear ${m}?`, clearMealText: 'Everything logged in this meal today will be removed.', clearedMeal: (m: string) => `${m} cleared`,
     proTitle: 'Track your calories',
     tracker: 'Calorie tracker',
