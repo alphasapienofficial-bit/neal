@@ -42,7 +42,7 @@ export function BurnSheet({ onClose }: { onClose: () => void }) {
     setErr('');
   };
   const sugg = burnSuggestions(gym, k);
-  const added = gym.burn[k] || [];
+  const added = (gym.burn[k] || []).filter((e) => e.k > 0);
   const total = added.reduce((a, e) => a + (e.k || 0), 0);
   return (
     <Sheet tall onClose={onClose} eyebrow={longDay()} title={B.title}>

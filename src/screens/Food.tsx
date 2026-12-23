@@ -7,7 +7,8 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
 import { Portal } from '../components/Portal';
-import { BurnSheet, burnSuggestions } from '../components/workout/BurnSheet';
+import { burnSuggestions } from '../components/workout/BurnSheet';
+import { manualOn } from '../helpers/gym';
 import { useBack } from '../components/useBack';
 import { AddFoodSheet, MaintSheet, MaintWizard } from '../components/food/CalorieSheets';
 import { Dialog } from '../components/Dialog';
@@ -22,12 +23,12 @@ import { Btn, Chip, Field, ProTag, VegMark } from '../components/ui';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
 import { colors, font, VIOLET_SOLID } from '../constants/theme';
-import { Meal, Recipe } from '../constants/types';
+import { Meal, Profile, Recipe } from '../constants/types';
 import { fmtK, longDay, today, uid } from '../helpers/dates';
-import { balance, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
+import { balance, bodyBurn, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
 import { useStore } from '../store';
 
-const R = content.food, Q = content.quickFood, C = content.cal;
+const R = content.food, Q = content.quickFood, C = content.cal, G = content.goalSetup;
 const ICONS: Record<string, { Ic: typeof Coffee; tint: string }> = {
   breakfast: { Ic: Coffee, tint: '#FBBF24' },
   lunch: { Ic: Sun, tint: '#FF8A4C' },
@@ -94,59 +95,166 @@ function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; on
 
 // mode 'calories': the tracker and meals. mode 'recipes': all recipes in a grid.
 // embedded: drawn inside Home's Log calories sheet (no scroll view of its own), with a link to Recipes.
-// The thick Log calories button; it opens today's meals.
-function LogButton({ onPress }: { onPress: () => void }) {
+// Your details and weight-loss goal, asked before the tracker. The daily deficit is the goal spread over the
+// weeks (7,700 kcal a kg), capped at 1,000 kcal a day, and never below 1,200 (women) or 1,500 (men) a day to eat.
+export const goalReady = (P: Profile) => !!(P.sex && P.age && P.weightKg && P.heightCm && P.loseKg && P.weeks);
+const KCAL_PER_KG = 7700, MAX_DEFICIT = 1000;
+export function dailyGoal(P: Profile) {
+  const maint = bodyBurn(P).kcal, floor = P.sex === 'female' ? 1200 : 1500;
+  const want = P.loseKg && P.weeks ? Math.round((P.loseKg * KCAL_PER_KG) / (P.weeks * 7)) : 0;
+  const deficit = Math.max(0, Math.min(want, MAX_DEFICIT, maint - floor));
+  return { maint, want, deficit, capped: deficit < want };
+}
+
+function Stepper({ label, value, unit, onMinus, onPlus }: { label: string; value: string; unit: string; onMinus: () => void; onPlus: () => void }) {
   return (
-    <Press onPress={onPress} to={0.98} style={styles.lb} accessibilityLabel={C.logBtn}>
-      <Obsidian />
-      <View style={styles.lbIc}><Icon name="plus" size={18} color="#000000" width={3} /></View>
-      <Txt size={17} font="head" style={{ flex: 1 }}>{C.logBtn}</Txt>
-      <Icon name="chev" size={18} color={colors.muted} />
-    </Press>
+    <View style={styles.gStep}>
+      <Txt size={14.5} style={{ flex: 1 }}>{label}</Txt>
+      <Press onPress={onMinus} hitSlop={6} style={styles.gStepBtn} accessibilityLabel={`Less ${label}`}><Icon name="minus" size={16} width={2.6} /></Press>
+      <View style={{ minWidth: 86, alignItems: 'center' }}><Txt size={17} font="head">{`${value} ${unit}`}</Txt></View>
+      <Press onPress={onPlus} hitSlop={6} style={styles.gStepBtn} accessibilityLabel={`More ${label}`}><Icon name="plus" size={16} width={2.6} /></Press>
+    </View>
   );
 }
 
-// Today in one card, read top to bottom: what's left (or over), a bar of eaten against today's budget,
-// then where the budget comes from: Target + Burnt = budget. Target and Burnt open their editors;
-// a dot on Burnt means a workout or walk is waiting to be added.
-function Summary({ eaten, body, burned, waiting, onTarget, onBurnt }: { eaten: number; body: number; burned: number; waiting: number; onTarget: () => void; onBurnt: () => void }) {
-  const budget = body + burned, left = budget - eaten, over = left < 0, pct = budget ? Math.min(1, eaten / budget) : 0;
+function GoalSetup({ onDone }: { onDone: () => void }) {
+  const { profile, setProfile, toast } = useStore();
+  const [sex, setSex] = useState<'male' | 'female' | undefined>(profile.sex);
+  const [age, setAge] = useState(profile.age ? String(profile.age) : '');
+  const [kg, setKg] = useState(profile.weightKg ? String(profile.weightKg) : '');
+  const [cm, setCm] = useState(profile.heightCm ? String(profile.heightCm) : '');
+  const [lose, setLose] = useState(profile.loseKg || 2);
+  const [weeks, setWeeks] = useState(profile.weeks || 6);
+  const n = (v: string) => Number(v.replace(/[^0-9.]/g, ''));
+  const ok = !!sex && n(age) >= 13 && n(age) <= 100 && n(kg) >= 30 && n(kg) <= 300 && n(cm) >= 100 && n(cm) <= 250;
+  const preview = ok ? dailyGoal({ ...profile, own: undefined, sex, age: n(age), weightKg: n(kg), heightCm: n(cm), loseKg: lose, weeks }) : null;
+  const save = () => {
+    if (!ok) { toast(G.fill); return; }
+    setProfile((p) => { p.sex = sex; p.age = Math.round(n(age)); p.weightKg = n(kg); p.heightCm = Math.round(n(cm)); p.loseKg = lose; p.weeks = weeks; delete p.own; });
+    onDone();
+  };
   return (
-    <View style={styles.sum}>
-      <Obsidian />
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-        <Txt size={30} font="head" color={over ? '#FBBF24' : colors.fg}>{fmtK(Math.abs(left))}</Txt>
-        <Txt size={14} font="semibold" color={over ? '#FBBF24' : colors.muted}>{over ? C.sumOver : C.sumLeft}</Txt>
-      </View>
-      <View style={styles.sumBar}><View style={[styles.sumBarFill, { width: `${pct * 100}%` }, over && { backgroundColor: '#FBBF24' }]} /></View>
-      <Txt size={12.5} color={colors.muted}>{C.sumEaten(fmtK(eaten), fmtK(budget))}</Txt>
-      <View style={styles.sumRule} />
-      <View style={styles.eq}>
-        <Press onPress={onTarget} to={0.95} style={styles.eqItem} accessibilityLabel={C.targetLabel}>
-          <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 0.8 }}>{C.targetLabel.toUpperCase()}</Txt>
-          <View style={styles.eqVal}><Txt size={16} font="head">{fmtK(body)}</Txt><Icon name="edit" size={11} color={colors.muted} /></View>
-        </Press>
-        <Txt size={16} font="head" color={colors.faint}>+</Txt>
-        <Press onPress={onBurnt} to={0.95} style={styles.eqItem} accessibilityLabel={C.burntLabel}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 0.8 }}>{C.burntLabel.toUpperCase()}</Txt>
-            {waiting ? <View style={styles.waitDot} /> : null}
+    <View style={{ gap: 14 }}>
+      <Txt size={26} font="display" spacing={-0.02}>{G.title}</Txt>
+      <View style={styles.gCard}>
+        <Obsidian />
+        <Txt size={16} font="head">{G.about}</Txt>
+        <View style={styles.gRow}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Txt size={12.5} color={colors.muted}>{G.sex}</Txt>
+            <View style={styles.seg}>
+              {(['male', 'female'] as const).map((x) => (
+                <Press key={x} onPress={() => setSex(x)} style={[styles.segBtn, sex === x && styles.segOn]} accessibilityState={{ selected: sex === x }} accessibilityLabel={G[x]}>
+                  <Txt size={13.5} font="semibold" color={sex === x ? '#000000' : colors.fg}>{G[x]}</Txt>
+                </Press>
+              ))}
+            </View>
           </View>
-          <View style={styles.eqVal}><Txt size={16} font="head">{fmtK(burned)}</Txt><View style={styles.eqPlus}><Icon name="plus" size={10} color="#000000" width={3.2} /></View></View>
-        </Press>
-        <Txt size={16} font="head" color={colors.faint}>=</Txt>
-        <View style={[styles.eqItem, { alignItems: 'flex-end' }]}>
-          <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 0.8 }}>{C.budgetLabel.toUpperCase()}</Txt>
-          <Txt size={16} font="head">{fmtK(budget)}</Txt>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Txt size={12.5} color={colors.muted}>{G.age}</Txt>
+            <Field value={age} onChangeText={(t) => setAge(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="30" />
+          </View>
+        </View>
+        <View style={styles.gRow}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Txt size={12.5} color={colors.muted}>{G.weight}</Txt>
+            <Field value={kg} onChangeText={(t) => setKg(t.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" maxLength={5} placeholder="70" />
+          </View>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Txt size={12.5} color={colors.muted}>{G.height}</Txt>
+            <Field value={cm} onChangeText={(t) => setCm(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="170" />
+          </View>
         </View>
       </View>
-      {waiting ? (
-        <Press onPress={onBurnt} to={0.97} style={styles.waitRow} accessibilityLabel={C.waiting(waiting)}>
-          <View style={styles.waitDot} />
-          <Txt size={12.5} font="semibold" style={{ flex: 1 }}>{C.waiting(waiting)}</Txt>
-          <Icon name="chev" size={14} color={colors.muted} />
-        </Press>
+      <View style={styles.gCard}>
+        <Obsidian />
+        <Txt size={16} font="head">{G.goal}</Txt>
+        <Stepper label={G.lose} value={String(lose)} unit="kg" onMinus={() => setLose((v) => Math.max(0.5, Math.round((v - 0.5) * 2) / 2))} onPlus={() => setLose((v) => Math.min(30, Math.round((v + 0.5) * 2) / 2))} />
+        <Stepper label={G.inWeeks} value={String(weeks)} unit={weeks === 1 ? 'week' : 'weeks'} onMinus={() => setWeeks((v) => Math.max(2, v - 1))} onPlus={() => setWeeks((v) => Math.min(52, v + 1))} />
+        {preview ? (
+          <Txt size={12.5} color={preview.capped ? '#FBBF24' : colors.muted} lh={1.45}>{preview.capped ? G.capped(fmtK(preview.deficit)) : G.preview(fmtK(preview.deficit))}</Txt>
+        ) : null}
+      </View>
+      <Btn label={G.see} onPress={save} disabled={!ok} />
+      <Txt size={12} color={colors.muted} lh={1.5}>{G.note}</Txt>
+    </View>
+  );
+}
+
+// The daily tracker. Your deficit today = what your body burns + workout − food. The bar is food
+// eaten against today's food budget (body burn − your daily deficit goal + workout). Tap Food eaten to
+// log by meal; type workout calories, or add today's workout or walk with one tap.
+function Tracker({ eaten, onFood, onEdit, onWorkout }: { eaten: number; onFood: () => void; onEdit: () => void; onWorkout?: () => void }) {
+  const { profile, gym, setGym } = useStore();
+  const k = today();
+  const { maint, deficit: goal } = dailyGoal(profile);
+  const burnt = manualOn(gym, k);
+  const [wk, setWk] = useState(burnt ? String(burnt) : '');
+  useEffect(() => { setWk(burnt ? String(burnt) : ''); }, [burnt]);
+  // Workout calories live as one entry with the total; workouts or walks you've added from the
+  // suggestions leave a zero marker (src) so they aren't offered again.
+  const marks = (g: typeof gym) => (g.burn[k] || []).filter((e) => e.src).map((e) => ({ ...e, k: 0 }));
+  const setBurnt = (t: string) => {
+    const v = t.replace(/[^0-9]/g, '').slice(0, 4);
+    setWk(v);
+    const n = Math.min(3000, Number(v) || 0);
+    setGym((g) => { g.burn[k] = [...(n ? [{ n: C.workoutField, k: n, t: Date.now() }] : []), ...marks(g)]; });
+  };
+  const sugg = burnSuggestions(gym, k);
+  const addSugg = (x: { n: string; k: number; src: string }) => setGym((g) => {
+    const prev = (g.burn[k] || []).reduce((a, e) => a + (e.k || 0), 0);
+    g.burn[k] = [{ n: C.workoutField, k: Math.min(3000, prev + x.k), t: Date.now() }, ...marks(g), { n: x.n, k: 0, t: Date.now(), src: x.src }];
+  });
+  const balanceNow = maint + burnt - eaten; // positive: deficit, negative: surplus
+  const budget = maint - goal + burnt, left = budget - eaten;
+  const status = balanceNow < 0 ? 'over' : balanceNow >= goal ? 'on' : 'close';
+  const pct = budget > 0 ? Math.min(1, eaten / budget) : 1;
+  const walk30 = Math.round(3.5 * (profile.weightKg || 70) * 0.5);
+  const tone = status === 'over' ? '#FBBF24' : colors.fg;
+  return (
+    <View style={styles.tCard}>
+      <Obsidian />
+      <View style={styles.goalChip}><Txt size={13} font="bold">{C.goalChip(fmtK(goal))}</Txt></View>
+      <View style={{ alignItems: 'center', gap: 2 }}>
+        <Txt size={28} font="display" color={tone} center>{status === 'over' ? C.stOver : status === 'on' ? C.stOn : C.stClose}</Txt>
+        <Txt size={14.5} color={colors.muted} center>{status === 'over' ? C.surplus : C.deficit}</Txt>
+        <Txt size={46} font="head" color={tone} center lh={1.2}>{`${fmtK(Math.abs(balanceNow))} kcal`}</Txt>
+      </View>
+      <View style={styles.tBar}><View style={[styles.tFill, { width: `${pct * 100}%` }, status === 'over' && { backgroundColor: '#FBBF24' }]} /></View>
+      <Txt size={16} font="semibold" center>{left >= 0 ? C.canEat(fmtK(left)) : C.overBudget(fmtK(-left))}</Txt>
+      {left < 0 ? (
+        <View style={styles.tip}>
+          <Txt size={13.5} color="#FDE68A" center lh={1.45}>{C.tip(fmtK(walk30))}</Txt>
+          {onWorkout ? <Btn label={C.startWorkout} onPress={onWorkout} /> : null}
+        </View>
       ) : null}
+      <View style={styles.gRow}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Txt size={12.5} color={colors.muted}>{C.foodField}</Txt>
+          {/* not typed into: tapping opens today's meals */}
+          <Press onPress={onFood} to={0.97} style={styles.fakeField} accessibilityLabel={C.foodField}>
+            <Txt size={16} color={eaten ? colors.fg : colors.faint} style={{ flex: 1 }}>{eaten ? fmtK(eaten) : '0'}</Txt>
+            <Icon name="chev" size={14} color={colors.muted} />
+          </Press>
+        </View>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Txt size={12.5} color={colors.muted}>{C.workoutField}</Txt>
+          <Field value={wk} onChangeText={setBurnt} keyboardType="number-pad" maxLength={4} placeholder="0" />
+        </View>
+      </View>
+      {sugg.length ? (
+        <View style={{ gap: 6 }}>
+          {sugg.map((x) => (
+            <Press key={x.src} onPress={() => addSugg(x)} to={0.97} style={styles.sugg} accessibilityLabel={C.addSugg(x.n, fmtK(x.k))}>
+              <Icon name="plus" size={13} color={colors.fg} width={2.8} />
+              <Txt size={12.5} style={{ flex: 1 }} numberOfLines={1}>{C.addSugg(x.n, fmtK(x.k))}</Txt>
+            </Press>
+          ))}
+        </View>
+      ) : null}
+      <Press onPress={onEdit} to={0.96} style={styles.editBtn} accessibilityLabel={C.editDetails}>
+        <Txt size={14} font="semibold">{C.editDetails}</Txt>
+      </Press>
     </View>
   );
 }
@@ -158,7 +266,6 @@ function MealsSheet({ onClose, locked, onLog, onView, onAddMeal }: { onClose: ()
   const k = today();
   const meals = mealsOn(food, k);
   const kcal = (m: Meal) => mealKcal(food, k, m) + (food.quick?.[k]?.[m] || 0);
-  const what = (m: Meal) => (food.log[k]?.[m] || []).map((e) => entryInfo(food, e)?.name).filter(Boolean).join(', ');
   const total = meals.reduce((a, m) => a + kcal(m), 0);
   const clearMeal = (m: Meal) => confirm({
     title: C.clearMealTitle(mealName(food, m)), text: C.clearMealText, ok: C.clear, danger: true,
@@ -169,10 +276,10 @@ function MealsSheet({ onClose, locked, onLog, onView, onAddMeal }: { onClose: ()
     onOk: () => { setFood((d) => { delete d.log[k]; if (d.quick) delete d.quick[k]; }); toast(C.cleared); },
   });
   return (
-    <Sheet onClose={onClose} eyebrow={longDay()} title={C.mealsTitle}>
+    <Sheet onClose={onClose} eyebrow={longDay()} title={C.mealsTitle} footer={(close) => <Btn label={C.saveTotal(fmtK(total))} onPress={close} />}>
       <View style={styles.mList}>
         {meals.map((m, i) => {
-          const { Ic, tint } = ICONS[m] || OTHER, n = kcal(m), w = what(m);
+          const { Ic, tint } = ICONS[m] || OTHER, n = kcal(m);
           return (
             <View key={m} style={[styles.mRow, i > 0 && styles.mRowLine]}>
               <Press onPress={() => (locked(m) ? onLog(m) : onView(m))} to={0.98} style={styles.mMain} accessibilityLabel={mealName(food, m)}>
@@ -182,8 +289,8 @@ function MealsSheet({ onClose, locked, onLog, onView, onAddMeal }: { onClose: ()
                     <Txt size={15} font="semibold" numberOfLines={1}>{mealName(food, m)}</Txt>
                     {locked(m) ? <ProTag /> : null}
                   </View>
-                  <Txt size={12} color={colors.muted} numberOfLines={1}>{n ? `${fmtK(n)} kcal${w ? ' · ' + w : ''}` : C.nothingYet}</Txt>
                 </View>
+                <View style={[styles.kBadge, !n && { opacity: 0.5 }]}><Txt size={12} font="bold">{`${fmtK(n)} kcal`}</Txt></View>
               </Press>
               {n && !locked(m) ? (
                 <Press onPress={() => clearMeal(m)} hitSlop={6} style={styles.mClear} accessibilityLabel={C.clearMealTitle(mealName(food, m))}>
@@ -229,7 +336,7 @@ export function RecipesPage({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: 'calories' | 'recipes' | 'both'; add: number; bottom: number; embedded?: boolean; onRecipes?: () => void }) {
+export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout }: { mode: 'calories' | 'recipes' | 'both'; add: number; bottom: number; embedded?: boolean; onRecipes?: () => void; onWorkout?: () => void }) {
   const { width } = useWindowDimensions();
   const rw = Math.floor((Math.min(width, 560) - 40 - 12) / 2);
   const { food, setFood, gym, profile, recipes, pro, openPro, confirm, toast } = useStore();
@@ -241,7 +348,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
   const [logging, setLogging] = useState<Meal | null>(null);
   const [viewing, setViewing] = useState<Meal | null>(null);
   const [meals, setMeals] = useState(false); // today's meals sheet
-  const [burnOpen, setBurnOpen] = useState(false); // calories burnt sheet
+  const [setupOpen, setSetupOpen] = useState(false); // editing your details and goal
   const [newMeal, setNewMeal] = useState<string | null>(null);
   const saveMeal = () => {
     const nm = (newMeal || '').trim().slice(0, 30);
@@ -261,8 +368,11 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
   const body = (
       <>
         {mode !== 'recipes' ? <>
-        <LogButton onPress={() => setMeals(true)} />
-        <Summary eaten={b.eaten} body={b.body} burned={b.burned} waiting={burnSuggestions(gym).length} onTarget={() => setMaint(true)} onBurnt={() => setBurnOpen(true)} />
+        {setupOpen || !goalReady(profile) ? (
+          <GoalSetup onDone={() => setSetupOpen(false)} />
+        ) : (
+          <Tracker eaten={b.eaten} onFood={() => setMeals(true)} onEdit={() => setSetupOpen(true)} onWorkout={onWorkout} />
+        )}
 
         {onRecipes ? (
           <Press to={0.97} onPress={onRecipes} style={styles.explore} accessibilityLabel={C.explore}>
@@ -311,7 +421,6 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
       {maint ? <MaintSheet onClose={() => setMaint(false)} onCalc={() => setWizard(true)} /> : null}
       {wizard ? <MaintWizard onClose={() => setWizard(false)} /> : null}
       {meals ? <MealsSheet onClose={() => setMeals(false)} locked={locked} onLog={log} onView={(m) => setViewing(m)} onAddMeal={() => (pro ? setNewMeal('') : openPro(content.pro.mealLimit))} /> : null}
-      {burnOpen ? <BurnSheet onClose={() => setBurnOpen(false)} /> : null}
       {logging ? <AddFoodSheet day={today()} meal={logging} onClose={() => setLogging(null)} /> : null}
       {viewing ? <MealSheet key={viewing} meal={viewing} onClose={() => setViewing(null)} onLog={() => setLogging(viewing)} /> : null}
       {newMeal !== null ? (
@@ -330,17 +439,22 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes }: { mode: '
 const styles = StyleSheet.create({
   embed: { gap: 14 },
   center: { flexGrow: 1, justifyContent: 'center' },
-  lb: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 68, paddingLeft: 12, paddingRight: 20, borderRadius: 34, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
-  sum: { gap: 10, padding: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
-  sumBar: { height: 10, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
-  sumBarFill: { height: '100%', borderRadius: 99, backgroundColor: '#FFFFFF' },
-  sumRule: { height: 1, backgroundColor: colors.line, marginVertical: 2 },
-  eq: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  eqItem: { flex: 1, gap: 3 },
-  eqVal: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  eqPlus: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
-  waitDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FB923C' },
-  waitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(251,146,60,0.1)', borderWidth: 1, borderColor: 'rgba(251,146,60,0.3)' },
+  gCard: { gap: 12, padding: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
+  gRow: { flexDirection: 'row', gap: 12 },
+  seg: { flexDirection: 'row', height: 52, padding: 4, gap: 4, borderRadius: 16, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  segBtn: { flex: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: '#FFFFFF' },
+  gStep: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  gStepBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi },
+  tCard: { gap: 14, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
+  goalChip: { alignSelf: 'center', paddingHorizontal: 14, height: 34, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
+  tBar: { height: 12, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
+  tFill: { height: '100%', borderRadius: 99, backgroundColor: '#FFFFFF' },
+  tip: { gap: 12, padding: 14, borderRadius: 18, backgroundColor: 'rgba(251,191,36,0.1)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.3)' },
+  fakeField: { flexDirection: 'row', alignItems: 'center', height: 52, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
+  sugg: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  editBtn: { alignSelf: 'center', height: 44, paddingHorizontal: 20, borderRadius: 22, justifyContent: 'center', borderWidth: 1, borderColor: colors.lineHi },
+  kBadge: { paddingHorizontal: 9, height: 26, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi },
   mList: { borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   mRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: 12 },
   mRowLine: { borderTopWidth: 1, borderTopColor: colors.line },
@@ -348,7 +462,6 @@ const styles = StyleSheet.create({
   mIc: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   mClear: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2 },
   mLog: { height: 34, paddingHorizontal: 16, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
-  lbIc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', boxShadow: '0px 6px 16px -6px rgba(255,255,255,0.5)' },
   page: { zIndex: 45, elevation: 45, backgroundColor: colors.bg },
   pageHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 10 },
   pageBack: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
