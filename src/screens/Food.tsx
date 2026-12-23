@@ -99,6 +99,7 @@ function MealSheet({ meal, onLog, onClose }: { meal: Meal; onLog: () => void; on
 // weeks (7,700 kcal a kg), capped at 1,000 kcal a day, and never below 1,200 (women) or 1,500 (men) a day to eat.
 export const goalReady = (P: Profile) => !!(P.sex && P.age && P.weightKg && P.heightCm && P.loseKg && P.weeks);
 const KCAL_PER_KG = 7700, MAX_DEFICIT = 1000;
+const GREEN = '#4ADE80', YELLOW = '#FACC15', RED = '#F87171';
 export function dailyGoal(P: Profile) {
   const maint = bodyBurn(P).kcal, floor = P.sex === 'female' ? 1200 : 1500;
   const want = P.loseKg && P.weeks ? Math.round((P.loseKg * KCAL_PER_KG) / (P.weeks * 7)) : 0;
@@ -208,20 +209,34 @@ function Tracker({ eaten, onFood, onEdit, onWorkout }: { eaten: number; onFood: 
   const balanceNow = maint + burnt - eaten; // positive: deficit, negative: surplus
   const budget = maint - goal + burnt, left = budget - eaten;
   const status = balanceNow < 0 ? 'over' : balanceNow >= goal ? 'on' : 'close';
-  const pct = budget > 0 ? Math.min(1, eaten / budget) : 1;
+  // The bar runs from nothing eaten to everything you burn today (body + workout); the line marks your food
+  // budget, i.e. where your target deficit starts. Green: deficit at or beyond target. Yellow: still a deficit,
+  // but short of target. Red: surplus.
+  const burnTotal = maint + burnt;
+  const pct = burnTotal > 0 ? Math.min(1, eaten / burnTotal) : 1;
+  const mark = burnTotal > 0 ? Math.max(0, Math.min(1, budget / burnTotal)) : 1;
   const walk30 = Math.round(3.5 * (profile.weightKg || 70) * 0.5);
-  const tone = status === 'over' ? '#FBBF24' : colors.fg;
+  const tone = status === 'over' ? RED : status === 'close' ? YELLOW : GREEN;
   return (
     <View style={styles.tCard}>
       <Obsidian />
-      <View style={styles.goalChip}><Txt size={13} font="bold">{C.goalChip(fmtK(goal))}</Txt></View>
       <View style={{ alignItems: 'center', gap: 2 }}>
         <Txt size={28} font="display" color={tone} center>{status === 'over' ? C.stOver : status === 'on' ? C.stOn : C.stClose}</Txt>
         <Txt size={14.5} color={colors.muted} center>{status === 'over' ? C.surplus : C.deficit}</Txt>
         <Txt size={46} font="head" color={tone} center lh={1.2}>{`${fmtK(Math.abs(balanceNow))} kcal`}</Txt>
       </View>
-      <View style={styles.tBar}><View style={[styles.tFill, { width: `${pct * 100}%` }, status === 'over' && { backgroundColor: '#FBBF24' }]} /></View>
-      <Txt size={16} font="semibold" center>{left >= 0 ? C.canEat(fmtK(left)) : C.overBudget(fmtK(-left))}</Txt>
+      <View style={{ gap: 6 }}>
+        <View style={styles.tBarWrap}>
+          <View style={styles.tBar}><View style={[styles.tFill, { width: `${pct * 100}%`, backgroundColor: tone }]} /></View>
+          {goal ? <View pointerEvents="none" style={[styles.tMark, { left: `${mark * 100}%` }]} /> : null}
+        </View>
+        {goal ? (
+          <View style={{ height: 16 }}>
+            <View style={mark > 0.72 ? styles.tMarkR : mark < 0.28 ? styles.tMarkL : [styles.tMarkLbl, { left: `${mark * 100}%` }]}><Txt size={11} font="semibold" color={colors.muted} numberOfLines={1}>{C.goalMark(fmtK(goal))}</Txt></View>
+          </View>
+        ) : null}
+      </View>
+      <Txt size={16} font="semibold" center color={left >= 0 ? colors.fg : tone}>{left >= 0 ? C.canEat(fmtK(left)) : C.overBudget(fmtK(-left))}</Txt>
       {left < 0 ? (
         <View style={styles.tip}>
           <Txt size={13.5} color="#FDE68A" center lh={1.45}>{C.tip(fmtK(walk30))}</Txt>
@@ -447,8 +462,12 @@ const styles = StyleSheet.create({
   gStep: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   gStepBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi },
   tCard: { gap: 14, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
-  goalChip: { alignSelf: 'center', paddingHorizontal: 14, height: 34, borderRadius: 99, justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
+  tBarWrap: { height: 22, justifyContent: 'center' },
   tBar: { height: 12, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
+  tMark: { position: 'absolute', top: 0, bottom: 0, width: 3, marginLeft: -1.5, borderRadius: 2, backgroundColor: '#FFFFFF', boxShadow: '0px 0px 6px rgba(0,0,0,0.9)' },
+  tMarkR: { position: 'absolute', top: 0, right: 0 },
+  tMarkL: { position: 'absolute', top: 0, left: 0 },
+  tMarkLbl: { position: 'absolute', top: 0, width: 140, marginLeft: -70, alignItems: 'center' },
   tFill: { height: '100%', borderRadius: 99, backgroundColor: '#FFFFFF' },
   tip: { gap: 12, padding: 14, borderRadius: 18, backgroundColor: 'rgba(251,191,36,0.1)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.3)' },
   fakeField: { flexDirection: 'row', alignItems: 'center', height: 52, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },

@@ -828,7 +828,7 @@ export const content = {
     sumLeft: 'kcal left today', sumOver: 'kcal over today', sumEaten: (e: string, b: string) => `Eaten ${e} of ${b} kcal`,
     waiting: (n: number) => (n === 1 ? '1 workout or walk to add' : `${n} workouts or walks to add`),
     nothingYet: 'Nothing logged yet', saveTotal: (t: string) => `Save · ${t} kcal`,
-    goalChip: (d: string) => `Daily goal: ${d} kcal deficit`, stOn: 'On track', stClose: 'Almost there', stOver: 'A bit over today',
+    goalMark: (d: string) => `Goal: ${d} kcal deficit`, stOn: 'On track', stClose: 'Almost there', stOver: 'A bit over today',
     deficit: 'You’re in a calorie deficit', surplus: 'You’re in a calorie surplus',
     canEat: (n: string) => `You can still eat ${n} kcal`, overBudget: (n: string) => `${n} kcal over today’s food budget`,
     tip: (n: string) => `A 30 min brisk walk burns about ${n} kcal. Or just carry on tomorrow.`, startWorkout: 'Start workout',
