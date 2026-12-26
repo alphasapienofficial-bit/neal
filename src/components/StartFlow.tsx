@@ -75,11 +75,13 @@ export function StartOrb({ size, flip, title, sub, onPress, stops, breathe }: { 
   );
 }
 
-// Workout's start button: a big, softly curved slab in the same black glass as the orbs, with a glowing play
-// button, the title and a line under it. It breathes gently (about 4 s in and out) with a soft rounded halo.
+// Workout's start button: a wide pill like a physical button, with an outer bezel and an inset inner pill,
+// in the same black glass as the orbs. Glowing play button on the left, title and a line on the right.
+// It breathes gently (about 4 s in and out) with a soft pill-shaped halo.
 export function StartSlab({ size, flip, title, sub, onPress }: { size: number; flip: Animated.Value; title: string; sub: string; onPress: () => void }) {
   const { width } = useWindowDimensions();
-  const w = Math.min(width - 40, 440), h = Math.max(200, Math.min(260, Math.round(size * 0.82))), rad = 44;
+  const w = Math.min(width - 32, 440), h = Math.round(Math.min(190, Math.max(150, w * 0.46))), rad = h / 2;
+  const inset = 11, iw = w - inset * 2, ih = h - inset * 2, irad = ih / 2;
   const b = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const ease = Easing.inOut(Easing.sin);
@@ -92,31 +94,42 @@ export function StartSlab({ size, flip, title, sub, onPress }: { size: number; f
   }, [b]);
   return (
     <View style={{ width: '100%', height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View pointerEvents="none" style={[styles.halo, { width: w, height: h, borderRadius: rad, opacity: b.interpolate({ inputRange: [0, 1], outputRange: [0, 0.45] }), transform: [{ scaleX: b.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1.05] }) }, { scaleY: b.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1.09] }) }] }]} />
+      <Animated.View pointerEvents="none" style={[styles.halo, { width: w, height: h, borderRadius: rad, opacity: b.interpolate({ inputRange: [0, 1], outputRange: [0, 0.45] }), transform: [{ scaleX: b.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1.05] }) }, { scaleY: b.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1.12] }) }] }]} />
       <Animated.View style={{ transform: [{ scale: b.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] }) }] }}>
         <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
           <Press onPress={onPress} to={0.97} style={[styles.slab, { width: w, height: h, borderRadius: rad }]} accessibilityLabel={title}>
-            <Grad radius={rad} stops={['#2A2A33', '#141418', '#070709', '#000000']} x1={0.1} y1={0} x2={0.9} y2={1} />
-            <Shine radius={rad} alpha={0.26} />
-            {/* a soft light in the top corner */}
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: rad, overflow: 'hidden' }]}><Glow spots={[{ x: 12, y: 0, r: 55, color: '#FFFFFF', a: 0.1 }]} /></View>
+            {/* the outer bezel: lighter at the top, fading down */}
+            <Grad radius={rad} stops={['#3A3A42', '#1C1C21', '#0B0B0D']} x1={0.5} y1={0} x2={0.5} y2={1} />
             <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
               <Defs>
-                <LinearGradient id="slabRim" x1="0" y1="0" x2="1" y2="1">
-                  <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
-                  <Stop offset="0.45" stopColor="#F7F7F7" stopOpacity={0.3} />
-                  <Stop offset="1" stopColor="#E5E5E5" stopOpacity={0.05} />
+                <LinearGradient id="bezelRim" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
+                  <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.04} />
                 </LinearGradient>
               </Defs>
-              <Rect x={1} y={1} width={w - 2} height={h - 2} rx={rad - 1} stroke="url(#slabRim)" strokeWidth={2} fill="none" />
+              <Rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={rad - 0.75} stroke="url(#bezelRim)" strokeWidth={1.5} fill="none" />
             </Svg>
-            <View style={styles.slabPlay}>
-              <Grad radius={40} />
-              <Icon name="play" size={32} color={colors.onAccent} />
-            </View>
-            <View style={{ alignItems: 'center', gap: 6 }}>
-              <Txt size={28} font="display" spacing={-0.03} center>{title}</Txt>
-              <Txt size={13.5} color={colors.muted} center numberOfLines={1}>{sub}</Txt>
+            {/* the inset inner pill: darker, a shadowed top edge and a lit bottom edge, like it's pressed in */}
+            <View style={[styles.slabIn, { left: inset, top: inset, width: iw, height: ih, borderRadius: irad }]}>
+              <Grad radius={irad} stops={['#050506', '#101013', '#1E1E23']} x1={0.5} y1={0} x2={0.5} y2={1} />
+              <Shine radius={irad} alpha={0.12} />
+              <Svg pointerEvents="none" width={iw} height={ih} style={StyleSheet.absoluteFill}>
+                <Defs>
+                  <LinearGradient id="innerRim" x1="0" y1="0" x2="0" y2="1">
+                    <Stop offset="0" stopColor="#000000" stopOpacity={0.9} />
+                    <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.35} />
+                  </LinearGradient>
+                </Defs>
+                <Rect x={1} y={1} width={iw - 2} height={ih - 2} rx={irad - 1} stroke="url(#innerRim)" strokeWidth={2} fill="none" />
+              </Svg>
+              <View style={[styles.slabPlay, { width: ih - 34, height: ih - 34, borderRadius: (ih - 34) / 2 }]}>
+                <Grad radius={(ih - 34) / 2} />
+                <Icon name="play" size={Math.round((ih - 34) * 0.38)} color={colors.onAccent} />
+              </View>
+              <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
+                <Txt size={w < 360 ? 20 : 23} font="display" spacing={-0.03} numberOfLines={1} adjustsFontSizeToFit>{title}</Txt>
+                <Txt size={13} color={colors.muted} numberOfLines={1}>{sub}</Txt>
+              </View>
             </View>
           </Press>
         </Animated.View>
@@ -153,8 +166,9 @@ export function StartPanel({ flip, onClose, eyebrow, title, children }: { flip: 
 
 const styles = StyleSheet.create({
   halo: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.04)', boxShadow: '0px 0px 40px 4px rgba(255,255,255,0.12)' },
-  slab: { alignItems: 'center', justifyContent: 'center', gap: 18, paddingHorizontal: 24, boxShadow: '0px 30px 60px -24px rgba(0,0,0,0.95)' },
-  slabPlay: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 14px 34px -8px rgba(229,229,229,0.5)' },
+  slab: { boxShadow: '0px 26px 50px -22px rgba(0,0,0,0.95)' },
+  slabIn: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 16, paddingLeft: 17, paddingRight: 24, overflow: 'hidden' },
+  slabPlay: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 10px 26px -8px rgba(229,229,229,0.5)' },
   orb: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24, boxShadow: '0px 28px 60px -22px rgba(0,0,0,0.95)' },
   orbIc: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 6, boxShadow: '0px 12px 30px -8px rgba(229,229,229,0.43)' },
   panel: { backgroundColor: '#030305', zIndex: 42, elevation: 42 },
