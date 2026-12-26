@@ -9,7 +9,7 @@ import { Glow, Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { LastLine, StageRow, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { LastLine, StageRow, StartPanel, StartSlab, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Card, Chip, ProTag } from '../components/ui';
 import { useBack } from '../components/useBack';
@@ -277,7 +277,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
         size={size}
         bottom={bottom}
         object={
-          <StartOrb size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={openStart} breathe />
+          <StartSlab size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={openStart} />
         }
         below={
           <>
