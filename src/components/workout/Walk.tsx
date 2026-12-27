@@ -6,6 +6,7 @@ import { Footprints } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { DeviceEventEmitter, NativeModules, PermissionsAndroid, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Polyline, Rect } from 'react-native-svg';
+import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../../constants/content';
 import { colors } from '../../constants/theme';
@@ -52,6 +53,9 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
   const [here, setHere] = useState<Pt | null>(null);
   const routeRef = useRef<Pt[]>([]), firstGood = useRef(false), distRef = useRef(0), sensor = useRef(false), stepBase = useRef(0), stepNow = useRef(0), watch = useRef<number | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
+  // the street map (OpenFreeMap's dark style, free and keyless); if it can't load we fall back to the drawn route
+  const [mapFailed, setMapFailed] = useState(false);
+  const cam = useRef<any>(null);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // step sensor events: steps since this stretch began, added to what came before a pause
@@ -82,6 +86,7 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
       const p = { latitude: coords.latitude, longitude: coords.longitude };
       const good = !coords.accuracy || coords.accuracy <= 35;
       setHere(p);
+      cam.current?.easeTo?.({ center: [p.longitude, p.latitude], zoom: 16.5, duration: 800 });
       const r = routeRef.current, last = r[r.length - 1];
       if (!last) { routeRef.current = [p]; firstGood.current = good; } // the first fix starts the route, however rough
       else if (good) {
@@ -126,8 +131,27 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
       <View style={[StyleSheet.absoluteFill, styles.wrap]}>
         {/* your path so far, drawn as a glowing green line on a dotted grid, scaled to fit */}
         <View style={styles.routeBox} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-          <RouteArt pts={route} w={box.w} h={box.h} top={insets.top + 64} live={phase === 'run'} />
-          {route.length < 2 ? (
+          {mapFailed ? (
+            <RouteArt pts={route} w={box.w} h={box.h} top={insets.top + 64} live={phase === 'run'} />
+          ) : (
+            <Map style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} onDidFailLoadingMap={() => setMapFailed(true)}
+              logo={false} compass={false} attribution attributionPosition={{ bottom: 10, left: 12 }} tintColor="#A1A1AA" touchPitch={false}>
+              <Camera ref={cam} initialViewState={{ center: here ? [here.longitude, here.latitude] : [78.96, 20.59], zoom: here ? 16.5 : 3.5 }} />
+              {route.length > 1 ? (
+                <GeoJSONSource id="walkRoute" data={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.map((p) => [p.longitude, p.latitude]) } }}>
+                  <Layer id="walkGlow" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#34D399', 'line-width': 14, 'line-opacity': 0.22, 'line-blur': 4 }} />
+                  <Layer id="walkLine" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#6EE7B7', 'line-width': 4.5 }} />
+                </GeoJSONSource>
+              ) : null}
+              {here ? (
+                <GeoJSONSource id="walkHere" data={{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [here.longitude, here.latitude] } }}>
+                  <Layer id="hereHalo" type="circle" paint={{ 'circle-radius': 16, 'circle-color': '#34D399', 'circle-opacity': phase === 'run' ? 0.22 : 0.12 }} />
+                  <Layer id="hereDot" type="circle" paint={{ 'circle-radius': 7, 'circle-color': '#34D399', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
+                </GeoJSONSource>
+              ) : null}
+            </Map>
+          )}
+          {route.length < 2 && (mapFailed || !here) ? (
             <View pointerEvents="none" style={styles.routeHint}>
               <Footprints size={34} color="rgba(52,211,153,0.5)" strokeWidth={1.8} />
               <Txt size={13.5} font="semibold" color="rgba(255,255,255,0.7)" center>{phase === 'idle' ? K.mapIdle : here ? K.mapMove : K.mapFinding}</Txt>
@@ -171,6 +195,9 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
     </Portal>
   );
 }
+
+// OpenFreeMap's dark style: OpenStreetMap data, free, no key. Its credit (© OpenStreetMap) shows bottom left.
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';
 
 // Fits the GPS points into the box (north up, same scale both ways) and draws them.
 function RouteArt({ pts, w, h, top, live }: { pts: Pt[]; w: number; h: number; top: number; live: boolean }) {
