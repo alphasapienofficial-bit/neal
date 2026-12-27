@@ -55,7 +55,7 @@ function ProgressSheet({ onClose }: { onClose: () => void }) {
           );
         })}
       </View>
-      <View style={styles.tiles}>
+      <View style={styles.trTiles}>
         {[[String(tot), W.tiles.workouts], [String(sets), W.tiles.sets], [fmtClock(time), W.tiles.time]].map(([v, l]) => (
           <View key={l} style={styles.tile}>
             <Txt size={20} font="display">{v}</Txt>
@@ -104,116 +104,104 @@ function ProgressSheet({ onClose }: { onClose: () => void }) {
 function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild, onSetup }: { flip: Animated.Value; onClose: () => void; onQuick: () => void; onWalk: () => void; onPlan: (id: string, day: number) => void; onBuild: (id: string | null) => void; onSetup: () => void }) {
   const { gym, pro, openPro, prefs } = useStore();
   const train = prefs.train;
-  const list = plansFor(gym, train);
+  const act = stored(gym, gym.active);
   const [plans, setPlans] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [pday, setPday] = useState(0);
   const gate = () => { if (pro) return true; openPro(W.proWhy); return false; };
-  const act = stored(gym, gym.active);
+  // the plan list, in three parts: the one you're following, your own, then the ready-made ones for you
+  const all = plansFor(gym, train);
+  const mine = all.filter((p) => !CUR[p.id] && p.id !== act?.id);
+  const curated = all.filter((p) => CUR[p.id] && p.id !== act?.id);
+  const open = (p: Plan) => { const on = sel === p.id; setSel(on ? null : p.id); setPday(stored(gym, p.id) ? p.next || 0 : 0); };
+
+  // one plan as a row; tapped, it opens its days and exercises underneath with Start and Edit
+  const row = (p: Plan, sub: string, badge?: string, now?: boolean) => {
+    const on = sel === p.id, d = p.days[pday] || p.days[0];
+    return (
+      <View key={p.id} style={[styles.plRow, on && styles.optOn, now && styles.plNow]}>
+        <Press onPress={() => open(p)} to={0.98} style={styles.plRowHead} accessibilityLabel={p.name} accessibilityState={{ expanded: on }}>
+          <View style={[styles.pIc, now && styles.pIcNow]}>{now ? <Icon name="play" size={16} color="#000000" /> : <Icon name="plans" size={18} color={colors.accentSoft} />}</View>
+          <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Txt size={15.5} font="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{p.name}</Txt>
+              {badge ? <View style={styles.best}><Txt size={9.5} font="bold" color="#000000">{badge.toUpperCase()}</Txt></View> : null}
+            </View>
+            <Txt size={12} color={colors.muted} numberOfLines={1}>{sub}</Txt>
+          </View>
+          <Icon name={on ? 'up' : 'down'} size={16} color={colors.muted} />
+        </Press>
+        {on && d ? (
+          <View style={styles.plBody}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              {p.days.map((x, i) => <Chip key={i} small label={x.name + (i === (p.next || 0) && stored(gym, p.id) ? ` · ${W.nextTag}` : '')} on={i === pday} onPress={() => setPday(i)} />)}
+            </ScrollView>
+            <Txt size={13} color={colors.muted} lh={1.5}>{d.items.length ? d.items.map((x) => x.name).join(' · ') : W.noEx}</Txt>
+            <View style={styles.row}>
+              <Btn label={W.start(d.name)} onPress={() => onPlan(p.id, pday)} style={{ flex: 1.3 }} />
+              <Btn label={W.editPlan} kind="ghost" onPress={() => onBuild(p.id)} style={{ flex: 1 }} />
+            </View>
+          </View>
+        ) : null}
+      </View>
+    );
+  };
+
+  const tiles = [
+    { key: 'quick', label: W.quickTile, sub: W.quickTileSub, run: onQuick, ic: <><Grad radius={18} /><Icon name="bolt" size={22} color={colors.onAccent} /></>, icStyle: null },
+    { key: 'plan', label: W.planTile, sub: pro ? W.planTileSub : 'PRO', run: () => gate() && setPlans(!plans), ic: <Icon name="plans" size={22} color={colors.accentSoft} />, icStyle: styles.optIc2 },
+    { key: 'walk', label: W.walkTile, sub: W.walkTileSub, run: onWalk, ic: <Footprints size={22} color="#34D399" strokeWidth={2.3} />, icStyle: styles.walkIc },
+  ];
   return (
     <StartPanel flip={flip} onClose={onClose} eyebrow={W.eyebrow} title={W.how}>
+      {/* Quick, Plan, Walk side by side: Quick and Walk start right away, Plan opens the list below */}
+      <View style={styles.tiles}>
+        {tiles.map((t) => {
+          const on = t.key === 'plan' && plans && pro;
+          return (
+            <Press key={t.key} onPress={t.run} to={0.95} style={[styles.trTile, on && styles.trTileOn]} accessibilityLabel={t.label} accessibilityState={t.key === 'plan' ? { expanded: on } : undefined}>
+              <View style={[styles.trTileIc, t.icStyle]}>{t.ic}</View>
+              <Txt size={15} font="bold" center>{t.label}</Txt>
+              <Txt size={11.5} font={t.sub === 'PRO' ? 'bold' : 'regular'} color={t.sub === 'PRO' ? '#F5C04A' : colors.muted} center numberOfLines={1}>{t.sub}</Txt>
+            </Press>
+          );
+        })}
+      </View>
+
+      {plans && pro ? (
+        <View style={{ gap: 18 }}>
           {act ? (
-            <Card onPress={() => gate() && onPlan(act.id, act.next || 0)} style={styles.resume}>
-              <View style={styles.rsIc}><Grad radius={22} /><Icon name="play" size={16} color={colors.onAccent} /></View>
-              <View style={{ flex: 1 }}>
-                <Txt size={11.5} color={colors.muted}>{W.upNext(act.name)}</Txt>
-                <Txt size={16} font="bold">{act.days[act.next || 0]?.name}</Txt>
-                <Txt size={12} color={colors.muted}>{W.dayOf((act.next || 0) + 1, act.days.length, act.days[act.next || 0]?.items.length || 0)}</Txt>
-              </View>
-              {!pro ? <ProTag /> : <Txt size={13} font="bold" color={colors.accentSoft}>{W.cont}</Txt>}
-            </Card>
+            <View style={{ gap: 8 }}>
+              <Label>{W.followingNow}</Label>
+              {row(act, W.upNext(act.days[act.next || 0]?.name || ''), undefined, true)}
+            </View>
           ) : null}
-          {/* a clear break between carrying on and starting something new */}
-          {act ? <Txt size={12} font="bold" color={colors.muted} style={styles.orNew}>{W.orNew.toUpperCase()}</Txt> : null}
-          <Card onPress={onQuick} style={styles.opt} label={W.quick}>
-            <View style={styles.optIc}><Grad radius={16} /><Icon name="bolt" size={22} color={colors.onAccent} /></View>
-            <View style={{ flex: 1 }}>
-              <Txt size={17} font="bold">{W.quick}</Txt>
-              <Txt size={13} color={colors.muted}>{W.quickSub}</Txt>
-            </View>
-            <Icon name="chev" size={18} color={colors.muted} />
-          </Card>
-          <Card onPress={() => gate() && setPlans(!plans)} style={[styles.opt, plans && styles.optOn]}>
-            <View style={[styles.optIc, styles.optIc2]}><Icon name="plans" size={22} color={colors.accentSoft} /></View>
-            <View style={{ flex: 1 }}>
-              <Txt size={17} font="bold">{W.plans}</Txt>
-              <Txt size={13} color={colors.muted}>{W.plansSub}</Txt>
-            </View>
-            {!pro ? <ProTag /> : <Icon name={plans ? 'up' : 'down'} size={18} color={colors.muted} />}
-          </Card>
-          {plans && pro ? (
-            <View style={{ gap: 12 }}>
-              {/* your equipment and goals, which pick the plans shown; tap to change them */}
+          <View style={{ gap: 8 }}>
+            <Label>{W.yourPlans}</Label>
+            {mine.map((p) => row(p, plural(p.days.length, 'day')))}
+            <Press onPress={() => onBuild(null)} to={0.98} style={styles.plNew} accessibilityLabel={W.createShort}>
+              <View style={[styles.pIc, styles.pNewIc]}><Grad radius={12} stops={VIOLET} /><Icon name="plus" size={18} color="#FFFFFF" width={2.8} /></View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt size={15.5} font="semibold">{W.createShort}</Txt>
+                <Txt size={12} color={colors.muted} numberOfLines={1}>{W.createSub}</Txt>
+              </View>
+              <Icon name="chev" size={16} color={colors.muted} />
+            </Press>
+          </View>
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <Label>{W.forYou}</Label>
               {train ? (
-                <Press onPress={onSetup} to={0.97} style={styles.trainChip} accessibilityLabel={TS.change}>
-                  <Txt size={12.5} font="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{`${TS.equip[train.eq]} · ${train.goals.map((g) => TS.goal[g]).join(', ')}`}</Txt>
-                  <Txt size={12.5} font="bold" color={colors.accentSoft}>{TS.change}</Txt>
+                <Press onPress={onSetup} hitSlop={8} style={styles.trainChip} accessibilityLabel={TS.change}>
+                  <Txt size={11.5} font="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{`${TS.equip[train.eq]} · ${train.goals.map((g) => TS.goal[g]).join(', ')}`}</Txt>
+                  <Txt size={11.5} font="bold" color={colors.accentSoft}>{TS.change}</Txt>
                 </Press>
               ) : null}
-              {/* create your own first (violet), a divider, then the plans; tap one to see its days below */}
-              <FlashList
-                horizontal
-                data={[null, 'div', ...list] as (Plan | null | 'div')[]}
-                keyExtractor={(p) => (p === null ? 'new' : p === 'div' ? 'div' : p.id)}
-                showsHorizontalScrollIndicator={false}
-                style={styles.pRow}
-                contentContainerStyle={styles.pRowIn}
-                ItemSeparatorComponent={() => <View style={{ width: 10 }} />}
-                renderItem={({ item: p }) => p === 'div' ? <View style={styles.pDiv} /> : p === null ? (
-                  <Press onPress={() => onBuild(null)} to={0.96} style={[styles.pCard, styles.pNew]} accessibilityLabel={W.createShort}>
-                    <Grad radius={24} stops={VIOLET} />
-                    <Shine radius={24} alpha={0.35} />
-                    <View style={[styles.pIc, styles.pNewIc]}><Icon name="plus" size={22} color="#FFFFFF" width={2.8} /></View>
-                    <View style={{ flex: 1 }} />
-                    <Txt size={17} lh={1.2} font="display" color="#FFFFFF">{W.createShort}</Txt>
-                    <Txt size={12} color="rgba(255,255,255,0.8)" lh={1.35}>{W.createSub}</Txt>
-                  </Press>
-                ) : (
-                  <Press onPress={() => { const on = sel === p.id; setSel(on ? null : p.id); setPday(stored(gym, p.id) ? p.next || 0 : 0); }} to={0.96} style={[styles.pCard, sel === p.id && styles.pOn]} accessibilityLabel={p.name} accessibilityState={{ selected: sel === p.id }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <View style={styles.pIc}><Icon name="plans" size={20} color={colors.accentSoft} /></View>
-                      {CUR[p.id] && exactFor(CUR[p.id], train) ? <View style={styles.best}><Txt size={10} font="bold" color="#000000">{TS.bestMatch.toUpperCase()}</Txt></View> : null}
-                    </View>
-                    <View style={{ flex: 1 }} />
-                    <Txt size={17} lh={1.2} font="display" numberOfLines={2}>{p.name}</Txt>
-                    <Txt size={12} color={colors.muted} lh={1.35} numberOfLines={2}>{CUR[p.id] ? CUR[p.id].blurb : W.yourPlan}</Txt>
-                    <View style={[styles.tag, { alignSelf: 'flex-start', marginTop: 4 }]}><Txt size={11.5} font="bold" color={colors.accentSoft} numberOfLines={1}>{CUR[p.id] ? CUR[p.id].tag : plural(p.days.length, 'day')}</Txt></View>
-                  </Press>
-                )}
-              />
-              {(() => {
-                const p = sel ? list.find((x) => x.id === sel) : null;
-                if (!p) return <Txt size={13} color={colors.faint} center>{W.pickPlan}</Txt>;
-                const d = p.days[pday] || p.days[0];
-                return (
-                  <Card pad={0} style={styles.optOn}>
-                    <View style={styles.plHead}>
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Txt size={16} font="bold">{p.name}</Txt>
-                        <Txt size={12.5} color={colors.muted}>{W.perDay(exCount(p))}</Txt>
-                      </View>
-                    </View>
-                    <View style={styles.plBody}>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                        {p.days.map((x, i) => <Chip key={i} small label={x.name + (i === (p.next || 0) && stored(gym, p.id) ? ` · ${W.nextTag}` : '')} on={i === pday} onPress={() => setPday(i)} />)}
-                      </ScrollView>
-                      <Txt size={13} color={colors.muted} lh={1.5}>{d.items.length ? d.items.map((x) => x.name).join(' · ') : W.noEx}</Txt>
-                      <View style={styles.row}>
-                        <Btn label={W.start(d.name)} onPress={() => onPlan(p.id, pday)} style={{ flex: 1.3 }} />
-                        <Btn label={W.editPlan} kind="ghost" onPress={() => onBuild(p.id)} style={{ flex: 1 }} />
-                      </View>
-                    </View>
-                  </Card>
-                );
-              })()}
             </View>
-          ) : null}
-          {/* a small extra at the bottom: go for a walk instead */}
-          <Press onPress={onWalk} to={0.96} style={styles.walkPill} accessibilityLabel={W.walk}>
-            <Footprints size={16} color="#34D399" strokeWidth={2.3} />
-            <Txt size={13.5} font="semibold">{W.walk}</Txt>
-            <Icon name="chev" size={14} color={colors.muted} />
-          </Press>
+            {curated.map((p) => row(p, CUR[p.id].tag, exactFor(CUR[p.id], train) ? TS.bestMatch : undefined))}
+          </View>
+        </View>
+      ) : null}
     </StartPanel>
   );
 }
@@ -353,12 +341,21 @@ const styles = StyleSheet.create({
   optOn: { borderColor: 'rgba(247,247,247,0.25)' },
   optIc: { width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   optIc2: { backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
-  walkPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 8, height: 40, paddingHorizontal: 16, marginTop: 10, borderRadius: 99, backgroundColor: 'rgba(52,211,153,0.08)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.3)' },
   plHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
   plBody: { gap: 12, paddingHorizontal: 16, paddingBottom: 16 },
   row: { flexDirection: 'row', gap: 10 },
   tag: { paddingHorizontal: 9, height: 24, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(247,247,247,0.05)' },
-  trainChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, height: 38, paddingHorizontal: 14, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  walkIc: { backgroundColor: 'rgba(52,211,153,0.12)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.4)' },
+  trTiles: { flexDirection: 'row', gap: 10 },
+  trTile: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 16, paddingBottom: 14, paddingHorizontal: 6, borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  trTileOn: { borderColor: colors.accentSoft, backgroundColor: 'rgba(124,58,237,0.1)' },
+  trTileIc: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: colors.surf2, marginBottom: 2 },
+  plRow: { borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  plNow: { borderColor: 'rgba(255,255,255,0.4)' },
+  plRowHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  pIcNow: { backgroundColor: '#FFFFFF' },
+  plNew: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(167,139,250,0.5)' },
+  trainChip: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, height: 30, paddingHorizontal: 12, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   best: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, backgroundColor: '#FFFFFF' },
   pRow: { marginHorizontal: -20 },
   pRowIn: { paddingHorizontal: 20, paddingBottom: 4 },

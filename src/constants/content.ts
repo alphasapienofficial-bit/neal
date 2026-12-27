@@ -598,6 +598,8 @@ export const content = {
     how: 'How do you want to train?',
     tap: 'Tap to begin',
     next: (n: string) => `Next: ${n}`,
+    quickTile: 'Quick', quickTileSub: 'Start empty', planTile: 'Plan', planTileSub: 'Pick a plan', walkTile: 'Walk', walkTileSub: 'Map & steps',
+    followingNow: 'Following now', yourPlans: 'Your plans', forYou: 'Plans for you',
     walk: 'Go for a walk', walkSub: 'Route, steps, distance and pace',
     orNew: 'Or start fresh',
     quick: 'Quick workout',
