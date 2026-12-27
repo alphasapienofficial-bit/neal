@@ -231,15 +231,19 @@ function ProgressChip({ onPress, last }: { onPress: () => void; last: { label: s
   const { gym } = useStore();
   const [slide, setSlide] = useState(0);
   const t = useRef(new Animated.Value(1)).current, nudge = useRef(new Animated.Value(0)).current;
+  // the run: View progress rests 5 s, then last workout and this week show for 2.5 s each, then back again
   useEffect(() => {
-    const id = setInterval(() => {
-      Animated.timing(t, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(({ finished }) => {
-        if (!finished) return;
-        setSlide((x) => (x + 1) % 3);
-        Animated.timing(t, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    let alive = true, timer: ReturnType<typeof setTimeout>;
+    const go = (next: number) => {
+      Animated.timing(t, { toValue: 0, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(({ finished }) => {
+        if (!finished || !alive) return;
+        setSlide(next);
+        Animated.timing(t, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+        timer = setTimeout(() => go((next + 1) % 3), next === 0 ? 5000 : 2500);
       });
-    }, 3200);
-    return () => clearInterval(id);
+    };
+    timer = setTimeout(() => go(1), 5000);
+    return () => { alive = false; clearTimeout(timer); };
   }, [t]);
   // the arrow's nudge, twice, each time "View progress" comes round
   useEffect(() => {
@@ -252,14 +256,14 @@ function ProgressChip({ onPress, last }: { onPress: () => void; last: { label: s
   const move = { opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] };
   return (
     <Press onPress={onPress} to={0.97} style={styles.progChip} accessibilityLabel={W.viewProgress}>
-      <View style={styles.progIc}><TrendingUp size={17} color={colors.accentSoft} strokeWidth={2.4} /></View>
+      <View style={styles.progIc}><TrendingUp size={15} color={colors.accentSoft} strokeWidth={2.4} /></View>
       <Animated.View style={[{ flex: 1, justifyContent: 'center', minWidth: 0 }, move]}>
         {slide === 0 ? (
-          <Txt size={14} font="semibold">{W.viewProgress}</Txt>
+          <Txt size={13.5} font="semibold">{W.viewProgress}</Txt>
         ) : slide === 1 ? (
           <View style={{ gap: 2 }}>
             <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{W.lastWorkout.toUpperCase()}</Txt>
-            <Txt size={13} font="semibold" numberOfLines={1}>{last ? `${last.label} · ${last.date}` : content.lastLine.noWorkout}</Txt>
+            <Txt size={13} font="semibold" numberOfLines={1}>{last ? last.date : content.lastLine.noWorkout}</Txt>
           </View>
         ) : (
           <View style={{ gap: 4 }}>
@@ -277,9 +281,11 @@ function ProgressChip({ onPress, last }: { onPress: () => void; last: { label: s
           </View>
         )}
       </Animated.View>
-      <Animated.View style={{ transform: [{ translateX: nudge.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) }] }}>
-        <Icon name="chev" size={15} color={slide === 0 ? colors.fg : colors.muted} />
-      </Animated.View>
+      <View style={[styles.progGo, slide === 0 && styles.progGoOn]}>
+        <Animated.View style={{ transform: [{ translateX: nudge.interpolate({ inputRange: [0, 1], outputRange: [0, 3] }) }] }}>
+          <Icon name="chev" size={13} color={slide === 0 ? '#000000' : colors.fg} width={2.6} />
+        </Animated.View>
+      </View>
     </Press>
   );
 }
@@ -341,7 +347,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
     <>
       <StartStage
         size={size}
-        bottom={bottom + 58}
+        bottom={bottom + 52}
         object={
           <StartSlab size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={openStart} />
         }
@@ -411,8 +417,10 @@ const styles = StyleSheet.create({
   tag: { paddingHorizontal: 9, height: 24, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(247,247,247,0.05)' },
   walkIc: { backgroundColor: 'rgba(52,211,153,0.12)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.4)' },
   progWrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
-  progChip: { flexDirection: 'row', alignItems: 'center', gap: 10, width: 236, height: 54, paddingLeft: 8, paddingRight: 14, borderRadius: 27, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.lineHi },
-  progIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.14)' },
+  progChip: { flexDirection: 'row', alignItems: 'center', gap: 9, width: 196, height: 48, paddingHorizontal: 6, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 10px 24px -12px rgba(0,0,0,0.9)' },
+  progGo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  progGoOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+  progIc: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.14)' },
   cont: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   contBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#FFFFFF' },
   ptabs: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
