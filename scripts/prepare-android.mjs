@@ -182,6 +182,12 @@ class StepCounterModule(private val ctx: ReactApplicationContext) : ReactContext
 
   @ReactMethod fun stop() { sm.unregisterListener(this) }
 
+  // whether the screen is on: the walk keeps going with the screen off, and pauses if you switch apps
+  @ReactMethod fun isScreenOn(p: Promise) {
+    val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+    p.resolve(pm.isInteractive)
+  }
+
   @ReactMethod fun addListener(name: String) {}
   @ReactMethod fun removeListeners(count: Double) {}
 

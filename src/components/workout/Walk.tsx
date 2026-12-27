@@ -4,7 +4,7 @@
 import Geolocation from '@react-native-community/geolocation';
 import { Footprints } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { DeviceEventEmitter, NativeModules, PermissionsAndroid, Platform, StyleSheet, View } from 'react-native';
+import { AppState, DeviceEventEmitter, NativeModules, PermissionsAndroid, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Polyline, Rect } from 'react-native-svg';
 import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +22,7 @@ import { useBack } from '../useBack';
 
 const K = content.walk;
 const GREEN = ['#6EE7B7', '#10B981', '#047857'] as const;
-const Steps = NativeModules.StepCounter as undefined | { isAvailable: () => Promise<boolean>; start: () => void; stop: () => void };
+const Steps = NativeModules.StepCounter as undefined | { isAvailable: () => Promise<boolean>; isScreenOn?: () => Promise<boolean>; start: () => void; stop: () => void };
 type Pt = { latitude: number; longitude: number };
 
 // metres between two points
@@ -57,6 +57,8 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
   const [mapFailed, setMapFailed] = useState(false);
   const cam = useRef<any>(null);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
+  // the clock counts from timestamps, so time keeps adding up while the screen is off
+  const runFrom = useRef(0), runBase = useRef(0), secsRef = useRef(0);
 
   // step sensor events: steps since this stretch began, added to what came before a pause
   useEffect(() => {
@@ -79,7 +81,9 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
     if (!(await askPermissions())) { toast(K.noLocation); return; }
     stepBase.current = steps; stepNow.current = 0;
     Steps?.start();
-    tick.current = setInterval(() => setSecs((s) => s + 1), 1000);
+    runFrom.current = Date.now(); runBase.current = secsRef.current;
+    const upd = () => { const v = runBase.current + Math.floor((Date.now() - runFrom.current) / 1000); secsRef.current = v; setSecs(v); };
+    tick.current = setInterval(upd, 1000);
     // Show where you are straight away from a quick, rough fix (network or last known),
     // then follow precise GPS updates. Rough readings move the dot but don't add distance.
     const onFix = ({ coords }: { coords: { latitude: number; longitude: number; accuracy: number } }) => {
@@ -110,7 +114,27 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
     );
     setPhase('run');
   };
-  const pause = () => { stop(); stepBase.current += stepNow.current; stepNow.current = 0; setPhase('pause'); };
+  const pause = () => {
+    if (runFrom.current) { secsRef.current = runBase.current + Math.floor((Date.now() - runFrom.current) / 1000); setSecs(secsRef.current); runFrom.current = 0; }
+    stop(); stepBase.current += stepNow.current; stepNow.current = 0; setPhase('pause');
+  };
+  // Leaving the app pauses the walk; turning the screen off doesn't. When the app goes to the background we
+  // ask Android whether the screen is still on: on means you switched apps, off means the phone is in your pocket.
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const pauseRef = useRef(pause);
+  pauseRef.current = pause;
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active' && runFrom.current) { const v = runBase.current + Math.floor((Date.now() - runFrom.current) / 1000); secsRef.current = v; setSecs(v); }
+      if (st !== 'background' || phaseRef.current !== 'run') return;
+      setTimeout(() => {
+        const check = Steps?.isScreenOn ? Steps.isScreenOn() : Promise.resolve(true);
+        check.then((on) => { if (on && phaseRef.current === 'run') { pauseRef.current(); toast(K.pausedLeft); } }).catch(() => {});
+      }, 400);
+    });
+    return () => sub?.remove?.();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const finish = () => {
     stop();
     const n = steps, km = dist / 1000;

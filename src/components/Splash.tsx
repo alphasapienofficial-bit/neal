@@ -99,9 +99,6 @@ export function Splash({ onDone }: { onDone: () => void }) {
           </Animated.View>
         ))}
       </View>
-      <Animated.View style={{ opacity: tag, transform: [{ translateY: tag.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
-        <Txt size={14.5} color="rgba(255,255,255,0.6)" center>{content.splashLine}</Txt>
-      </Animated.View>
     </Animated.View>
   );
 }

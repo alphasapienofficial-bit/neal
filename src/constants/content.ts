@@ -432,6 +432,7 @@ export const content = {
     steps: 'Steps', distance: 'Distance', pace: 'Pace', time: 'Time', live: 'LIVE',
     start: 'Start walking', pause: 'Pause', resume: 'Resume', finish: 'Finish', close: 'Close walk',
     mapIdle: 'Tap Start walking and your route will draw here', mapFinding: 'Finding your location…', mapMove: 'Start moving to draw your route',
+    pausedLeft: 'Walk paused because you left the app',
     noLocation: 'Allow location to track your walk', noFix: 'Can’t get your location. Turn on GPS.',
     savedTitle: 'Walk saved', savedText: (s: string, km: string, t: string) => `${s} steps · ${km} km in ${t}. Added to today’s steps.`,
   },
