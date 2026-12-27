@@ -19,7 +19,7 @@ import { Session } from '../components/workout/Session';
 import { WalkScreen } from '../components/workout/Walk';
 import { Spinner } from '../components/Spinner';
 import { TrainSetup } from '../components/workout/TrainSetup';
-import { Footprints } from 'lucide-react-native';
+import { Footprints, TrendingUp } from 'lucide-react-native';
 import { content } from '../constants/content';
 import { kindOf } from '../constants/exercises';
 import { colors, VIOLET } from '../constants/theme';
@@ -225,6 +225,65 @@ function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild, onSetup 
   );
 }
 
+// The progress chip above the nav. It takes turns showing three things, sliding up from one to the next:
+// "View progress" (its arrow nudging to the right), the last workout with its date, then this week's dots.
+function ProgressChip({ onPress, last }: { onPress: () => void; last: { label: string; date: string } | null }) {
+  const { gym } = useStore();
+  const [slide, setSlide] = useState(0);
+  const t = useRef(new Animated.Value(1)).current, nudge = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const id = setInterval(() => {
+      Animated.timing(t, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(({ finished }) => {
+        if (!finished) return;
+        setSlide((x) => (x + 1) % 3);
+        Animated.timing(t, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      });
+    }, 3200);
+    return () => clearInterval(id);
+  }, [t]);
+  // the arrow's nudge, twice, each time "View progress" comes round
+  useEffect(() => {
+    if (slide !== 0) return;
+    const one = [Animated.timing(nudge, { toValue: 1, duration: 180, useNativeDriver: true }), Animated.timing(nudge, { toValue: 0, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: true })];
+    const a = Animated.sequence([Animated.delay(450), ...one, Animated.delay(120), ...one]);
+    a.start();
+    return () => a.stop();
+  }, [slide, nudge]);
+  const move = { opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] };
+  return (
+    <Press onPress={onPress} to={0.97} style={styles.progChip} accessibilityLabel={W.viewProgress}>
+      <View style={styles.progIc}><TrendingUp size={17} color={colors.accentSoft} strokeWidth={2.4} /></View>
+      <Animated.View style={[{ flex: 1, justifyContent: 'center', minWidth: 0 }, move]}>
+        {slide === 0 ? (
+          <Txt size={14} font="semibold">{W.viewProgress}</Txt>
+        ) : slide === 1 ? (
+          <View style={{ gap: 2 }}>
+            <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{W.lastWorkout.toUpperCase()}</Txt>
+            <Txt size={13} font="semibold" numberOfLines={1}>{last ? `${last.label} · ${last.date}` : content.lastLine.noWorkout}</Txt>
+          </View>
+        ) : (
+          <View style={{ gap: 4 }}>
+            <Txt size={10.5} font="bold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{W.thisWeek.toUpperCase()}</Txt>
+            <View style={[styles.days, { marginLeft: 0 }]}>
+              {weekKeys().map((k) => {
+                const did = trainedOn(gym, k), now = k === today(), later = k > today();
+                return (
+                  <View key={k} style={[styles.dayDot, did && styles.dayDotOn, now && !did && styles.dayDotNow, later && { opacity: 0.45 }]}>
+                    {did ? <Icon name="check" size={9} color="#000000" width={3.6} /> : null}
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
+      </Animated.View>
+      <Animated.View style={{ transform: [{ translateX: nudge.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) }] }}>
+        <Icon name="chev" size={15} color={slide === 0 ? colors.fg : colors.muted} />
+      </Animated.View>
+    </Press>
+  );
+}
+
 export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play: number; plan?: number; burn: boolean; setBurn: (b: boolean) => void; bottom: number }) {
   const { gym, setGym, prefs } = useStore();
   const { width, height } = useWindowDimensions();
@@ -304,35 +363,15 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
 
       {/* progress and last workout in one chip, just above the nav */}
       <View pointerEvents="box-none" style={[styles.progWrap, { bottom: bottom + 4 }]}>
-        <Press onPress={() => setProgress(true)} to={0.97} style={styles.progChip} accessibilityLabel={W.progress}>
-          <View style={styles.progIc}><Icon name="dumbbell" size={15} color={colors.accentSoft} /></View>
-          <View style={{ gap: 5, flexShrink: 1 }}>
-            {/* Last workout | date, then this week's dots */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Txt size={12} font="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{last ? last.label : content.lastLine.noWorkout}</Txt>
-              {last ? <><View style={styles.progBar} /><Txt size={12} color={colors.muted}>{shortDate(last.d)}</Txt></> : null}
-            </View>
-            <View style={[styles.days, { marginLeft: 0 }]}>
-              {weekKeys().map((k) => {
-                const did = trainedOn(gym, k), now = k === today(), later = k > today();
-                return (
-                  <View key={k} style={[styles.dayDot, did && styles.dayDotOn, now && !did && styles.dayDotNow, later && { opacity: 0.45 }]}>
-                    {did ? <Icon name="check" size={9} color="#000000" width={3.6} /> : null}
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-          <Icon name="chev" size={13} color={colors.muted} />
-        </Press>
+        <ProgressChip onPress={() => setProgress(true)} last={last ? { label: last.label, date: shortDate(last.d) } : null} />
       </View>
       {flow.shown ? <StartScreen flip={flow.flip} onClose={flow.close} onQuick={quick} onWalk={walk} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} onSetup={() => setSetup('change')} /> : null}
       {setup ? <TrainSetup onClose={() => setSetup(null)} onSaved={() => { if (setup === 'first') flow.open(); }} /> : null}
       {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
       {burn ? <BurnSheet onClose={() => setBurn(false)} /> : null}
       {builder ? <PlanBuilder id={builder.id} onClose={() => setBuilder(null)} onSaved={() => {}} /> : null}
-      {running ? <Session onEnd={() => setRunning(false)} /> : null}
-      {walking ? <WalkScreen onClose={() => setWalking(false)} /> : null}
+      {running ? <Session onEnd={() => { setRunning(false); flow.flipIn(); }} /> : null}
+      {walking ? <WalkScreen onClose={() => { setWalking(false); flow.flipIn(); }} /> : null}
       {loading ? (
         <Portal>
           <View style={styles.loader}><Spinner /></View>
@@ -372,9 +411,8 @@ const styles = StyleSheet.create({
   tag: { paddingHorizontal: 9, height: 24, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(247,247,247,0.05)' },
   walkIc: { backgroundColor: 'rgba(52,211,153,0.12)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.4)' },
   progWrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
-  progChip: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 340, paddingVertical: 8, paddingLeft: 8, paddingRight: 12, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.lineHi },
+  progChip: { flexDirection: 'row', alignItems: 'center', gap: 10, width: 236, height: 54, paddingLeft: 8, paddingRight: 14, borderRadius: 27, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.lineHi },
   progIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.14)' },
-  progBar: { width: 1, height: 11, backgroundColor: colors.lineHi },
   cont: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   contBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#FFFFFF' },
   ptabs: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },

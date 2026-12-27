@@ -625,7 +625,7 @@ export const content = {
     weekN: (n: number) => (n ? `${n} ${n === 1 ? 'workout' : 'workouts'} this week` : 'No workouts yet'),
     burnTitle: 'Calories burnt today',
     burnSub: 'Tap to add calories you burnt',
-    lastWorkout: 'Last workout',
+    lastWorkout: 'Last workout', viewProgress: 'View progress',
     progress: 'Progress',
     bests: 'Personal bests',
     history: 'History',
