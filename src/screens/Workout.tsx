@@ -282,7 +282,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
     <>
       <StartStage
         size={size}
-        bottom={bottom + 64}
+        bottom={bottom + 58}
         object={
           <StartSlab size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={openStart} />
         }
@@ -305,10 +305,13 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
       {/* progress and last workout in one chip, just above the nav */}
       <View pointerEvents="box-none" style={[styles.progWrap, { bottom: bottom + 4 }]}>
         <Press onPress={() => setProgress(true)} to={0.97} style={styles.progChip} accessibilityLabel={W.progress}>
-          <View style={styles.progIc}><Icon name="dumbbell" size={16} color={colors.accentSoft} /></View>
-          <View style={{ gap: 5 }}>
-            <Txt size={11} font="bold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{W.progress.toUpperCase()}</Txt>
-            {/* this week, a dot per day: white with a black tick if you trained, dark if not */}
+          <View style={styles.progIc}><Icon name="dumbbell" size={15} color={colors.accentSoft} /></View>
+          <View style={{ gap: 5, flexShrink: 1 }}>
+            {/* Last workout | date, then this week's dots */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Txt size={12} font="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{last ? last.label : content.lastLine.noWorkout}</Txt>
+              {last ? <><View style={styles.progBar} /><Txt size={12} color={colors.muted}>{shortDate(last.d)}</Txt></> : null}
+            </View>
             <View style={[styles.days, { marginLeft: 0 }]}>
               {weekKeys().map((k) => {
                 const did = trainedOn(gym, k), now = k === today(), later = k > today();
@@ -320,12 +323,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
               })}
             </View>
           </View>
-          <View style={styles.progRule} />
-          <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
-            <Txt size={11} font="bold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{W.lastWorkout.toUpperCase()}</Txt>
-            <Txt size={13} font="semibold" numberOfLines={1}>{last ? `${last.label} · ${shortDate(last.d)}` : content.lastLine.noWorkout}</Txt>
-          </View>
-          <Icon name="chev" size={14} color={colors.muted} />
+          <Icon name="chev" size={13} color={colors.muted} />
         </Press>
       </View>
       {flow.shown ? <StartScreen flip={flow.flip} onClose={flow.close} onQuick={quick} onWalk={walk} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} onSetup={() => setSetup('change')} /> : null}
@@ -374,9 +372,9 @@ const styles = StyleSheet.create({
   tag: { paddingHorizontal: 9, height: 24, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(247,247,247,0.05)' },
   walkIc: { backgroundColor: 'rgba(52,211,153,0.12)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.4)' },
   progWrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
-  progChip: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', maxWidth: 440, height: 62, paddingLeft: 10, paddingRight: 14, borderRadius: 31, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.lineHi },
-  progIc: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.14)' },
-  progRule: { width: 1, height: 30, backgroundColor: colors.line },
+  progChip: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 340, paddingVertical: 8, paddingLeft: 8, paddingRight: 12, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.lineHi },
+  progIc: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.14)' },
+  progBar: { width: 1, height: 11, backgroundColor: colors.lineHi },
   cont: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   contBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#FFFFFF' },
   ptabs: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
