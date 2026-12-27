@@ -111,13 +111,15 @@ function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild, onSetup 
   const gate = () => { if (pro) return true; openPro(W.proWhy); return false; };
   // the plan list, in three parts: the one you're following, your own, then the ready-made ones for you
   const all = plansFor(gym, train);
-  const mine = all.filter((p) => !CUR[p.id] && p.id !== act?.id);
-  const curated = all.filter((p) => CUR[p.id] && p.id !== act?.id);
+  const mine = all.filter((p) => !CUR[p.id]);
+  const curated = all.filter((p) => CUR[p.id]);
+  const [ptab, setPtab] = useState<'mine' | 'curated'>(mine.length ? 'mine' : 'curated');
   const open = (p: Plan) => { const on = sel === p.id; setSel(on ? null : p.id); setPday(stored(gym, p.id) ? p.next || 0 : 0); };
 
   // one plan as a row; tapped, it opens its days and exercises underneath with Start and Edit
   const row = (p: Plan, sub: string, badge?: string, now?: boolean) => {
     const on = sel === p.id, d = p.days[pday] || p.days[0];
+    if (!badge && p.id === act?.id) badge = W.currentTag;
     return (
       <View key={p.id} style={[styles.plRow, on && styles.optOn, now && styles.plNow]}>
         <Press onPress={() => open(p)} to={0.98} style={styles.plRowHead} accessibilityLabel={p.name} accessibilityState={{ expanded: on }}>
@@ -154,6 +156,22 @@ function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild, onSetup 
   ];
   return (
     <StartPanel flip={flip} onClose={onClose} eyebrow={W.eyebrow} title={W.how}>
+      {/* the plan you're on, first, with a Continue button for its next day */}
+      {act ? (
+        <View style={styles.cont}>
+          <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+            <Txt size={11} font="bold" color={colors.muted} style={{ letterSpacing: 0.8 }}>{W.yourPlanNow.toUpperCase()}</Txt>
+            <Txt size={16} font="semibold" numberOfLines={1}>{act.name}</Txt>
+            <Txt size={12.5} color={colors.muted} numberOfLines={1}>{W.upNextDay(act.days[act.next || 0]?.name || '', (act.next || 0) + 1, act.days.length)}</Txt>
+          </View>
+          <Press onPress={() => gate() && onPlan(act.id, act.next || 0)} to={0.94} style={styles.contBtn} accessibilityLabel={`${W.cont} ${act.name}`}>
+            <Icon name="play" size={14} color="#000000" />
+            <Txt size={14} font="head" color="#000000">{W.cont}</Txt>
+            {!pro ? <ProTag /> : null}
+          </Press>
+        </View>
+      ) : null}
+      {act ? <Txt size={12} font="bold" color={colors.muted} style={styles.orNew}>{W.orNew.toUpperCase()}</Txt> : null}
       {/* Quick, Plan, Walk side by side: Quick and Walk start right away, Plan opens the list below */}
       <View style={styles.tiles}>
         {tiles.map((t) => {
@@ -169,37 +187,38 @@ function StartScreen({ flip, onClose, onQuick, onWalk, onPlan, onBuild, onSetup 
       </View>
 
       {plans && pro ? (
-        <View style={{ gap: 18 }}>
-          {act ? (
-            <View style={{ gap: 8 }}>
-              <Label>{W.followingNow}</Label>
-              {row(act, W.upNext(act.days[act.next || 0]?.name || ''), undefined, true)}
-            </View>
-          ) : null}
-          <View style={{ gap: 8 }}>
-            <Label>{W.yourPlans}</Label>
-            {mine.map((p) => row(p, plural(p.days.length, 'day')))}
-            <Press onPress={() => onBuild(null)} to={0.98} style={styles.plNew} accessibilityLabel={W.createShort}>
-              <View style={[styles.pIc, styles.pNewIc]}><Grad radius={12} stops={VIOLET} /><Icon name="plus" size={18} color="#FFFFFF" width={2.8} /></View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt size={15.5} font="semibold">{W.createShort}</Txt>
-                <Txt size={12} color={colors.muted} numberOfLines={1}>{W.createSub}</Txt>
-              </View>
-              <Icon name="chev" size={16} color={colors.muted} />
-            </Press>
+        <View style={{ gap: 12 }}>
+          {/* Your plans | Curated plans */}
+          <View style={styles.ptabs}>
+            {([['mine', W.yourPlans], ['curated', W.curatedPlans]] as const).map(([id, label]) => (
+              <Press key={id} onPress={() => { setPtab(id); setSel(null); }} style={[styles.ptab, ptab === id && styles.ptabOn]} accessibilityRole="tab" accessibilityState={{ selected: ptab === id }} accessibilityLabel={label}>
+                <Txt size={13.5} font="semibold" color={ptab === id ? '#000000' : colors.muted}>{label}</Txt>
+              </Press>
+            ))}
           </View>
-          <View style={{ gap: 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <Label>{W.forYou}</Label>
+          {ptab === 'mine' ? (
+            <View style={{ gap: 8 }}>
+              {mine.map((p) => row(p, plural(p.days.length, 'day')))}
+              <Press onPress={() => onBuild(null)} to={0.98} style={styles.plNew} accessibilityLabel={W.createShort}>
+                <View style={[styles.pIc, styles.pNewIc]}><Grad radius={12} stops={VIOLET} /><Icon name="plus" size={18} color="#FFFFFF" width={2.8} /></View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Txt size={15.5} font="semibold">{W.createShort}</Txt>
+                  <Txt size={12} color={colors.muted} numberOfLines={1}>{W.createSub}</Txt>
+                </View>
+                <Icon name="chev" size={16} color={colors.muted} />
+              </Press>
+            </View>
+          ) : (
+            <View style={{ gap: 8 }}>
               {train ? (
-                <Press onPress={onSetup} hitSlop={8} style={styles.trainChip} accessibilityLabel={TS.change}>
+                <Press onPress={onSetup} hitSlop={8} style={[styles.trainChip, { alignSelf: 'flex-start' }]} accessibilityLabel={TS.change}>
                   <Txt size={11.5} font="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{`${TS.equip[train.eq]} · ${train.goals.map((g) => TS.goal[g]).join(', ')}`}</Txt>
                   <Txt size={11.5} font="bold" color={colors.accentSoft}>{TS.change}</Txt>
                 </Press>
               ) : null}
+              {curated.map((p) => row(p, CUR[p.id].tag, exactFor(CUR[p.id], train) ? TS.bestMatch : undefined))}
             </View>
-            {curated.map((p) => row(p, CUR[p.id].tag, exactFor(CUR[p.id], train) ? TS.bestMatch : undefined))}
-          </View>
+          )}
         </View>
       ) : null}
     </StartPanel>
@@ -358,6 +377,11 @@ const styles = StyleSheet.create({
   progChip: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', maxWidth: 440, height: 62, paddingLeft: 10, paddingRight: 14, borderRadius: 31, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.lineHi },
   progIc: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.14)' },
   progRule: { width: 1, height: 30, backgroundColor: colors.line },
+  cont: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  contBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#FFFFFF' },
+  ptabs: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: 99, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  ptab: { flex: 1, height: 36, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
+  ptabOn: { backgroundColor: '#FFFFFF' },
   trTiles: { flexDirection: 'row', gap: 10 },
   trTile: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 16, paddingBottom: 14, paddingHorizontal: 6, borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   trTileOn: { borderColor: colors.accentSoft, backgroundColor: 'rgba(124,58,237,0.1)' },
