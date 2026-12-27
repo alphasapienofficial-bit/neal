@@ -63,6 +63,9 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
   });
 
   const flow = useStartFlow();
+  // when a session ends (stopped or finished), flip the orb back in
+  const wasOn = useRef(false);
+  useEffect(() => { if (wasOn.current && !timer.started) flow.flipIn(); wasOn.current = timer.started; }, [timer.started]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastB = lastCalm(calm, 'breathe');
   const orbSize = startOrbSize(width, height);
   const start = () => { if (chosen) { flow.done(); scale.setValue(0); timer.start(chosen * 60); } };

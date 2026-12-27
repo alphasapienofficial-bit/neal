@@ -52,6 +52,9 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
   const { width, height } = useWindowDimensions();
 
   const flow = useStartFlow();
+  // when a session ends (stopped or finished), flip the orb back in
+  const wasOn = useRef(false);
+  useEffect(() => { if (wasOn.current && !timer.started) flow.flipIn(); wasOn.current = timer.started; }, [timer.started]); // eslint-disable-line react-hooks/exhaustive-deps
   const last = lastCalm(calm, 'meditate');
   const orbSize = startOrbSize(width, height);
   const start = () => { if (chosen) { flow.done(); timer.start(chosen * 60); } };
@@ -66,7 +69,7 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
           size={orbSize}
           bottom={bottom}
           object={
-            <MeditateGlow size={orbSize} frac={timer.remain / timer.total} running={timer.running} time={fmtClock(timer.remain)} note={timer.running ? T.letGo : T.paused} />
+            <MeditateGlow size={orbSize} frac={timer.remain / timer.total} running={timer.running} time={fmtClock(timer.remain)} note={timer.running ? '' : T.paused} />
           }
           below={
             <Controls
@@ -121,7 +124,7 @@ const styles = StyleSheet.create({
 // it empties as time runs down. Now and then a short guiding line fades in above it. All of it rests when paused.
 const GUIDE = ['Breathe in slowly', 'Let your shoulders soften', 'Breathe out, all the way', 'Notice this moment', 'Relax your jaw', 'Feel the ground under you'];
 export function MeditateGlow({ size, frac, running, time, note }: { size: number; frac: number; running: boolean; time: string; note: string }) {
-  const box = Math.round(size * 0.92), ringR = box / 2 - 3, c = 2 * Math.PI * ringR, fig = Math.round(box * 0.42);
+  const box = Math.round(Math.max(140, size - 96)), ringR = box / 2 - 3, c = 2 * Math.PI * ringR, fig = Math.round(box * 0.42);
   const b = useRef(new Animated.Value(0)).current, g = useRef(new Animated.Value(0)).current;
   const waves = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
   const [line, setLine] = useState(0);
@@ -155,10 +158,15 @@ export function MeditateGlow({ size, frac, running, time, note }: { size: number
     return () => { alive = false; clearTimeout(t); loop.stop(); rip.forEach((x) => x.stop()); g.stopAnimation(); };
   }, [running, b, g]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <View style={{ width: '100%', height: size, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-      <Animated.View pointerEvents="none" style={{ opacity: g, transform: [{ translateY: g.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
-        <Txt size={15} font="medium" color="rgba(199,210,254,0.9)" center numberOfLines={1}>{GUIDE[line]}</Txt>
-      </Animated.View>
+    <View style={{ width: '100%', height: size, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      {/* a guiding line now and then (or "Paused") */}
+      <View style={{ height: 20, justifyContent: 'center' }}>
+        {note ? <Txt size={14} font="medium" color={colors.muted} center>{note}</Txt> : (
+          <Animated.View pointerEvents="none" style={{ opacity: g, transform: [{ translateY: g.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
+            <Txt size={15} font="medium" color="rgba(199,210,254,0.9)" center numberOfLines={1}>{GUIDE[line]}</Txt>
+          </Animated.View>
+        )}
+      </View>
       <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
         {/* rippling rings of light */}
         {waves.map((w, i) => (
@@ -183,10 +191,7 @@ export function MeditateGlow({ size, frac, running, time, note }: { size: number
           <MeditateIcon size={fig} color="#E0E7FF" />
         </Animated.View>
       </View>
-      <View style={{ alignItems: 'center', gap: 2 }}>
-        <Txt size={40} font="display" color="#FFFFFF">{time}</Txt>
-        <Txt size={13} color={colors.muted}>{note}</Txt>
-      </View>
+      <Txt size={38} font="display" color="#FFFFFF" lh={1.15}>{time}</Txt>
     </View>
   );
 }

@@ -9,7 +9,7 @@ import { Glow, Grad, Shine } from '../components/Grad';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { LastLine, StageRow, StartPanel, StartSlab, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { StartPanel, StartSlab, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { Label, Txt } from '../components/Txt';
 import { Btn, Card, Chip, ProTag } from '../components/ui';
 import { useBack } from '../components/useBack';
@@ -263,7 +263,7 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
     <>
       <StartStage
         size={size}
-        bottom={bottom}
+        bottom={bottom + 64}
         object={
           <StartSlab size={size} flip={flow.flip} title={content.fab.startWorkout} sub={act ? W.next(act.days[act.next || 0]?.name || '') : W.tap} onPress={openStart} />
         }
@@ -279,28 +279,36 @@ export function WorkoutScreen({ play, plan = 0, burn, setBurn, bottom }: { play:
                 <Icon name="chev" size={15} color={colors.muted} />
               </Press>
             ) : null}
-            <StageRow>
-              <Press onPress={() => setProgress(true)} style={styles.pill} accessibilityLabel={W.progress}>
-                <Icon name="dumbbell" size={15} color={colors.accentSoft} />
-                <Txt size={13} font="bold">{W.progress}</Txt>
-                {/* this week, a dot per day: white with a black tick if you trained, dark if not */}
-                <View style={styles.days}>
-                  {weekKeys().map((k) => {
-                    const did = trainedOn(gym, k), now = k === today(), later = k > today();
-                    return (
-                      <View key={k} style={[styles.dayDot, did && styles.dayDotOn, now && !did && styles.dayDotNow, later && { opacity: 0.45 }]}>
-                        {did ? <Icon name="check" size={9} color="#000000" width={3.6} /> : null}
-                      </View>
-                    );
-                  })}
-                </View>
-              </Press>
-            </StageRow>
-            <LastLine text={last ? `${W.lastWorkout} · ${last.label} · ${shortDate(last.d)}` : content.lastLine.noWorkout} />
           </>
         }
       />
 
+      {/* progress and last workout in one chip, just above the nav */}
+      <View pointerEvents="box-none" style={[styles.progWrap, { bottom: bottom + 4 }]}>
+        <Press onPress={() => setProgress(true)} to={0.97} style={styles.progChip} accessibilityLabel={W.progress}>
+          <View style={styles.progIc}><Icon name="dumbbell" size={16} color={colors.accentSoft} /></View>
+          <View style={{ gap: 5 }}>
+            <Txt size={11} font="bold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{W.progress.toUpperCase()}</Txt>
+            {/* this week, a dot per day: white with a black tick if you trained, dark if not */}
+            <View style={[styles.days, { marginLeft: 0 }]}>
+              {weekKeys().map((k) => {
+                const did = trainedOn(gym, k), now = k === today(), later = k > today();
+                return (
+                  <View key={k} style={[styles.dayDot, did && styles.dayDotOn, now && !did && styles.dayDotNow, later && { opacity: 0.45 }]}>
+                    {did ? <Icon name="check" size={9} color="#000000" width={3.6} /> : null}
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+          <View style={styles.progRule} />
+          <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+            <Txt size={11} font="bold" color={colors.muted} style={{ letterSpacing: 0.6 }}>{W.lastWorkout.toUpperCase()}</Txt>
+            <Txt size={13} font="semibold" numberOfLines={1}>{last ? `${last.label} · ${shortDate(last.d)}` : content.lastLine.noWorkout}</Txt>
+          </View>
+          <Icon name="chev" size={14} color={colors.muted} />
+        </Press>
+      </View>
       {flow.shown ? <StartScreen flip={flow.flip} onClose={flow.close} onQuick={quick} onWalk={walk} onPlan={startPlan} onBuild={(id) => setBuilder({ id })} onSetup={() => setSetup('change')} /> : null}
       {setup ? <TrainSetup onClose={() => setSetup(null)} onSaved={() => { if (setup === 'first') flow.open(); }} /> : null}
       {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
@@ -346,6 +354,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   tag: { paddingHorizontal: 9, height: 24, borderRadius: 99, justifyContent: 'center', backgroundColor: 'rgba(247,247,247,0.05)' },
   walkIc: { backgroundColor: 'rgba(52,211,153,0.12)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.4)' },
+  progWrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
+  progChip: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', maxWidth: 440, height: 62, paddingLeft: 10, paddingRight: 14, borderRadius: 31, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.lineHi },
+  progIc: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(167,139,250,0.14)' },
+  progRule: { width: 1, height: 30, backgroundColor: colors.line },
   trTiles: { flexDirection: 'row', gap: 10 },
   trTile: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 16, paddingBottom: 14, paddingHorizontal: 6, borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
   trTileOn: { borderColor: colors.accentSoft, backgroundColor: 'rgba(124,58,237,0.1)' },

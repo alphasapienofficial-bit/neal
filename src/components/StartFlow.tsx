@@ -25,7 +25,9 @@ export function useStartFlow() {
   };
   const close = () => Animated.timing(flip, { toValue: 0, duration: 380, easing: Easing.in(Easing.ease), useNativeDriver: true }).start(() => setShown(false));
   const done = () => { setShown(false); flip.setValue(0); };
-  return { shown, flip, open, close, done };
+  // after a session ends: the orb flips back in, edge-on to face-on
+  const flipIn = () => { flip.setValue(0.5); Animated.timing(flip, { toValue: 0, duration: 460, easing: Easing.bezier(0.3, 0.7, 0.2, 1), useNativeDriver: true }).start(); };
+  return { shown, flip, open, close, done, flipIn };
 }
 
 // The orb. `stops` colours the round play button in the middle.
