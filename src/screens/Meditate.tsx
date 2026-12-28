@@ -16,10 +16,10 @@ import { fmtClock, shortDate, today } from '../helpers/dates';
 import { useStore } from '../store';
 import { Tab } from '../constants/types';
 
-// the sliding tabs under the orb, shared with Breathe
-export const CALM_TABS: { id: Tab; label: string }[] = [{ id: 'meditate', label: content.calmTabs.meditate }, { id: 'breathe', label: content.calmTabs.breathe }];
+// the tabs under the orb, shared by Workout, Meditate and Breathe
+export const CALM_TABS: { id: Tab; label: string }[] = [{ id: 'workout', label: content.calmTabs.workout }, { id: 'meditate', label: content.calmTabs.meditate }, { id: 'breathe', label: content.calmTabs.breathe }];
 
-// Small Meditate / Breathe switch under the orb, text only; the open one is white.
+// Small Workout / Meditate / Breathe switch under the orb, text only; the open one is white.
 export function CalmTabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   return (
     <View style={styles.ctabs}>

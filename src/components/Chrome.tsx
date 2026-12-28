@@ -23,16 +23,14 @@ export function Mark() {
 
 // Sections in the nav. GROUPS: every page that belongs to a section (it lights that section's nav button).
 // TAB_ROW: the pages offered as tabs at the top of the section.
-export type Group = 'workout' | 'calm' | 'track' | 'settings';
+export type Group = 'workout' | 'track' | 'settings';
 export const GROUPS: Record<Group, Tab[]> = {
-  workout: ['workout'],
-  calm: ['meditate', 'breathe'],
+  workout: ['workout', 'meditate', 'breathe'],
   track: ['food', 'recipes'],
   settings: ['settings'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
-  workout: [],
-  calm: [], // Calm's Meditate and Breathe tabs sit under the orb instead
+  workout: [], // Workout, Meditate and Breathe tabs sit under the orb instead
   track: ['food', 'recipes'],
   settings: [],
 };
@@ -81,7 +79,6 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
 const N = content.navShort;
 const NAV: { id: Group; Ic: IconC; label: string }[] = [
   { id: 'workout', Ic: Dumbbell, label: N.workout },
-  { id: 'calm', Ic: MeditateIcon, label: N.calm },
   { id: 'track', Ic: Flame, label: N.track },
   { id: 'settings', Ic: Settings, label: N.settings },
 ];

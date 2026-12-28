@@ -15,7 +15,9 @@ import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { GlossOrb } from '../components/StartFlow';
+import { BELOW_H, GlossOrb, startOrbSize } from '../components/StartFlow';
+import { CalmTabs } from '../screens/Meditate';
+import { Tab } from '../constants/types';
 import { Txt } from '../components/Txt';
 import { useBack } from '../components/useBack';
 import { NAV_H } from '../components/Chrome';
@@ -32,7 +34,7 @@ const FREE_LEVELS = 2; // levels 3 to 5 and the weights are Pro
 type Run = { t: number[]; goal: number[]; ex: string[]; rest?: number; ready: number; i: number; ms: number; secs: number; kcal: number; paused: boolean; sw?: number };
 type Sess = { goal: number; rounds: number; done: number; kcal: number };
 
-export function RoundsScreen({ play, bottom }: { play: number; bottom: number }) {
+export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: number; onTab: (t: Tab) => void }) {
   const { gym, setGym, profile, pro, openPro } = useStore();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -51,7 +53,7 @@ export function RoundsScreen({ play, bottom }: { play: number; bottom: number })
   const shown = useRef('');
   const rot = useRef(new Animated.Value(0)).current;
   const turning = useRef(false);
-  const orb = Math.max(200, Math.min(width * 0.86, height - 400, 420));
+  const orb = startOrbSize(width, height);
 
   // ---------- sound ----------
   const beep = (f: number, len = 0.12) => { if (sound) Voice?.beep(f, len * 1000); };
@@ -196,12 +198,14 @@ export function RoundsScreen({ play, bottom }: { play: number; bottom: number })
   const navBottom = NAV_H + insets.bottom + 10;
 
   const home = (
-    <View style={[styles.wrap, { paddingBottom: bottom + 60 }]}>
+    <View style={[styles.wrap, { paddingBottom: bottom }]}>
       <Animated.View style={{ width: '100%', alignItems: 'center', transform: [{ perspective: 1100 }, { rotateY: rotY }] }}>
         {!back ? (
-          <View style={{ alignItems: 'center', gap: 22 }}>
-            {/* the glossy black orb with the ember play button */}
+          <View style={{ alignItems: 'center', gap: 14 }}>
+            {/* the glossy black orb with the ember play button, then the Workout / Meditate / Breathe tabs */}
             <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={() => flip(true)} id="wOrb" />
+            <View style={{ height: BELOW_H, alignItems: 'center', gap: 14 }}>
+            <CalmTabs tab="workout" onTab={onTab} />
             {/* today: rounds and calories; opens the history */}
             <Press onPress={() => setHist(true)} to={0.97} style={styles.count} accessibilityLabel={R_.history}>
               <View style={styles.countN}><Txt size={15} font="headMed" color="#000000">{String(now.n)}</Txt></View>
@@ -209,6 +213,7 @@ export function RoundsScreen({ play, bottom }: { play: number; bottom: number })
               <View style={styles.countRule} />
               <Txt size={14} font="medium" color="#D6D6D6">{R_.kcalBurnt(Math.round(now.k))}</Txt>
             </Press>
+            </View>
           </View>
         ) : (
           <View style={styles.setup}>
