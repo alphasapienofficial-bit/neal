@@ -27,13 +27,13 @@ export type Group = 'workout' | 'calm' | 'track' | 'settings';
 export const GROUPS: Record<Group, Tab[]> = {
   workout: ['workout'],
   calm: ['meditate', 'breathe'],
-  track: ['food'],
+  track: ['food', 'recipes'],
   settings: ['settings'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
   workout: [],
   calm: [], // Calm's Meditate and Breathe tabs sit under the orb instead
-  track: [],
+  track: ['food', 'recipes'],
   settings: [],
 };
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'workout';

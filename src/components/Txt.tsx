@@ -30,6 +30,6 @@ export function Txt({ size = 14, lh, font = 'regular', color = colors.fg, spacin
 }
 
 // The small uppercase label above a block.
-export const Label = ({ children, color = colors.muted, style }: { children: string; color?: string; style?: TextStyle }) => (
-  <Txt size={11.5} font="headMed" color={color} spacing={0.12} style={style}>{children.toUpperCase()}</Txt>
+export const Label = ({ children, color = colors.muted, style, center }: { children: string; color?: string; style?: TextStyle; center?: boolean }) => (
+  <Txt size={11.5} font="headMed" color={color} spacing={0.12} style={style} center={center}>{children.toUpperCase()}</Txt>
 );

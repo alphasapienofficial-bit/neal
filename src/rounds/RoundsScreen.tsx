@@ -461,6 +461,18 @@ function ModeSheet({ c, kg, onClose, edit, pro, openPro }: { c: Cfg; kg: number;
                 <Press onPress={() => setPlans(true)} style={styles.explore} accessibilityLabel={R_.explore}><Txt size={15} font="semibold" color="#FFFFFF">{R_.explore}</Txt></Press>
               </View>
             </View>
+            <Txt size={15} font="headMed" color="#000000" style={[styles.lH, { paddingTop: 30 }]}>{R_.goalHead}</Txt>
+            <View style={styles.lCard}>
+              <View style={[styles.set, { marginTop: 0 }]}>
+                <View style={{ flex: 1 }}>
+                  <Txt size={15} font="medium" color="#000000">{R_.goal}</Txt>
+                  <Txt size={12.5} color="#4D4D4D">{R_.goalSub}</Txt>
+                </View>
+                <Press onPress={() => edit((x) => { x.g = Math.max(10, x.g - 10); })} style={styles.stepBtn} accessibilityLabel={R_.goalLess}><Txt size={20} color="#000000">−</Txt></Press>
+                <Txt size={15} font="headMed" color="#000000" center style={{ width: 56 }}>{String(c.g)}</Txt>
+                <Press onPress={() => edit((x) => { x.g = Math.min(2000, x.g + 10); })} style={styles.stepBtn} accessibilityLabel={R_.goalMore}><Txt size={20} color="#000000">+</Txt></Press>
+              </View>
+            </View>
             <Txt size={15} font="headMed" color="#000000" style={[styles.lH, { paddingTop: 30 }]}>{R_.safety}</Txt>
             <View style={styles.lCard}>
               <Txt size={15} color="#000000">{w.care}</Txt>

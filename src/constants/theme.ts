@@ -37,7 +37,7 @@ export const VIOLET_SOLID = '#7C3AED';
 export const GRAD_BREAK: readonly string[] = ['#C8FFEC', '#3CC79A'];
 
 // Each section's accent on black: ember for Workout, soft indigo for Meditate, sky for Breathe, fresh green for Calories.
-export const ACCENT = { workout: '#FF5B2E', meditate: '#8B8FFF', breathe: '#5AC8FA', food: '#34D399', settings: '#F5F5F7' } as const;
+export const ACCENT = { workout: '#FF5B2E', meditate: '#8B8FFF', breathe: '#5AC8FA', food: '#34D399', recipes: '#34D399', settings: '#F5F5F7' } as const;
 
 // Font files in android/app/src/main/assets/fonts, named by weight. Space Mono is fetched at build time.
 export const font = {
