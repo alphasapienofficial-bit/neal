@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SlidersHorizontal } from 'lucide-react-native';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
@@ -15,6 +15,7 @@ import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
+import { GlossOrb } from '../components/StartFlow';
 import { Txt } from '../components/Txt';
 import { useBack } from '../components/useBack';
 import { NAV_H } from '../components/Chrome';
@@ -200,31 +201,7 @@ export function RoundsScreen({ play, bottom }: { play: number; bottom: number })
         {!back ? (
           <View style={{ alignItems: 'center', gap: 22 }}>
             {/* the glossy black orb with the ember play button */}
-            <Press onPress={() => flip(true)} to={0.975} style={{ width: orb, height: orb, borderRadius: orb / 2 }} accessibilityLabel={R_.start}>
-              <View style={[StyleSheet.absoluteFill, styles.orbShadow, { borderRadius: orb / 2 }]} />
-              <Svg width={orb} height={orb} style={StyleSheet.absoluteFill}>
-                <Defs>
-                  <RadialGradient id="rOrb" cx="34%" cy="8%" rx="90%" ry="70%">
-                    <Stop offset="0" stopColor="#3D3D42" /><Stop offset="0.34" stopColor="#1D1D20" /><Stop offset="0.66" stopColor="#0C0C0D" /><Stop offset="1" stopColor="#060607" />
-                  </RadialGradient>
-                  <RadialGradient id="rGlow" cx="50%" cy="112%" rx="70%" ry="45%">
-                    <Stop offset="0" stopColor={EMBER} stopOpacity={0.24} /><Stop offset="1" stopColor={EMBER} stopOpacity={0} />
-                  </RadialGradient>
-                  <LinearGradient id="rRim" x1="0" y1="0" x2="1" y2="1">
-                    <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.7} /><Stop offset="0.32" stopColor="#FFFFFF" stopOpacity={0.12} /><Stop offset="0.6" stopColor="#FFFFFF" stopOpacity={0.04} /><Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.25} />
-                  </LinearGradient>
-                </Defs>
-                <Rect x={0} y={0} width={orb} height={orb} rx={orb / 2} fill="url(#rOrb)" />
-                <Rect x={0} y={0} width={orb} height={orb} rx={orb / 2} fill="url(#rGlow)" />
-                <Rect x={0.5} y={0.5} width={orb - 1} height={orb - 1} rx={orb / 2 - 0.5} fill="none" stroke="url(#rRim)" strokeWidth={1} />
-              </Svg>
-              <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: orb * 0.06 }]}>
-                <View style={[styles.play, { width: Math.max(56, Math.min(92, orb * 0.2)), height: Math.max(56, Math.min(92, orb * 0.2)) }]}>
-                  <Icon name="play" size={Math.max(24, Math.min(40, orb * 0.088))} color="#000000" />
-                </View>
-                <Txt size={Math.max(19, Math.min(30, orb * 0.07))} font="headMed" center>{R_.start}</Txt>
-              </View>
-            </Press>
+            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={() => flip(true)} id="wOrb" />
             {/* today: rounds and calories; opens the history */}
             <Press onPress={() => setHist(true)} to={0.97} style={styles.count} accessibilityLabel={R_.history}>
               <View style={styles.countN}><Txt size={15} font="headMed" color="#000000">{String(now.n)}</Txt></View>
@@ -290,7 +267,7 @@ export function RoundsScreen({ play, bottom }: { play: number; bottom: number })
         <View pointerEvents="box-none" style={[styles.modeWrap, { bottom: navBottom }]}>
           <Press onPress={() => setMode(true)} to={0.96} style={styles.mode} accessibilityLabel={R_.changeMode}>
             <SlidersHorizontal size={18} color={EMBER} strokeWidth={1.9} />
-            <Txt size={14} font="medium">{R_.changeMode}</Txt>
+            <Txt size={14} font="headMed">{R_.changeMode}</Txt>
           </Press>
         </View>
       ) : null}

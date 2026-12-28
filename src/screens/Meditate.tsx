@@ -10,7 +10,7 @@ import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
 import { Press } from '../components/Press';
 import { content } from '../constants/content';
-import { colors } from '../constants/theme';
+import { ACCENT as SECTION, colors } from '../constants/theme';
 import { calmStreak, lastCalm, useSaveCalm } from '../helpers/calm';
 import { fmtClock, shortDate, today } from '../helpers/dates';
 import { useStore } from '../store';
@@ -38,7 +38,7 @@ export function CalmTabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) 
 const T = content.meditate;
 export const INDIGO = ['#C7D2FE', '#818CF8', '#6366F1'] as const;
 export const ON_INDIGO = '#0B0B2E';
-const ACCENT = '#A5B4FC';
+const ACCENT = SECTION.meditate;
 
 export function MeditateScreen({ play, bottom, visible, onTab }: { play: number; bottom: number; visible: boolean; onTab: (t: Tab) => void }) {
   const { calm, pro, openPro } = useStore();
@@ -87,7 +87,7 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
         <StartStage
           size={orbSize}
           bottom={bottom}
-          object={<StartOrb breathe size={orbSize} flip={flow.flip} title={content.fab.startMeditate} sub={content.workout.tap} onPress={flow.open} stops={INDIGO} />}
+          object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startMeditate} onPress={flow.open} accent={SECTION.meditate} id="mOrb" />}
           below={
             <>
               <CalmTabs tab="meditate" onTab={onTab} />

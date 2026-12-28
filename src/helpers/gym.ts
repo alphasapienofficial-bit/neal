@@ -36,3 +36,14 @@ export function readGym(o: any): GymData { // eslint-disable-line @typescript-es
 
 // calories burnt you've added on Calories today (or on day k)
 export const manualOn = (g: GymData, k: string) => (g.burn[k] || []).reduce((a, e) => a + (e.k || 0), 0);
+
+// Today's (or day k's) workout rounds that count automatically. Rounds added by hand in an older version
+// left a marker (src 'r' + the last round's time) and are already in the manual total, so they're skipped.
+export function roundsOn(g: GymData, k: string) {
+  const marks = (g.burn[k] || []).map((e) => e.src || '').filter((x) => x.startsWith('r')).map((x) => Number(x.slice(1)) || 0);
+  const after = marks.length ? Math.max(...marks) : 0;
+  return (g.rounds?.days[k] || []).filter((r) => r.at > after);
+}
+// Everything burnt in activity on day k: workout rounds plus what you added yourself.
+export const roundsKcal = (g: GymData, k: string) => Math.round(roundsOn(g, k).reduce((a, r) => a + r.kcal, 0));
+export const burntOn = (g: GymData, k: string) => manualOn(g, k) + roundsKcal(g, k);

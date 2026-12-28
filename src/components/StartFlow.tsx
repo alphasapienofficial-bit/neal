@@ -5,7 +5,7 @@ import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors } from '../constants/theme';
 import { Glow, Grad, Shine } from './Grad';
 import { Icon } from './Icon';
@@ -30,48 +30,45 @@ export function useStartFlow() {
   return { shown, flip, open, close, done, flipIn };
 }
 
-// The orb. `stops` colours the round play button in the middle.
-export function StartOrb({ size, flip, title, sub, onPress, stops, breathe }: { size: number; flip: Animated.Value; title: string; sub: string; onPress: () => void; stops?: readonly string[]; breathe?: boolean }) {
-  // breathe: the orb slowly swells and settles (about 4 s in and out), with a soft halo that grows and fades
-  const b = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!breathe) return;
-    const ease = Easing.inOut(Easing.sin);
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(b, { toValue: 1, duration: 2200, easing: ease, useNativeDriver: true }),
-      Animated.timing(b, { toValue: 0, duration: 2200, easing: ease, useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [breathe, b]);
+// The glossy black orb every section starts from: soft top light, a glow of the section's accent rising
+// from the bottom, a thin bright rim, the accent play circle and the title. Workout, Meditate and Breathe share it.
+export function GlossOrb({ size, accent, title, onPress, id }: { size: number; accent: string; title: string; onPress: () => void; id: string }) {
+  const play = Math.max(56, Math.min(92, size * 0.2));
+  return (
+    <Press onPress={onPress} to={0.975} style={{ width: size, height: size, borderRadius: size / 2 }} accessibilityLabel={title}>
+      <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, boxShadow: `0px 30px 90px -24px ${accent}40` }]} />
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <RadialGradient id={id + 'Orb'} cx="34%" cy="8%" rx="90%" ry="70%">
+            <Stop offset="0" stopColor="#3D3D42" /><Stop offset="0.34" stopColor="#1D1D20" /><Stop offset="0.66" stopColor="#0C0C0D" /><Stop offset="1" stopColor="#060607" />
+          </RadialGradient>
+          <RadialGradient id={id + 'Glow'} cx="50%" cy="112%" rx="70%" ry="45%">
+            <Stop offset="0" stopColor={accent} stopOpacity={0.24} /><Stop offset="1" stopColor={accent} stopOpacity={0} />
+          </RadialGradient>
+          <LinearGradient id={id + 'Rim'} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.7} /><Stop offset="0.32" stopColor="#FFFFFF" stopOpacity={0.12} /><Stop offset="0.6" stopColor="#FFFFFF" stopOpacity={0.04} /><Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.25} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width={size} height={size} rx={size / 2} fill={`url(#${id}Orb)`} />
+        <Rect x={0} y={0} width={size} height={size} rx={size / 2} fill={`url(#${id}Glow)`} />
+        <Rect x={0.5} y={0.5} width={size - 1} height={size - 1} rx={size / 2 - 0.5} fill="none" stroke={`url(#${id}Rim)`} strokeWidth={1} />
+      </Svg>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: size * 0.06 }]}>
+        <View style={{ width: play, height: play, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: accent }}>
+          <Icon name="play" size={Math.max(24, Math.min(40, size * 0.088))} color="#000000" />
+        </View>
+        <Txt size={Math.max(19, Math.min(30, size * 0.07))} font="headMed" center>{title}</Txt>
+      </View>
+    </Press>
+  );
+}
+
+// The orb on Meditate and Breathe: the gloss orb in the section's accent, flipping away when the panel opens.
+export function StartOrb({ size, flip, title, onPress, accent, id }: { size: number; flip: Animated.Value; title: string; onPress: () => void; accent: string; id: string }) {
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>
-      {breathe ? (
-        <Animated.View pointerEvents="none" style={[styles.halo, { width: size, height: size, borderRadius: size / 2, opacity: b.interpolate({ inputRange: [0, 1], outputRange: [0, 0.5] }), transform: [{ scale: b.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.1] }) }] }]} />
-      ) : null}
-      <Animated.View style={breathe ? { transform: [{ scale: b.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] } : undefined}>
       <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
-        <Press onPress={onPress} to={0.95} style={[styles.orb, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={title}>
-          <Grad radius={size / 2} stops={['#2A2A33', '#141418', '#070709', '#000000']} x1={0.15} y1={0} x2={0.85} y2={1} />
-          <Shine radius={size / 2} alpha={0.28} />
-          <Svg pointerEvents="none" width={size} height={size} style={StyleSheet.absoluteFill}>
-            <Defs>
-              <LinearGradient id="startRim" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
-                <Stop offset="0.45" stopColor="#F7F7F7" stopOpacity={0.35} />
-                <Stop offset="1" stopColor="#E5E5E5" stopOpacity={0.05} />
-              </LinearGradient>
-            </Defs>
-            <Circle cx={size / 2} cy={size / 2} r={size / 2 - 1.5} stroke="url(#startRim)" strokeWidth={2} fill="none" />
-          </Svg>
-          <View style={styles.orbIc}>
-            <Grad radius={34} stops={stops} />
-            <Icon name="play" size={28} color={stops ? '#FFFFFF' : colors.onAccent} />
-          </View>
-          <Txt size={22} font="display" spacing={-0.02} center>{title}</Txt>
-          <Txt size={13} color={colors.muted} center numberOfLines={1}>{sub}</Txt>
-        </Press>
-      </Animated.View>
+        <GlossOrb size={size} accent={accent} title={title} onPress={onPress} id={id} />
       </Animated.View>
     </View>
   );

@@ -10,7 +10,7 @@ import { BigButton, Controls, Field, FormCard, Pills, useCountdown } from '../co
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
-import { colors } from '../constants/theme';
+import { ACCENT as SECTION, colors } from '../constants/theme';
 import { lastCalm, useSaveCalm } from '../helpers/calm';
 import { fmtClock, shortDate } from '../helpers/dates';
 import { useStore } from '../store';
@@ -18,7 +18,7 @@ import { useStore } from '../store';
 const T = content.meditate;
 const BLUE = ['#BFDBFE', '#60A5FA', '#2563EB'] as const;
 const ON_BLUE = '#0A1A3F';
-const ACCENT = '#60A5FA';
+const ACCENT = SECTION.breathe;
 
 // Seconds of each phase: in, hold, out, hold.
 type Rhythm = 'calm' | 'box' | 'relax';
@@ -104,7 +104,7 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
         <StartStage
           size={orbSize}
           bottom={bottom}
-          object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} sub={content.workout.tap} onPress={flow.open} stops={BLUE} />}
+          object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} onPress={flow.open} accent={SECTION.breathe} id="bOrb" />}
           below={
             <>
               <CalmTabs tab="breathe" onTab={onTab} />
