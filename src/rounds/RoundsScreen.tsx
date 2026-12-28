@@ -6,7 +6,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Flame, Repeat, SlidersHorizontal } from 'lucide-react-native';
+import { Flame, Footprints, Repeat, SlidersHorizontal } from 'lucide-react-native';
+import { WalkScreen } from '../components/workout/Walk';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { today } from '../helpers/dates';
@@ -45,6 +46,7 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
   const now = dayTotals(data, today());
   const [back, setBack] = useState(false); // the setup side of the card
   const [mode, setMode] = useState(false);
+  const [walk, setWalk] = useState(false); // Go for a walk
   const [hist, setHist] = useState(false);
   const [view, setView] = useState<'home' | 'run' | 'done'>('home');
   const [, force] = useState(0);
@@ -218,9 +220,22 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
           <View style={styles.setup}>
             <View style={styles.bk}>
               <Press onPress={() => flip(false)} style={styles.backBtn} accessibilityLabel={R_.back}><Icon name="back" size={22} /></Press>
-              <Txt size={16} center style={{ flex: 1 }}>{R_.use}</Txt>
-              <View style={{ width: 48 }} />
+              <Txt size={16} center style={{ flex: 1 }}>{R_.planQ}</Txt>
+              <Press onPress={() => setMode(true)} style={styles.backBtn} accessibilityLabel={R_.changeMode}><SlidersHorizontal size={20} color={colors.fg} strokeWidth={1.9} /></Press>
             </View>
+            {/* the plan, changed right here: Healthy, Knee care or Recovery; a new plan starts at level 1 */}
+            <View style={styles.bar}>
+              {PLANS.map((g, i) => {
+                if (!g) return null;
+                const on = c.p === i;
+                return (
+                  <Press key={g.short} onPress={() => { if (!on) edit((x) => { x.p = i; x.l = 1; x.b = 0; ease(x, kg); shuffle(x); }); }} style={[styles.barBtn, on && styles.barOn]} accessibilityState={{ selected: on }} accessibilityLabel={g.name}>
+                    <Txt size={14} font="medium" color={on ? '#000000' : colors.muted} numberOfLines={1}>{g.short}</Txt>
+                  </Press>
+                );
+              })}
+            </View>
+            <Txt size={16} center style={{ marginTop: 10 }}>{R_.use}</Txt>
             <View style={styles.bar}>
               {KITS.map((n, i) => {
                 const on = kit === i, dis = !hasKit(c, i);
@@ -269,12 +284,13 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
       {home}
       {!back && view === 'home' ? (
         <View pointerEvents="box-none" style={[styles.modeWrap, { bottom: navBottom }]}>
-          <Press onPress={() => setMode(true)} to={0.96} style={styles.mode} accessibilityLabel={R_.changeMode}>
-            <SlidersHorizontal size={18} color={EMBER} strokeWidth={1.9} />
-            <Txt size={14} font="headMed">{R_.changeMode}</Txt>
+          <Press onPress={() => setWalk(true)} to={0.96} style={styles.mode} accessibilityLabel={R_.walk}>
+            <Footprints size={18} color={EMBER} strokeWidth={2} />
+            <Txt size={14} font="headMed">{R_.walk}</Txt>
           </Press>
         </View>
       ) : null}
+      {walk ? <WalkScreen onClose={() => setWalk(false)} /> : null}
       {view === 'run' && R ? <RunView R={R} Q={Q} kg={kg} todayK={now.k} goalDay={c.g} stop={stop} waiting={waiting()} count={R.goal[R.i] ? count() : 0}
         onPause={() => (R.goal[R.i] && !waiting() ? finish() : pause(!R.paused))} onSkip={skip} onEnd={endAsk} onKeep={() => { setStop(false); pause(false); }} onQuit={leave}
         onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} /> : null}

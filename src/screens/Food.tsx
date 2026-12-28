@@ -7,7 +7,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
 import { Portal } from '../components/Portal';
-import { burntOn, manualOn, roundsKcal, roundsOn } from '../helpers/gym';
+import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { useBack } from '../components/useBack';
 import { AddFoodSheet, MaintSheet, MaintWizard } from '../components/food/CalorieSheets';
 import { Dialog } from '../components/Dialog';
@@ -221,7 +221,7 @@ function Tracker({ eaten, onFood, onWorkout, onWeek, onBurn, run }: { eaten: num
   const { profile, gym, food } = useStore();
   const k = today();
   const { maint, deficit: goal } = dailyGoal(profile);
-  const auto = roundsKcal(gym, k), mine = manualOn(gym, k), burnt = auto + mine;
+  const auto = roundsKcal(gym, k) + walksKcal(gym, k), mine = manualOn(gym, k), burnt = auto + mine;
   const budget = maint - goal + burnt, left = budget - eaten;
   const logged = loggedOn(food, k);
   const balanceNow = maint + burnt - eaten; // positive: deficit, negative: surplus
@@ -356,7 +356,8 @@ function BurnSheet({ onClose, onWorkout }: { onClose: () => void; onWorkout?: ()
   const { gym, setGym, profile } = useStore();
   const k = today();
   const rounds = roundsOn(gym, k);
-  const auto = roundsKcal(gym, k);
+  const walks = walksOn(gym, k);
+  const auto = roundsKcal(gym, k) + walksKcal(gym, k);
   const mine = (gym.burn[k] || []).filter((e) => !e.src && e.k > 0);
   const [tag, setTag] = useState('');
   const [kc, setKc] = useState('');
@@ -375,7 +376,7 @@ function BurnSheet({ onClose, onWorkout }: { onClose: () => void; onWorkout?: ()
           <Label>{C.burnAuto}</Label>
           <Press onPress={rounds.length || !onWorkout ? undefined : () => { onClose(); onWorkout(); }} style={styles.bRow} accessibilityLabel={C.burnAuto}>
             <View style={[styles.bDot, { backgroundColor: ACCENT.workout }]} />
-            <Txt size={14.5} style={{ flex: 1 }}>{rounds.length ? C.burnRounds(rounds.length) : C.burnNoRounds}</Txt>
+            <Txt size={14.5} style={{ flex: 1 }}>{rounds.length || walks.length ? [rounds.length ? C.burnRounds(rounds.length) : '', walks.length ? C.burnWalks(walks.length) : ''].filter(Boolean).join(' · ') : C.burnNoRounds}</Txt>
             <Txt size={14.5} font="semibold">{`${fmtK(auto)} kcal`}</Txt>
           </Press>
         </View>

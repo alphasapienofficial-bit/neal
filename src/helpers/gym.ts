@@ -30,6 +30,8 @@ export function readGym(o: any): GymData { // eslint-disable-line @typescript-es
     burn: o.burn && typeof o.burn === 'object' ? o.burn : {},
     live: null,
     mine: Array.isArray(o.mine) ? o.mine : undefined,
+    steps: o.steps && typeof o.steps === 'object' ? o.steps : {},
+    walks: Array.isArray(o.walks) ? o.walks.slice(0, 60) : [],
     rounds: readRounds(o.rounds),
   };
 }
@@ -44,6 +46,9 @@ export function roundsOn(g: GymData, k: string) {
   const after = marks.length ? Math.max(...marks) : 0;
   return (g.rounds?.days[k] || []).filter((r) => r.at > after);
 }
-// Everything burnt in activity on day k: workout rounds plus what you added yourself.
+// Everything burnt in activity on day k: workout rounds, walks and what you added yourself.
 export const roundsKcal = (g: GymData, k: string) => Math.round(roundsOn(g, k).reduce((a, r) => a + r.kcal, 0));
-export const burntOn = (g: GymData, k: string) => manualOn(g, k) + roundsKcal(g, k);
+// walks you finished on day k (Go for a walk), which also count by themselves
+export const walksOn = (g: GymData, k: string) => (g.walks || []).filter((w) => w.d === k);
+export const walksKcal = (g: GymData, k: string) => walksOn(g, k).reduce((a, w) => a + (w.kcal || 0), 0);
+export const burntOn = (g: GymData, k: string) => manualOn(g, k) + roundsKcal(g, k) + walksKcal(g, k);
