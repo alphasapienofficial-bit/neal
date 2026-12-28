@@ -1,4 +1,4 @@
-// The type scale. Headings and numbers are Unbounded SemiBold; everything else is Google Sans 400/500/600.
+// The type scale. Headings and numbers are Unbounded SemiBold, button labels Unbounded Medium; everything else is Google Sans 400/500/600.
 // Sizes written in the code snap to the nearest step: 32 hero, 28 screen title, 22 section heading,
 // 17 card title, 14 body, 13 secondary, 12 caption. Big timer numbers (36 and up) keep their own size.
 import { font as fonts } from '../constants/theme';
@@ -22,7 +22,7 @@ const isNumber = (t?: string) => {
   return d > 0 && d >= l;
 };
 
-export function typeFor(size: number, font: FontKey, text?: string) {
+export function typeFor(size: number, font: FontKey, text?: string, inPress = false) {
   let fs: number, lh: number, track: number;
   // big numbers (timers, calorie totals, counts) are set in light Unbounded
   if (size >= 36 && (isNumber(text) || font === 'light')) return { family: fonts.light, fs: Math.round(size * 0.9), lh: 1.05, track: -0.03, serif: true };
@@ -33,7 +33,9 @@ export function typeFor(size: number, font: FontKey, text?: string) {
   // a heavy weight; Google Sans for everything else. Unbounded is wide, so it is set a step smaller.
   const heavy = font === 'head' || font === 'serif' || font === 'display' || font === 'bold' || font === 'semibold';
   const num = isNumber(text);
-  const display = font === 'head' || font === 'serif' || (heavy && (num || fs >= 22));
+  // headings: any heavy text at card-title size (17) and up; button labels: heavy text inside a button
+  const display = font === 'head' || font === 'serif' || (heavy && (num || fs >= 17));
+  if (!display && inPress && heavy) return { family: fonts.headMed, fs: Math.round(fs * 0.88), lh, track: -0.005, serif: true };
   if (display) { fs = Math.round(fs * 0.86); track = -0.01; }
   const family = display ? fonts.serif : fonts[font];
   return { family, fs, lh, track, serif: display };

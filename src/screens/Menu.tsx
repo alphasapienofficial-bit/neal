@@ -1,6 +1,6 @@
 // The menu: slides in from the right as its own screen.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Linking, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Linking, Share, StyleSheet, Switch, TextInput, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openExactAlarmSettings, openNotificationSettings } from '../api/notifications';
@@ -23,6 +23,10 @@ import { longDay } from '../helpers/dates';
 import { isTask, repText } from '../helpers/habits';
 import { exportAll } from '../store/storage';
 import { useStore } from '../store';
+import { emptyRounds } from '../rounds/data';
+import { ACCENT } from '../constants/theme';
+
+const R_ = content.rounds;
 
 const M = content.menu;
 
@@ -38,7 +42,10 @@ function Item({ icon, label, onPress, right, danger }: { icon: string; label: st
 
 
 export function Menu({ onClose, page, bottom = 0 }: { onClose: () => void; page?: boolean; bottom?: number }) {
-  const { pro, openPro, restore, confirm, wipe, toast, prefs, setPrefs } = useStore();
+  const { pro, openPro, restore, confirm, wipe, toast, prefs, setPrefs, profile, setProfile, gym, setGym } = useStore();
+  const cfg = gym.rounds?.cfg || emptyRounds().cfg;
+  const editCfg = (fn: (c: typeof cfg) => void) => setGym((g) => { g.rounds = g.rounds || emptyRounds(); fn(g.rounds.cfg); });
+  const num = (v: string, lo: number, hi: number) => { const n = Math.round(Number(v.replace(/[^0-9]/g, ''))); return n >= lo && n <= hi ? n : 0; };
   const insets = useSafeAreaInsets();
   const bk = useBackup();
   const [what, setWhat] = useState(false);
@@ -98,6 +105,31 @@ export function Menu({ onClose, page, bottom = 0 }: { onClose: () => void; page?
                   </View>
                 </Press>
               )}
+
+              {/* About you: used to estimate calories burnt in workouts */}
+              <View style={styles.aboutCard}>
+                <Txt size={17} font="semibold">{R_.aboutYou}</Txt>
+                <View style={styles.aboutRow}>
+                  <View style={styles.aboutField}>
+                    <Txt size={12.5} color={colors.muted}>{R_.height}</Txt>
+                    <TextInput style={styles.aboutIn} keyboardType="number-pad" maxLength={3} placeholder="Add" placeholderTextColor={colors.faint} selectionColor={ACCENT.workout} defaultValue={profile.heightCm ? String(profile.heightCm) : ''} onEndEditing={(e) => { const n = num(e.nativeEvent.text, 100, 230); if (n) setProfile((p) => { p.heightCm = n; }); }} accessibilityLabel={R_.height} />
+                  </View>
+                  <View style={styles.aboutField}>
+                    <Txt size={12.5} color={colors.muted}>{R_.weight}</Txt>
+                    <TextInput style={styles.aboutIn} keyboardType="number-pad" maxLength={3} selectionColor={ACCENT.workout} defaultValue={String(profile.weightKg || 70)} onEndEditing={(e) => { const n = num(e.nativeEvent.text, 30, 250); if (n) setProfile((p) => { p.weightKg = n; }); }} accessibilityLabel={R_.weight} />
+                  </View>
+                </View>
+                <View style={styles.aboutField}>
+                  <Txt size={12.5} color={colors.muted}>{R_.goal}</Txt>
+                  <TextInput style={styles.aboutIn} keyboardType="number-pad" maxLength={4} selectionColor={ACCENT.workout} defaultValue={String(cfg.g)} onEndEditing={(e) => { const n = num(e.nativeEvent.text, 10, 2000); if (n) editCfg((x) => { x.g = n; }); }} accessibilityLabel={R_.goal} />
+                </View>
+                <Txt size={12.5} color={colors.faint} lh={1.45}>{R_.weightUse}</Txt>
+              </View>
+
+              <Label>{R_.sound}</Label>
+              <View style={styles.group}>
+                <Item icon="bell" label={R_.soundLine} right={<Switch value={cfg.sound !== false} onValueChange={(v) => editCfg((x) => { x.sound = v; })} trackColor={{ true: ACCENT.workout, false: 'rgba(255,255,255,0.18)' }} thumbColor="#FFFFFF" accessibilityLabel={R_.soundLine} />} />
+              </View>
 
               <Label>{M.backup}</Label>
               <View style={styles.group}>
@@ -206,5 +238,9 @@ const styles = StyleSheet.create({
   kgIn: { minWidth: 46, color: colors.fg, fontFamily: font.display, fontSize: 14, textAlign: 'right', paddingVertical: 0 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 38, paddingHorizontal: 12, borderRadius: 99, backgroundColor: colors.surf },
   edRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  aboutCard: { gap: 14, padding: 18, borderRadius: 22, marginBottom: 6, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  aboutRow: { flexDirection: 'row', gap: 10 },
+  aboutField: { flex: 1, gap: 6 },
+  aboutIn: { height: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line, color: colors.fg, fontFamily: font.light, fontSize: 18, paddingVertical: 0 },
   sq: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
 });

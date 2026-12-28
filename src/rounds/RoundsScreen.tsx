@@ -3,7 +3,7 @@
 // moving figure, a countdown (or a rep counter for weighted moves) and a calorie bar. The mix changes after
 // every round. Change Mode holds the plan, level, exercise times and settings; the count chip opens history.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Easing, NativeModules, ScrollView, StyleSheet, Switch, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, Easing, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SlidersHorizontal } from 'lucide-react-native';
@@ -404,7 +404,6 @@ function DoneView({ Q, rest, onAgain, onDone }: { Q: Sess; rest: boolean; onAgai
 
 // ---------- Change Mode: plan, level, the next round's times, other plans and settings (a light sheet) ----------
 function ModeSheet({ c, kg, onClose, edit, pro, openPro }: { c: Cfg; kg: number; onClose: () => void; edit: (fn: (c: Cfg) => void) => void; pro: boolean; openPro: (why?: string) => void }) {
-  const { profile, setProfile } = useStore();
   const insets = useSafeAreaInsets();
   const [plans, setPlans] = useState(false);
   const y = useRef(new Animated.Value(60)).current, fade = useRef(new Animated.Value(0)).current;
@@ -412,7 +411,6 @@ function ModeSheet({ c, kg, onClose, edit, pro, openPro }: { c: Cfg; kg: number;
   useBack(() => (plans ? setPlans(false) : onClose()));
   const w = cur(c), kit = kitOf(c), t = target(c, kg);
   const total = w.secs.reduce((a, b) => a + b, 0);
-  const num = (v: string, lo: number, hi: number) => { const n = Math.round(Number(v.replace(/[^0-9]/g, ''))); return n >= lo && n <= hi ? n : 0; };
   return (
     <Portal>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.72)', opacity: fade, zIndex: 80, elevation: 80 }]}>
@@ -421,7 +419,7 @@ function ModeSheet({ c, kg, onClose, edit, pro, openPro }: { c: Cfg; kg: number;
       <Animated.View style={[styles.lSheet, { paddingBottom: insets.bottom, transform: [{ translateY: y }], opacity: fade }]}>
         <View style={styles.lHead}>
           {plans ? <Press onPress={() => setPlans(false)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={R_.back}><Icon name="back" size={22} color="#000000" /></Press> : <View style={{ width: 72 }} />}
-          <Txt size={16} font="medium" color="#000000" center style={{ flex: 1 }}>{plans ? R_.ourPlans : R_.changeMode}</Txt>
+          <Txt size={16} font="headMed" color="#000000" center style={{ flex: 1 }}>{plans ? R_.ourPlans : R_.changeMode}</Txt>
           <Press onPress={onClose} style={styles.lDone} accessibilityLabel={R_.done}><Txt size={15} font="semibold" color="#FFFFFF">{R_.done}</Txt></Press>
         </View>
         {plans ? (
@@ -438,7 +436,7 @@ function ModeSheet({ c, kg, onClose, edit, pro, openPro }: { c: Cfg; kg: number;
           </ScrollView>
         ) : (
           <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 24 }}>
-            <Txt size={15} font="medium" color="#000000" style={styles.lH}>{R_.myPlan}</Txt>
+            <Txt size={15} font="headMed" color="#000000" style={styles.lH}>{R_.myPlan}</Txt>
             <View style={styles.lCard}>
               <View style={styles.seg}>
                 {KITS.map((n, i) => {
@@ -486,30 +484,11 @@ function ModeSheet({ c, kg, onClose, edit, pro, openPro }: { c: Cfg; kg: number;
                 <Press onPress={() => setPlans(true)} style={styles.explore} accessibilityLabel={R_.explore}><Txt size={15} font="semibold" color="#FFFFFF">{R_.explore}</Txt></Press>
               </View>
             </View>
-            <Txt size={15} font="medium" color="#000000" style={[styles.lH, { paddingTop: 30 }]}>{R_.settings}</Txt>
+            <Txt size={15} font="headMed" color="#000000" style={[styles.lH, { paddingTop: 30 }]}>{R_.safety}</Txt>
             <View style={styles.lCard}>
-              <Txt size={15} font="semibold" color="#000000">{R_.aboutYou}</Txt>
-              <View style={styles.two}>
-                <View style={{ flex: 1 }}>
-                  <Txt size={13} color="#4D4D4D">{R_.height}</Txt>
-                  <TextInput style={styles.inp} keyboardType="number-pad" maxLength={3} placeholder="Add" placeholderTextColor="#9A9A9A" defaultValue={profile.heightCm ? String(profile.heightCm) : ''} onEndEditing={(e) => { const n = num(e.nativeEvent.text, 100, 230); if (n) setProfile((p) => { p.heightCm = n; }); }} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Txt size={13} color="#4D4D4D">{R_.weight}</Txt>
-                  <TextInput style={styles.inp} keyboardType="number-pad" maxLength={3} defaultValue={String(profile.weightKg || 70)} onEndEditing={(e) => { const n = num(e.nativeEvent.text, 30, 250); if (n) setProfile((p) => { p.weightKg = n; }); }} />
-                </View>
-              </View>
-              <Txt size={13} color="#4D4D4D">{R_.goal}</Txt>
-              <TextInput style={styles.inp} keyboardType="number-pad" maxLength={4} defaultValue={String(c.g)} onEndEditing={(e) => { const n = num(e.nativeEvent.text, 10, 2000); if (n) edit((x) => { x.g = n; }); }} />
-              <Txt size={14} color="#4D4D4D" style={{ marginTop: 6 }}>{R_.weightUse}</Txt>
-              <Txt size={15} font="semibold" color="#000000" style={{ marginTop: 22 }}>{R_.sound}</Txt>
-              <View style={styles.set}>
-                <Txt size={16} font="medium" color="#000000" style={{ flex: 1 }}>{R_.soundLine}</Txt>
-                <Switch value={c.sound !== false} onValueChange={(v) => edit((x) => { x.sound = v; })} trackColor={{ true: EMBER, false: '#9A9A9A' }} thumbColor="#FFFFFF" />
-              </View>
-              <Txt size={15} font="semibold" color="#000000" style={{ marginTop: 22 }}>{R_.safety}</Txt>
-              <Txt size={15} color="#000000" style={{ marginTop: 6 }}>{w.care}</Txt>
+              <Txt size={15} color="#000000">{w.care}</Txt>
               <Txt size={12.5} color="#4D4D4D" style={{ marginTop: 10 }}>{R_.kcalNote(t.kcal)}</Txt>
+              <Txt size={12.5} color="#4D4D4D" style={{ marginTop: 6 }}>{R_.moved}</Txt>
             </View>
           </ScrollView>
         )}

@@ -837,7 +837,7 @@ export const content = {
     nextRound: 'Your next round', shuffle: 'Shuffle', reset: 'Reset', changes: 'The exercises change after every round.',
     weightTip: ' Start light, keep your back flat, and put the weight down if your grip or form slips.',
     otherQ: 'Have knee issues, arthritis or another health issue?', explore: 'Explore our other plans',
-    settings: 'Settings', aboutYou: 'About you', height: 'Height, cm', weight: 'Weight, kg', goal: 'Daily calorie burn goal, kcal',
+    settings: 'Settings', moved: 'Your height, weight, burn goal and sound are in Settings.', aboutYou: 'About you', height: 'Height, cm', weight: 'Weight, kg', goal: 'Daily calorie burn goal, kcal',
     weightUse: 'Your weight is used to estimate calories burnt.', sound: 'Sound', soundLine: 'Beeps and spoken names', safety: 'Safety advice',
     kcalNote: (k: number) => `Your next session aims for ${k} kcal. Calories are estimates.`,
     today: 'Today', noRounds: 'No rounds yet.', previous: 'Previous days', goalOf: (g: number) => `Goal ${g}`, goalReached: (g: number) => `Goal ${g} reached`,

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { InPress } from './Press';
 import { Text as RNText, TextProps, TextStyle } from 'react-native';
 import { colors, font as fonts } from '../constants/theme';
 import { typeFor } from '../helpers/type';
@@ -12,9 +13,10 @@ type Props = TextProps & {
   center?: boolean;
 };
 
-// All text in the app: Google Sans, with headings in Playfair Display (see helpers/type for the scale).
+// All text in the app: Google Sans, with headings and button labels in Unbounded (see helpers/type for the scale).
 export function Txt({ size = 14, lh, font = 'regular', color = colors.fg, spacing, center, style, children, ...rest }: Props) {
-  const t = typeFor(size, font, typeof children === 'string' ? children : undefined);
+  const inPress = useContext(InPress);
+  const t = typeFor(size, font, typeof children === 'string' ? children : undefined, inPress);
   const base: TextStyle = {
     fontFamily: t.family,
     fontSize: t.fs,
@@ -29,5 +31,5 @@ export function Txt({ size = 14, lh, font = 'regular', color = colors.fg, spacin
 
 // The small uppercase label above a block.
 export const Label = ({ children, color = colors.muted, style }: { children: string; color?: string; style?: TextStyle }) => (
-  <Txt size={11.5} font="bold" color={color} spacing={0.14} style={style}>{children.toUpperCase()}</Txt>
+  <Txt size={11.5} font="headMed" color={color} spacing={0.12} style={style}>{children.toUpperCase()}</Txt>
 );
