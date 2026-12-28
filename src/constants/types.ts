@@ -67,6 +67,7 @@ export type GymData = {
   steps?: Record<string, number>; // steps logged by hand, by day
   stepGoal?: number;
   walks?: { t: number; d: string; km: number; sec: number; steps: number; kcal: number }[]; // finished walks (last 60)
+  rounds?: import('../rounds/data').RoundsData; // the Rounds workout: settings and each day's finished rounds
 };
 
 /* ---------- food ---------- */

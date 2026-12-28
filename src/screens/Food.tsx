@@ -7,7 +7,6 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
 import { Portal } from '../components/Portal';
-import { burnSuggestions } from '../components/workout/BurnSheet';
 import { manualOn } from '../helpers/gym';
 import { useBack } from '../components/useBack';
 import { AddFoodSheet, MaintSheet, MaintWizard } from '../components/food/CalorieSheets';
@@ -22,7 +21,7 @@ import { Label, Txt } from '../components/Txt';
 import { Btn, Chip, Field, ProTag, VegMark } from '../components/ui';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
-import { colors, font, VIOLET_SOLID } from '../constants/theme';
+import { colors, font } from '../constants/theme';
 import { Meal, Profile, Recipe } from '../constants/types';
 import { fmtK, longDay, nice, today, uid, weekKeys, WEEK } from '../helpers/dates';
 import { balance, bodyBurn, eatenOn, loggedOn, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
@@ -95,6 +94,17 @@ function MealSheet({ meal, day, onLog, onClose }: { meal: Meal; day: string; onL
 
 // mode 'calories': the tracker and meals. mode 'recipes': all recipes in a grid.
 // embedded: drawn inside Home's Log calories sheet (no scroll view of its own), with a link to Recipes.
+// Today's finished workout rounds not yet added to calories burnt, as one suggestion: the rounds since the
+// last one you added. Added rounds leave a marker (src 'r' + the last round's time), so they aren't offered again.
+function burnSuggestions(gym: ReturnType<typeof useStore>['gym'], k = today()) {
+  const marks = (gym.burn[k] || []).map((e) => e.src || '').filter((x) => x.startsWith('r')).map((x) => Number(x.slice(1)) || 0);
+  const after = marks.length ? Math.max(...marks) : 0;
+  const pending = (gym.rounds?.days[k] || []).filter((r) => r.at > after);
+  const kcal = Math.round(pending.reduce((a, r) => a + r.kcal, 0));
+  if (!pending.length || kcal < 1) return [];
+  return [{ src: 'r' + Math.max(...pending.map((r) => r.at)), n: C.roundsSugg(pending.length), k: kcal }];
+}
+
 // Your details and weight-loss goal, asked before the tracker. The daily deficit is the goal spread over the
 // weeks (7,700 kcal a kg), capped at 1,000 kcal a day, and never below 1,200 (women) or 1,500 (men) a day to eat.
 export const goalReady = (P: Profile) => !!(P.sex && P.age && P.weightKg && P.heightCm && P.loseKg && P.weeks);
@@ -526,7 +536,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout }
       {viewing ? <MealSheet key={viewing} day={day} meal={viewing} onClose={() => setViewing(null)} onLog={() => setLogging(viewing)} /> : null}
       {newMeal !== null ? (
         <Dialog onClose={() => setNewMeal(null)} eyebrow={Q.today} title={C.newMeal}>
-          <Field accent="#FBBF24" value={newMeal} onChangeText={setNewMeal} placeholder={C.mealNamePh} autoFocus maxLength={30} returnKeyType="done" onSubmitEditing={saveMeal} />
+          <Field accent="#34D399" value={newMeal} onChangeText={setNewMeal} placeholder={C.mealNamePh} autoFocus maxLength={30} returnKeyType="done" onSubmitEditing={saveMeal} />
           <View style={styles.ideas}>
             {C.mealIdeas.map((nm) => <Chip key={nm} small label={nm} on={newMeal === nm} onPress={() => setNewMeal(nm)} />)}
           </View>

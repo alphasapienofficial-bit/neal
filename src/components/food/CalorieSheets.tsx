@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
 import { Diet, DIET_CATS, DIET_NAMES, DIETS, FOOD_NAMES, FOODDB, inDiet } from '../../constants/foods';
-import { colors, VIOLET_SOLID } from '../../constants/theme';
+import { colors } from '../../constants/theme';
 import { FoodEntry, Meal, Profile } from '../../constants/types';
 import { fmtK, uid } from '../../helpers/dates';
 import { bodyBurn, maintFor, mealName, unitTxt } from '../../helpers/food';
@@ -92,7 +92,7 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
   const picks: Pick[] = ['all', ...DIETS, ...(food.mine.length ? ['mine' as const] : [])];
   return (
     <Sheet tall onClose={onClose} eyebrow={C.addTo(mealName(food, meal))} title={C.logTitle} footer={(close) => <Btn label={C.done} onPress={close} />}>
-      <Field accent="#FBBF24" placeholder={C.searchDishes} value={q} onChangeText={(v) => { setQ(v); setMore(1); if (v.trim() && !q.trim()) setDiet('all'); }} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
+      <Field accent="#34D399" placeholder={C.searchDishes} value={q} onChangeText={(v) => { setQ(v); setMore(1); if (v.trim() && !q.trim()) setDiet('all'); }} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
         {picks.map((d) => <Chip key={d} small label={d === 'mine' ? C.mine : d === 'all' ? 'All' : DIET_NAMES[d]} on={diet === d} onPress={() => choose(d)} />)}
       </ScrollView>
@@ -123,9 +123,9 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
       {rows.length > page.length ? <Btn label={C.showMore(rows.length - page.length)} kind="ghost" onPress={() => setMore((m) => m + 1)} /> : null}
       <View style={styles.custom}>
         <Txt size={15} font="bold">{C.custom}</Txt>
-        <Field accent="#FBBF24" placeholder={C.customName} value={cName} onChangeText={(v) => { setCName(v); setErr(''); }} maxLength={60} />
+        <Field accent="#34D399" placeholder={C.customName} value={cName} onChangeText={(v) => { setCName(v); setErr(''); }} maxLength={60} />
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <View style={{ flex: 1 }}><Field accent="#FBBF24" placeholder={C.customKcal} value={cKcal} onChangeText={(v) => { setCKcal(v.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} /></View>
+          <View style={{ flex: 1 }}><Field accent="#34D399" placeholder={C.customKcal} value={cKcal} onChangeText={(v) => { setCKcal(v.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} /></View>
           <Btn label={C.customSave} onPress={addCustom} small style={{ height: 52 }} />
         </View>
         {err ? <Txt size={13} color={colors.danger}>{err}</Txt> : null}
@@ -156,7 +156,7 @@ export function MaintSheet({ onClose, onCalc, onSaved }: { onClose: () => void; 
         <Txt size={38} font="display" color={colors.white}>{fmtK(b.kcal)}</Txt>
         <Txt size={13} color={colors.muted}>{profile.own ? C.maintOwn : b.personal ? C.maintCalc : C.maintRough}</Txt>
       </View>
-      <Field accent="#FBBF24" label={C.maintEnter} value={v} placeholder="2000" onChangeText={(t) => { setV(t.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} error={err} />
+      <Field accent="#34D399" label={C.maintEnter} value={v} placeholder="2000" onChangeText={(t) => { setV(t.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} error={err} />
       <Txt size={12.5} color={colors.muted} lh={1.5}>{C.maintNote}</Txt>
     </Sheet>
   );
@@ -198,11 +198,11 @@ export function MaintWizard({ onClose, onSaved }: { onClose: () => void; onSaved
       <View style={styles.bar}><View style={{ width: `${((step + 1) / 4) * 100}%`, height: '100%' }}><Grad radius={99} x2={1} y2={0} /></View></View>
       {step === 0 ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Field accent="#FBBF24" label={C.height} value={h} onChangeText={(t) => setH(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="170" autoFocus /></View>
-          <View style={{ flex: 1 }}><Field accent="#FBBF24" label={C.weight} value={w} onChangeText={(t) => setW(t.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" maxLength={5} placeholder="70" /></View>
+          <View style={{ flex: 1 }}><Field accent="#34D399" label={C.height} value={h} onChangeText={(t) => setH(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="170" autoFocus /></View>
+          <View style={{ flex: 1 }}><Field accent="#34D399" label={C.weight} value={w} onChangeText={(t) => setW(t.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" maxLength={5} placeholder="70" /></View>
         </View>
       ) : step === 1 ? (
-        <Field accent="#FBBF24" big label={C.age} value={a} onChangeText={(t) => setA(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="30" autoFocus />
+        <Field accent="#34D399" big label={C.age} value={a} onChangeText={(t) => setA(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="30" autoFocus />
       ) : step === 2 ? (
         <>
           <Label>{C.sex}</Label>
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   backChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 32, paddingHorizontal: 12, borderRadius: 99, backgroundColor: 'rgba(247,247,247,0.05)', borderWidth: 1, borderColor: 'rgba(247,247,247,0.14)' },
   list: { borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.line },
-  plus: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET_SOLID, boxShadow: '0px 0px 12px 0px rgba(124,58,237,0.45)' },
+  plus: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#34D399', boxShadow: '0px 0px 12px 0px rgba(52,211,153,0.45)' },
   custom: { gap: 10, padding: 14, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1, borderColor: 'rgba(247,247,247,0.14)' },
   now: { alignItems: 'center', gap: 2, paddingVertical: 10 },
   bar: { height: 5, borderRadius: 99, backgroundColor: colors.surf3, overflow: 'hidden' },

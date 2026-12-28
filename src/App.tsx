@@ -18,11 +18,10 @@ import { Press } from './components/Press';
 import { Txt } from './components/Txt';
 import { Icon } from './components/Icon';
 import { colors } from './constants/theme';
-import { StepsSheet } from './screens/Steps';
 import { BreatheScreen } from './screens/Breathe';
 import { MeditateScreen } from './screens/Meditate';
 import { Menu } from './screens/Menu';
-import { WorkoutScreen } from './screens/Workout';
+import { RoundsScreen } from './rounds/RoundsScreen';
 import { StoreProvider, useStore } from './store';
 
 function Main() {
@@ -32,12 +31,9 @@ function Main() {
   const [splash, setSplash] = useState(true);
   const [tab, setTab] = useState<Tab>('workout');
   const [foodAdd, setFoodAdd] = useState(0);
-  const [burn, setBurn] = useState(false);
   const [workoutPlay, setWorkoutPlay] = useState(0);
-  const [workoutPlan] = useState(0);
   const [calmPlay, setCalmPlay] = useState(0);
   const [breathePlay, setBreathePlay] = useState(0);
-  const [steps, setSteps] = useState(false); // the Log steps sheet
   const [recipes, setRecipes] = useState(false); // the Recipes page, from Calories
   // The last page open in each section, so the nav returns you there.
   const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ workout: 'workout', calm: 'meditate', track: 'food', settings: 'settings' });
@@ -47,7 +43,6 @@ function Main() {
   const navSpace = NAV_H + insets.bottom + 12;
   const go = (t: Tab) => {
     // Steps is a sheet, not a screen
-    if (t === 'steps') { setSteps(true); return; }
     setTab(t);
     const g = (Object.keys(GROUPS) as Group[]).find((k) => GROUPS[k].includes(t));
     if (g) setLastIn((l) => ({ ...l, [g]: t }));
@@ -82,7 +77,7 @@ function Main() {
         <>
           <TopBar tab={tab} onTab={go} />
           <Animated.View style={styles.body}>
-            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><WorkoutScreen play={workoutPlay} plan={workoutPlan} burn={burn} setBurn={setBurn} bottom={navSpace} /></View>
+            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={navSpace} /></View>
             <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={navSpace} visible={tab === 'meditate'} onTab={go} /></View>
             <View style={page('breathe')} pointerEvents={pe('breathe')} {...ax('breathe')}><BreatheScreen play={breathePlay} bottom={navSpace} visible={tab === 'breathe'} onTab={go} /></View>
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} bottom={bottom + 50} onWorkout={() => setTab('workout')} /></View>
@@ -100,7 +95,6 @@ function Main() {
           ) : null}
           <BottomNav tab={tab} onGroup={onGroup} add={fab} />
           {recipes ? <RecipesPage onClose={() => setRecipes(false)} /> : null}
-          {steps ? <StepsSheet onClose={() => setSteps(false)} /> : null}
 
         </>
       ) : null}

@@ -24,6 +24,9 @@ const isNumber = (t?: string) => {
 
 export function typeFor(size: number, font: FontKey, text?: string) {
   let fs: number, lh: number, track: number;
+  // big numbers (timers, calorie totals, counts) are set in light Unbounded
+  if (size >= 36 && (isNumber(text) || font === 'light')) return { family: fonts.light, fs: Math.round(size * 0.9), lh: 1.05, track: -0.03, serif: true };
+  if (font === 'light' || font === 'headReg' || font === 'headMed') { const s0 = STEPS.find(([min]) => size >= min)!; return { family: fonts[font], fs: Math.round(s0[1] * 0.9), lh: s0[2], track: -0.01, serif: true }; }
   if (size >= 36) { fs = Math.round(size * 0.86); lh = 1.1; track = -0.02; }
   else { const s = STEPS.find(([min]) => size >= min)!; [, fs, lh, track] = s; }
   // Unbounded for headings ("head", and bold or display text at section size and up) and for numbers set in

@@ -16,10 +16,6 @@ const patch = (file, fn) => {
 patch(`${main}/AndroidManifest.xml`, (x) => x.replace('<application', `<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
-    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
 
     <application`));
 
@@ -128,6 +124,9 @@ function cutFont(out, url, weight, fallback) {
   }
 }
 cutFont('Unbounded600.ttf', 'https://raw.githubusercontent.com/google/fonts/main/ofl/unbounded/Unbounded%5Bwght%5D.ttf', 600, 'resources/fonts/Unbounded500.ttf');
+// Light and Regular Unbounded, for big numbers (timers, calories) and segmented buttons, as in the Rounds design.
+cutFont('Unbounded300.ttf', 'https://raw.githubusercontent.com/google/fonts/main/ofl/unbounded/Unbounded%5Bwght%5D.ttf', 300, 'resources/fonts/Unbounded500.ttf');
+cutFont('Unbounded400.ttf', 'https://raw.githubusercontent.com/google/fonts/main/ofl/unbounded/Unbounded%5Bwght%5D.ttf', 400, 'resources/fonts/Unbounded500.ttf');
 
 // Signs release builds with the private upload key, which stays out of git.
 const keys = process.env.REVYBE_KEYS;
@@ -145,69 +144,91 @@ if (keys) {
     .replace(/(buildTypes[\s\S]*release \{[\s\S]*?)signingConfig signingConfigs\.debug/, '$1signingConfig signingConfigs.release'));
 }
 
-// Go for a walk: counts steps with the phone's own step sensor and sends them to the app as 'steps' events.
+// Rounds: spoken exercise names (Android text-to-speech), beeps (a short sine tone) and keeping the screen on.
 const pkgDir = `${main}/java/com/alphasapien/revybe`;
 mkdirSync(pkgDir, { recursive: true });
-writeFileSync(`${pkgDir}/StepCounterModule.kt`, `package com.alphasapien.revybe
+writeFileSync(`${pkgDir}/VoiceModule.kt`, `package com.alphasapien.revybe
 
-import android.content.Context
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.speech.tts.TextToSpeech
+import android.view.WindowManager
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
-import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
-import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.facebook.react.uimanager.ViewManager
+import java.util.Locale
 
-class StepCounterModule(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx), SensorEventListener {
-  private val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-  private val sensor: Sensor? = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
-  private var base = -1f
+class VoiceModule(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx) {
+  private var tts: TextToSpeech? = null
+  private var ready = false
 
-  override fun getName() = "StepCounter"
+  override fun getName() = "Voice"
 
-  @ReactMethod fun isAvailable(p: Promise) { p.resolve(sensor != null) }
-
-  @ReactMethod fun start() {
-    if (sensor == null) return
-    base = -1f
-    sm.unregisterListener(this)
-    sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+  private fun ensure() {
+    if (tts != null) return
+    tts = TextToSpeech(ctx) { status ->
+      ready = status == TextToSpeech.SUCCESS
+      if (ready) tts?.language = Locale.US
+    }
   }
 
-  @ReactMethod fun stop() { sm.unregisterListener(this) }
+  @ReactMethod fun prepare() { ensure() }
 
-  // whether the screen is on: the walk keeps going with the screen off, and pauses if you switch apps
-  @ReactMethod fun isScreenOn(p: Promise) {
-    val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-    p.resolve(pm.isInteractive)
+  @ReactMethod fun say(text: String) {
+    ensure()
+    if (ready) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "rounds")
   }
 
-  @ReactMethod fun addListener(name: String) {}
-  @ReactMethod fun removeListeners(count: Double) {}
+  @ReactMethod fun hush() { tts?.stop() }
 
-  override fun onSensorChanged(e: SensorEvent) {
-    val total = e.values[0]
-    if (base < 0f) base = total
-    if (!ctx.hasActiveReactInstance()) return
-    ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java).emit("steps", (total - base).toDouble())
+  // a short sine tone that fades out
+  @ReactMethod fun beep(freq: Double, ms: Double) {
+    Thread {
+      try {
+        val rate = 44100
+        val n = (rate * ms / 1000.0).toInt().coerceAtLeast(200)
+        val buf = ShortArray(n)
+        for (i in 0 until n) {
+          val fade = 1.0 - i.toDouble() / n
+          buf[i] = (Math.sin(2.0 * Math.PI * freq * i / rate) * 12000.0 * fade * fade).toInt().toShort()
+        }
+        val track = AudioTrack.Builder()
+          .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+          .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+          .setBufferSizeInBytes(n * 2)
+          .setTransferMode(AudioTrack.MODE_STATIC)
+          .build()
+        track.write(buf, 0, n)
+        track.play()
+        Thread.sleep(ms.toLong() + 60)
+        track.release()
+      } catch (e: Exception) {}
+    }.start()
   }
 
-  override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+  // keeps the screen on while a round runs
+  @ReactMethod fun keepAwake(on: Boolean) {
+    val act = ctx.currentActivity ?: return
+    act.runOnUiThread {
+      if (on) act.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      else act.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+  }
 
-  override fun invalidate() { sm.unregisterListener(this); super.invalidate() }
+  override fun invalidate() { tts?.shutdown(); tts = null; super.invalidate() }
 }
 
-class StepCounterPackage : ReactPackage {
-  override fun createNativeModules(ctx: ReactApplicationContext): List<NativeModule> = listOf(StepCounterModule(ctx))
+class VoicePackage : ReactPackage {
+  override fun createNativeModules(ctx: ReactApplicationContext): List<NativeModule> = listOf(VoiceModule(ctx))
   override fun createViewManagers(ctx: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }
 `);
-patch(`${pkgDir}/MainApplication.kt`, (x) => x.replace(/PackageList\(this\)\.packages\.apply \{/, 'PackageList(this).packages.apply {\n          add(StepCounterPackage())'));
+// Android 11+ only lets the app reach the text-to-speech engine if it says so
+patch(`${main}/AndroidManifest.xml`, (x) => x.replace('<application', '<queries>\n        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>\n    </queries>\n    <application'));
+patch(`${pkgDir}/MainApplication.kt`, (x) => x.replace(/PackageList\(this\)\.packages\.apply \{/, 'PackageList(this).packages.apply {\n          add(VoicePackage())'));
 
 console.log('android prepared');

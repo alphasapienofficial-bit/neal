@@ -3,7 +3,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
-import { colors, VIOLET } from '../constants/theme';
+import { ACCENT, colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
 import { MeditateIcon } from './MeditateIcon';
 import { BookOpen, Dumbbell, Flame, Footprints, Moon, Settings, Wind } from 'lucide-react-native';
@@ -40,10 +40,10 @@ export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find(
 
 type IconC = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
 const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
-  workout: { Ic: Dumbbell, color: '#FB923C' },
-  breathe: { Ic: Wind, color: '#60A5FA' },
-  meditate: { Ic: MeditateIcon, color: '#A5B4FC' },
-  food: { Ic: Flame, color: '#FBBF24' },
+  workout: { Ic: Dumbbell, color: '#FF5B2E' },
+  breathe: { Ic: Wind, color: '#5AC8FA' },
+  meditate: { Ic: MeditateIcon, color: '#8B8FFF' },
+  food: { Ic: Flame, color: '#34D399' },
   sleep: { Ic: Moon, color: '#22D3EE' },
   steps: { Ic: Footprints, color: '#34D399' },
   recipes: { Ic: BookOpen, color: '#34D399' },
@@ -123,7 +123,7 @@ export function BottomNav({ tab, onGroup, add, bar = true }: { tab: Tab; onGroup
             <Press key={id} to={0.92} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={styles.tab}>
               <View style={styles.pill}>
                 {/* the white fill is always there and only fades in, so Android draws it round from the start */}
-                <View pointerEvents="none" style={[styles.pillFill, { opacity: on ? 1 : 0 }]} />
+                <View pointerEvents="none" style={[styles.pillFill, { opacity: on ? 1 : 0, backgroundColor: ACCENT[tab as keyof typeof ACCENT] || '#F5F5F7' }]} />
                 <Ic size={22} color={on ? '#0A0A0A' : 'rgba(245,245,247,0.75)'} strokeWidth={on ? 2.4 : 2} />
               </View>
             </Press>
