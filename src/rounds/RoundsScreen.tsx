@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Flame, Footprints, Repeat, SlidersHorizontal } from 'lucide-react-native';
 import { WalkScreen } from '../components/workout/Walk';
 import { content } from '../constants/content';
@@ -47,6 +47,8 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
   const [back, setBack] = useState(false); // the setup side of the card
   const [mode, setMode] = useState(false);
   const [walk, setWalk] = useState(false); // Go for a walk
+  const [picker, setPicker] = useState(false); // the plan picker
+  const [shine, setShine] = useState(0); // shimmers the plan card after a change
   const [hist, setHist] = useState(false);
   const [view, setView] = useState<'home' | 'run' | 'done'>('home');
   const [, force] = useState(0);
@@ -220,34 +222,14 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
           <View style={styles.setup}>
             <View style={styles.bk}>
               <Press onPress={() => flip(false)} style={styles.backBtn} accessibilityLabel={R_.back}><Icon name="back" size={22} /></Press>
-              <Txt size={16} center style={{ flex: 1 }}>{R_.planQ}</Txt>
+              <Txt size={16} center style={{ flex: 1 }}>{R_.setupQ}</Txt>
               <Press onPress={() => setMode(true)} style={styles.backBtn} accessibilityLabel={R_.changeMode}><SlidersHorizontal size={20} color={colors.fg} strokeWidth={1.9} /></Press>
             </View>
-            {/* the plan, changed right here: Healthy, Knee care or Recovery; a new plan starts at level 1 */}
-            <View style={styles.bar}>
-              {PLANS.map((g, i) => {
-                if (!g) return null;
-                const on = c.p === i;
-                return (
-                  <Press key={g.short} onPress={() => { if (!on) edit((x) => { x.p = i; x.l = 1; x.b = 0; ease(x, kg); shuffle(x); }); }} style={[styles.barBtn, on && styles.barOn]} accessibilityState={{ selected: on }} accessibilityLabel={g.name}>
-                    <Txt size={14} font="medium" color={on ? '#000000' : colors.muted} numberOfLines={1}>{g.short}</Txt>
-                  </Press>
-                );
-              })}
-            </View>
-            <Txt size={16} center style={{ marginTop: 10 }}>{R_.use}</Txt>
-            <View style={styles.bar}>
-              {KITS.map((n, i) => {
-                const on = kit === i, dis = !hasKit(c, i);
-                return (
-                  <Press key={n} disabled={dis} onPress={() => (kitPro(i) ? openPro(R_.proWhy) : edit((x) => { if (x.e !== i) { x.e = i; ease(x, kg); shuffle(x); } }))} style={[styles.barBtn, { flex: i === 0 ? 1.25 : 1 }, on && styles.barOn, dis && { opacity: 0.35 }]} accessibilityState={{ selected: on }} accessibilityLabel={n}>
-                    <Txt size={14} font="medium" color={on ? '#000000' : colors.muted} numberOfLines={1}>{n}</Txt>
-                    {kitPro(i) && !on ? <View style={styles.proDot} /> : null}
-                  </Press>
-                );
-              })}
-            </View>
-            <Txt size={16} center style={{ marginTop: 10 }}>{c.p > 1 ? R_.levelFor(PLANS[c.p]!.short) : R_.level}</Txt>
+            {/* your plan, with Change (opens the plan picker); it shimmers when the plan changes */}
+            <PlanCard p={c.p} shine={shine} onChange={() => setPicker(true)} />
+            {/* what you'll use, as a dropdown: No equipment, Dumbbells, Kettlebell */}
+            <KitSelect c={c} kit={kit} pro={kitPro} onPro={() => openPro(R_.proWhy)} onPick={(i) => edit((x) => { if (x.e !== i) { x.e = i; ease(x, kg); shuffle(x); } })} />
+            <Txt size={16} center style={{ marginTop: 10 }}>{R_.level}</Txt>
             <View style={styles.bar}>
               {[1, 2, 3, 4, 5].map((l) => {
                 const on = c.l === l;
@@ -290,6 +272,7 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
           </Press>
         </View>
       ) : null}
+      {picker ? <PlanPicker p={c.p} onClose={() => setPicker(false)} onPick={(i) => { setPicker(false); if (i !== c.p) { edit((x) => { x.p = i; x.l = 1; x.b = 0; ease(x, kg); shuffle(x); }); setTimeout(() => setShine((n) => n + 1), 280); } }} /> : null}
       {walk ? <WalkScreen onClose={() => setWalk(false)} /> : null}
       {view === 'run' && R ? <RunView R={R} Q={Q} kg={kg} todayK={now.k} goalDay={c.g} stop={stop} waiting={waiting()} count={R.goal[R.i] ? count() : 0}
         onPause={() => (R.goal[R.i] && !waiting() ? finish() : pause(!R.paused))} onSkip={skip} onEnd={endAsk} onKeep={() => { setStop(false); pause(false); }} onQuit={leave}
@@ -540,12 +523,111 @@ function HistorySheet({ data, onClose }: { data: RoundsData; onClose: () => void
   );
 }
 
+// Your plan on the setup screen: who it's for in plain words, and Change. A light sweeps across it when the
+// plan changes, so you can see it took.
+const PLAN_COPY = [null, { title: 'Everyday plan', sub: 'For most healthy adults. Builds up to running on the spot.' }, { title: 'Knee-friendly plan', sub: 'For a knee injury or arthritis. No jumping or deep squats.' }, { title: 'Gentle recovery plan', sub: 'For feeling weak or getting over an illness. Mostly seated at first.' }];
+function PlanCard({ p, shine, onChange }: { p: number; shine: number; onChange: () => void }) {
+  const x = useRef(new Animated.Value(0)).current;
+  const [w, setW] = useState(320);
+  useEffect(() => {
+    if (!shine) return;
+    x.setValue(0);
+    Animated.timing(x, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
+  }, [shine, x]);
+  const copy = PLAN_COPY[p] || PLAN_COPY[1]!;
+  return (
+    <View style={styles.plan} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Txt size={11.5} font="headMed" color={EMBER} spacing={0.12}>{R_.yourPlan}</Txt>
+        <Txt size={17} font="semibold">{copy.title}</Txt>
+        <Txt size={12.5} color={colors.muted} lh={1.4}>{copy.sub}</Txt>
+      </View>
+      <Press onPress={onChange} to={0.95} style={styles.planBtn} accessibilityLabel={R_.changePlan}>
+        <Txt size={13.5} font="semibold">{R_.change}</Txt>
+      </Press>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: x.interpolate({ inputRange: [0, 0.1, 0.9, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-w * 0.6, w * 1.1] }) }] }]}>
+        <Svg width={w * 0.5} height="100%">
+          <Defs>
+            <LinearGradient id="planShine" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor={EMBER} stopOpacity={0} /><Stop offset="0.5" stopColor={EMBER} stopOpacity={0.35} /><Stop offset="1" stopColor={EMBER} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width="100%" height="100%" fill="url(#planShine)" />
+        </Svg>
+      </Animated.View>
+    </View>
+  );
+}
+
+// The plan picker: the three plans with who each is for; picking one closes it.
+function PlanPicker({ p, onClose, onPick }: { p: number; onClose: () => void; onPick: (i: number) => void }) {
+  return (
+    <Sheet onClose={onClose} title={R_.pickTitle}>
+      <View style={{ gap: 10 }}>
+        <Txt size={13.5} color={colors.muted} lh={1.45}>{R_.pickIntro}</Txt>
+        {PLAN_COPY.map((g, i) => {
+          if (!g) return null;
+          const on = p === i;
+          return (
+            <Press key={g.title} onPress={() => onPick(i)} to={0.98} style={[styles.pick, on && { borderColor: EMBER }]} accessibilityState={{ selected: on }} accessibilityLabel={g.title}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Txt size={16} font="semibold">{g.title}</Txt>
+                <Txt size={13} color={colors.muted} lh={1.4}>{g.sub}</Txt>
+              </View>
+              <View style={[styles.pickDot, on && { borderColor: EMBER, backgroundColor: EMBER }]}>{on ? <Icon name="check" size={13} color="#000000" /> : null}</View>
+            </Press>
+          );
+        })}
+        <Txt size={12} color={colors.faint} lh={1.45}>{R_.plansCheck}</Txt>
+      </View>
+    </Sheet>
+  );
+}
+
+// What you'll use, as a dropdown. Kits a plan doesn't have at this level are greyed out; Pro ones show a dot.
+const KIT_ORDER = [0, 2, 1]; // No equipment, Dumbbells, Kettlebell
+function KitSelect({ c, kit, pro, onPro, onPick }: { c: Cfg; kit: number; pro: (i: number) => boolean; onPro: () => void; onPick: (i: number) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ zIndex: 20, elevation: 20 }}>
+      <Press onPress={() => setOpen((o) => !o)} to={0.98} style={styles.sel} accessibilityLabel={`${R_.use} ${KITS[kit]}`} accessibilityState={{ expanded: open }}>
+        <View style={{ flex: 1 }}>
+          <Txt size={12} color={colors.muted}>{R_.use}</Txt>
+          <Txt size={16} font="medium">{KITS[kit]}</Txt>
+        </View>
+        <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="chev" size={16} color={colors.muted} /></View>
+      </Press>
+      {open ? (
+        <View style={styles.menu}>
+          {KIT_ORDER.map((i) => {
+            const on = kit === i, dis = !hasKit(c, i);
+            return (
+              <Press key={i} disabled={dis} onPress={() => { setOpen(false); if (pro(i)) onPro(); else onPick(i); }} style={[styles.menuRow, dis && { opacity: 0.35 }]} accessibilityState={{ selected: on, disabled: dis }} accessibilityLabel={KITS[i]}>
+                <Txt size={15} font={on ? 'semibold' : 'regular'} style={{ flex: 1 }} color={on ? EMBER : colors.fg}>{KITS[i]}</Txt>
+                {pro(i) ? <View style={styles.proTag}><Txt size={10} font="bold" color="#000000">PRO</Txt></View> : on ? <Icon name="check" size={15} color={EMBER} /> : null}
+              </Press>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   orbShadow: { boxShadow: '0px 30px 90px -24px rgba(255,91,46,0.25)' },
   play: { borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: EMBER },
   count: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 16, borderRadius: 99, backgroundColor: '#121213', borderWidth: 1, borderColor: '#2C2C2E' },
   badges: { flexDirection: 'row', gap: 8 },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  planBtn: { height: 38, paddingHorizontal: 16, borderRadius: 19, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: colors.surf, borderWidth: 1.5, borderColor: colors.line },
+  pickDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.lineHi },
+  sel: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 60, paddingHorizontal: 16, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  menu: { position: 'absolute', top: 66, left: 0, right: 0, padding: 6, borderRadius: 18, backgroundColor: '#1A1A1D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 18px 40px rgba(0,0,0,0.6)' },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 12, borderRadius: 12 },
+  proTag: { paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: 'center', backgroundColor: EMBER },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 11, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   countN: { minWidth: 34, height: 34, paddingHorizontal: 9, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: EMBER },
   countRule: { width: 1, height: 18, backgroundColor: '#3A3A3D' },
