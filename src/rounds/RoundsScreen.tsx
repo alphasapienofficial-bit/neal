@@ -10,13 +10,14 @@ import { Flame, Footprints, Repeat, SlidersHorizontal } from 'lucide-react-nativ
 import { WalkScreen } from '../components/workout/Walk';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
-import { today } from '../helpers/dates';
+import { today, weekKeys } from '../helpers/dates';
 import { useStore } from '../store';
 import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { BELOW_H, GlossOrb, startOrbSize } from '../components/StartFlow';
+import { HomeHero } from '../components/HomeHero';
 import { CalmTabs } from '../screens/Meditate';
 import { Tab } from '../constants/types';
 import { Txt } from '../components/Txt';
@@ -200,10 +201,12 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
   const hint = (kit ? R_.startLight(LIGHT[kit][c.p]?.[c.l - 1] || '', kit === 2) : c.p === 3 && c.l < 3 ? R_.kbLater : '') + (t.rounds > t.hi ? R_.moreThan(w.aim) : R_.suggests(w.aim));
   const rotY = rot.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] });
   const navBottom = NAV_H + insets.bottom + 10;
+  const weekKcal = Math.round(weekKeys().reduce((a, d) => a + (gym.rounds?.days[d] || []).reduce((b, r) => b + r.kcal, 0) + (gym.walks || []).filter((x) => x.d === d).reduce((b, x) => b + (x.kcal || 0), 0), 0));
 
   const home = (
-    <View style={[styles.wrap, { paddingBottom: bottom }]}>
-      <Animated.View style={{ width: '100%', alignItems: 'center', transform: [{ perspective: 1100 }, { rotateY: rotY }] }}>
+    <View style={[styles.wrap, { paddingBottom: bottom }, !back && { justifyContent: 'flex-start', paddingTop: 6 }]}>
+      {!back ? <HomeHero accent={EMBER} id="wHero" done={(d) => (gym.rounds?.days[d]?.length || 0) > 0 || (gym.walks || []).some((x) => x.d === d)} stat={weekKcal ? `${weekKcal} kcal` : undefined} /> : null}
+      <Animated.View style={[{ width: '100%', alignItems: 'center', transform: [{ perspective: 1100 }, { rotateY: rotY }] }, !back && { flex: 1, justifyContent: 'center' }]}>
         {!back ? (
           <View style={{ alignItems: 'center', gap: 14 }}>
             {/* the glossy black orb with the ember play button, then the Workout / Meditate / Breathe tabs */}

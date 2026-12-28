@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { MeditateIcon } from '../components/MeditateIcon';
+import { HomeHero } from '../components/HomeHero';
 import { LastLine, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
@@ -87,6 +88,7 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
         <StartStage
           size={orbSize}
           bottom={bottom}
+          top={<HomeHero accent={SECTION.meditate} id="mHero" done={(k) => (calm[k]?.min || 0) - (calm[k]?.b || 0) > 0} />}
           object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startMeditate} onPress={flow.open} accent={SECTION.meditate} id="mOrb" />}
           below={
             <>

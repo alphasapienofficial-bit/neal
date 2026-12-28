@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { CalmTabs } from './Meditate';
+import { HomeHero } from '../components/HomeHero';
 import { LastLine, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { Grad } from '../components/Grad';
 import { Tab } from '../constants/types';
@@ -104,6 +105,7 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
         <StartStage
           size={orbSize}
           bottom={bottom}
+          top={<HomeHero accent={SECTION.breathe} id="bHero" done={(k) => (calm[k]?.b || 0) > 0} />}
           object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} onPress={flow.open} accent={SECTION.breathe} id="bOrb" />}
           below={
             <>

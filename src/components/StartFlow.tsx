@@ -200,7 +200,7 @@ export function LastLine({ text }: { text: string }) {
 
 // The orb's size, the same on every screen that starts with one.
 // One orb size for Workout, Meditate and Breathe, so switching tabs under it doesn't move it.
-export const startOrbSize = (width: number, height: number) => Math.round(Math.max(200, Math.min(width * 0.84, height - 430, 400)));
+export const startOrbSize = (width: number, height: number) => Math.round(Math.max(190, Math.min(width * 0.8, height - 560, 380)));
 
 // Two short tabs with a white pill that slides to the open one. Each screen draws its own copy, so when a
 // screen comes into view the pill slides over from the other tab.
@@ -238,11 +238,14 @@ const slide = StyleSheet.create({
 // disc) at the given size, and a fixed-height area under it. The pair is centred in the screen, so with the
 // same size and the same area the object sits at exactly the same place on every screen.
 export const BELOW_H = 136;
-export function StartStage({ size, bottom, object, below }: { size: number; bottom: number; object: ReactNode; below: ReactNode }) {
+export function StartStage({ size, bottom, object, below, top }: { size: number; bottom: number; object: ReactNode; below: ReactNode; top?: ReactNode }) {
   return (
-    <View style={[stage.wrap, { paddingBottom: bottom }]}>
-      <View style={{ width: '100%', height: size, alignItems: 'center', justifyContent: 'center' }}>{object}</View>
-      <View style={stage.below}>{below}</View>
+    <View style={[stage.wrap, { paddingBottom: bottom }, top ? { justifyContent: 'flex-start', paddingTop: 6 } : null]}>
+      {top}
+      <View style={top ? { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', gap: 14 } : { width: '100%', alignItems: 'center', gap: 14 }}>
+        <View style={{ width: '100%', height: size, alignItems: 'center', justifyContent: 'center' }}>{object}</View>
+        <View style={stage.below}>{below}</View>
+      </View>
     </View>
   );
 }
