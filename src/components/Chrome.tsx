@@ -6,7 +6,7 @@ import { content } from '../constants/content';
 import { ACCENT, colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
 import { MeditateIcon } from './MeditateIcon';
-import { BookOpen, Dumbbell, Flame, Footprints, Moon, Settings, Wind } from 'lucide-react-native';
+import { BookOpen, Dumbbell, House, Flame, Footprints, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Fab } from './Fab';
 import { Grad, Shine } from './Grad';
@@ -56,7 +56,7 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   return (
     <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
       <View style={styles.titleRow}>
-        <Txt size={28} font="head" style={{ flex: 1 }}>{content.navShort[g]}</Txt>
+        <Txt size={28} font="head" style={{ flex: 1 }}>{g === 'workout' ? content.appName : content.navShort[g]}</Txt>
       </View>
       {row.length ? <View style={styles.tabs}>
         {row.map((p) => {
@@ -78,7 +78,7 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
 
 const N = content.navShort;
 const NAV: { id: Group; Ic: IconC; label: string }[] = [
-  { id: 'workout', Ic: Dumbbell, label: N.workout },
+  { id: 'workout', Ic: House, label: N.home },
   { id: 'track', Ic: Flame, label: N.track },
   { id: 'settings', Ic: Settings, label: N.settings },
 ];

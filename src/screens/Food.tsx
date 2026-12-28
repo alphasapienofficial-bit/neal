@@ -294,30 +294,53 @@ export function budgetToday(P: Profile, g: ReturnType<typeof useStore>['gym']) {
   return Math.max(0, maint - deficit + burntOn(g, today()));
 }
 
-// The Daily budget sheet, from the chip above the nav: how today's budget is worked out, then your details
-// and goal to change.
+// "How your deficit is calculated?", from the chip above the nav: a short explanation, your details and
+// goal to change, then today's sum in plain steps: what you burn, minus what you ate, is your deficit.
 function BudgetSheet({ onClose }: { onClose: () => void }) {
-  const { profile, gym } = useStore();
-  const { maint, deficit } = dailyGoal(profile);
-  const act = burntOn(gym, today());
-  const rows: [string, string][] = [[C.budgetBody, fmtK(maint)], [C.budgetAct, '+' + fmtK(act)], [C.budgetGoal, '−' + fmtK(deficit)]];
+  const { profile, gym, food } = useStore();
+  const k = today();
+  const { maint, deficit: goal } = dailyGoal(profile);
+  const act = burntOn(gym, k), ate = eatenOn(food, k), def = maint + act - ate;
+  const Step = ({ sign, label, sub, value, color }: { sign: string; label: string; sub?: string; value: string; color?: string }) => (
+    <View style={styles.hStep}>
+      <View style={styles.hSign}><Txt size={16} font="headMed" color={color || colors.fg}>{sign}</Txt></View>
+      <View style={{ flex: 1 }}>
+        <Txt size={14.5} font="medium">{label}</Txt>
+        {sub ? <Txt size={12} color={colors.muted}>{sub}</Txt> : null}
+      </View>
+      <Txt size={16} font="semibold" color={color || colors.fg}>{value}</Txt>
+    </View>
+  );
   return (
-    <Sheet onClose={onClose} eyebrow={C.budgetTitle} title={C.budgetHead(fmtK(budgetToday(profile, gym)))} tall>
-      <View style={{ gap: 16 }}>
-        <View style={styles.gCard}>
-          <Obsidian />
-          {rows.map(([l, v]) => (
-            <View key={l} style={styles.bLine}>
-              <Txt size={14} color={colors.muted} style={{ flex: 1 }}>{l}</Txt>
-              <Txt size={15} font="semibold">{`${v} kcal`}</Txt>
-            </View>
-          ))}
-          <View style={[styles.bLine, styles.bTotal]}>
-            <Txt size={14} font="semibold" style={{ flex: 1 }}>{C.budgetEq}</Txt>
-            <Txt size={17} font="semibold" color={GREEN}>{`${fmtK(budgetToday(profile, gym))} kcal`}</Txt>
-          </View>
+    <Sheet onClose={onClose} title={C.howTitle} tall>
+      <View style={{ gap: 18 }}>
+        <Txt size={15} color={colors.muted} lh={1.5}>{C.howIntro}</Txt>
+
+        <View style={{ gap: 10 }}>
+          <Label>{C.howDetails}</Label>
+          <GoalSetup inSheet onDone={onClose} />
         </View>
-        <GoalSetup inSheet onDone={onClose} />
+
+        <View style={{ gap: 10 }}>
+          <Label>{C.howToday}</Label>
+          <View style={styles.gCard}>
+            <Obsidian />
+            <Step sign="+" label={C.howBody} sub={C.howBodySub} value={fmtK(maint)} />
+            <Step sign="+" label={C.howAct} sub={C.howActSub} value={fmtK(act)} color={ACCENT.workout} />
+            <Step sign="−" label={C.howAte} sub={C.howAteSub} value={fmtK(ate)} />
+            <View style={[styles.hStep, styles.bTotal]}>
+              <View style={styles.hSign}><Txt size={16} font="headMed" color={def >= 0 ? GREEN : RED}>=</Txt></View>
+              <Txt size={15} font="semibold" style={{ flex: 1 }}>{def >= 0 ? C.defTitle : C.surTitle}</Txt>
+              <Txt size={20} font="light" color={def >= 0 ? GREEN : RED}>{`${fmtK(Math.abs(def))} kcal`}</Txt>
+            </View>
+          </View>
+          <View style={styles.badges}>
+            {loggedOn(food, k) ? <Badge color={def >= 0 ? GREEN : RED} text={def >= 0 ? C.badgeLose(pace(def)) : C.badgeGain(pace(def))} /> : null}
+            {goal ? <Badge color={colors.muted} text={C.badgeGoal(fmtK(goal))} /> : null}
+          </View>
+          <Txt size={13} color={colors.muted} lh={1.5}>{C.howGoal(fmtK(goal), fmtK(budgetToday(profile, gym)))}</Txt>
+          <Txt size={12} color={colors.faint} lh={1.5}>{C.howKg}</Txt>
+        </View>
       </View>
     </Sheet>
   );
@@ -654,6 +677,8 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
   half: { flex: 1, gap: 8, padding: 14, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
   def: { gap: 8, paddingTop: 18, paddingBottom: 6, alignItems: 'stretch' },
+  hStep: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  hSign: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2 },
   bLine: { flexDirection: 'row', alignItems: 'center', minHeight: 36 },
   bTotal: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, marginTop: 4 },
   bigRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },

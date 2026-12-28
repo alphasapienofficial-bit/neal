@@ -13,8 +13,8 @@ import { Splash } from './components/Splash';
 import { useBack } from './components/useBack';
 import { content } from './constants/content';
 import { Tab } from './constants/types';
-import { budgetToday, FoodScreen, goalReady } from './screens/Food';
-import { fmtK } from './helpers/dates';
+import { FoodScreen, goalReady } from './screens/Food';
+import { Info } from 'lucide-react-native';
 import { Press } from './components/Press';
 import { Txt } from './components/Txt';
 import { Icon } from './components/Icon';
@@ -26,7 +26,7 @@ import { RoundsScreen } from './rounds/RoundsScreen';
 import { StoreProvider, useStore } from './store';
 
 function Main() {
-  const { ready, profile, gym } = useStore();
+  const { ready, profile } = useStore();
   useAutoBackup(); // backs up quietly when the app goes to the background (Pro, signed in)
   const insets = useSafeAreaInsets();
   const [splash, setSplash] = useState(true);
@@ -88,9 +88,9 @@ function Main() {
           {/* Calories: a chip just above the nav with today's food budget; opens the Daily budget sheet */}
           {tab === 'food' && goalReady(profile) ? (
             <View pointerEvents="box-none" style={[styles.chipWrap, { bottom: NAV_H + insets.bottom + 10 }]}>
-              <Press onPress={() => setBudgetOpen((n) => n + 1)} to={0.95} style={styles.recipesChip} accessibilityLabel={content.cal.budgetChip(fmtK(budgetToday(profile, gym)))}>
-                <Icon name="flame" size={16} color="#34D399" />
-                <Txt size={13.5} font="semibold">{content.cal.budgetChip(fmtK(budgetToday(profile, gym)))}</Txt>
+              <Press onPress={() => setBudgetOpen((n) => n + 1)} to={0.95} style={styles.recipesChip} accessibilityLabel={content.cal.howChip}>
+                <Info size={16} color="#34D399" strokeWidth={2.4} />
+                <Txt size={13.5} font="semibold">{content.cal.howChip}</Txt>
                 <Icon name="chev" size={14} color={colors.muted} />
               </Press>
             </View>

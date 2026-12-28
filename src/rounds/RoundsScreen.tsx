@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { SlidersHorizontal } from 'lucide-react-native';
+import { Flame, Repeat, SlidersHorizontal } from 'lucide-react-native';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
 import { today } from '../helpers/dates';
@@ -203,16 +203,15 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
         {!back ? (
           <View style={{ alignItems: 'center', gap: 14 }}>
             {/* the glossy black orb with the ember play button, then the Workout / Meditate / Breathe tabs */}
-            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={() => flip(true)} id="wOrb" />
+            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={() => flip(true)} id="wOrb" extra={
+              // today: rounds and calories, as two small badges; they open the history
+              <Press onPress={() => setHist(true)} to={0.95} hitSlop={8} style={styles.badges} accessibilityLabel={`${R_.history}: ${now.n === 1 ? '1 round' : `${now.n} rounds`}, ${R_.kcalBurnt(Math.round(now.k))}`}>
+                <View style={styles.badge}><Repeat size={14} color={EMBER} strokeWidth={2.4} /><Txt size={13} font="headMed">{String(now.n)}</Txt></View>
+                <View style={styles.badge}><Flame size={14} color={EMBER} strokeWidth={2.4} /><Txt size={13} font="headMed">{`${Math.round(now.k)} kcal`}</Txt></View>
+              </Press>
+            } />
             <View style={{ height: BELOW_H, alignItems: 'center', gap: 14 }}>
             <CalmTabs tab="workout" onTab={onTab} />
-            {/* today: rounds and calories; opens the history */}
-            <Press onPress={() => setHist(true)} to={0.97} style={styles.count} accessibilityLabel={R_.history}>
-              <View style={styles.countN}><Txt size={15} font="headMed" color="#000000">{String(now.n)}</Txt></View>
-              <Txt size={14} font="medium" color="#D6D6D6">{now.n === 1 ? R_.roundDone : R_.roundsDone}</Txt>
-              <View style={styles.countRule} />
-              <Txt size={14} font="medium" color="#D6D6D6">{R_.kcalBurnt(Math.round(now.k))}</Txt>
-            </Press>
             </View>
           </View>
         ) : (
@@ -530,6 +529,8 @@ const styles = StyleSheet.create({
   orbShadow: { boxShadow: '0px 30px 90px -24px rgba(255,91,46,0.25)' },
   play: { borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: EMBER },
   count: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 16, borderRadius: 99, backgroundColor: '#121213', borderWidth: 1, borderColor: '#2C2C2E' },
+  badges: { flexDirection: 'row', gap: 8 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 11, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   countN: { minWidth: 34, height: 34, paddingHorizontal: 9, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: EMBER },
   countRule: { width: 1, height: 18, backgroundColor: '#3A3A3D' },
   setup: { width: '100%', maxWidth: 400, gap: 12 },

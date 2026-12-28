@@ -32,9 +32,23 @@ export function useStartFlow() {
 
 // The glossy black orb every section starts from: soft top light, a glow of the section's accent rising
 // from the bottom, a thin bright rim, the accent play circle and the title. Workout, Meditate and Breathe share it.
-export function GlossOrb({ size, accent, title, onPress, id }: { size: number; accent: string; title: string; onPress: () => void; id: string }) {
+export function GlossOrb({ size, accent, title, onPress, id, extra }: { size: number; accent: string; title: string; onPress: () => void; id: string; extra?: ReactNode }) {
   const play = Math.max(56, Math.min(92, size * 0.2));
+  // it breathes: slowly swells and settles (about 4 s in and out), with a soft halo in the accent
+  const b = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const ease = Easing.inOut(Easing.sin);
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(b, { toValue: 1, duration: 2200, easing: ease, useNativeDriver: true }),
+      Animated.timing(b, { toValue: 0, duration: 2200, easing: ease, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [b]);
   return (
+    <View style={{ width: size, height: size }}>
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, backgroundColor: accent + '22', opacity: b.interpolate({ inputRange: [0, 1], outputRange: [0, 0.6] }), transform: [{ scale: b.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.1] }) }] }} />
+    <Animated.View style={{ transform: [{ scale: b.interpolate({ inputRange: [0, 1], outputRange: [1, 1.035] }) }] }}>
     <Press onPress={onPress} to={0.975} style={{ width: size, height: size, borderRadius: size / 2 }} accessibilityLabel={title}>
       <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, boxShadow: `0px 30px 90px -24px ${accent}40` }]} />
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
@@ -59,7 +73,10 @@ export function GlossOrb({ size, accent, title, onPress, id }: { size: number; a
         </View>
         <Txt size={Math.max(19, Math.min(30, size * 0.07))} font="headMed" center>{title}</Txt>
       </View>
+      {extra ? <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: size * 0.13, alignItems: 'center' }}>{extra}</View> : null}
     </Press>
+    </Animated.View>
+    </View>
   );
 }
 
