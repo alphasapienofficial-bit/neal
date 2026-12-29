@@ -6,7 +6,7 @@
 // A quick workout you build yourself: exercises, seconds each (weights do QUICK_REPS reps), rounds.
 export type Quick = { ex: string[]; s: number; n: number };
 export type MyPlan = Quick & { name: string };
-export type Cfg = { p: number; l: number; k: number; e: number; x: Record<string, Record<string, number>>; g: number; b: number; sound: boolean; q?: Quick; mine?: MyPlan[] };
+export type Cfg = { p: number; l: number; k: number; e: number; x: Record<string, Record<string, number>>; g: number; b: number; sound: boolean; q?: Quick; mine?: MyPlan[]; st?: number }; // st: kcal to burn in a session (100 to 800)
 export type Round = { at: number; secs: number; kcal: number };
 export type RoundsData = { cfg: Cfg; days: Record<string, Round[]> };
 export const emptyRounds = (): RoundsData => ({ cfg: { p: 1, l: 1, k: 1, e: 0, x: {}, g: 100, b: 0, sound: true }, days: {} });

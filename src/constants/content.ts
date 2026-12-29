@@ -818,7 +818,8 @@ export const content = {
     edit: 'Edit',
   },
   rounds: {
-    start: 'Start workout', walk: 'Go for a walk or run', planQ: 'Choose a plan', setupQ: 'Set up your workout', levelLbl: 'LEVEL', shuffleRound: 'Shuffle this round', kcalToday: 'kcal today', targetShort: 'TARGET', mWorkout: 'Workout', todayLbl: 'TODAY', leftToGo: (n: number) => `${n} kcal to go`, goalHitShort: 'Target reached', targetLbl: 'Daily target', targetSub: 'Calories to burn each day',
+    start: 'Start workout', walk: 'Go for a walk or run', planQ: 'Choose a plan', setupQ: 'Set up your workout', levelLbl: 'LEVEL', sessQ: 'How much do you want to burn?', thisSession: 'in this session', levelWord: 'Level', roundsWordCap: 'Rounds', nextBtn: 'Next',
+    notFeeling: 'Not feeling like working out?', walkShort: 'Walk or run', ofSession: (g: number) => `of ${g} kcal this session`, getReadySay: 'Get ready', skipCount: 'Skip countdown', shuffleRound: 'Shuffle this round', kcalToday: 'kcal today', targetShort: 'TARGET', mWorkout: 'Workout', todayLbl: 'TODAY', leftToGo: (n: number) => `${n} kcal to go`, goalHitShort: 'Target reached', targetLbl: 'Daily target', targetSub: 'Calories to burn each day',
     suggA: (n: number) => `Use the suggested target, ${n} kcal`, suggLine: (n: number) => `Suggested for you: ${n} kcal, based on your recent days.`, sessLbl: 'THIS SESSION', roundW: 'round', roundsW: 'rounds', minW: 'min',
     sessLine: (n: number) => (n === 1 ? 'One round gets you to your target.' : `${n} rounds get you to your target. Each round shuffles the exercises.`), sessDone: 'You’ve reached today’s target. This is one extra round.',
     howTo: 'HOW TO DO IT', getReadyCaps: 'GET READY', nextSay: (e: string) => `Next, ${e}`, lvShort: 'LV', mQuickLong: 'Quick workout', burnToday: 'Calories burnt today', mQuick: 'Quick', mPlans: 'Plans', mWalk: 'Walk', myPlanN: (n: number) => `My plan ${n}`, yourPlans: 'YOUR PLANS', load: 'Load', remove: 'Remove',

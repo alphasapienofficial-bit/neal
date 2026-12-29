@@ -16,7 +16,7 @@ function readRounds(o: any): RoundsData { // eslint-disable-line @typescript-esl
   if (!o || typeof o !== 'object') return r;
   const c = o.cfg || {};
   const n = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && v >= lo && v <= hi ? Math.round(v) : d);
-  r.cfg = { p: n(c.p, 1, 3, 1), l: n(c.l, 1, 5, 1), k: n(c.k, 1, 4, 1), e: n(c.e, 0, 2, 0), x: c.x && typeof c.x === 'object' ? c.x : {}, g: n(c.g, 10, 2000, 100), b: n(c.b, 0, 2000, 0), sound: c.sound !== false, q: readQuick(c.q), mine: Array.isArray(c.mine) ? c.mine.map((m: any) => { const q = readQuick(m); return q && typeof m.name === 'string' ? { ...q, name: m.name.slice(0, 40) } : null; }).filter(Boolean).slice(0, 12) as MyPlan[] : [] };
+  r.cfg = { p: n(c.p, 1, 3, 1), l: n(c.l, 1, 5, 1), k: n(c.k, 1, 4, 1), e: n(c.e, 0, 2, 0), x: c.x && typeof c.x === 'object' ? c.x : {}, g: n(c.g, 10, 2000, 100), b: n(c.b, 0, 2000, 0), sound: c.sound !== false, st: n(c.st, 100, 800, 100), q: readQuick(c.q), mine: Array.isArray(c.mine) ? c.mine.map((m: any) => { const q = readQuick(m); return q && typeof m.name === 'string' ? { ...q, name: m.name.slice(0, 40) } : null; }).filter(Boolean).slice(0, 12) as MyPlan[] : [] };
   if (o.days && typeof o.days === 'object') for (const [d, list] of Object.entries(o.days)) {
     if (/^\d{4}-\d\d-\d\d$/.test(d) && Array.isArray(list)) r.days[d] = (list as Round[]).filter((x) => x && typeof x.at === 'number').map((x) => ({ at: x.at, secs: Math.max(0, +x.secs || 0), kcal: Math.max(0, +x.kcal || 0) }));
   }

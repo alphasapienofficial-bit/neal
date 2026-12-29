@@ -31,11 +31,11 @@ import { Bar, EMBER, Figure, Ring, Slider } from './ui';
 
 const R_ = content.rounds;
 const Voice = NativeModules.Voice as undefined | { prepare: () => void; say: (t: string) => void; hush: () => void; beep: (f: number, ms: number) => void; keepAwake: (on: boolean) => void };
-const DEMO = 5000, COUNT = 3000; // before each exercise: watch how it's done, then 3, 2, 1
-const READY = DEMO + COUNT;
+const READY = 5000; // a black screen counting 5 to 1 before each round; then each exercise is shown, and Next starts it
+const COUNT = 0;
 const FREE_LEVELS = 2; // levels 3 to 5 and the weights are Pro
 
-type Run = { t: number[]; goal: number[]; ex: string[]; rest?: number; ready: number; i: number; ms: number; secs: number; kcal: number; paused: boolean; sw?: number };
+type Run = { t: number[]; goal: number[]; ex: string[]; rest?: number; ready: number; demo?: boolean; i: number; ms: number; secs: number; kcal: number; paused: boolean; sw?: number };
 type Sess = { goal: number; rounds: number; done: number; kcal: number };
 
 export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bottom: number; onTab: (t: Tab) => void; onFull?: (on: boolean) => void }) {
@@ -94,34 +94,34 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   const kitPro = (e: number) => e > 0 && !pro;
   const levelPro = (l: number) => l > FREE_LEVELS && !pro;
   const R = run.current, Q = sess.current;
-  const waiting = () => (run.current?.ready || 0) > 0;
+  const waiting = () => (run.current?.ready || 0) > 0 || !!run.current?.demo;
   const call = () => { const r = run.current!; say(r.ex[r.i] + (r.goal[r.i] ? ', ' + r.goal[r.i] + ' reps' : '')); };
   const begin = () => {
     const w = custom.current ? quickRound(custom.current) : cur(c);
     run.current = { t: [...w.secs], goal: [...w.goal], ex: w.ex, rest: custom.current ? undefined : cur(c).rest, ready: READY, i: 0, ms: 0, secs: 0, kcal: 0, paused: false };
     last.current = Date.now(); shown.current = '';
     setStop(false); setView('run'); Voice?.keepAwake(true);
-    say(w.ex[0] + (w.goal[0] ? ', ' + w.goal[0] + ' reps. ' : '. ') + (CUES[w.ex[0]] || ''));
+    say(R_.getReadySay);
     force((n) => n + 1);
   };
   const retarget = () => { // rounds still needed to reach the daily target from what's burnt today
     const q = sess.current;
     if (!q) return;
-    const per = perRound(c, kg), left = Math.max(0, c.g - Math.round(burntOn(gym, today())));
-    q.rounds = q.done + Math.min(12, Math.max(1, Math.ceil((left || per.kcal) / Math.max(1, per.kcal) - 0.15)));
-    q.goal = Math.max(1, Math.round(q.kcal + (left || per.kcal)));
+    const per = perRound(c, kg), left = Math.max(0, q.goal - q.kcal);
+    q.rounds = q.done + Math.max(1, Math.ceil((left || per.kcal) / Math.max(1, per.kcal) - 0.15));
   };
   const restart = useRef(false);
   useEffect(() => { if (restart.current && view === 'run') { restart.current = false; retarget(); begin(); } }, [c.l, c.k]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (view === 'run' || view === 'done') { retarget(); force((n) => n + 1); } }, [c.g]); // eslint-disable-line react-hooks/exhaustive-deps
-  const runLevel = (l: number) => { if (levelPro(l)) { pause(true); openPro(R_.proWhy); return; } if (l === c.l) return; restart.current = true; edit((x) => { x.l = l; x.b = 0; shuffle(x); }); };
   const runShuffle = () => { restart.current = true; edit((x) => shuffle(x)); };
-  const startSession = () => {
-    if (kitPro(kitOf(c)) || levelPro(c.l)) { openPro(R_.proWhy); return; }
-    const per = perRound(c, kg), left = Math.max(0, c.g - Math.round(burntOn(gym, today())));
-    const rounds = Math.min(12, Math.max(1, Math.ceil((left || per.kcal) / Math.max(1, per.kcal) - 0.15)));
+  const [sessOpen, setSessOpen] = useState(false); // "How much do you want to burn?"
+  const startSession = () => setSessOpen(true);
+  const sessRounds = (l: number, st: number) => Math.min(60, Math.max(1, Math.ceil(st / Math.max(1, perRound({ ...c, l }, kg).kcal) - 0.15)));
+  const goSession = () => {
+    if (levelPro(c.l)) { openPro(R_.proWhy); return; }
+    const st = c.st || 100;
     custom.current = null;
-    sess.current = { goal: Math.max(1, left || Math.round(per.kcal)), rounds, done: 0, kcal: 0 };
+    sess.current = { goal: st, rounds: sessRounds(c.l, st), done: 0, kcal: 0 };
+    setSessOpen(false);
     begin();
   };
   const startQuick = () => { // your own pick from the library
@@ -142,7 +142,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
     const r = run.current!;
     const ms = Math.min(r.ms, r.t[r.i] * 1000);
     r.secs += ms / 1000; r.kcal += burn(MET[r.ex[r.i]] || 3.5, ms, kg); r.ms = 0; r.i++;
-    if (r.i < r.ex.length) { r.ready = READY; shown.current = ''; beep(880, 0.3); say(R_.nextSay(r.ex[r.i]) + (r.goal[r.i] ? ', ' + r.goal[r.i] + ' reps. ' : '. ') + (CUES[r.ex[r.i]] || '')); return; }
+    if (r.i < r.ex.length) { showHow(R_.nextSay(r.ex[r.i])); beep(880, 0.3); return; }
     const s = r.secs, k = r.kcal; run.current = null; Voice?.keepAwake(false);
     const q = (sess.current = sess.current || { goal: Math.max(1, Math.round(k)), rounds: 1, done: 0, kcal: 0 });
     q.done++; q.kcal += k; addRound(s, k);
@@ -151,16 +151,21 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
     [660, 880, 1175].forEach((f, i) => setTimeout(() => beep(f, 0.3), i * 150));
     say(full ? 'Target reached. Well done.' : r.rest ? 'Round done. Take a rest.' : 'Round done. Go again?');
   };
-  const go1 = () => { const r = run.current!; r.ready = 0; shown.current = ''; beep(990, 0.4); say('Go'); };
+  const showHow = (lead: string) => { // the exercise, shown and read out; it starts when you tap Next
+    const r = run.current!; r.ready = 0; r.demo = true; r.ms = 0; shown.current = '';
+    say(lead + (r.goal[r.i] ? ', ' + r.goal[r.i] + ' reps. ' : '. ') + (CUES[r.ex[r.i]] || ''));
+  };
+  const go1 = () => { const r = run.current!; r.ready = 0; r.demo = false; r.ms = 0; shown.current = ''; beep(990, 0.4); say('Go'); force((n) => n + 1); };
   const tick = () => {
     const t = Date.now(), dt = t - last.current; last.current = t;
     const r = run.current;
     if (!r || r.paused) return;
+    if (r.demo) return; // waiting for Next
     if (r.ready > 0) {
       r.ready -= dt;
       const n = Math.ceil(r.ready / 1000);
-      if (r.ready <= 0) go1();
-      else if (n <= 3 && shown.current !== 'r' + n) { shown.current = 'r' + n; beep(520); }
+      if (r.ready <= 0) { beep(990, 0.4); showHow(r.ex[r.i]); }
+      else if (shown.current !== 'r' + n) { shown.current = 'r' + n; beep(520); say(String(n)); }
       return;
     }
     if (r.goal[r.i]) return; // reps wait for the counter, not the clock
@@ -219,14 +224,15 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
     tick();
     const r = run.current;
     if (!r) return;
-    if (waiting()) { r.paused = false; go1(); force((n) => n + 1); return; }
+    if (r.ready > 0) { r.paused = false; showHow(r.ex[r.i]); force((n) => n + 1); return; }
+    if (r.demo) { r.paused = false; r.demo = false; r.ms = 0; }
     advance(); if (run.current) run.current.ms = 0; force((n) => n + 1);
   };
   const leave = () => { run.current = null; sess.current = null; Voice?.keepAwake(false); Voice?.hush(); setStop(false); setView('home'); if (back) flip(false); };
   const endAsk = () => { if (fin.current) clearTimeout(fin.current); pause(true); if (run.current) setStop(true); };
   useBack(() => { if (stop) { setStop(false); pause(false); } else endAsk(); }, view === 'run');
   useBack(leave, view === 'done');
-  useBack(() => flip(false), view === 'home' && back && !hist && !picker && !libOpen);
+  useBack(() => flip(false), view === 'home' && back && !hist && !picker && !libOpen && !sessOpen);
   useEffect(() => { onFull?.(back); }, [back, onFull]);
 
   // ---------- home ----------
@@ -387,18 +393,19 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
       {home}
       {!back && view === 'home' ? (
         <View pointerEvents="box-none" style={[styles.modeWrap, { bottom: navBottom }]}>
-          <GoalPill done={Math.round(burntOn(gym, today()))} goal={c.g} onPress={() => setGoalOpen(true)} />
         </View>
       ) : null}
       {picker ? <PlanPicker c={c} kit={kit} pro={kitPro} onPro={() => openPro(R_.proWhy)} onClose={(changed) => { setPicker(false); if (changed) setTimeout(() => setShine((n) => n + 1), 280); }}
         onPlan={(i) => edit((x) => { if (x.p !== i) { x.p = i; x.l = 1; x.b = 0; ease(x, kg); shuffle(x); } })} onKit={(i) => edit((x) => { if (x.e !== i) { x.e = i; ease(x, kg); shuffle(x); } })} /> : null}
       {walk ? <WalkScreen initial={walkKind} onClose={() => setWalk(false)} /> : null}
+      {sessOpen ? <SessionSheet st={c.st || 100} level={c.l} rounds={sessRounds} mins={(l, st) => Math.max(1, Math.round((sessRounds(l, st) * perRound({ ...c, l }, kg).secs) / 60))} isPro={levelPro}
+        onSt={(v) => edit((x) => { x.st = v; })} onLevel={(l) => (levelPro(l) ? openPro(R_.proWhy) : edit((x) => { if (x.l !== l) { x.l = l; x.b = 0; shuffle(x); } }))}
+        onNext={goSession} onWalk={() => { setSessOpen(false); setWalk(true); }} onClose={() => setSessOpen(false)} /> : null}
       {libOpen ? <LibrarySheet q={c.q || { ex: [], s: 30, n: 2 }} pro={pro} openPro={() => openPro(R_.proWhy)} onChange={(q) => edit((x) => { x.q = q; })} onClose={() => setLibOpen(false)} /> : null}
       {goalOpen ? <GoalSheet goal={c.g} onGoal={(g) => edit((x) => { x.g = g; })} onClose={() => setGoalOpen(false)} onHistory={() => { setGoalOpen(false); setHist(true); }} /> : null}
       {view === 'run' && R ? <RunView R={R} Q={Q} kg={kg} todayK={now.k} goalDay={c.g} stop={stop} waiting={waiting()} count={R.goal[R.i] ? count() : 0}
         onPause={() => (R.goal[R.i] && !waiting() ? finish() : pause(!R.paused))} onSkip={skip} onEnd={endAsk} onKeep={() => { setStop(false); pause(false); }} onQuit={leave}
-        onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} level={c.l} isPro={levelPro} onLevel={runLevel} onShuffle={runShuffle}
-        burnt={Math.round(burntOn(gym, today()))} goal={c.g} onGoal={(d) => edit((x) => { x.g = Math.min(1000, Math.max(50, x.g + d)); })} /> : null}
+        onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} onShuffle={runShuffle} onNext={() => { go1(); }} goal={Q ? Q.goal : c.st || 100} /> : null}
       {view === 'done' && Q ? <DoneView Q={Q} rest={!!w.rest} onAgain={begin} onDone={leave} /> : null}
       {hist ? <HistorySheet data={data} onClose={() => setHist(false)} /> : null}
     </>
@@ -406,19 +413,20 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
 }
 
 // ---------- a round under way ----------
-function RunView({ R, Q, kg, stop, waiting, count, onPause, onSkip, onEnd, onKeep, onQuit, onRep, roundNo, level, isPro, onLevel, onShuffle, burnt, goal, onGoal }: {
+function RunView({ R, Q, kg, stop, waiting, count, onPause, onSkip, onEnd, onKeep, onQuit, onRep, roundNo, onShuffle, onNext, goal }: {
   R: Run; Q: Sess | null; kg: number; todayK: number; goalDay: number; stop: boolean; waiting: boolean; count: number;
   onPause: () => void; onSkip: () => void; onEnd: () => void; onKeep: () => void; onQuit: () => void; onRep: (d: number) => void; roundNo: number;
-  level: number; isPro: (l: number) => boolean; onLevel: (l: number) => void; onShuffle: () => void; burnt: number; goal: number; onGoal: (d: number) => void;
+  onShuffle: () => void; onNext: () => void; goal: number;
 }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const dial = Math.max(180, Math.min(width * 0.8, height * 0.34, 400));
   const reps = !waiting && !!R.goal[R.i];
   const ex = R.ex[R.i];
-  const demo = waiting && R.ready > COUNT; // watching how it's done; then 3, 2, 1
+  const demo = !!R.demo; // the exercise shown before it starts; Next starts it
+  const counting = R.ready > 0; // the black 5 to 1
   const live = R.kcal + burn(MET[ex] || 3.5, R.ms, kg);
-  const nowK = Math.round(burnt + live);
+  const sessK = (Q ? Q.kcal : 0) + live;
   const left = Math.ceil(R.t[R.i] - R.ms / 1000);
   const doneSecs = R.t.slice(0, R.i).reduce((a, b) => a + b, 0) + R.ms / 1000;
   const half = R.sw === R.i && R.ms < R.t[R.i] * 500 + 3000 && left > 2;
@@ -432,26 +440,14 @@ function RunView({ R, Q, kg, stop, waiting, count, onPause, onSkip, onEnd, onKee
       <View style={[StyleSheet.absoluteFill, styles.view, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 14 }]}>
         <View style={{ alignItems: 'center' }}>
           <View style={styles.rn}><Txt size={13} font="headMed" color="#000000">{R_.roundOf(roundNo, Q && Q.done < Q.rounds ? Q.rounds : 0)}</Txt></View>
-          {waiting ? <Txt size={11.5} font="headMed" color={EMBER} spacing={0.12} style={{ marginTop: 12 }}>{demo ? R_.howTo : R_.getReadyCaps}</Txt> : null}
+          {demo ? <Txt size={11.5} font="headMed" color={EMBER} spacing={0.12} style={{ marginTop: 12 }}>{R_.howTo}</Txt> : null}
           <Txt size={22} font="headMed" center style={{ marginTop: waiting ? 4 : 10, paddingHorizontal: 12 }}>{ex}</Txt>
           <Txt size={15} color={strong ? '#FFFFFF' : colors.muted} center style={{ marginTop: 6, maxWidth: 320, minHeight: 42 }}>{cue}</Txt>
         </View>
-        {/* the level, right above the ring; changing it starts this round again with that level's exercises */}
-        <View style={styles.runLv}>
-          {[1, 2, 3, 4, 5].map((l) => {
-            const on = level === l;
-            return (
-              <Press key={l} onPress={() => onLevel(l)} style={[styles.runLvBtn, on && styles.barOn]} accessibilityState={{ selected: on }} accessibilityLabel={`Level ${l}`}>
-                <Txt size={13} font="headReg" color={on ? '#000000' : colors.muted}>{`L${l}`}</Txt>
-                {isPro(l) && !on ? <View style={[styles.proDot, { top: 5, right: 7 }]} /> : null}
-              </Press>
-            );
-          })}
-        </View>
         <View style={{ width: dial, height: dial }}>
-          <Ring size={dial} t={R.t} done={doneSecs} />
+          {demo ? null : <Ring size={dial} t={R.t} done={doneSecs} />}
           <View style={[styles.dialIn, { opacity: R.paused ? 0.4 : 1 }]}>
-            <Figure name={ex} size={dial * (demo ? 0.52 : reps ? 0.32 : 0.4)} paused={R.paused || (waiting && !demo)} />
+            <Figure name={ex} size={dial * (demo ? 0.62 : reps ? 0.32 : 0.4)} paused={R.paused} />
             <View style={styles.cnt}>
               {reps ? <Press onPress={() => onRep(-1)} disabled={!count} style={[styles.cntBtn, !count && { opacity: 0.35 }]} accessibilityLabel={R_.repLess}><Txt size={26} font="medium">−</Txt></Press> : null}
               <View style={{ alignItems: 'center', minWidth: 70 }}>
@@ -466,29 +462,36 @@ function RunView({ R, Q, kg, stop, waiting, count, onPause, onSkip, onEnd, onKee
           <Shuffle size={14} color={EMBER} strokeWidth={2.2} />
           <Txt size={12.5} font="semibold">{R_.shuffle}</Txt>
         </Press>
-        {/* calories burnt today, against the target you can change here */}
+        {/* this session's calories against the target you chose for it */}
         <View style={styles.runBar}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
             <Flame size={14} color={EMBER} fill={EMBER} strokeWidth={1.6} />
-            <Txt size={15} font="headMed">{String(nowK)}</Txt>
-            <Txt size={12.5} color={colors.muted} style={{ flex: 1 }}>{R_.kcalToday}</Txt>
-            <Press onPress={() => onGoal(-10)} hitSlop={6} style={styles.tgtBtn} accessibilityLabel={R_.goalLess}><Txt size={16}>−</Txt></Press>
-            <View style={{ alignItems: 'center', minWidth: 48 }}>
-              <Txt size={14} font="headMed">{String(goal)}</Txt>
-              <Txt size={9.5} color={colors.faint}>{R_.targetShort}</Txt>
-            </View>
-            <Press onPress={() => onGoal(10)} hitSlop={6} style={styles.tgtBtn} accessibilityLabel={R_.goalMore}><Txt size={16}>+</Txt></Press>
+            <Txt size={15} font="headMed">{String(Math.round(sessK))}</Txt>
+            <Txt size={12.5} color={colors.muted} style={{ flex: 1 }}>{R_.ofSession(goal)}</Txt>
           </View>
-          <GlowBar frac={goal ? nowK / goal : 0} />
+          <GlowBar frac={goal ? sessK / goal : 0} />
         </View>
         <View style={styles.ctl}>
           <Press onPress={onEnd} style={styles.ctlBtn} accessibilityLabel={R_.end}><View style={styles.ctlIc}><Icon name="close" size={22} /></View><Txt size={13} color={colors.muted}>{R_.end}</Txt></Press>
-          <Press onPress={onPause} style={styles.ctlBtn} accessibilityLabel={reps ? R_.allReps : R.paused ? R_.resume : R_.pause}>
+          {demo ? (
+            <Press onPress={onNext} style={styles.ctlBtn} accessibilityLabel={R_.nextBtn}>
+              <View style={[styles.ctlIc, styles.ctlMain]}><Icon name="play" size={30} color="#000000" /></View>
+              <Txt size={13} font="medium">{R_.nextBtn}</Txt>
+            </Press>
+          ) : <Press onPress={onPause} style={styles.ctlBtn} accessibilityLabel={reps ? R_.allReps : R.paused ? R_.resume : R_.pause}>
             <View style={[styles.ctlIc, styles.ctlMain]}><Icon name={reps ? 'check' : R.paused ? 'play' : 'pause'} size={30} color="#000000" width={reps ? 3.4 : 2.6} /></View>
             <Txt size={13} font="medium">{reps ? R_.allReps : R.paused ? R_.resume : R_.pause}</Txt>
-          </Press>
+          </Press>}
           <Press onPress={onSkip} style={styles.ctlBtn} accessibilityLabel={R_.skip}><View style={styles.ctlIc}><Icon name="skip" size={22} /></View><Txt size={13} color={colors.muted}>{R_.skip}</Txt></Press>
         </View>
+        {counting ? (
+          <View style={[StyleSheet.absoluteFill, styles.black]} accessibilityLiveRegion="assertive">
+            <Txt size={13} font="headMed" color={colors.muted} spacing={0.12}>{R_.getReadyCaps}</Txt>
+            <Txt size={150} font="light" color={EMBER}>{String(Math.max(1, Math.ceil(R.ready / 1000)))}</Txt>
+            <Txt size={14} color={colors.muted}>{R_.roundOf(roundNo, Q && Q.done < Q.rounds ? Q.rounds : 0)}</Txt>
+            <Press onPress={onSkip} style={[styles.pill, { marginTop: 30 }]} accessibilityLabel={R_.skipCount}><Txt size={14} font="semibold">{R_.skipCount}</Txt></Press>
+          </View>
+        ) : null}
         {stop ? (
           <View style={[StyleSheet.absoluteFill, styles.stop]}>
             <Txt size={24} center>{R_.endQ}</Txt>
@@ -979,6 +982,77 @@ function GlowBar({ frac }: { frac: number }) {
   );
 }
 
+// Before a workout: how much to burn this session (100 to 800 kcal), the level and the rounds that makes; Next
+// starts it. Not in the mood: a walk or run instead.
+const LEVEL_NAMES = ['', 'Easy', 'Light', 'Steady', 'Strong', 'Intense'];
+function SessionSheet({ st, level, rounds, mins, isPro, onSt, onLevel, onNext, onWalk, onClose }: {
+  st: number; level: number; rounds: (l: number, st: number) => number; mins: (l: number, st: number) => number; isPro: (l: number) => boolean;
+  onSt: (v: number) => void; onLevel: (l: number) => void; onNext: () => void; onWalk: () => void; onClose: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const n = rounds(level, st);
+  return (
+    <Sheet onClose={onClose} title={R_.sessQ} footer={
+      <View style={{ gap: 14 }}>
+        <Press onPress={onNext} to={0.97} style={styles.goBtn} accessibilityLabel={R_.nextBtn}>
+          <Txt size={18} font="headMed" color="#000000">{R_.nextBtn}</Txt>
+          <Icon name="chev" size={18} color="#000000" />
+        </Press>
+        <View style={styles.notRow}>
+          <Txt size={13.5} color={colors.muted} style={{ flex: 1 }}>{R_.notFeeling}</Txt>
+          <Press onPress={onWalk} to={0.96} style={styles.shuf} accessibilityLabel={R_.walkShort}>
+            <Footprints size={15} color="#5CC8B4" strokeWidth={2.2} />
+            <Txt size={13.5} font="semibold">{R_.walkShort}</Txt>
+          </Press>
+        </View>
+      </View>
+    }>
+      <View style={{ gap: 18 }}>
+        <View style={{ alignItems: 'center', gap: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <Txt size={60} font="light">{String(st)}</Txt>
+            <Txt size={17} color={colors.muted}>kcal</Txt>
+          </View>
+          <Txt size={13} color={colors.muted}>{R_.thisSession}</Txt>
+        </View>
+        <Slider min={100} max={800} value={st} label={R_.sessQ} onChange={(v) => onSt(Math.round(v / 10) * 10)} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -10 }}>
+          <Txt size={11.5} color={colors.faint}>100</Txt>
+          <Txt size={11.5} color={colors.faint}>800</Txt>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, zIndex: 20 }}>
+          <View style={{ flex: 1.3, zIndex: 20 }}>
+            <Press onPress={() => setOpen((o) => !o)} to={0.98} style={styles.sel} accessibilityLabel={`${R_.levelWord} ${level}`} accessibilityState={{ expanded: open }}>
+              <View style={{ flex: 1 }}>
+                <Txt size={11.5} color={colors.muted}>{R_.levelWord}</Txt>
+                <Txt size={16} font="semibold">{`${level} · ${LEVEL_NAMES[level]}`}</Txt>
+              </View>
+              <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="chev" size={15} color={colors.muted} /></View>
+            </Press>
+          </View>
+          <View style={[styles.sel, { flex: 1, backgroundColor: 'rgba(255,91,46,0.1)', borderColor: 'rgba(255,91,46,0.35)' }]} accessibilityLabel={`${roundsWord(n)}, ${R_.about(mins(level, st))}`}>
+            <View style={{ flex: 1 }}>
+              <Txt size={11.5} color={colors.muted}>{R_.roundsWordCap}</Txt>
+              <Txt size={16} font="semibold">{`${n} · ${R_.about(mins(level, st))}`}</Txt>
+            </View>
+          </View>
+        </View>
+        {open ? (
+          <View style={styles.menuIn}>
+            {[1, 2, 3, 4, 5].map((l) => (
+              <Press key={l} onPress={() => { setOpen(false); onLevel(l); }} style={styles.menuRow} accessibilityState={{ selected: l === level }} accessibilityLabel={`${R_.levelWord} ${l}`}>
+                <Txt size={15} font={l === level ? 'semibold' : 'regular'} color={l === level ? EMBER : colors.fg} style={{ flex: 1 }}>{`${l} · ${LEVEL_NAMES[l]}`}</Txt>
+                <Txt size={12.5} color={colors.muted}>{roundsWord(rounds(l, st))}</Txt>
+                {isPro(l) ? <View style={[styles.proTag, { marginLeft: 8 }]}><Txt size={9.5} font="bold" color="#000000">PRO</Txt></View> : null}
+              </Press>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </Sheet>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   orbShadow: { boxShadow: '0px 30px 90px -24px rgba(255,91,46,0.25)' },
@@ -1048,6 +1122,12 @@ const styles = StyleSheet.create({
   runShuf: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   runBar: { width: '100%', maxWidth: 360, gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: '#121214', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   tgtBtn: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  black: { backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center', gap: 6, zIndex: 10 },
+  sel: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 62, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  menu: { position: 'absolute', bottom: 68, left: 0, width: 280, padding: 6, borderRadius: 18, backgroundColor: '#1A1A1D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 18px 40px rgba(0,0,0,0.6)' },
+  menuRow: { flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 12, borderRadius: 12 },
+  menuIn: { marginTop: -8, padding: 6, borderRadius: 18, backgroundColor: '#1A1A1D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  notRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   modeWrap: { position: 'absolute', left: 20, right: 20, alignItems: 'center', zIndex: 2 },
   burnBar: { width: '100%', maxWidth: 400, gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderRadius: 22, backgroundColor: '#121214', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   bbTrack: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'visible' },
