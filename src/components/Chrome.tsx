@@ -1,5 +1,5 @@
 // The top bar, the bottom navigation with its centre action button, and the screen background.
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
@@ -7,7 +7,10 @@ import { ACCENT, colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
 import { MeditateIcon } from './MeditateIcon';
 import { BookOpen, Dumbbell, House, Flame, Footprints, Moon, Settings, Wind } from 'lucide-react-native';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { useStore } from '../store';
+import { activeStreak } from '../helpers/gym';
+import { longDay } from '../helpers/dates';
 import { Fab } from './Fab';
 import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
@@ -51,12 +54,40 @@ const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
 // the open one is white.
 export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
+  const { gym, calm } = useStore();
+  const [w, setW] = useState(0);
   const g = groupOf(tab);
   const row = TAB_ROW[g];
+  const accent: string | undefined = g === 'settings' ? undefined : (ACCENT as Record<string, string>)[tab];
+  const days = g === 'settings' ? 0 : activeStreak(gym, calm);
+  const glowH = insets.top + 190;
   return (
-    <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
+    <View style={[styles.top, { paddingTop: insets.top + 12 }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {/* a soft glow of the screen's accent from the top-left corner, fading down into the page */}
+      {accent && w ? (
+        <Svg pointerEvents="none" width={w} height={glowH} style={{ position: 'absolute', top: 0, left: 0 }}>
+          <Defs>
+            <RadialGradient id="topGlow" gradientUnits="userSpaceOnUse" cx={w * 0.12} cy={-glowH * 0.15} r={Math.max(w * 0.75, glowH)}>
+              <Stop offset="0" stopColor={accent} stopOpacity={0.26} /><Stop offset="0.45" stopColor={accent} stopOpacity={0.07} /><Stop offset="1" stopColor={accent} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x={0} y={0} width={w} height={glowH} fill="url(#topGlow)" />
+        </Svg>
+      ) : null}
       <View style={styles.titleRow}>
-        <Txt size={28} font="head" style={{ flex: 1 }}>{g === 'workout' ? content.appName : content.navShort[g]}</Txt>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt size={12.5} font="medium" color={colors.muted} spacing={0.04}>{longDay()}</Txt>
+          <View style={styles.word}>
+            <Txt size={26} font="head">{g === 'workout' ? content.appName : content.navShort[g]}</Txt>
+            <View style={[styles.wordDot, { backgroundColor: accent || colors.fg }]} />
+          </View>
+        </View>
+        {days ? (
+          <View style={styles.streak} accessibilityLabel={content.topStreak(days)}>
+            <Flame size={15} color={accent || colors.fg} fill={accent || colors.fg} strokeWidth={1.6} />
+            <Txt size={13} font="headMed">{content.topStreakShort(days)}</Txt>
+          </View>
+        ) : null}
       </View>
       {row.length ? <View style={styles.tabs}>
         {row.map((p) => {
@@ -146,6 +177,9 @@ export function Backdrop() {
 const styles = StyleSheet.create({
   top: { gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
   tabs: { flexDirection: 'row', gap: 8 },
+  word: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  wordDot: { width: 7, height: 7, borderRadius: 4, marginBottom: 7 },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   menuBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   tabCard: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, paddingHorizontal: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },

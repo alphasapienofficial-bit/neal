@@ -200,7 +200,7 @@ export function LastLine({ text }: { text: string }) {
 
 // The orb's size, the same on every screen that starts with one.
 // One orb size for Workout, Meditate and Breathe, so switching tabs under it doesn't move it.
-export const startOrbSize = (width: number, height: number) => Math.round(Math.max(190, Math.min(width * 0.8, height - 590, 380)));
+export const startOrbSize = (width: number, height: number) => Math.round(Math.max(190, Math.min(width * 0.82, height - 450, 390)));
 
 // Two short tabs with a white pill that slides to the open one. Each screen draws its own copy, so when a
 // screen comes into view the pill slides over from the other tab.

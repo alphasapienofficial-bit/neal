@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { MeditateIcon } from '../components/MeditateIcon';
-import { HomeHero, streak } from '../components/HomeHero';
 import { LastLine, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
@@ -13,7 +12,7 @@ import { Press } from '../components/Press';
 import { content } from '../constants/content';
 import { ACCENT as SECTION, colors } from '../constants/theme';
 import { calmStreak, lastCalm, useSaveCalm } from '../helpers/calm';
-import { addDays, fmtClock, shortDate, today, weekKeys } from '../helpers/dates';
+import { fmtClock, shortDate, today } from '../helpers/dates';
 import { useStore } from '../store';
 import { Tab } from '../constants/types';
 
@@ -57,10 +56,6 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
   const wasOn = useRef(false);
   useEffect(() => { if (wasOn.current && !timer.started) flow.flipIn(); wasOn.current = timer.started; }, [timer.started]); // eslint-disable-line react-hooks/exhaustive-deps
   const last = lastCalm(calm, 'meditate');
-  const heroD = (() => {
-    const k = today(), mins = (d: string) => Math.max(0, (calm[d]?.min || 0) - (calm[d]?.b || 0)), wk = weekKeys(k);
-    return { today: Math.round(mins(k)), week: Math.round(wk.reduce((a, d) => a + mins(d), 0)), days: wk.filter((d) => mins(d) > 0).length, streak: streak((d) => mins(d) > 0, k, addDays) };
-  })();
   const orbSize = startOrbSize(width, height);
   const start = () => { if (chosen) { flow.done(); timer.start(chosen * 60); } };
   const toggle = () => (timer.running ? timer.pause() : timer.resume());
@@ -92,7 +87,6 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
         <StartStage
           size={orbSize}
           bottom={bottom}
-          top={<HomeHero accent={SECTION.meditate} id="mHero" title={content.heroT.calm} value={heroD.today} unit="min" goal={10} stats={[{ label: content.heroT.week, value: `${heroD.week} min` }, { label: content.heroT.daysWk, value: `${heroD.days}/7` }, { label: content.heroT.streak, value: content.heroT.days(heroD.streak) }]} />}
           object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startMeditate} onPress={flow.open} accent={SECTION.meditate} id="mOrb" />}
           below={
             <>
