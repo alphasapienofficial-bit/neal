@@ -10,14 +10,14 @@ import { Flame, Footprints, Repeat, SlidersHorizontal } from 'lucide-react-nativ
 import { WalkScreen } from '../components/workout/Walk';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
-import { today, weekKeys } from '../helpers/dates';
+import { addDays, today } from '../helpers/dates';
 import { useStore } from '../store';
 import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { BELOW_H, GlossOrb, startOrbSize } from '../components/StartFlow';
-import { HomeHero } from '../components/HomeHero';
+import { HomeHero, streak } from '../components/HomeHero';
 import { CalmTabs } from '../screens/Meditate';
 import { Tab } from '../constants/types';
 import { Txt } from '../components/Txt';
@@ -201,11 +201,15 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
   const hint = (kit ? R_.startLight(LIGHT[kit][c.p]?.[c.l - 1] || '', kit === 2) : c.p === 3 && c.l < 3 ? R_.kbLater : '') + (t.rounds > t.hi ? R_.moreThan(w.aim) : R_.suggests(w.aim));
   const rotY = rot.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] });
   const navBottom = NAV_H + insets.bottom + 10;
-  const weekKcal = Math.round(weekKeys().reduce((a, d) => a + (gym.rounds?.days[d] || []).reduce((b, r) => b + r.kcal, 0) + (gym.walks || []).filter((x) => x.d === d).reduce((b, x) => b + (x.kcal || 0), 0), 0));
+  const heroD = (() => {
+    const k = today(), rs = gym.rounds?.days[k] || [], ws = (gym.walks || []).filter((x) => x.d === k);
+    const active = (d: string) => (gym.rounds?.days[d]?.length || 0) > 0 || (gym.walks || []).some((x) => x.d === d);
+    return { kcal: Math.round(rs.reduce((a, r) => a + r.kcal, 0) + ws.reduce((a, x) => a + (x.kcal || 0), 0)), rounds: rs.length, mins: Math.round((rs.reduce((a, r) => a + r.secs, 0) + ws.reduce((a, x) => a + (x.sec || 0), 0)) / 60), streak: streak(active, k, addDays) };
+  })();
 
   const home = (
     <View style={[styles.wrap, { paddingBottom: bottom }, !back && { justifyContent: 'flex-start', paddingTop: 6 }]}>
-      {!back ? <HomeHero accent={EMBER} id="wHero" done={(d) => (gym.rounds?.days[d]?.length || 0) > 0 || (gym.walks || []).some((x) => x.d === d)} stat={weekKcal ? `${weekKcal} kcal` : undefined} /> : null}
+      {!back ? <HomeHero accent={EMBER} id="wHero" title={content.heroT.burn} value={heroD.kcal} unit="kcal" goal={c.g} stats={[{ label: content.heroT.rounds, value: String(heroD.rounds) }, { label: content.heroT.active, value: `${heroD.mins} min` }, { label: content.heroT.streak, value: content.heroT.days(heroD.streak) }]} /> : null}
       <Animated.View style={[{ width: '100%', alignItems: 'center', transform: [{ perspective: 1100 }, { rotateY: rotY }] }, !back && { flex: 1, justifyContent: 'center' }]}>
         {!back ? (
           <View style={{ alignItems: 'center', gap: 14 }}>

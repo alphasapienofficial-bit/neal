@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { CalmTabs } from './Meditate';
-import { HomeHero } from '../components/HomeHero';
+import { HomeHero, streak } from '../components/HomeHero';
 import { LastLine, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { Grad } from '../components/Grad';
 import { Tab } from '../constants/types';
@@ -13,7 +13,7 @@ import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { ACCENT as SECTION, colors } from '../constants/theme';
 import { lastCalm, useSaveCalm } from '../helpers/calm';
-import { fmtClock, shortDate } from '../helpers/dates';
+import { addDays, fmtClock, shortDate, today, weekKeys } from '../helpers/dates';
 import { useStore } from '../store';
 
 const T = content.meditate;
@@ -68,6 +68,10 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
   const wasOn = useRef(false);
   useEffect(() => { if (wasOn.current && !timer.started) flow.flipIn(); wasOn.current = timer.started; }, [timer.started]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastB = lastCalm(calm, 'breathe');
+  const heroD = (() => {
+    const k = today(), mins = (d: string) => (calm[d]?.b || 0), wk = weekKeys(k);
+    return { today: Math.round(mins(k)), week: Math.round(wk.reduce((a, d) => a + mins(d), 0)), days: wk.filter((d) => mins(d) > 0).length, streak: streak((d) => mins(d) > 0, k, addDays) };
+  })();
   const orbSize = startOrbSize(width, height);
   const start = () => { if (chosen) { flow.done(); scale.setValue(0); timer.start(chosen * 60); } };
   const toggle = () => (timer.running ? timer.pause() : timer.resume());
@@ -105,7 +109,7 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
         <StartStage
           size={orbSize}
           bottom={bottom}
-          top={<HomeHero accent={SECTION.breathe} id="bHero" done={(k) => (calm[k]?.b || 0) > 0} />}
+          top={<HomeHero accent={SECTION.breathe} id="bHero" title={content.heroT.breath} value={heroD.today} unit="min" goal={5} stats={[{ label: content.heroT.week, value: `${heroD.week} min` }, { label: content.heroT.daysWk, value: `${heroD.days}/7` }, { label: content.heroT.streak, value: content.heroT.days(heroD.streak) }]} />}
           object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} onPress={flow.open} accent={SECTION.breathe} id="bOrb" />}
           below={
             <>
