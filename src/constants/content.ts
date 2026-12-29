@@ -818,7 +818,7 @@ export const content = {
     edit: 'Edit',
   },
   rounds: {
-    start: 'Start workout', walk: 'Go for a walk or run', planQ: 'Choose a plan', setupQ: 'Set up your workout', levelLbl: 'LEVEL', burnLbl: 'CALORIES TO BURN', planLbl: 'WHO IT’S FOR', kitLbl: 'WHAT YOU’LL USE', yourPlan: 'YOUR PLAN', change: 'Change', changePlan: 'Change plan', pickTitle: 'Your plan', pickIntro: 'Choose by how your body feels today. Switching starts the new plan at level 1.', back: 'Back', use: 'What will you use?', level: 'Choose a level', levelFor: (p: string) => `${p} plan, choose a level`,
+    start: 'Start workout', walk: 'Go for a walk or run', planQ: 'Choose a plan', setupQ: 'Set up your workout', levelLbl: 'LEVEL', exLbl: 'THIS ROUND', workoutSet: 'Workout', audioCues: 'Audio cues', audioSub: 'Voice guidance and countdown tones during workouts', goalSet: 'Daily burn goal', goalSetSub: 'Calories to burn in workouts each day', burnLbl: 'CALORIES TO BURN', planLbl: 'WHO IT’S FOR', kitLbl: 'WHAT YOU’LL USE', yourPlan: 'YOUR PLAN', change: 'Change', changePlan: 'Change plan', pickTitle: 'Your plan', pickIntro: 'Choose by how your body feels today. Switching starts the new plan at level 1.', back: 'Back', use: 'What will you use?', level: 'Choose a level', levelFor: (p: string) => `${p} plan, choose a level`,
     burnQ: 'Calories to burn', about: (m: number) => `about ${m} min`, go: 'Start', changeMode: 'Change Mode', history: 'History',
     roundDone: 'round completed', roundsDone: 'rounds completed', kcalBurnt: (k: number) => `${k} kcal burnt`,
     startLight: (kg: string, both: boolean) => `Start light, about ${kg} kg${both ? ' in each hand' : ''}. `,

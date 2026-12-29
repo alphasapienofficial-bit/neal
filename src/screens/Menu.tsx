@@ -30,11 +30,14 @@ const R_ = content.rounds;
 
 const M = content.menu;
 
-function Item({ icon, label, onPress, right, danger }: { icon: string; label: string; onPress?: () => void; right?: React.ReactNode; danger?: boolean }) {
+function Item({ icon, label, sub, onPress, right, danger }: { icon: string; label: string; sub?: string; onPress?: () => void; right?: React.ReactNode; danger?: boolean }) {
   return (
     <Press to={0.99} onPress={onPress} disabled={!onPress} style={styles.item} accessibilityLabel={label}>
       <View style={styles.itemIc}><Icon name={icon} size={17} color={danger ? colors.danger : colors.accentSoft} /></View>
-      <Txt size={15} font="medium" color={danger ? colors.danger : colors.fg} style={{ flex: 1 }}>{label}</Txt>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Txt size={15} font="medium" color={danger ? colors.danger : colors.fg}>{label}</Txt>
+        {sub ? <Txt size={12.5} color={colors.muted} lh={1.35}>{sub}</Txt> : null}
+      </View>
       {right ?? (onPress ? <Icon name="chev" size={16} color={colors.faint} /> : null)}
     </Press>
   );
@@ -105,9 +108,15 @@ export function Menu({ onClose, page, bottom = 0 }: { onClose: () => void; page?
                 </Press>
               )}
 
-              <Label>{R_.sound}</Label>
+              <Label>{R_.workoutSet}</Label>
               <View style={styles.group}>
-                <Item icon="bell" label={R_.soundLine} right={<Switch value={cfg.sound !== false} onValueChange={(v) => editCfg((x) => { x.sound = v; })} trackColor={{ true: ACCENT.workout, false: 'rgba(255,255,255,0.18)' }} thumbColor="#FFFFFF" accessibilityLabel={R_.soundLine} />} />
+                <Item icon="bell" label={R_.audioCues} sub={R_.audioSub} right={<Switch value={cfg.sound !== false} onValueChange={(v) => editCfg((x) => { x.sound = v; })} trackColor={{ true: ACCENT.workout, false: 'rgba(255,255,255,0.18)' }} thumbColor="#FFFFFF" accessibilityLabel={R_.audioCues} />} />
+                <Item icon="flame" label={R_.goalSet} sub={R_.goalSetSub} right={
+                  <View style={styles.goalRow}>
+                    <Press onPress={() => editCfg((x) => { x.g = Math.max(10, x.g - 10); })} hitSlop={4} style={styles.goalBtn} accessibilityLabel={R_.goalLess}><Txt size={18}>−</Txt></Press>
+                    <Txt size={15} font="headMed" center style={{ minWidth: 44 }}>{String(cfg.g)}</Txt>
+                    <Press onPress={() => editCfg((x) => { x.g = Math.min(2000, x.g + 10); })} hitSlop={4} style={styles.goalBtn} accessibilityLabel={R_.goalMore}><Txt size={18}>+</Txt></Press>
+                  </View>} />
               </View>
 
               <Label>{M.backup}</Label>
@@ -217,5 +226,7 @@ const styles = StyleSheet.create({
   kgIn: { minWidth: 46, color: colors.fg, fontFamily: font.display, fontSize: 14, textAlign: 'right', paddingVertical: 0 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 38, paddingHorizontal: 12, borderRadius: 99, backgroundColor: colors.surf },
   edRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  goalRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  goalBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2 },
   sq: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },
 });

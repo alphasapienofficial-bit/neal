@@ -21,9 +21,9 @@ import { Txt } from '../Txt';
 import { useBack } from '../useBack';
 
 const K = content.walk;
-// Walk is light orange, Run is ember; each tracks what matters for it.
+// Walk is a calm sea green, Run is ember; each tracks what matters for it.
 const KINDS = {
-  walk: { accent: '#FFA45C', soft: '#FFC79A', stops: ['#FFC79A', '#FFA45C', '#E07A2E'] as const, kcalPerKgKm: 0.5 },
+  walk: { accent: '#5CC8B4', soft: '#A6E6DA', stops: ['#A6E6DA', '#5CC8B4', '#2D9583'] as const, kcalPerKgKm: 0.5 },
   run: { accent: '#FF5B2E', soft: '#FF9A7A', stops: ['#FF9A7A', '#FF5B2E', '#C93A14'] as const, kcalPerKgKm: 1.0 },
 };
 type Kind = keyof typeof KINDS;
