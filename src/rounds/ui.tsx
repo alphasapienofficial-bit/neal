@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { MOVES, pose, shapes } from './figure';
+import { FIG } from './data';
 
 export const EMBER = '#FF5B2E';
 
@@ -22,7 +23,7 @@ export function Figure({ name, size, paused, color = '#FFFFFF' }: { name: string
     raf = requestAnimationFrame(frame);
     return () => { alive = false; cancelAnimationFrame(raf); prev.current = 0; };
   }, [paused]);
-  const list = useMemo(() => shapes(pose(MOVES[name], t)), [name, t]);
+  const list = useMemo(() => shapes(pose(MOVES[FIG[name] || name], t)), [name, t]);
   const h = size, w = (h * 120) / 170;
   return (
     <Svg width={w} height={h} viewBox="-60 0 120 170" style={{ overflow: 'visible' }}>
