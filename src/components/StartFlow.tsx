@@ -240,7 +240,7 @@ const orbDot = StyleSheet.create({ dot: { width: 20, height: 20, borderRadius: 1
 
 // The orb's size, the same on every screen that starts with one.
 // One orb size for Workout, Meditate and Breathe, so switching tabs under it doesn't move it.
-export const startOrbSize = (width: number, height: number) => Math.round(Math.max(190, Math.min(width * 0.84, height - 400, 400)));
+export const startOrbSize = (width: number, height: number) => Math.round(Math.max(190, Math.min(width * 0.82, height - 450, 390)));
 
 // Two short tabs with a white pill that slides to the open one. Each screen draws its own copy, so when a
 // screen comes into view the pill slides over from the other tab.
@@ -277,7 +277,7 @@ const slide = StyleSheet.create({
 // The layout every orb screen uses, idle or running: the object (start orb, pomodoro box, ring, breathing
 // disc) at the given size, and a fixed-height area under it. The pair is centred in the screen, so with the
 // same size and the same area the object sits at exactly the same place on every screen.
-export const BELOW_H = 64;
+export const BELOW_H = 112;
 export function StartStage({ size, bottom, object, below, top }: { size: number; bottom: number; object: ReactNode; below: ReactNode; top?: ReactNode }) {
   return (
     <View style={[stage.wrap, { paddingBottom: bottom }, top ? { justifyContent: 'flex-start', paddingTop: 6 } : null]}>

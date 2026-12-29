@@ -104,6 +104,18 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
     say(w.ex[0] + (w.goal[0] ? ', ' + w.goal[0] + ' reps. ' : '. ') + (CUES[w.ex[0]] || ''));
     force((n) => n + 1);
   };
+  const retarget = () => { // rounds still needed to reach the daily target from what's burnt today
+    const q = sess.current;
+    if (!q) return;
+    const per = perRound(c, kg), left = Math.max(0, c.g - Math.round(burntOn(gym, today())));
+    q.rounds = q.done + Math.min(12, Math.max(1, Math.ceil((left || per.kcal) / Math.max(1, per.kcal) - 0.15)));
+    q.goal = Math.max(1, Math.round(q.kcal + (left || per.kcal)));
+  };
+  const restart = useRef(false);
+  useEffect(() => { if (restart.current && view === 'run') { restart.current = false; retarget(); begin(); } }, [c.l, c.k]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (view === 'run' || view === 'done') { retarget(); force((n) => n + 1); } }, [c.g]); // eslint-disable-line react-hooks/exhaustive-deps
+  const runLevel = (l: number) => { if (levelPro(l)) { pause(true); openPro(R_.proWhy); return; } if (l === c.l) return; restart.current = true; edit((x) => { x.l = l; x.b = 0; shuffle(x); }); };
+  const runShuffle = () => { restart.current = true; edit((x) => shuffle(x)); };
   const startSession = () => {
     if (kitPro(kitOf(c)) || levelPro(c.l)) { openPro(R_.proWhy); return; }
     const per = perRound(c, kg), left = Math.max(0, c.g - Math.round(burntOn(gym, today())));
@@ -239,8 +251,12 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
         {!back ? (
           <View style={{ alignItems: 'center', gap: 14 }}>
             {/* the glossy black orb with the ember play button, then the Workout / Meditate / Breathe tabs */}
-            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={() => flip(true)} id="wOrb" extra={<OrbCount icon={<Repeat size={14} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} />} />
+            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={startSession} id="wOrb" extra={<OrbCount icon={<Repeat size={14} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} />} />
             <View style={{ height: BELOW_H, alignItems: 'center', gap: 14 }}>
+            <Press onPress={() => setWalk(true)} to={0.96} style={styles.shuf} accessibilityLabel={R_.walk}>
+              <Footprints size={15} color="#5CC8B4" strokeWidth={2.2} />
+              <Txt size={13.5} font="semibold">{R_.walk}</Txt>
+            </Press>
             <CalmTabs tab="workout" onTab={onTab} />
             </View>
           </View>
@@ -371,7 +387,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
       {home}
       {!back && view === 'home' ? (
         <View pointerEvents="box-none" style={[styles.modeWrap, { bottom: navBottom }]}>
-          <BurnBar done={Math.round(burntOn(gym, today()))} goal={c.g} onPress={() => setGoalOpen(true)} />
+          <GoalPill done={Math.round(burntOn(gym, today()))} goal={c.g} onPress={() => setGoalOpen(true)} />
         </View>
       ) : null}
       {picker ? <PlanPicker c={c} kit={kit} pro={kitPro} onPro={() => openPro(R_.proWhy)} onClose={(changed) => { setPicker(false); if (changed) setTimeout(() => setShine((n) => n + 1), 280); }}
@@ -381,7 +397,8 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
       {goalOpen ? <GoalSheet goal={c.g} onGoal={(g) => edit((x) => { x.g = g; })} onClose={() => setGoalOpen(false)} onHistory={() => { setGoalOpen(false); setHist(true); }} /> : null}
       {view === 'run' && R ? <RunView R={R} Q={Q} kg={kg} todayK={now.k} goalDay={c.g} stop={stop} waiting={waiting()} count={R.goal[R.i] ? count() : 0}
         onPause={() => (R.goal[R.i] && !waiting() ? finish() : pause(!R.paused))} onSkip={skip} onEnd={endAsk} onKeep={() => { setStop(false); pause(false); }} onQuit={leave}
-        onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} /> : null}
+        onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} level={c.l} isPro={levelPro} onLevel={runLevel} onShuffle={runShuffle}
+        burnt={Math.round(burntOn(gym, today()))} goal={c.g} onGoal={(d) => edit((x) => { x.g = Math.min(1000, Math.max(50, x.g + d)); })} /> : null}
       {view === 'done' && Q ? <DoneView Q={Q} rest={!!w.rest} onAgain={begin} onDone={leave} /> : null}
       {hist ? <HistorySheet data={data} onClose={() => setHist(false)} /> : null}
     </>
@@ -389,18 +406,19 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
 }
 
 // ---------- a round under way ----------
-function RunView({ R, Q, kg, todayK, goalDay, stop, waiting, count, onPause, onSkip, onEnd, onKeep, onQuit, onRep, roundNo }: {
+function RunView({ R, Q, kg, stop, waiting, count, onPause, onSkip, onEnd, onKeep, onQuit, onRep, roundNo, level, isPro, onLevel, onShuffle, burnt, goal, onGoal }: {
   R: Run; Q: Sess | null; kg: number; todayK: number; goalDay: number; stop: boolean; waiting: boolean; count: number;
   onPause: () => void; onSkip: () => void; onEnd: () => void; onKeep: () => void; onQuit: () => void; onRep: (d: number) => void; roundNo: number;
+  level: number; isPro: (l: number) => boolean; onLevel: (l: number) => void; onShuffle: () => void; burnt: number; goal: number; onGoal: (d: number) => void;
 }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const dial = Math.max(190, Math.min(width * 0.9, height * 0.42, 460));
+  const dial = Math.max(180, Math.min(width * 0.8, height * 0.34, 400));
   const reps = !waiting && !!R.goal[R.i];
   const ex = R.ex[R.i];
   const demo = waiting && R.ready > COUNT; // watching how it's done; then 3, 2, 1
   const live = R.kcal + burn(MET[ex] || 3.5, R.ms, kg);
-  const k = Q ? Q.kcal + live : todayK + live, g = Q ? Q.goal : goalDay;
+  const nowK = Math.round(burnt + live);
   const left = Math.ceil(R.t[R.i] - R.ms / 1000);
   const doneSecs = R.t.slice(0, R.i).reduce((a, b) => a + b, 0) + R.ms / 1000;
   const half = R.sw === R.i && R.ms < R.t[R.i] * 500 + 3000 && left > 2;
@@ -418,6 +436,18 @@ function RunView({ R, Q, kg, todayK, goalDay, stop, waiting, count, onPause, onS
           <Txt size={22} font="headMed" center style={{ marginTop: waiting ? 4 : 10, paddingHorizontal: 12 }}>{ex}</Txt>
           <Txt size={15} color={strong ? '#FFFFFF' : colors.muted} center style={{ marginTop: 6, maxWidth: 320, minHeight: 42 }}>{cue}</Txt>
         </View>
+        {/* the level, right above the ring; changing it starts this round again with that level's exercises */}
+        <View style={styles.runLv}>
+          {[1, 2, 3, 4, 5].map((l) => {
+            const on = level === l;
+            return (
+              <Press key={l} onPress={() => onLevel(l)} style={[styles.runLvBtn, on && styles.barOn]} accessibilityState={{ selected: on }} accessibilityLabel={`Level ${l}`}>
+                <Txt size={13} font="headReg" color={on ? '#000000' : colors.muted}>{`L${l}`}</Txt>
+                {isPro(l) && !on ? <View style={[styles.proDot, { top: 5, right: 7 }]} /> : null}
+              </Press>
+            );
+          })}
+        </View>
         <View style={{ width: dial, height: dial }}>
           <Ring size={dial} t={R.t} done={doneSecs} />
           <View style={[styles.dialIn, { opacity: R.paused ? 0.4 : 1 }]}>
@@ -432,9 +462,24 @@ function RunView({ R, Q, kg, todayK, goalDay, stop, waiting, count, onPause, onS
             </View>
           </View>
         </View>
-        <View style={{ width: 220, gap: 8 }}>
-          <Txt size={14} font="medium" color={colors.muted} center>{Q ? R_.kcalOf(k.toFixed(1), g) : R_.kcalBurnt(Math.round(k))}</Txt>
-          <Bar frac={k / g} height={4} />
+        <Press onPress={onShuffle} to={0.95} hitSlop={8} style={styles.runShuf} accessibilityLabel={R_.shuffleRound}>
+          <Shuffle size={14} color={EMBER} strokeWidth={2.2} />
+          <Txt size={12.5} font="semibold">{R_.shuffle}</Txt>
+        </Press>
+        {/* calories burnt today, against the target you can change here */}
+        <View style={styles.runBar}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Flame size={14} color={EMBER} fill={EMBER} strokeWidth={1.6} />
+            <Txt size={15} font="headMed">{String(nowK)}</Txt>
+            <Txt size={12.5} color={colors.muted} style={{ flex: 1 }}>{R_.kcalToday}</Txt>
+            <Press onPress={() => onGoal(-10)} hitSlop={6} style={styles.tgtBtn} accessibilityLabel={R_.goalLess}><Txt size={16}>−</Txt></Press>
+            <View style={{ alignItems: 'center', minWidth: 48 }}>
+              <Txt size={14} font="headMed">{String(goal)}</Txt>
+              <Txt size={9.5} color={colors.faint}>{R_.targetShort}</Txt>
+            </View>
+            <Press onPress={() => onGoal(10)} hitSlop={6} style={styles.tgtBtn} accessibilityLabel={R_.goalMore}><Txt size={16}>+</Txt></Press>
+          </View>
+          <GlowBar frac={goal ? nowK / goal : 0} />
         </View>
         <View style={styles.ctl}>
           <Press onPress={onEnd} style={styles.ctlBtn} accessibilityLabel={R_.end}><View style={styles.ctlIc}><Icon name="close" size={22} /></View><Txt size={13} color={colors.muted}>{R_.end}</Txt></Press>
@@ -998,6 +1043,11 @@ const styles = StyleSheet.create({
   sessCard: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderRadius: 20, overflow: 'hidden', backgroundColor: 'rgba(255,91,46,0.08)', borderWidth: 1, borderColor: 'rgba(255,91,46,0.3)' },
   sessCell: { flex: 1, alignItems: 'center', gap: 4 },
   sessRule: { width: 1, height: 44, backgroundColor: 'rgba(255,91,46,0.25)' },
+  runLv: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.06)' },
+  runLvBtn: { width: 50, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  runShuf: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  runBar: { width: '100%', maxWidth: 360, gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: '#121214', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  tgtBtn: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   modeWrap: { position: 'absolute', left: 20, right: 20, alignItems: 'center', zIndex: 2 },
   burnBar: { width: '100%', maxWidth: 400, gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderRadius: 22, backgroundColor: '#121214', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   bbTrack: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'visible' },
