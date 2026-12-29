@@ -67,7 +67,7 @@ function Main() {
 
 
   // Back on any other tab returns to Workout, the home screen.
-  useBack(() => setTab('workout'), ready && tab !== 'workout');
+  useBack(() => setTab(tab === 'recipes' ? 'food' : 'workout'), ready && tab !== 'workout');
 
   const page = (t: Tab) => [styles.page, tab !== t && styles.hidden];
   // hidden screens: not touchable, and screen readers skip them

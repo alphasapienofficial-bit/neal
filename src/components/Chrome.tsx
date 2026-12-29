@@ -33,7 +33,7 @@ export const GROUPS: Record<Group, Tab[]> = {
 };
 const TAB_ROW: Record<Group, Tab[]> = {
   workout: [],
-  track: ['food', 'recipes'],
+  track: [], // Recipes opens from the Explore recipes button top right
   settings: [],
 };
 export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find((g) => GROUPS[g].includes(t)) || 'workout';
@@ -56,9 +56,7 @@ export function TopBar({ tab, onTab, onStats }: { tab: Tab; onTab: (t: Tab) => v
   const g = groupOf(tab);
   const row = TAB_ROW[g];
   const accent: string | undefined = g === 'settings' ? undefined : (ACCENT as Record<string, string>)[tab];
-  // calories burnt today, top right on Calories (rounds, walks, runs and activity you added)
-  const showKcal = g === 'track';
-  const kcal = showKcal ? Math.round(burntOn(gym, today())) : 0;
+  // top right: Explore recipes on Calories, back to Calories on Recipes, the stats button on Workout
   const glowH = insets.top + 190;
   return (
     <View style={[styles.top, { paddingTop: insets.top + 12 }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
@@ -77,18 +75,20 @@ export function TopBar({ tab, onTab, onStats }: { tab: Tab; onTab: (t: Tab) => v
         <View style={{ flex: 1, gap: 2 }}>
           <Txt size={12.5} font="medium" color={colors.muted} spacing={0.04}>{longDay()}</Txt>
           <View style={styles.word}>
-            <Txt size={26} font="head">{g === 'workout' ? content.appName : content.navShort[g]}</Txt>
+            <Txt size={26} font="head">{g === 'workout' ? content.appName : tab === 'recipes' ? content.cal.recipesTitle : content.navShort[g]}</Txt>
             <View style={[styles.wordDot, { backgroundColor: accent || colors.fg }]} />
           </View>
         </View>
-        {showKcal ? (
-          <View style={styles.kcal} accessibilityLabel={content.topKcal(kcal)}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Flame size={15} color={accent || colors.fg} fill={accent || colors.fg} strokeWidth={1.6} />
-              <Txt size={22} font="light">{fmtK(kcal)}</Txt>
-            </View>
-            <Txt size={11} color={colors.muted}>{content.topKcalSub}</Txt>
-          </View>
+        {tab === 'food' ? (
+          <Press onPress={() => onTab('recipes')} to={0.95} style={styles.exploreBtn} accessibilityLabel={content.cal.explore}>
+            <Icon name="bowl" size={16} color="#4ADE80" />
+            <Txt size={13} font="semibold">{content.cal.exploreShort}</Txt>
+          </Press>
+        ) : tab === 'recipes' ? (
+          <Press onPress={() => onTab('food')} to={0.95} style={styles.exploreBtn} accessibilityLabel={content.cal.backToCal}>
+            <Icon name="back" size={16} color={colors.fg} />
+            <Txt size={13} font="semibold">{content.cal.backToCal}</Txt>
+          </Press>
         ) : g === 'workout' && onStats ? (
           <Press onPress={onStats} to={0.94} hitSlop={6} style={styles.statsBtn} accessibilityLabel={content.rounds.history}>
             <Svg width={22} height={22} viewBox="0 0 22 22">
@@ -185,6 +185,7 @@ export function Backdrop() {
 }
 
 const styles = StyleSheet.create({
+  exploreBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: 'rgba(74,222,128,0.08)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.4)' },
   statsBtn: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   top: { gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
   tabs: { flexDirection: 'row', gap: 8 },

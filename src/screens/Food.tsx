@@ -261,7 +261,6 @@ function Horizon({ w, color }: { w: number; color: string }) {
 function Tracker({ eaten, onFood, onWorkout, onWeek, onBurn, onHow, run }: { eaten: number; onFood: () => void; onWorkout?: () => void; onWeek: () => void; onBurn: () => void; onHow: () => void; run: number }) {
   const { profile, gym, food } = useStore();
   const { width } = useWindowDimensions();
-  const [how, setHow] = useState(true);
   const k = today();
   const { maint, deficit: goal } = dailyGoal(profile);
   const auto = roundsKcal(gym, k) + walksKcal(gym, k), mine = manualOn(gym, k), burnt = auto + mine;
@@ -280,52 +279,39 @@ function Tracker({ eaten, onFood, onWorkout, onWeek, onBurn, onHow, run }: { eat
   const Head = ({ icon, bg, title }: { icon: React.ReactNode; bg: string; title: string }) => (
     <View style={styles.cHead}>
       <View style={[styles.cIc, { backgroundColor: bg }]}>{icon}</View>
-      <Txt size={14.5} font="bold" style={{ flex: 1 }} numberOfLines={1}>{title}</Txt>
-    </View>
-  );
-  const Term = ({ v, l, sub, hi }: { v: string; l: string; sub: string; hi?: string }) => (
-    <View style={[styles.term, hi ? { borderColor: hi, backgroundColor: hi + '14' } : null]}>
-      <View style={styles.bigRow}>
-        <Txt size={16} font="head" color={hi || colors.fg}>{v}</Txt>
-        <Txt size={10.5} color={hi || colors.muted} style={{ marginBottom: 2 }}>kcal</Txt>
-      </View>
-      <Txt size={11.5} color={colors.muted} center>{l}</Txt>
-      <Txt size={10.5} color={colors.faint} center lh={1.3}>{sub}</Txt>
+      <Txt size={13} font="bold" style={{ flex: 1 }} numberOfLines={1}>{title}</Txt>
     </View>
   );
   return (
     <View style={{ gap: 14 }}>
-      {/* eaten and burnt, side by side */}
+      {/* eaten and burnt: two compact cards side by side, each with its figure, a line of info and a button */}
       <View style={styles.pair}>
         <View style={styles.half}>
-          <Obsidian />
-          <Head icon={<Utensils size={18} color={GREEN} strokeWidth={2.4} />} bg="rgba(74,222,128,0.16)" title={C.eatTitleCase} />
+          <Head icon={<Utensils size={15} color={GREEN} strokeWidth={2.4} />} bg="rgba(74,222,128,0.16)" title={C.eatTitleCase} />
           <View style={styles.bigRow}>
-            <Txt size={30} font="head" spacing={-0.03}>{fmtK(eaten)}</Txt>
-            <Txt size={13} color={colors.muted} style={{ marginBottom: 5 }}>kcal</Txt>
+            <Txt size={22} font="head" spacing={-0.03}>{fmtK(eaten)}</Txt>
+            <Txt size={12} color={colors.muted} style={{ marginBottom: 3 }}>kcal</Txt>
           </View>
           <View style={styles.tBar}><View style={[styles.tFill, { width: `${pct * 100}%`, backgroundColor: left >= 0 ? GREEN : RED }]} /></View>
-          <Txt size={12.5} color={left >= 0 ? colors.muted : RED} lh={1.35} style={{ flex: 1 }}>{left >= 0 ? C.eatLeft(fmtK(left)) : C.eatOver(fmtK(-left))}</Txt>
+          <Txt size={11.5} color={left >= 0 ? colors.muted : RED} numberOfLines={1} style={{ flex: 1 }}>{left >= 0 ? C.eatLeft(fmtK(left)) : C.eatOver(fmtK(-left))}</Txt>
           <Press onPress={onFood} to={0.97} style={[styles.logBtn, { backgroundColor: '#34D399' }]} accessibilityLabel={C.logCal}>
-            <Icon name="plus" size={16} color="#000000" width={2.8} />
-            <Txt size={14} font="bold" color="#000000">{C.logCal}</Txt>
+            <Icon name="plus" size={14} color="#000000" width={2.8} />
+            <Txt size={13} font="bold" color="#000000">{C.logCal}</Txt>
           </Press>
         </View>
         <View style={styles.half}>
-          <Obsidian />
-          <Head icon={<Flame size={18} color={ACCENT.workout} strokeWidth={2.4} />} bg="rgba(255,91,46,0.18)" title={C.burnTitleCase} />
+          <Head icon={<Flame size={15} color={ACCENT.workout} strokeWidth={2.4} />} bg="rgba(255,91,46,0.18)" title={C.burnTitleCase} />
           <View style={styles.bigRow}>
-            <Txt size={30} font="head" color={ACCENT.workout} spacing={-0.03}>{fmtK(burnt)}</Txt>
-            <Txt size={13} color={colors.muted} style={{ marginBottom: 5 }}>kcal</Txt>
+            <Txt size={22} font="head" color={ACCENT.workout} spacing={-0.03}>{fmtK(burnt)}</Txt>
+            <Txt size={12} color={colors.muted} style={{ marginBottom: 3 }}>kcal</Txt>
           </View>
-          <Txt size={12.5} color={colors.fg}>{C.burnSplit(fmtK(auto), fmtK(mine))}</Txt>
-          <View style={{ flexDirection: 'row', gap: 6, flex: 1 }}>
-            <Info size={14} color={colors.faint} strokeWidth={2} style={{ marginTop: 1 }} />
-            <Txt size={11.5} color={colors.faint} lh={1.35} style={{ flex: 1 }}>{C.burnBody(fmtK(maint))}</Txt>
+          <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center', flex: 1 }}>
+            <Info size={12} color={colors.faint} strokeWidth={2} />
+            <Txt size={11.5} color={colors.muted} numberOfLines={1} style={{ flex: 1 }}>{C.burnBodyShort(fmtK(maint))}</Txt>
           </View>
           <Press onPress={onBurn} to={0.97} style={[styles.logBtn, { backgroundColor: ACCENT.workout }]} accessibilityLabel={C.burnAddShort}>
-            <Icon name="plus" size={16} color="#000000" width={2.8} />
-            <Txt size={14} font="bold" color="#000000">{C.burnAddShort}</Txt>
+            <Icon name="plus" size={14} color="#000000" width={2.8} />
+            <Txt size={13} font="bold" color="#000000">{C.burnAddShort}</Txt>
           </Press>
         </View>
       </View>
@@ -345,31 +331,12 @@ function Tracker({ eaten, onFood, onWorkout, onWeek, onBurn, onHow, run }: { eat
           {low ? <Badge color={BLUE} text={C.badgeLow} /> : null}
           {goal ? <Badge color={colors.muted} icon={<Target size={17} color={colors.fg} strokeWidth={2.2} />} text={C.badgeGoal(fmtK(goal))} /> : null}
         </View>
-        {logged && balanceNow < 0 && onWorkout ? <Btn label={C.startWorkout} onPress={onWorkout} style={{ marginTop: 8 }} /> : null}
-      </View>
-
-      {/* how it's calculated: eaten − burnt = the day's figure */}
-      <View style={styles.howCard}>
-        <Press onPress={() => setHow((v) => !v)} style={styles.howHead} accessibilityRole="button" accessibilityState={{ expanded: how }} accessibilityLabel={C.howChipShort}>
-          <Info size={20} color={GREEN} strokeWidth={2.2} />
-          <Txt size={15} font="bold" style={{ flex: 1 }}>{C.howChipShort}</Txt>
-          <View style={{ transform: [{ rotate: how ? '180deg' : '0deg' }] }}><ChevronDown size={20} color={colors.fg} strokeWidth={2.2} /></View>
+        <Press onPress={onHow} to={0.95} style={styles.howChip} accessibilityLabel={C.howTitle}>
+          <Info size={15} color={GREEN} strokeWidth={2.2} />
+          <Txt size={13} font="semibold">{C.howChipShort}</Txt>
+          <Icon name="chev" size={12} color={colors.muted} />
         </Press>
-        {how ? (
-          <View style={styles.howBody}>
-            <View style={styles.howEq}>
-              <Term v={fmtK(eaten)} l={C.eqEaten} sub={C.eqEatenSub} />
-              <Txt size={18} color={colors.muted}>−</Txt>
-              <Term v={fmtK(maint + burnt)} l={C.eqBurnt} sub={C.eqBurntSub(fmtK(maint), fmtK(burnt))} />
-              <Txt size={18} color={colors.muted}>=</Txt>
-              <Term v={sign(balanceNow)} l={balanceNow >= 0 ? C.eqDef : C.eqSur} sub={C.eqDefSub} hi={balanceNow >= 0 ? GREEN : RED} />
-            </View>
-            <Press onPress={onHow} style={styles.howMore} accessibilityLabel={C.howMore}>
-              <Txt size={12.5} font="semibold" color={colors.muted}>{C.howMore}</Txt>
-              <Icon name="chev" size={12} color={colors.muted} />
-            </Press>
-          </View>
-        ) : null}
+        {logged && balanceNow < 0 && onWorkout ? <Btn label={C.startWorkout} onPress={onWorkout} style={{ marginTop: 8 }} /> : null}
       </View>
 
       {/* this week */}
@@ -762,7 +729,7 @@ const styles = StyleSheet.create({
   gStepBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.lineHi },
   tCard: { gap: 14, padding: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
   tBarWrap: { height: 22, justifyContent: 'center' },
-  tBar: { height: 12, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
+  tBar: { height: 7, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
   tMark: { position: 'absolute', top: 0, bottom: 0, width: 3, marginLeft: -1.5, borderRadius: 2, backgroundColor: '#FFFFFF', boxShadow: '0px 0px 6px rgba(0,0,0,0.9)' },
   tMarkR: { position: 'absolute', top: 0, right: 0 },
   tMarkL: { position: 'absolute', top: 0, left: 0 },
@@ -775,13 +742,7 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 6 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1.2 },
   cHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
-  cIc: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  howCard: { borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line, marginTop: 4 },
-  howHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 18 },
-  howBody: { borderTopWidth: 1, borderTopColor: colors.line, padding: 12, gap: 8 },
-  howEq: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  term: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 16, borderWidth: 1.2, borderColor: 'transparent', minWidth: 0 },
-  howMore: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 32 },
+  cIc: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   weekBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, alignSelf: 'center', height: 54, paddingHorizontal: 34, borderRadius: 27, borderWidth: 1.2, borderColor: 'rgba(74,222,128,0.55)', backgroundColor: 'rgba(74,222,128,0.06)', marginTop: 8 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: { height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
@@ -789,14 +750,15 @@ const styles = StyleSheet.create({
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 52, paddingHorizontal: 20, borderRadius: 26, backgroundColor: ACCENT.workout, alignSelf: 'flex-end' },
   bTot: { flexDirection: 'row', alignItems: 'center', paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.line },
   pair: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
-  half: { flex: 1, gap: 8, padding: 14, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
+  half: { flex: 1, gap: 7, padding: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
+  howChip: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'center', height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', marginTop: 10 },
   def: { gap: 8, paddingTop: 18, paddingBottom: 6, alignItems: 'stretch' },
   hStep: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   hSign: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2 },
   bLine: { flexDirection: 'row', alignItems: 'center', minHeight: 36 },
   bTotal: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, marginTop: 4 },
   bigRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  logBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 46, borderRadius: 23, backgroundColor: '#34D399', marginTop: 6 },
+  logBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 36, borderRadius: 18, backgroundColor: '#34D399', marginTop: 2 },
   burnHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   burnAdd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 22, marginTop: 4, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.lineHi },
   bRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
