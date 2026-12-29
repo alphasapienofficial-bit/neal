@@ -117,3 +117,25 @@ export function quickEst(q: Quick, kg: number) {
   const secs = r.secs.reduce((a, b) => a + b, 0);
   return { secs: secs * q.n, kcal: Math.round(q.ex.reduce((a, e, i) => a + burn(MET[e] || 3.5, r.secs[i] * 1000, kg), 0) * q.n) };
 }
+
+// ---------- the daily target, suggested as you keep going ----------
+// Training days in the last 60 set the range (days 1-14: 100-150 kcal, 15-30: 150-220, 31-45: 220-300,
+// 46-60: 300-350), and how you've done lately decides the step: hit the target on most of your last 7 training
+// days and it suggests going up (by 30 at most); miss it on most and it suggests easing off by 20. Nothing to
+// suggest until there are 3 training days.
+const BANDS: [number, number, number, number][] = [[1, 14, 100, 150], [15, 30, 150, 220], [31, 45, 220, 300], [46, 60, 300, 350]];
+export function suggestGoal(g: { rounds?: RoundsData; walks?: { d: string; kcal: number }[] }, goal: number): number | null {
+  const kcal: Record<string, number> = {};
+  for (const [d, list] of Object.entries(g.rounds?.days || {})) kcal[d] = (kcal[d] || 0) + list.reduce((a, r) => a + r.kcal, 0);
+  for (const w of g.walks || []) kcal[w.d] = (kcal[w.d] || 0) + (w.kcal || 0);
+  const from = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
+  const days = Object.keys(kcal).filter((d) => d >= from && kcal[d] > 0).sort();
+  if (days.length < 3) return null;
+  const n = days.length, b = BANDS.find(([a, z]) => n >= a && n <= z) || BANDS[3];
+  const ideal = Math.round((b[2] + ((b[3] - b[2]) * (Math.min(n, b[1]) - b[0])) / Math.max(1, b[1] - b[0])) / 10) * 10;
+  const last = days.slice(-7), hit = last.filter((d) => kcal[d] >= goal * 0.9).length / last.length;
+  const r10 = (v: number) => Math.round(v / 10) * 10;
+  if (hit >= 0.7 && ideal > goal + 5) return r10(Math.min(ideal, goal + 30));
+  if (hit <= 0.3 && last.length >= 5 && goal > 100) return r10(Math.max(100, goal - 20));
+  return null;
+}
