@@ -59,8 +59,8 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const g = groupOf(tab);
   const row = TAB_ROW[g];
   const accent: string | undefined = g === 'settings' ? undefined : (ACCENT as Record<string, string>)[tab];
-  // calories burnt today, top right on Workout and Calories (rounds, walks, runs and activity you added)
-  const showKcal = tab === 'workout' || g === 'track';
+  // calories burnt today, top right on Calories (rounds, walks, runs and activity you added)
+  const showKcal = g === 'track';
   const kcal = showKcal ? Math.round(burntOn(gym, today())) : 0;
   const glowH = insets.top + 190;
   return (

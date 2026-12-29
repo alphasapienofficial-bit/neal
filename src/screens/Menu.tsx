@@ -111,12 +111,6 @@ export function Menu({ onClose, page, bottom = 0 }: { onClose: () => void; page?
               <Label>{R_.workoutSet}</Label>
               <View style={styles.group}>
                 <Item icon="bell" label={R_.audioCues} sub={R_.audioSub} right={<Switch value={cfg.sound !== false} onValueChange={(v) => editCfg((x) => { x.sound = v; })} trackColor={{ true: ACCENT.workout, false: 'rgba(255,255,255,0.18)' }} thumbColor="#FFFFFF" accessibilityLabel={R_.audioCues} />} />
-                <Item icon="flame" label={R_.goalSet} sub={R_.goalSetSub} right={
-                  <View style={styles.goalRow}>
-                    <Press onPress={() => editCfg((x) => { x.g = Math.max(10, x.g - 10); })} hitSlop={4} style={styles.goalBtn} accessibilityLabel={R_.goalLess}><Txt size={18}>−</Txt></Press>
-                    <Txt size={15} font="headMed" center style={{ minWidth: 44 }}>{String(cfg.g)}</Txt>
-                    <Press onPress={() => editCfg((x) => { x.g = Math.min(2000, x.g + 10); })} hitSlop={4} style={styles.goalBtn} accessibilityLabel={R_.goalMore}><Txt size={18}>+</Txt></Press>
-                  </View>} />
               </View>
 
               <Label>{M.backup}</Label>
