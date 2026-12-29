@@ -19,6 +19,9 @@ patch(`${main}/AndroidManifest.xml`, (x) => x.replace('<application', `<uses-per
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
 
     <application`));
@@ -266,11 +269,21 @@ class StepCounterModule(private val ctx: ReactApplicationContext) : ReactContext
 
   @ReactMethod fun stop() { sm.unregisterListener(this) }
 
-  // whether the screen is on: the walk keeps going with the screen off, and pauses if you switch apps
+  // whether you're looking at another app: the screen is on and unlocked. Off or locked means the phone is in
+  // your pocket, and the walk keeps going.
   @ReactMethod fun isScreenOn(p: Promise) {
     val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-    p.resolve(pm.isInteractive)
+    val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+    p.resolve(pm.isInteractive && !km.isKeyguardLocked)
   }
+
+  // keeps the walk running with the screen off: a foreground service with an ongoing notification, so Android
+  // keeps sending location and steps
+  @ReactMethod fun trackStart(title: String, text: String) {
+    val i = android.content.Intent(ctx, WalkService::class.java).putExtra("title", title).putExtra("text", text)
+    try { androidx.core.content.ContextCompat.startForegroundService(ctx, i) } catch (e: Exception) {}
+  }
+  @ReactMethod fun trackStop() { try { ctx.stopService(android.content.Intent(ctx, WalkService::class.java)) } catch (e: Exception) {} }
 
   @ReactMethod fun addListener(name: String) {}
   @ReactMethod fun removeListeners(count: Double) {}
@@ -292,6 +305,49 @@ class StepCounterPackage : ReactPackage {
   override fun createViewManagers(ctx: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }
 `);
+// The ongoing "walk in progress" notification that keeps a walk or run tracking with the screen off.
+writeFileSync(`${pkgDir}/WalkService.kt`, `package com.alphasapien.revybe
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+
+class WalkService : Service() {
+  private var lock: PowerManager.WakeLock? = null
+  override fun onBind(i: Intent?): IBinder? = null
+
+  override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
+    val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+    if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("walk", "Walks and runs", NotificationManager.IMPORTANCE_LOW))
+    val open = packageManager.getLaunchIntentForPackage(packageName)
+    val pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    val n: Notification = NotificationCompat.Builder(this, "walk")
+      .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+      .setContentTitle(i?.getStringExtra("title") ?: "Walk in progress")
+      .setContentText(i?.getStringExtra("text") ?: "Tracking with the screen off")
+      .setOngoing(true).setContentIntent(pi).setCategory(NotificationCompat.CATEGORY_WORKOUT).build()
+    try {
+      if (Build.VERSION.SDK_INT >= 29) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(7, n)
+    } catch (e: Exception) { stopSelf(); return START_NOT_STICKY }
+    if (lock == null) {
+      lock = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "revybe:walk")
+      lock?.acquire(4 * 60 * 60 * 1000L)
+    }
+    return START_NOT_STICKY
+  }
+
+  override fun onDestroy() { try { lock?.release() } catch (e: Exception) {}; lock = null; super.onDestroy() }
+}
+`);
+patch(`${main}/AndroidManifest.xml`, (x) => x.replace('</application>', '    <service android:name=".WalkService" android:exported="false" android:foregroundServiceType="location" />\n    </application>'));
 // Android 11+ only lets the app reach the text-to-speech engine if it says so
 patch(`${main}/AndroidManifest.xml`, (x) => x.replace('<application', '<queries>\n        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>\n    </queries>\n    <application'));
 patch(`${pkgDir}/MainApplication.kt`, (x) => x.replace(/PackageList\(this\)\.packages\.apply \{/, 'PackageList(this).packages.apply {\n          add(VoicePackage())\n          add(StepCounterPackage())'));

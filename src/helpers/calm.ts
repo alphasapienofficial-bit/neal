@@ -21,7 +21,7 @@ export function useSaveCalm(kind: 'meditate' | 'breathe') {
     if (min < 1) return;
     setCalm((c) => {
       const k = today(), was = c[k];
-      c[k] = { min: (was?.min || 0) + min, n: (was?.n || 0) + 1, b: (was?.b || 0) + (kind === 'breathe' ? min : 0) };
+      c[k] = { min: (was?.min || 0) + min, n: (was?.n || 0) + 1, b: (was?.b || 0) + (kind === 'breathe' ? min : 0), bn: (was?.bn ?? (was?.b ? 1 : 0)) + (kind === 'breathe' ? 1 : 0) };
     });
     toast(content.meditate.saved(min));
     if (kind === 'meditate') ess.ask('meditate'); // then ask to tick Meditate in Essentials
@@ -42,3 +42,7 @@ export function lastCalm(calm: CalmLog, kind: 'meditate' | 'breathe') {
   }
   return null;
 }
+
+// sessions on day k: breathing sessions are counted apart (bn); older days without it count one if any breathing
+export const breatheN = (calm: CalmLog, k: string) => calm[k]?.bn ?? (calm[k]?.b ? 1 : 0);
+export const meditateN = (calm: CalmLog, k: string) => Math.max(0, (calm[k]?.n || 0) - breatheN(calm, k));

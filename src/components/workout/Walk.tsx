@@ -2,7 +2,7 @@
 // Start walking asks for location and activity permission, then draws your path from GPS
 // (distance and pace) and counts steps with the phone's own step sensor. Finish adds the steps to today.
 import Geolocation from '@react-native-community/geolocation';
-import { Footprints } from 'lucide-react-native';
+import { Footprints, Zap } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, DeviceEventEmitter, NativeModules, PermissionsAndroid, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Polyline, Rect } from 'react-native-svg';
@@ -21,8 +21,13 @@ import { Txt } from '../Txt';
 import { useBack } from '../useBack';
 
 const K = content.walk;
-const GREEN = ['#6EE7B7', '#10B981', '#047857'] as const;
-const Steps = NativeModules.StepCounter as undefined | { isAvailable: () => Promise<boolean>; isScreenOn?: () => Promise<boolean>; start: () => void; stop: () => void };
+// Walk is light orange, Run is ember; each tracks what matters for it.
+const KINDS = {
+  walk: { accent: '#FFA45C', soft: '#FFC79A', stops: ['#FFC79A', '#FFA45C', '#E07A2E'] as const, kcalPerKgKm: 0.5 },
+  run: { accent: '#FF5B2E', soft: '#FF9A7A', stops: ['#FF9A7A', '#FF5B2E', '#C93A14'] as const, kcalPerKgKm: 1.0 },
+};
+type Kind = keyof typeof KINDS;
+const Steps = NativeModules.StepCounter as undefined | { isAvailable: () => Promise<boolean>; isScreenOn?: () => Promise<boolean>; start: () => void; stop: () => void; trackStart?: (title: string, text: string) => void; trackStop?: () => void };
 type Pt = { latitude: number; longitude: number };
 
 // metres between two points
@@ -46,6 +51,8 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const { setGym, toast, success, profile } = useStore();
   const [phase, setPhase] = useState<'idle' | 'run' | 'pause'>('idle');
+  const [kind, setKind] = useState<Kind>('walk');
+  const KD = KINDS[kind];
   const [route, setRoute] = useState<Pt[]>([]);
   const [dist, setDist] = useState(0); // metres
   const [steps, setSteps] = useState(0);
@@ -73,6 +80,7 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
     if (watch.current !== null) Geolocation.clearWatch(watch.current);
     watch.current = null;
     Steps?.stop();
+    Steps?.trackStop?.();
     if (tick.current) clearInterval(tick.current);
     tick.current = null;
   };
@@ -81,6 +89,7 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
     if (!(await askPermissions())) { toast(K.noLocation); return; }
     stepBase.current = steps; stepNow.current = 0;
     Steps?.start();
+    Steps?.trackStart?.(kind === 'run' ? K.notifRun : K.notifWalk, K.notifText);
     runFrom.current = Date.now(); runBase.current = secsRef.current;
     const upd = () => { const v = runBase.current + Math.floor((Date.now() - runFrom.current) / 1000); secsRef.current = v; setSecs(v); };
     tick.current = setInterval(upd, 1000);
@@ -131,7 +140,7 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
       setTimeout(() => {
         const check = Steps?.isScreenOn ? Steps.isScreenOn() : Promise.resolve(true);
         check.then((on) => { if (on && phaseRef.current === 'run') { pauseRef.current(); toast(K.pausedLeft); } }).catch(() => {});
-      }, 400);
+      }, 1500); // give the screen time to finish turning off
     });
     return () => sub?.remove?.();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -140,15 +149,21 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
     const n = steps, km = dist / 1000;
     if (n > 0) setGym((g) => { g.steps = { ...(g.steps || {}) }; g.steps[today()] = Math.min(100000, (g.steps[today()] || 0) + n); });
     // keep the walk so Calories can offer its burn (about 0.5 kcal per kg per km walked)
-    if (km > 0.05 || n > 0) setGym((g) => { g.walks = [{ t: Date.now(), d: today(), km: Math.round(km * 100) / 100, sec: secs, steps: n, kcal: Math.round(0.5 * (profile.weightKg || 70) * km) }, ...(g.walks || [])].slice(0, 60); });
+    if (km > 0.05 || n > 0) setGym((g) => { g.walks = [{ t: Date.now(), d: today(), km: Math.round(km * 100) / 100, sec: secs, steps: n, kcal: Math.round(KD.kcalPerKgKm * (profile.weightKg || 70) * km), kind }, ...(g.walks || [])].slice(0, 60); });
     onClose();
-    if (n > 0 || km > 0.05) setTimeout(() => success({ title: K.savedTitle, text: K.savedText(fmtK(n), km.toFixed(2), clock(secs)), dismiss: true }), 300);
+    if (n > 0 || km > 0.05) setTimeout(() => success(kind === 'run'
+      ? { title: K.savedRunTitle, text: K.savedRunText(km.toFixed(2), clock(secs), km >= 0.05 ? clock(secs / km) : '–'), dismiss: true }
+      : { title: K.savedTitle, text: K.savedText(fmtK(n), km.toFixed(2), clock(secs)), dismiss: true }), 300);
   };
   const leave = () => { if (phase === 'idle') { onClose(); return; } pause(); finish(); };
   useBack(leave);
 
   const km = dist / 1000;
   const pace = km >= 0.05 ? clock(secs / km) : '–';
+  const kcal = Math.round(KD.kcalPerKgKm * (profile.weightKg || 70) * km);
+  // Walk: steps big, then distance, time, calories. Run: distance big, then pace, time, calories.
+  const big = kind === 'run' ? { label: K.distance, value: km.toFixed(2), unit: 'km' } : { label: K.steps, value: fmtK(steps), unit: '' };
+  const small: [string, string, string][] = kind === 'run' ? [[K.pace, pace, '/km'], [K.time, clock(secs), ''], [K.kcal, String(kcal), 'kcal']] : [[K.distance, km.toFixed(2), 'km'], [K.time, clock(secs), ''], [K.kcal, String(kcal), 'kcal']];
 
   return (
     <Portal>
@@ -163,39 +178,53 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
               <Camera ref={cam} initialViewState={{ center: here ? [here.longitude, here.latitude] : [78.96, 20.59], zoom: here ? 16.5 : 3.5 }} />
               {route.length > 1 ? (
                 <GeoJSONSource id="walkRoute" data={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.map((p) => [p.longitude, p.latitude]) } }}>
-                  <Layer id="walkGlow" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#34D399', 'line-width': 14, 'line-opacity': 0.22, 'line-blur': 4 }} />
-                  <Layer id="walkLine" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#6EE7B7', 'line-width': 4.5 }} />
+                  <Layer id="walkGlow" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': KD.accent, 'line-width': 14, 'line-opacity': 0.22, 'line-blur': 4 }} />
+                  <Layer id="walkLine" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': KD.soft, 'line-width': 4.5 }} />
                 </GeoJSONSource>
               ) : null}
               {here ? (
                 <GeoJSONSource id="walkHere" data={{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [here.longitude, here.latitude] } }}>
-                  <Layer id="hereHalo" type="circle" paint={{ 'circle-radius': 16, 'circle-color': '#34D399', 'circle-opacity': phase === 'run' ? 0.22 : 0.12 }} />
-                  <Layer id="hereDot" type="circle" paint={{ 'circle-radius': 7, 'circle-color': '#34D399', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
+                  <Layer id="hereHalo" type="circle" paint={{ 'circle-radius': 16, 'circle-color': KD.accent, 'circle-opacity': phase === 'run' ? 0.22 : 0.12 }} />
+                  <Layer id="hereDot" type="circle" paint={{ 'circle-radius': 7, 'circle-color': KD.accent, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
                 </GeoJSONSource>
               ) : null}
             </Map>
           )}
           {route.length < 2 && (mapFailed || !here) ? (
             <View pointerEvents="none" style={styles.routeHint}>
-              <Footprints size={34} color="rgba(52,211,153,0.5)" strokeWidth={1.8} />
-              <Txt size={13.5} font="semibold" color="rgba(255,255,255,0.7)" center>{phase === 'idle' ? K.mapIdle : here ? K.mapMove : K.mapFinding}</Txt>
+              <Footprints size={34} color={KD.accent + '88'} strokeWidth={1.8} />
+              <Txt size={13.5} font="semibold" color="rgba(255,255,255,0.7)" center>{phase === 'idle' ? (kind === 'run' ? K.mapIdleRun : K.mapIdle) : here ? K.mapMove : K.mapFinding}</Txt>
             </View>
           ) : null}
           <Press onPress={leave} style={[styles.close, { top: insets.top + 10 }]} accessibilityLabel={K.close}><Icon name="close" size={20} width={2.4} /></Press>
         </View>
 
-        {/* steps big, then distance, pace and time */}
+        {/* Walk / Run tabs (chosen before you start), the big number, then three stats */}
         <View style={[styles.panel, { paddingBottom: insets.bottom + 18 }]}>
+          <View style={styles.kinds}>
+            {(['walk', 'run'] as Kind[]).map((k) => {
+              const on = kind === k, locked = phase !== 'idle' && !on;
+              return (
+                <Press key={k} disabled={phase !== 'idle'} onPress={() => setKind(k)} style={[styles.kind, on && { backgroundColor: KINDS[k].accent }, locked && { opacity: 0.35 }]} accessibilityRole="tab" accessibilityState={{ selected: on, disabled: phase !== 'idle' }} accessibilityLabel={k === 'run' ? K.tabRun : K.tabWalk}>
+                  {k === 'run' ? <Zap size={16} color={on ? '#000000' : colors.fg} strokeWidth={2.2} /> : <Footprints size={16} color={on ? '#000000' : colors.fg} strokeWidth={2.2} />}
+                  <Txt size={14} font="semibold" color={on ? '#000000' : colors.fg}>{k === 'run' ? K.tabRun : K.tabWalk}</Txt>
+                </Press>
+              );
+            })}
+          </View>
           <View style={styles.stepsRow}>
-            <View style={styles.stepsIc}><Footprints size={22} color="#34D399" strokeWidth={2.2} /></View>
+            <View style={[styles.stepsIc, { backgroundColor: KD.accent + '22', borderColor: KD.accent + '66' }]}>{kind === 'run' ? <Zap size={22} color={KD.accent} strokeWidth={2.2} /> : <Footprints size={22} color={KD.accent} strokeWidth={2.2} />}</View>
             <View style={{ flex: 1 }}>
-              <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2 }}>{K.steps.toUpperCase()}</Txt>
-              <Txt size={40} font="head" lh={1.1}>{fmtK(steps)}</Txt>
+              <Txt size={12} font="bold" color={colors.muted} style={{ letterSpacing: 1.2 }}>{big.label.toUpperCase()}</Txt>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                <Txt size={40} font="light" lh={1.1}>{big.value}</Txt>
+                {big.unit ? <Txt size={15} color={colors.muted}>{big.unit}</Txt> : null}
+              </View>
             </View>
-            {phase === 'run' ? <View style={styles.live}><View style={styles.liveDot} /><Txt size={11} font="bold" color="#34D399">{K.live}</Txt></View> : null}
+            {phase === 'run' ? <View style={[styles.live, { backgroundColor: KD.accent + '22' }]}><View style={[styles.liveDot, { backgroundColor: KD.accent }]} /><Txt size={11} font="bold" color={KD.accent}>{K.live}</Txt></View> : null}
           </View>
           <View style={styles.stats}>
-            {[[K.distance, km.toFixed(2), 'km'], [K.pace, pace, '/km'], [K.time, clock(secs), '']].map(([l, v, u]) => (
+            {small.map(([l, v, u]) => (
               <View key={l} style={styles.stat}>
                 <Obsidian />
                 <Txt size={11} font="bold" color={colors.muted} style={{ letterSpacing: 1 }}>{l.toUpperCase()}</Txt>
@@ -207,11 +236,11 @@ export function WalkScreen({ onClose }: { onClose: () => void }) {
             ))}
           </View>
           {phase === 'idle' ? (
-            <Button label={K.start} icon="play" size="lg" stops={GREEN} onPress={go} />
+            <Button label={kind === 'run' ? K.startRun : K.start} icon="play" size="lg" stops={KD.stops} ink="#000000" onPress={go} />
           ) : (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Button label={phase === 'run' ? K.pause : K.resume} variant="secondary" size="lg" style={{ flex: 1 }} onPress={phase === 'run' ? pause : go} />
-              <Button label={K.finish} size="lg" stops={GREEN} style={{ flex: 1.3 }} onPress={finish} />
+              <Button label={K.finish} size="lg" stops={KD.stops} ink="#000000" style={{ flex: 1.3 }} onPress={finish} />
             </View>
           )}
         </View>
@@ -263,6 +292,8 @@ function RouteArt({ pts, w, h, top, live }: { pts: Pt[]; w: number; h: number; t
 }
 
 const styles = StyleSheet.create({
+  kinds: { flexDirection: 'row', gap: 8, padding: 4, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.06)' },
+  kind: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 42, borderRadius: 20 },
   wrap: { zIndex: 60, elevation: 60, backgroundColor: '#000000' },
   routeBox: { flex: 1, overflow: 'hidden', borderBottomLeftRadius: 28, borderBottomRightRadius: 28, backgroundColor: '#0A0A0C', borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.06)' },
   routeHint: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 40 },

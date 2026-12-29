@@ -18,6 +18,7 @@ import { Icon } from '../components/Icon';
 import { Obsidian } from '../components/Obsidian';
 import { Press } from '../components/Press';
 import { Label, Txt } from '../components/Txt';
+import { Button } from '../components/Button';
 import { Btn, Chip, Field, ProTag, VegMark } from '../components/ui';
 import { content } from '../constants/content';
 import { RECIPES } from '../constants/recipes';
@@ -117,6 +118,9 @@ function Stepper({ label, value, unit, onMinus, onPlus }: { label: string; value
   );
 }
 
+// Calories' green, for its main buttons
+const CAL_GREEN = ['#86EFAC', '#34D399', '#059669'] as const;
+
 function GoalSetup({ onDone, inSheet }: { onDone: () => void; inSheet?: boolean }) {
   const { profile, setProfile, toast } = useStore();
   const [sex, setSex] = useState<'male' | 'female' | undefined>(profile.sex);
@@ -175,7 +179,7 @@ function GoalSetup({ onDone, inSheet }: { onDone: () => void; inSheet?: boolean 
           <Txt size={12.5} color={preview.capped ? '#FBBF24' : colors.muted} lh={1.45}>{preview.capped ? G.capped(fmtK(preview.deficit)) : G.preview(fmtK(preview.deficit))}</Txt>
         ) : null}
       </View>
-      <Btn label={inSheet ? C.budgetSave : G.see} onPress={save} disabled={!ok} />
+      <Button label={inSheet ? C.budgetSave : G.see} onPress={save} disabled={!ok} stops={CAL_GREEN} text="#000000" />
       <Txt size={12} color={colors.muted} lh={1.5}>{G.note}</Txt>
     </View>
   );

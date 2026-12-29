@@ -4,15 +4,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { MeditateIcon } from '../components/MeditateIcon';
-import { LastLine, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { OrbStatus, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
 import { Press } from '../components/Press';
 import { content } from '../constants/content';
 import { ACCENT as SECTION, colors } from '../constants/theme';
-import { calmStreak, lastCalm, useSaveCalm } from '../helpers/calm';
-import { fmtClock, shortDate, today } from '../helpers/dates';
+import { calmStreak, meditateN, useSaveCalm } from '../helpers/calm';
+import { fmtClock, today } from '../helpers/dates';
 import { useStore } from '../store';
 import { Tab } from '../constants/types';
 
@@ -55,7 +55,6 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
   // when a session ends (stopped or finished), flip the orb back in
   const wasOn = useRef(false);
   useEffect(() => { if (wasOn.current && !timer.started) flow.flipIn(); wasOn.current = timer.started; }, [timer.started]); // eslint-disable-line react-hooks/exhaustive-deps
-  const last = lastCalm(calm, 'meditate');
   const orbSize = startOrbSize(width, height);
   const start = () => { if (chosen) { flow.done(); timer.start(chosen * 60); } };
   const toggle = () => (timer.running ? timer.pause() : timer.resume());
@@ -90,8 +89,8 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
           object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startMeditate} onPress={flow.open} accent={SECTION.meditate} id="mOrb" />}
           below={
             <>
+              <OrbStatus icon={<MeditateIcon size={16} color={SECTION.meditate} />} text={content.orbStatus.meditate(meditateN(calm, today()))} accent={SECTION.meditate} done={(k) => meditateN(calm, k) > 0} label={content.orbStatus.week} />
               <CalmTabs tab="meditate" onTab={onTab} />
-              <LastLine text={last ? content.lastLine.meditate(last.m, shortDate(last.d)) : content.lastLine.noMeditate} />
             </>
           }
         />

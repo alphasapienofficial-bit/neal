@@ -7,6 +7,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors } from '../constants/theme';
+import { today, weekKeys } from '../helpers/dates';
 import { Glow, Grad, Shine } from './Grad';
 import { Icon } from './Icon';
 import { Portal } from './Portal';
@@ -198,9 +199,38 @@ export function LastLine({ text }: { text: string }) {
   return <Txt size={12} color={colors.faint} numberOfLines={1}>{text}</Txt>;
 }
 
+// Under each orb: today's count with an icon, then this week as small circles (a check on each day done).
+const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+export function OrbStatus({ icon, text, accent, done, label }: { icon: ReactNode; text: string; accent: string; done: (k: string) => boolean; label: string }) {
+  const days = weekKeys(), t = today();
+  const n = days.filter(done).length;
+  return (
+    <View style={{ alignItems: 'center', gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+        {icon}
+        <Txt size={14} font="medium" color="#D6D6D6">{text}</Txt>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 9 }} accessibilityLabel={label + `: ${n} of 7`}>
+        {days.map((k, i) => {
+          const d = done(k), now = k === t, later = k > t;
+          return (
+            <View key={k} style={{ alignItems: 'center', gap: 3 }}>
+              <View style={[orbDot.dot, d ? { backgroundColor: accent, borderColor: accent } : now ? { borderColor: accent } : later ? { opacity: 0.45 } : null]}>
+                {d ? <Icon name="check" size={11} color="#000000" /> : null}
+              </View>
+              <Txt size={9.5} font={now ? 'semibold' : 'regular'} color={now ? colors.fg : colors.faint}>{LETTERS[i]}</Txt>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+const orbDot = StyleSheet.create({ dot: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.16)' } });
+
 // The orb's size, the same on every screen that starts with one.
 // One orb size for Workout, Meditate and Breathe, so switching tabs under it doesn't move it.
-export const startOrbSize = (width: number, height: number) => Math.round(Math.max(190, Math.min(width * 0.82, height - 450, 390)));
+export const startOrbSize = (width: number, height: number) => Math.round(Math.max(190, Math.min(width * 0.8, height - 470, 380)));
 
 // Two short tabs with a white pill that slides to the open one. Each screen draws its own copy, so when a
 // screen comes into view the pill slides over from the other tab.
@@ -237,7 +267,7 @@ const slide = StyleSheet.create({
 // The layout every orb screen uses, idle or running: the object (start orb, pomodoro box, ring, breathing
 // disc) at the given size, and a fixed-height area under it. The pair is centred in the screen, so with the
 // same size and the same area the object sits at exactly the same place on every screen.
-export const BELOW_H = 136;
+export const BELOW_H = 148;
 export function StartStage({ size, bottom, object, below, top }: { size: number; bottom: number; object: ReactNode; below: ReactNode; top?: ReactNode }) {
   return (
     <View style={[stage.wrap, { paddingBottom: bottom }, top ? { justifyContent: 'flex-start', paddingTop: 6 } : null]}>

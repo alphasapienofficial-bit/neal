@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { CalmTabs } from './Meditate';
-import { LastLine, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { OrbStatus, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { Grad } from '../components/Grad';
 import { Tab } from '../constants/types';
 import { BigButton, Controls, Field, FormCard, Pills, useCountdown } from '../components/TimerKit';
@@ -11,8 +11,9 @@ import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
 import { content } from '../constants/content';
 import { ACCENT as SECTION, colors } from '../constants/theme';
-import { lastCalm, useSaveCalm } from '../helpers/calm';
-import { fmtClock, shortDate } from '../helpers/dates';
+import { breatheN, useSaveCalm } from '../helpers/calm';
+import { Wind } from 'lucide-react-native';
+import { fmtClock, today } from '../helpers/dates';
 import { useStore } from '../store';
 
 const T = content.meditate;
@@ -66,7 +67,6 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
   // when a session ends (stopped or finished), flip the orb back in
   const wasOn = useRef(false);
   useEffect(() => { if (wasOn.current && !timer.started) flow.flipIn(); wasOn.current = timer.started; }, [timer.started]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lastB = lastCalm(calm, 'breathe');
   const orbSize = startOrbSize(width, height);
   const start = () => { if (chosen) { flow.done(); scale.setValue(0); timer.start(chosen * 60); } };
   const toggle = () => (timer.running ? timer.pause() : timer.resume());
@@ -107,8 +107,8 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
           object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} onPress={flow.open} accent={SECTION.breathe} id="bOrb" />}
           below={
             <>
+              <OrbStatus icon={<Wind size={16} color={SECTION.breathe} strokeWidth={2.2} />} text={content.orbStatus.breathe(breatheN(calm, today()))} accent={SECTION.breathe} done={(k) => breatheN(calm, k) > 0} label={content.orbStatus.week} />
               <CalmTabs tab="breathe" onTab={onTab} />
-              <LastLine text={lastB ? content.lastLine.breathe(lastB.m, shortDate(lastB.d)) : content.lastLine.noBreathe} />
             </>
           }
         />

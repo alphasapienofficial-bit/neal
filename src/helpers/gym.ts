@@ -1,7 +1,6 @@
 // Workout data: the Rounds workout (settings and each day's finished rounds) and calories burnt you've added
 // on Calories. Older fields (plans, sets) are kept as they were, so backups still read and restore.
-import { CalmLog, GymData } from '../constants/types';
-import { addDays, today } from './dates';
+import { GymData } from '../constants/types';
 import { emptyRounds, Round, RoundsData } from '../rounds/data';
 
 export const emptyGym = (): GymData => ({ plans: [], active: null, quick: [], ex: {}, done: {}, hist: [], burn: {}, live: null, rounds: emptyRounds() });
@@ -53,12 +52,3 @@ export const roundsKcal = (g: GymData, k: string) => Math.round(roundsOn(g, k).r
 export const walksOn = (g: GymData, k: string) => (g.walks || []).filter((w) => w.d === k);
 export const walksKcal = (g: GymData, k: string) => walksOn(g, k).reduce((a, w) => a + (w.kcal || 0), 0);
 export const burntOn = (g: GymData, k: string) => manualOn(g, k) + roundsKcal(g, k) + walksKcal(g, k);
-
-// Days in a row you did something (a workout round, a walk, meditation or breathing), counting back from
-// today, or from yesterday if today has nothing yet.
-export function activeStreak(g: GymData, calm: CalmLog) {
-  const did = (k: string) => (g.rounds?.days[k]?.length || 0) > 0 || (g.walks || []).some((w) => w.d === k) || (calm[k]?.min || 0) > 0;
-  let k = did(today()) ? today() : addDays(today(), -1), n = 0;
-  while (n < 3650 && did(k)) { n++; k = addDays(k, -1); }
-  return n;
-}

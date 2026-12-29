@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Flame, Footprints, Repeat, SlidersHorizontal } from 'lucide-react-native';
+import { Footprints, Repeat, SlidersHorizontal } from 'lucide-react-native';
 import { WalkScreen } from '../components/workout/Walk';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
@@ -16,7 +16,7 @@ import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
-import { BELOW_H, GlossOrb, startOrbSize } from '../components/StartFlow';
+import { BELOW_H, GlossOrb, OrbStatus, startOrbSize } from '../components/StartFlow';
 import { CalmTabs } from '../screens/Meditate';
 import { Tab } from '../constants/types';
 import { Txt } from '../components/Txt';
@@ -207,14 +207,11 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
         {!back ? (
           <View style={{ alignItems: 'center', gap: 14 }}>
             {/* the glossy black orb with the ember play button, then the Workout / Meditate / Breathe tabs */}
-            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={() => flip(true)} id="wOrb" extra={
-              // today: rounds and calories, as two small badges; they open the history
-              <Press onPress={() => setHist(true)} to={0.95} hitSlop={8} style={styles.badges} accessibilityLabel={`${R_.history}: ${now.n === 1 ? '1 round' : `${now.n} rounds`}, ${R_.kcalBurnt(Math.round(now.k))}`}>
-                <View style={styles.badge}><Repeat size={14} color={EMBER} strokeWidth={2.4} /><Txt size={13} font="headMed">{String(now.n)}</Txt></View>
-                <View style={styles.badge}><Flame size={14} color={EMBER} strokeWidth={2.4} /><Txt size={13} font="headMed">{`${Math.round(now.k)} kcal`}</Txt></View>
-              </Press>
-            } />
+            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={() => flip(true)} id="wOrb" />
             <View style={{ height: BELOW_H, alignItems: 'center', gap: 14 }}>
+            <Press onPress={() => setHist(true)} to={0.97} accessibilityLabel={R_.history}>
+              <OrbStatus icon={<Repeat size={16} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} accent={EMBER} done={(d) => (gym.rounds?.days[d]?.length || 0) > 0 || (gym.walks || []).some((x) => x.d === d)} label={content.orbStatus.week} />
+            </Press>
             <CalmTabs tab="workout" onTab={onTab} />
             </View>
           </View>

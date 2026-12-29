@@ -66,7 +66,7 @@ export type GymData = {
   mine?: PlanItem[]; // your own exercises (up to 20), reusable in any plan or workout
   steps?: Record<string, number>; // steps logged by hand, by day
   stepGoal?: number;
-  walks?: { t: number; d: string; km: number; sec: number; steps: number; kcal: number }[]; // finished walks (last 60)
+  walks?: { t: number; d: string; km: number; sec: number; steps: number; kcal: number; kind?: 'walk' | 'run' }[]; // finished walks (last 60)
   rounds?: import('../rounds/data').RoundsData; // the Rounds workout: settings and each day's finished rounds
 };
 
@@ -111,7 +111,7 @@ export type SleepLog = Record<string, { bed: string; wake: string }>;
 
 /* ---------- meditation ---------- */
 // Minutes and sessions per day (yyyy-mm-dd).
-export type CalmLog = Record<string, { min: number; n: number; b?: number }>; // b: minutes of that spent on Breathe
+export type CalmLog = Record<string, { min: number; n: number; b?: number; bn?: number }>; // b: minutes of that spent on Breathe, bn: Breathe sessions
 
 /* ---------- flash cards ---------- */
 // A side holds text, a photo (a small data: image), or both.

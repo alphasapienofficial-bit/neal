@@ -9,8 +9,8 @@ import { MeditateIcon } from './MeditateIcon';
 import { BookOpen, Dumbbell, House, Flame, Footprints, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useStore } from '../store';
-import { activeStreak } from '../helpers/gym';
-import { longDay } from '../helpers/dates';
+import { burntOn } from '../helpers/gym';
+import { fmtK, longDay, today } from '../helpers/dates';
 import { Fab } from './Fab';
 import { Grad, Shine } from './Grad';
 import { Icon } from './Icon';
@@ -54,12 +54,14 @@ const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
 // the open one is white.
 export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const insets = useSafeAreaInsets();
-  const { gym, calm } = useStore();
+  const { gym } = useStore();
   const [w, setW] = useState(0);
   const g = groupOf(tab);
   const row = TAB_ROW[g];
   const accent: string | undefined = g === 'settings' ? undefined : (ACCENT as Record<string, string>)[tab];
-  const days = g === 'settings' ? 0 : activeStreak(gym, calm);
+  // calories burnt today, top right on Workout and Calories (rounds, walks, runs and activity you added)
+  const showKcal = tab === 'workout' || g === 'track';
+  const kcal = showKcal ? Math.round(burntOn(gym, today())) : 0;
   const glowH = insets.top + 190;
   return (
     <View style={[styles.top, { paddingTop: insets.top + 12 }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
@@ -82,10 +84,13 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
             <View style={[styles.wordDot, { backgroundColor: accent || colors.fg }]} />
           </View>
         </View>
-        {days ? (
-          <View style={styles.streak} accessibilityLabel={content.topStreak(days)}>
-            <Flame size={15} color={accent || colors.fg} fill={accent || colors.fg} strokeWidth={1.6} />
-            <Txt size={13} font="headMed">{content.topStreakShort(days)}</Txt>
+        {showKcal ? (
+          <View style={styles.kcal} accessibilityLabel={content.topKcal(kcal)}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Flame size={15} color={accent || colors.fg} fill={accent || colors.fg} strokeWidth={1.6} />
+              <Txt size={22} font="light">{fmtK(kcal)}</Txt>
+            </View>
+            <Txt size={11} color={colors.muted}>{content.topKcalSub}</Txt>
           </View>
         ) : null}
       </View>
@@ -179,7 +184,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 8 },
   word: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   wordDot: { width: 7, height: 7, borderRadius: 4, marginBottom: 7 },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  kcal: { alignItems: 'flex-end', gap: 0 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   menuBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   tabCard: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, paddingHorizontal: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
