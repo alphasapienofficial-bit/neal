@@ -35,6 +35,7 @@ function Main() {
   const [workoutPlay, setWorkoutPlay] = useState(0);
   const [calmPlay, setCalmPlay] = useState(0);
   const [breathePlay, setBreathePlay] = useState(0);
+  const [setupFull, setSetupFull] = useState(false); // workout setup takes the whole screen, without the nav
   const [budgetOpen, setBudgetOpen] = useState(0); // opens the Daily budget sheet on Calories
   // The last page open in each section, so the nav returns you there.
   const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ workout: 'workout', track: 'food', settings: 'settings' });
@@ -78,7 +79,7 @@ function Main() {
         <>
           <TopBar tab={tab} onTab={go} />
           <Animated.View style={styles.body}>
-            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={navSpace} onTab={go} /></View>
+            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace} onTab={go} onFull={setSetupFull} /></View>
             <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={navSpace} visible={tab === 'meditate'} onTab={go} /></View>
             <View style={page('breathe')} pointerEvents={pe('breathe')} {...ax('breathe')}><BreatheScreen play={breathePlay} bottom={navSpace} visible={tab === 'breathe'} onTab={go} /></View>
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} budget={budgetOpen} visible={tab === 'food'} bottom={bottom + 50} onWorkout={() => setTab('workout')} /></View>
@@ -95,7 +96,7 @@ function Main() {
               </Press>
             </View>
           ) : null}
-          <BottomNav tab={tab} onGroup={onGroup} add={fab} />
+          {setupFull && tab === 'workout' ? null : <BottomNav tab={tab} onGroup={onGroup} add={fab} />}
 
         </>
       ) : null}

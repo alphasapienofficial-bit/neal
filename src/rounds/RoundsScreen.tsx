@@ -36,7 +36,7 @@ const FREE_LEVELS = 2; // levels 3 to 5 and the weights are Pro
 type Run = { t: number[]; goal: number[]; ex: string[]; rest?: number; ready: number; i: number; ms: number; secs: number; kcal: number; paused: boolean; sw?: number };
 type Sess = { goal: number; rounds: number; done: number; kcal: number };
 
-export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: number; onTab: (t: Tab) => void }) {
+export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bottom: number; onTab: (t: Tab) => void; onFull?: (on: boolean) => void }) {
   const { gym, setGym, profile, pro, openPro } = useStore();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -193,6 +193,7 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
   useBack(() => { if (stop) { setStop(false); pause(false); } else endAsk(); }, view === 'run');
   useBack(leave, view === 'done');
   useBack(() => flip(false), view === 'home' && back && !hist && !picker);
+  useEffect(() => { onFull?.(back); }, [back, onFull]);
 
   // ---------- home ----------
   const w = cur(c), t = target(c, kg), kit = kitOf(c);
@@ -247,22 +248,14 @@ export function RoundsScreen({ play, bottom, onTab }: { play: number; bottom: nu
                   <Txt size={13} font="semibold">{R_.shuffle}</Txt>
                 </Press>
               </View>
-              <FlatList data={w.ex} scrollEnabled={false} keyExtractor={(e, i) => e + i} ItemSeparatorComponent={() => <View style={styles.exSep} />} style={styles.exList}
-                renderItem={({ item: e, index: i }) => {
-                  const n = WEIGHT[e] ? 1 : 5, reps = !!WEIGHT[e];
-                  return (
-                    <View style={styles.exRow}>
-                      <View style={styles.exNo}><Txt size={12} font="headMed" color={EMBER}>{String(i + 1)}</Txt></View>
-                      <View style={{ flex: 1 }}>
-                        <Txt size={14.5} font="medium" numberOfLines={1}>{e}</Txt>
-                        <Txt size={12} color={colors.muted}>{reps ? `${w.t[i]} reps` : `${w.t[i]} sec`}{SWAP[e] ? ` · ${SWAP[e]}` : ''}</Txt>
-                      </View>
-                      <Press onPress={() => edit((x) => setT(x, i, w.t[i] - n))} hitSlop={4} style={styles.exStep} accessibilityLabel={`${reps ? '1 rep' : '5 seconds'} less, ${e}`}><Txt size={18}>−</Txt></Press>
-                      <Press onPress={() => edit((x) => setT(x, i, w.t[i] + n))} hitSlop={4} style={styles.exStep} accessibilityLabel={`${reps ? '1 rep' : '5 seconds'} more, ${e}`}><Txt size={18}>+</Txt></Press>
-                    </View>
-                  );
-                }} />
-              <Txt size={12} color={colors.faint} lh={1.45}>{PLANS[c.p]!.brief + (kit ? R_.weightTip : '')}</Txt>
+              <FlatList data={w.ex} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(e, i) => e + i} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -20 }} ListHeaderComponent={<View style={{ width: 12 }} />} ListFooterComponent={<View style={{ width: 12 }} />}
+                renderItem={({ item: e, index: i }) => (
+                  <View style={styles.exChip} accessibilityLabel={`${i + 1}. ${e}, ${WEIGHT[e] ? `${w.t[i]} reps` : `${w.t[i]} seconds`}`}>
+                    <View style={styles.exNo}><Txt size={11.5} font="headMed" color={EMBER}>{String(i + 1)}</Txt></View>
+                    <Txt size={14} font="medium">{e}</Txt>
+                    <Txt size={13} color={colors.muted}>{WEIGHT[e] ? `${w.t[i]} reps` : `${w.t[i]}s`}</Txt>
+                  </View>
+                )} />
             </View>
             <View style={styles.sec}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
@@ -472,18 +465,9 @@ function PlanCard({ p, kit, shine, onChange }: { p: number; kit: number; shine: 
   const copy = PLAN_COPY[p] || PLAN_COPY[1]!;
   return (
     <Press onPress={onChange} to={0.985} style={styles.plan} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityLabel={`${copy.title}, ${KITS[kit]}. ${R_.changePlan}`}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ flex: 1, gap: 3 }}>
-          <Txt size={11.5} font="headMed" color={EMBER} spacing={0.12}>{R_.yourPlan}</Txt>
-          <Txt size={18} font="semibold">{copy.title}</Txt>
-        </View>
-        <View style={styles.planBtn}><Txt size={13.5} font="semibold">{R_.change}</Txt></View>
-      </View>
-      <Txt size={13} color={colors.muted} lh={1.4}>{copy.sub}</Txt>
-      <View style={styles.kitChip}>
-        <View style={styles.kitDot} />
-        <Txt size={13} font="medium">{KITS[kit]}</Txt>
-      </View>
+      <View style={styles.kitDot} />
+      <Txt size={15} font="semibold" numberOfLines={1} style={{ flex: 1 }}>{`${copy.title} · ${KITS[kit]}`}</Txt>
+      <View style={styles.planBtn}><Txt size={13.5} font="semibold">{R_.change}</Txt></View>
       <Sweep run={shine} color={EMBER} width={w} />
     </Press>
   );
@@ -547,10 +531,11 @@ const styles = StyleSheet.create({
   play: { borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: EMBER },
   count: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 16, borderRadius: 99, backgroundColor: '#121213', borderWidth: 1, borderColor: '#2C2C2E' },
   badges: { flexDirection: 'row', gap: 8 },
-  plan: { gap: 10, padding: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingLeft: 16, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   planBtn: { height: 38, paddingHorizontal: 16, borderRadius: 19, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   sec: { gap: 10 },
   shuf: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 13, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  exChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 8, paddingRight: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   exList: { borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   exRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
   exSep: { height: 1, marginLeft: 54, backgroundColor: 'rgba(255,255,255,0.07)' },
