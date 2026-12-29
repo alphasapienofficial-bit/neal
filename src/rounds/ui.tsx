@@ -69,25 +69,33 @@ export function Bar({ frac, height = 10, track = '#333333' }: { frac: number; he
 }
 
 // The calorie slider: an ember track with a white thumb.
-export function Slider({ min, max, value, onChange, label }: { min: number; max: number; value: number; onChange: (v: number) => void; label: string }) {
+export function Slider({ min, max, value, onChange, label, step = 1, onRelease }: { min: number; max: number; value: number; onChange: (v: number) => void; label: string; step?: number; onRelease?: (v: number) => void }) {
   const [w, setW] = useState(0);
-  const wRef = useRef(0), cb = useRef(onChange), range = useRef([min, max]);
-  cb.current = onChange; range.current = [min, max];
-  const set = (x: number) => { const [a, b] = range.current, f = Math.max(0, Math.min(1, x / Math.max(1, wRef.current))); cb.current(Math.round(a + f * (b - a))); };
+  const wRef = useRef(0), cb = useRef(onChange), done = useRef(onRelease), range = useRef([min, max, step]), last = useRef(value);
+  cb.current = onChange; done.current = onRelease; range.current = [min, max, step];
+  // only reports a value when it changes by a step, so a drag doesn't flood the app with updates
+  const set = (x: number) => {
+    const [a, b, st] = range.current, f = Math.max(0, Math.min(1, x / Math.max(1, wRef.current)));
+    const v = Math.max(a, Math.min(b, Math.round((a + f * (b - a)) / st) * st));
+    if (v !== last.current) { last.current = v; cb.current(v); }
+  };
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderTerminationRequest: () => false,
     onPanResponderGrant: (e) => set(e.nativeEvent.locationX),
     onPanResponderMove: (e) => set(e.nativeEvent.locationX),
+    onPanResponderRelease: () => done.current?.(last.current),
+    onPanResponderTerminate: () => done.current?.(last.current),
   })).current;
+  last.current = value;
   const f = max > min ? (value - min) / (max - min) : 0;
   return (
     <View
       style={{ height: 44, justifyContent: 'center' }}
       onLayout={(e) => { wRef.current = e.nativeEvent.layout.width; setW(e.nativeEvent.layout.width); }}
       accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min, max, now: value }}
-      onAccessibilityAction={(e) => onChange(Math.max(min, Math.min(max, value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
+      onAccessibilityAction={(e) => { const v = Math.max(min, Math.min(max, value + (e.nativeEvent.actionName === 'increment' ? step : -step))); onChange(v); onRelease?.(v); }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       {...pan.panHandlers}
     >

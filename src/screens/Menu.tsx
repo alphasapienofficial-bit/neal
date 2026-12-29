@@ -5,7 +5,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openExactAlarmSettings, openNotificationSettings } from '../api/notifications';
 import { manageSubscription } from '../api/purchases';
-import { Crown } from 'lucide-react-native';
+import { Crown, Smartphone } from 'lucide-react-native';
 import { Glow, Grad } from '../components/Grad';
 import { Shimmer } from '../components/Shimmer';
 import { Icon } from '../components/Icon';
@@ -107,6 +107,19 @@ export function Menu({ onClose, page, bottom = 0 }: { onClose: () => void; page?
                   </View>
                 </Press>
               )}
+
+              <Label>{M.appearance}</Label>
+              <View style={styles.modeRow}>
+                {(['dark', 'light', 'system'] as const).map((m) => {
+                  const on = (prefs.mode || 'dark') === m;
+                  return (
+                    <Press key={m} onPress={() => setPrefs((p) => { p.mode = m; })} to={0.96} style={[styles.modeOpt, on && styles.modeOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={M.modes[m]}>
+                      {m === 'system' ? <Smartphone size={18} color={on ? colors.onAccent : colors.fg} strokeWidth={2} /> : <Icon name={m === 'dark' ? 'moon' : 'sun'} size={18} color={on ? colors.onAccent : colors.fg} />}
+                      <Txt size={13.5} font="semibold" color={on ? colors.onAccent : colors.fg}>{M.modes[m]}</Txt>
+                    </Press>
+                  );
+                })}
+              </View>
 
               <Label>{R_.workoutSet}</Label>
               <View style={styles.group}>
@@ -220,6 +233,9 @@ const styles = StyleSheet.create({
   kgIn: { minWidth: 46, color: colors.fg, fontFamily: font.display, fontSize: 14, textAlign: 'right', paddingVertical: 0 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 38, paddingHorizontal: 12, borderRadius: 99, backgroundColor: colors.surf },
   edRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  modeRow: { flexDirection: 'row', gap: 8, marginBottom: 6 },
+  modeOpt: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, height: 74, borderRadius: 18, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  modeOn: { backgroundColor: colors.fg, borderColor: colors.fg },
   goalRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   goalBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2 },
   sq: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surf2, borderWidth: 1, borderColor: colors.line },

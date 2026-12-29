@@ -87,18 +87,35 @@ async function saveCards(cards: Card[]) {
   if (gone.length) { gone.forEach((g) => imgSaved.delete(g)); await AsyncStorage.multiRemove(gone); }
 }
 
-export function save(k: StoreKey, value: unknown) {
-  if (blocked.has(k)) return; // never write over data that could not be read
+// Writes are batched: a burst of changes (a slider drag, quick taps) saves once, 300 ms after it stops, with the
+// latest value. flushSaves writes anything waiting at once (the app going to the background).
+const waiting = new Map<StoreKey, unknown>();
+const timers = new Map<StoreKey, ReturnType<typeof setTimeout>>();
+function write(k: StoreKey) {
+  timers.delete(k);
+  if (!waiting.has(k)) return;
+  const value = waiting.get(k); waiting.delete(k);
   if (k === 'cards' && Array.isArray(value)) { saveCards(value as Card[]).catch(() => {}); return; }
   AsyncStorage.setItem(KEYS[k], JSON.stringify(value)).catch(() => {});
 }
+export function save(k: StoreKey, value: unknown) {
+  if (blocked.has(k)) return; // never write over data that could not be read
+  waiting.set(k, value);
+  const t = timers.get(k);
+  if (t) clearTimeout(t);
+  timers.set(k, setTimeout(() => write(k), 300));
+}
+export function flushSaves() { for (const k of [...waiting.keys()]) { const t = timers.get(k); if (t) clearTimeout(t); write(k); } }
 
 export async function exportAll() {
+  flushSaves(); // include changes from the last moment
   const all = await loadAll();
   return JSON.stringify({ app: 'revybe', v: 4, at: new Date().toISOString(), ...all }, null, 1);
 }
 
 export async function wipeAll() {
+  for (const t of timers.values()) clearTimeout(t);
+  timers.clear(); waiting.clear(); // nothing waiting may write back after a wipe
   blocked.clear();
   const all = await AsyncStorage.getAllKeys().catch(() => [] as readonly string[]);
   const photos = all.filter((x) => x.startsWith(IMG));

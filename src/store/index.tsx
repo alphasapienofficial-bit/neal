@@ -11,7 +11,7 @@ import { emptyFood, readFood } from '../helpers/food';
 import { readFocus } from '../helpers/focus';
 import { emptyGym, readGym } from '../helpers/gym';
 import { emptyHabits, readHabits, tidy } from '../helpers/habits';
-import { loadAll, save, StoreKey, wipeAll } from './storage';
+import { flushSaves, loadAll, save, StoreKey, wipeAll } from './storage';
 
 export type Confirm = { title: string; text?: string; ok: string; danger?: boolean; onOk: () => void };
 export type Success = { title: string; text?: string; ok?: string; alt?: { label: string; run: () => void }; dismiss?: boolean }; // dismiss: only a text Dismiss button
@@ -201,7 +201,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Coming back to the app: reload habits (a notification may have changed them) and drop old to-dos.
   useEffect(() => {
     const sub = AppState.addEventListener('change', async (s) => {
-      if (s !== 'active') return;
+      if (s !== 'active') { flushSaves(); return; } // write anything waiting before the app may be closed
       const all = await loadAll();
       const h = readHabits(all.habits);
       tidy(h);

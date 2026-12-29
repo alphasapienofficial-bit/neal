@@ -1,6 +1,7 @@
 // Revybe, a fitness app: Workout (the home screen, with Meditate and Breathe), Calories (with Recipes) and Settings.
 import React, { useCallback, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, useColorScheme, View } from 'react-native';
+import { isLight, setLight } from './theme/mode';
 import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,12 +26,16 @@ import { Menu } from './screens/Menu';
 import { RoundsScreen } from './rounds/RoundsScreen';
 import { StoreProvider, useStore } from './store';
 
+const lastTab: { v: Tab; seen?: boolean } = { v: 'workout' }; // kept across the rebuild when switching light and dark
+
 function Main() {
   const { ready, profile } = useStore();
   useAutoBackup(); // backs up quietly when the app goes to the background (Pro, signed in)
   const insets = useSafeAreaInsets();
-  const [splash, setSplash] = useState(true);
-  const [tab, setTab] = useState<Tab>('workout');
+  const [splash, setSplash] = useState(!lastTab.seen);
+  lastTab.seen = true;
+  const [tab, setTab] = useState<Tab>(lastTab.v);
+  lastTab.v = tab;
   const [foodAdd, setFoodAdd] = useState(0);
   const [workoutPlay, setWorkoutPlay] = useState(0);
   const [calmPlay, setCalmPlay] = useState(0);
@@ -73,7 +78,7 @@ function Main() {
 
   return (
     <View style={styles.root}>
-      <SystemBars style="light" hidden={{ statusBar: true, navigationBar: false }} />
+      <SystemBars style={isLight() ? 'dark' : 'light'} hidden={{ statusBar: true, navigationBar: false }} />
       <Backdrop />
       {ready ? (
         <>
@@ -105,14 +110,25 @@ function Main() {
   );
 }
 
+// Dark, light or the phone's setting. Switching rebuilds the screens so every colour follows.
+function Themed() {
+  const { prefs } = useStore();
+  const scheme = useColorScheme();
+  const want = prefs.mode === 'light' || (prefs.mode === 'system' && scheme === 'light');
+  setLight(want); // before anything below renders
+  return (
+    <PortalHost key={want ? 'light' : 'dark'} tail={<><ConfirmDialog /><SuccessDialog /><Toast /><Confetti /></>}>
+      <ErrorBoundary><Main /></ErrorBoundary>
+    </PortalHost>
+  );
+}
+
 export default function App() {
   return (
     <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
       <SafeAreaProvider>
         <StoreProvider>
-          <PortalHost tail={<><ConfirmDialog /><SuccessDialog /><Toast /><Confetti /></>}>
-            <ErrorBoundary><Main /></ErrorBoundary>
-          </PortalHost>
+          <Themed />
         </StoreProvider>
       </SafeAreaProvider>
     </KeyboardProvider>

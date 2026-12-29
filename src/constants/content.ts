@@ -1088,6 +1088,7 @@ export const content = {
   },
 
   menu: {
+    appearance: 'Appearance', modes: { dark: 'Dark', light: 'Light', system: 'Phone setting' },
     title: 'Revybe',
     close: 'Close',
     proCard: 'Unlock Revybe Pro',

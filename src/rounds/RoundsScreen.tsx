@@ -116,9 +116,10 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   const [sessOpen, setSessOpen] = useState(false); // "How much do you want to burn?"
   const startSession = () => setSessOpen(true);
   const sessRounds = (l: number, st: number) => Math.min(60, Math.max(1, Math.ceil(st / Math.max(1, perRound({ ...c, l }, kg).kcal) - 0.15)));
-  const goSession = () => {
+  const goSession = (chosen?: number) => {
     if (levelPro(c.l)) { openPro(R_.proWhy); return; }
-    const st = c.st || 100;
+    const st = chosen || c.st || 100;
+    if (chosen && chosen !== c.st) edit((x) => { x.st = chosen; });
     custom.current = null;
     sess.current = { goal: st, rounds: sessRounds(c.l, st), done: 0, kcal: 0 };
     setSessOpen(false);
@@ -259,10 +260,6 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
             {/* the glossy black orb with the ember play button, then the Workout / Meditate / Breathe tabs */}
             <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={startSession} id="wOrb" extra={<OrbCount icon={<Repeat size={14} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} />} />
             <View style={{ height: BELOW_H, alignItems: 'center', gap: 14 }}>
-            <Press onPress={() => setWalk(true)} to={0.96} style={styles.shuf} accessibilityLabel={R_.walk}>
-              <Footprints size={15} color="#5CC8B4" strokeWidth={2.2} />
-              <Txt size={13.5} font="semibold">{R_.walk}</Txt>
-            </Press>
             <CalmTabs tab="workout" onTab={onTab} />
             </View>
           </View>
@@ -987,35 +984,37 @@ function GlowBar({ frac }: { frac: number }) {
 const LEVEL_NAMES = ['', 'Easy', 'Light', 'Steady', 'Strong', 'Intense'];
 function SessionSheet({ st, level, rounds, mins, isPro, onSt, onLevel, onNext, onWalk, onClose }: {
   st: number; level: number; rounds: (l: number, st: number) => number; mins: (l: number, st: number) => number; isPro: (l: number) => boolean;
-  onSt: (v: number) => void; onLevel: (l: number) => void; onNext: () => void; onWalk: () => void; onClose: () => void;
+  onSt: (v: number) => void; onLevel: (l: number) => void; onNext: (v: number) => void; onWalk: () => void; onClose: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const n = rounds(level, st);
+  const [v, setV] = useState(st); // while dragging, only this sheet updates; it's saved when you let go
+  const n = rounds(level, v);
   return (
     <Sheet onClose={onClose} title={R_.sessQ} footer={
       <View style={{ gap: 14 }}>
-        <Press onPress={onNext} to={0.97} style={styles.goBtn} accessibilityLabel={R_.nextBtn}>
+        <Press onPress={() => onNext(v)} to={0.97} style={styles.goBtn} accessibilityLabel={R_.nextBtn}>
           <Txt size={18} font="headMed" color="#000000">{R_.nextBtn}</Txt>
           <Icon name="chev" size={18} color="#000000" />
         </Press>
-        <View style={styles.notRow}>
-          <Txt size={13.5} color={colors.muted} style={{ flex: 1 }}>{R_.notFeeling}</Txt>
-          <Press onPress={onWalk} to={0.96} style={styles.shuf} accessibilityLabel={R_.walkShort}>
-            <Footprints size={15} color="#5CC8B4" strokeWidth={2.2} />
-            <Txt size={13.5} font="semibold">{R_.walkShort}</Txt>
-          </Press>
-        </View>
+        <Press onPress={onWalk} to={0.98} style={styles.walkBig} accessibilityLabel={R_.walkShort}>
+          <View style={styles.walkBigIc}><Footprints size={22} color="#5CC8B4" strokeWidth={2.2} /></View>
+          <View style={{ flex: 1 }}>
+            <Txt size={12.5} color={colors.muted}>{R_.notFeeling}</Txt>
+            <Txt size={16} font="semibold">{R_.walk}</Txt>
+          </View>
+          <Icon name="chev" size={16} color={colors.muted} />
+        </Press>
       </View>
     }>
       <View style={{ gap: 18 }}>
         <View style={{ alignItems: 'center', gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-            <Txt size={60} font="light">{String(st)}</Txt>
+            <Txt size={60} font="light">{String(v)}</Txt>
             <Txt size={17} color={colors.muted}>kcal</Txt>
           </View>
           <Txt size={13} color={colors.muted}>{R_.thisSession}</Txt>
         </View>
-        <Slider min={100} max={800} value={st} label={R_.sessQ} onChange={(v) => onSt(Math.round(v / 10) * 10)} />
+        <Slider min={100} max={800} step={10} value={v} label={R_.sessQ} onChange={setV} onRelease={onSt} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -10 }}>
           <Txt size={11.5} color={colors.faint}>100</Txt>
           <Txt size={11.5} color={colors.faint}>800</Txt>
@@ -1030,10 +1029,10 @@ function SessionSheet({ st, level, rounds, mins, isPro, onSt, onLevel, onNext, o
               <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="chev" size={15} color={colors.muted} /></View>
             </Press>
           </View>
-          <View style={[styles.sel, { flex: 1, backgroundColor: 'rgba(255,91,46,0.1)', borderColor: 'rgba(255,91,46,0.35)' }]} accessibilityLabel={`${roundsWord(n)}, ${R_.about(mins(level, st))}`}>
+          <View style={[styles.sel, { flex: 1, backgroundColor: 'rgba(255,91,46,0.1)', borderColor: 'rgba(255,91,46,0.35)' }]} accessibilityLabel={`${roundsWord(n)}, ${R_.about(mins(level, v))}`}>
             <View style={{ flex: 1 }}>
               <Txt size={11.5} color={colors.muted}>{R_.roundsWordCap}</Txt>
-              <Txt size={16} font="semibold">{`${n} · ${R_.about(mins(level, st))}`}</Txt>
+              <Txt size={16} font="semibold">{`${n} · ${R_.about(mins(level, v))}`}</Txt>
             </View>
           </View>
         </View>
@@ -1042,7 +1041,7 @@ function SessionSheet({ st, level, rounds, mins, isPro, onSt, onLevel, onNext, o
             {[1, 2, 3, 4, 5].map((l) => (
               <Press key={l} onPress={() => { setOpen(false); onLevel(l); }} style={styles.menuRow} accessibilityState={{ selected: l === level }} accessibilityLabel={`${R_.levelWord} ${l}`}>
                 <Txt size={15} font={l === level ? 'semibold' : 'regular'} color={l === level ? EMBER : colors.fg} style={{ flex: 1 }}>{`${l} · ${LEVEL_NAMES[l]}`}</Txt>
-                <Txt size={12.5} color={colors.muted}>{roundsWord(rounds(l, st))}</Txt>
+                <Txt size={12.5} color={colors.muted}>{roundsWord(rounds(l, v))}</Txt>
                 {isPro(l) ? <View style={[styles.proTag, { marginLeft: 8 }]}><Txt size={9.5} font="bold" color="#000000">PRO</Txt></View> : null}
               </Press>
             ))}
@@ -1127,6 +1126,8 @@ const styles = StyleSheet.create({
   menu: { position: 'absolute', bottom: 68, left: 0, width: 280, padding: 6, borderRadius: 18, backgroundColor: '#1A1A1D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 18px 40px rgba(0,0,0,0.6)' },
   menuRow: { flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 12, borderRadius: 12 },
   menuIn: { marginTop: -8, padding: 6, borderRadius: 18, backgroundColor: '#1A1A1D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  walkBig: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, borderRadius: 20, backgroundColor: 'rgba(92,200,180,0.1)', borderWidth: 1, borderColor: 'rgba(92,200,180,0.35)' },
+  walkBigIc: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(92,200,180,0.18)' },
   notRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   modeWrap: { position: 'absolute', left: 20, right: 20, alignItems: 'center', zIndex: 2 },
   burnBar: { width: '100%', maxWidth: 400, gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderRadius: 22, backgroundColor: '#121214', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
