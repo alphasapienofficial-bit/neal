@@ -18,11 +18,14 @@ type BtnProps = {
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   locked?: boolean; // shows a small lock: tapping opens the Pro sheet
+  green?: boolean; // Calories' green with black text, for saving and logging food
 };
 // Primary and secondary (ghost) are the shared Button; danger and text stay quiet.
-export function Btn({ label, onPress, kind = 'primary', icon, small, disabled, style, locked }: BtnProps) {
+// Calories' green, for its main buttons
+export const CAL_GREEN = ['#86EFAC', '#34D399', '#059669'] as const;
+export function Btn({ label, onPress, kind = 'primary', icon, small, disabled, style, locked, green }: BtnProps) {
   if (kind === 'primary' || kind === 'secondary' || kind === 'ghost') {
-    return <Button label={label} onPress={onPress} variant={kind === 'primary' ? 'primary' : 'secondary'} size={small ? 'sm' : 'md'} icon={icon} disabled={disabled} style={style} right={locked ? <ProTag dark={kind !== 'primary'} /> : null} />;
+    return <Button label={label} onPress={onPress} variant={kind === 'primary' ? 'primary' : 'secondary'} size={small ? 'sm' : 'md'} icon={icon} disabled={disabled} style={style} right={locked ? <ProTag dark={kind !== 'primary'} /> : null} {...(green && kind === 'primary' ? { stops: CAL_GREEN, text: '#000000' } : {})} />;
   }
   const h = small ? 40 : 52, r = small ? 14 : 18;
   const fg = kind === 'danger' ? colors.danger : colors.muted;

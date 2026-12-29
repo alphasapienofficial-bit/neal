@@ -15,7 +15,7 @@ import { useBack } from './components/useBack';
 import { content } from './constants/content';
 import { Tab } from './constants/types';
 import { DetailsSheet, FoodScreen, goalReady } from './screens/Food';
-import { Info, UserRound } from 'lucide-react-native';
+import { UserRound } from 'lucide-react-native';
 import { Press } from './components/Press';
 import { Txt } from './components/Txt';
 import { Icon } from './components/Icon';
@@ -89,20 +89,13 @@ function Main() {
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={0} bottom={bottom} /></View>
             <View style={page('settings')} pointerEvents={pe('settings')} {...ax('settings')}><Menu page bottom={bottom} onClose={() => setTab('workout')} /></View>
           </Animated.View>
-          {/* Just above the nav: Your details (Workout and Calories), and on Calories how the deficit is worked out */}
+          {/* Just above the nav on Workout and Calories: Your details */}
           {chips ? (
             <View pointerEvents="box-none" style={[styles.chipWrap, { bottom: NAV_H + insets.bottom + 10 }]}>
               <Press onPress={() => setDetails(true)} to={0.95} style={[styles.recipesChip, styles.detailsChip]} accessibilityLabel={content.cal.detailsChip}>
                 <UserRound size={16} color={tab === 'food' ? '#34D399' : '#FF5B2E'} strokeWidth={2.4} />
                 <Txt size={13.5} font="semibold">{content.cal.detailsChip}</Txt>
               </Press>
-              {tab === 'food' && goalReady(profile) ? (
-                <Press onPress={() => setBudgetOpen((n) => n + 1)} to={0.95} style={styles.recipesChip} accessibilityLabel={content.cal.howChip}>
-                  <Info size={16} color="#34D399" strokeWidth={2.4} />
-                  <Txt size={13.5} font="semibold">{content.cal.howChipShort}</Txt>
-                  <Icon name="chev" size={14} color={colors.muted} />
-                </Press>
-              ) : null}
             </View>
           ) : null}
           {setupFull && tab === 'workout' ? null : <BottomNav tab={tab} onGroup={onGroup} add={fab} />}

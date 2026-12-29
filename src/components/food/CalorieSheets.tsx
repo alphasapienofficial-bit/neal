@@ -91,7 +91,7 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
 
   const picks: Pick[] = ['all', ...DIETS, ...(food.mine.length ? ['mine' as const] : [])];
   return (
-    <Sheet tall onClose={onClose} eyebrow={C.addTo(mealName(food, meal))} title={C.logTitle} footer={(close) => <Btn label={C.done} onPress={close} />}>
+    <Sheet tall onClose={onClose} eyebrow={C.addTo(mealName(food, meal))} title={C.logTitle} footer={(close) => <Btn green label={C.done} onPress={close} />}>
       <Field accent="#34D399" placeholder={C.searchDishes} value={q} onChangeText={(v) => { setQ(v); setMore(1); if (v.trim() && !q.trim()) setDiet('all'); }} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
         {picks.map((d) => <Chip key={d} small label={d === 'mine' ? C.mine : d === 'all' ? 'All' : DIET_NAMES[d]} on={diet === d} onPress={() => choose(d)} />)}
@@ -126,7 +126,7 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
         <Field accent="#34D399" placeholder={C.customName} value={cName} onChangeText={(v) => { setCName(v); setErr(''); }} maxLength={60} />
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <View style={{ flex: 1 }}><Field accent="#34D399" placeholder={C.customKcal} value={cKcal} onChangeText={(v) => { setCKcal(v.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} /></View>
-          <Btn label={C.customSave} onPress={addCustom} small style={{ height: 52 }} />
+          <Btn green label={C.customSave} onPress={addCustom} small style={{ height: 52 }} />
         </View>
         {err ? <Txt size={13} color={colors.danger}>{err}</Txt> : null}
       </View>
@@ -142,7 +142,7 @@ export function MaintSheet({ onClose, onCalc, onSaved }: { onClose: () => void; 
   return (
     <Sheet onClose={onClose} title={C.maintTitle} footer={(close) => (
       <>
-        <Btn label={C.maintSave} onPress={() => {
+        <Btn green label={C.maintSave} onPress={() => {
           const n = Math.round(Number(v));
           if (!(n >= 1000 && n <= 5000)) { setErr(C.maintErr); return; }
           setProfile((p) => { p.own = n; });
@@ -192,7 +192,7 @@ export function MaintWizard({ onClose, onSaved }: { onClose: () => void; onSaved
     <Sheet onClose={onClose} eyebrow={C.stepOf(step + 1)} title={C.wizTitles[step]} footer={(close) => (
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {step ? <Btn label={C.back} kind="ghost" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
-        <Btn label={step === 3 ? C.save : C.next} onPress={() => next(close)} style={{ flex: 1.4 }} />
+        <Btn green label={step === 3 ? C.save : C.next} onPress={() => next(close)} style={{ flex: 1.4 }} />
       </View>
     )}>
       <View style={styles.bar}><View style={{ width: `${((step + 1) / 4) * 100}%`, height: '100%' }}><Grad radius={99} x2={1} y2={0} /></View></View>
