@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { CalmTabs } from './Meditate';
-import { OrbStatus, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { OrbCount, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { Grad } from '../components/Grad';
 import { Tab } from '../constants/types';
 import { BigButton, Controls, Field, FormCard, Pills, useCountdown } from '../components/TimerKit';
@@ -104,10 +104,9 @@ export function BreatheScreen({ play, bottom, visible, onTab }: { play: number; 
         <StartStage
           size={orbSize}
           bottom={bottom}
-          object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} onPress={flow.open} accent={SECTION.breathe} id="bOrb" />}
+          object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startBreathe} onPress={flow.open} accent={SECTION.breathe} id="bOrb" extra={<OrbCount icon={<Wind size={14} color={SECTION.breathe} strokeWidth={2.4} />} text={content.orbStatus.breathe(breatheN(calm, today()))} />} />}
           below={
             <>
-              <OrbStatus icon={<Wind size={16} color={SECTION.breathe} strokeWidth={2.2} />} text={content.orbStatus.breathe(breatheN(calm, today()))} accent={SECTION.breathe} done={(k) => breatheN(calm, k) > 0} label={content.orbStatus.week} />
               <CalmTabs tab="breathe" onTab={onTab} />
             </>
           }

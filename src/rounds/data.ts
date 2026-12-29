@@ -3,7 +3,10 @@
 // exercise and how many rounds to aim for. With a kettlebell or dumbbells, weighted moves are counted in reps.
 /* eslint-disable max-len */
 
-export type Cfg = { p: number; l: number; k: number; e: number; x: Record<string, Record<string, number>>; g: number; b: number; sound: boolean };
+// A quick workout you build yourself: exercises, seconds each (weights do QUICK_REPS reps), rounds.
+export type Quick = { ex: string[]; s: number; n: number };
+export type MyPlan = Quick & { name: string };
+export type Cfg = { p: number; l: number; k: number; e: number; x: Record<string, Record<string, number>>; g: number; b: number; sound: boolean; q?: Quick; mine?: MyPlan[] };
 export type Round = { at: number; secs: number; kcal: number };
 export type RoundsData = { cfg: Cfg; days: Record<string, Round[]> };
 export const emptyRounds = (): RoundsData => ({ cfg: { p: 1, l: 1, k: 1, e: 0, x: {}, g: 100, b: 0, sound: true }, days: {} });
@@ -100,3 +103,17 @@ export const ease = (c: Cfg, kg: number) => { const t = target(c, kg); if (t.rou
 export const dur = (s: number) => { s = Math.round(s); const m = Math.floor(s / 60); return m ? m + ' min' + (s % 60 ? ' ' + (s % 60) + ' sec' : '') : s + ' sec'; };
 export const roundsWord = (n: number) => n + (n === 1 ? ' round' : ' rounds');
 export const dayTotals = (d: RoundsData, k: string) => { const r = d.days[k] || []; return { n: r.length, s: r.reduce((a, x) => a + x.secs, 0), k: r.reduce((a, x) => a + x.kcal, 0) }; };
+
+// ---------- Quick: your own pick of exercises ----------
+export const QUICK_MAX = 6, QUICK_REPS = 10;
+export const LIB: [string, string[]][] = [ // the library, by what you need
+  ['No equipment', Object.keys(CUES).filter((e) => !WEIGHT[e])],
+  ['Dumbbells', Object.keys(WEIGHT).filter((e) => e.includes('Dumbbell'))],
+  ['Kettlebell', Object.keys(WEIGHT).filter((e) => e.includes('Kettlebell'))],
+];
+export const quickRound = (q: Quick) => ({ ex: q.ex, t: q.ex.map((e) => (WEIGHT[e] ? QUICK_REPS : q.s)), secs: q.ex.map((e) => secsOf(e, WEIGHT[e] ? QUICK_REPS : q.s)), goal: q.ex.map((e) => (WEIGHT[e] ? QUICK_REPS : 0)) });
+export function quickEst(q: Quick, kg: number) {
+  const r = quickRound(q);
+  const secs = r.secs.reduce((a, b) => a + b, 0);
+  return { secs: secs * q.n, kcal: Math.round(q.ex.reduce((a, e, i) => a + burn(MET[e] || 3.5, r.secs[i] * 1000, kg), 0) * q.n) };
+}

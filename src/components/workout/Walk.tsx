@@ -47,11 +47,11 @@ async function askPermissions() {
   return got[PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION] === 'granted' || got[PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION] === 'granted';
 }
 
-export function WalkScreen({ onClose }: { onClose: () => void }) {
+export function WalkScreen({ onClose, initial = 'walk' }: { onClose: () => void; initial?: 'walk' | 'run' }) {
   const insets = useSafeAreaInsets();
   const { setGym, toast, success, profile } = useStore();
   const [phase, setPhase] = useState<'idle' | 'run' | 'pause'>('idle');
-  const [kind, setKind] = useState<Kind>('walk');
+  const [kind, setKind] = useState<Kind>(initial);
   const KD = KINDS[kind];
   const [route, setRoute] = useState<Pt[]>([]);
   const [dist, setDist] = useState(0); // metres

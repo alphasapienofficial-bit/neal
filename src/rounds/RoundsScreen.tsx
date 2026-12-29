@@ -5,26 +5,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, FlatList, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Footprints, Repeat, Shuffle } from 'lucide-react-native';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Clock, Flame, Footprints, ListChecks, Repeat, Shuffle, Trash2, Zap } from 'lucide-react-native';
 import { WalkScreen } from '../components/workout/Walk';
+import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
-import { today } from '../helpers/dates';
+import { today, weekKeys } from '../helpers/dates';
 import { useStore } from '../store';
 import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
-import { BELOW_H, GlossOrb, OrbStatus, startOrbSize } from '../components/StartFlow';
+import { BELOW_H, GlossOrb, OrbCount, startOrbSize } from '../components/StartFlow';
 import { CalmTabs } from '../screens/Meditate';
 import { Tab } from '../constants/types';
 import { Txt } from '../components/Txt';
 import { useBack } from '../components/useBack';
 import { NAV_H } from '../components/Chrome';
 import {
-  burn, Cfg, CUES, cur, dayTotals, dur, ease, emptyRounds, hasKit, KITS, kitOf, LIGHT, MET, PLANS, resetT, roundsWord, RoundsData, setT, shuffle, SWAP, target, WEIGHT,
+  burn, Cfg, CUES, cur, LIB, MyPlan, Quick, QUICK_MAX, quickEst, quickRound, dayTotals, dur, ease, emptyRounds, hasKit, KITS, kitOf, LIGHT, MET, PLANS, resetT, roundsWord, RoundsData, setT, shuffle, SWAP, target, WEIGHT,
 } from './data';
 import { Bar, EMBER, Figure, Ring, Slider } from './ui';
 
@@ -52,6 +53,10 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   const [hist, setHist] = useState(false);
   const [view, setView] = useState<'home' | 'run' | 'done'>('home');
   const [, force] = useState(0);
+  const custom = useRef<Quick | null>(null); // a Quick workout under way (null: the plan)
+  const [mode, setMode] = useState<'quick' | 'plans' | 'walk'>('plans');
+  const [walkKind, setWalkKind] = useState<'walk' | 'run'>('walk');
+  const [goalOpen, setGoalOpen] = useState(false);
   const run = useRef<Run | null>(null), sess = useRef<Sess | null>(null), last = useRef(0), fin = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [stop, setStop] = useState(false);
   const shown = useRef('');
@@ -67,6 +72,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   // ---------- the card flip ----------
   const flip = (toBack: boolean) => {
     if (turning.current) return;
+    if (toBack) setMode('plans');
     turning.current = true;
     const d = toBack ? 1 : -1;
     rot.setValue(0);
@@ -85,8 +91,8 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   const waiting = () => (run.current?.ready || 0) > 0;
   const call = () => { const r = run.current!; say(r.ex[r.i] + (r.goal[r.i] ? ', ' + r.goal[r.i] + ' reps' : '')); };
   const begin = () => {
-    const w = cur(c);
-    run.current = { t: [...w.secs], goal: [...w.goal], ex: w.ex, rest: w.rest, ready: READY, i: 0, ms: 0, secs: 0, kcal: 0, paused: false };
+    const w = custom.current ? quickRound(custom.current) : cur(c);
+    run.current = { t: [...w.secs], goal: [...w.goal], ex: w.ex, rest: custom.current ? undefined : cur(c).rest, ready: READY, i: 0, ms: 0, secs: 0, kcal: 0, paused: false };
     last.current = Date.now(); shown.current = '';
     setStop(false); setView('run'); Voice?.keepAwake(true);
     say('Get ready. ' + w.ex[0] + (w.goal[0] ? ', ' + w.goal[0] + ' reps' : ''));
@@ -95,7 +101,16 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   const startSession = () => {
     if (kitPro(kitOf(c)) || levelPro(c.l)) { openPro(R_.proWhy); return; }
     const t = target(c, kg);
+    custom.current = null;
     sess.current = { goal: t.kcal, rounds: t.rounds, done: 0, kcal: 0 };
+    begin();
+  };
+  const startQuick = () => { // your own pick from the library
+    const q = c.q;
+    if (!q || !q.ex.length) return;
+    if (!pro && q.ex.some((e) => WEIGHT[e])) { openPro(R_.proWhy); return; }
+    custom.current = { ...q, ex: [...q.ex] };
+    sess.current = { goal: Math.max(1, quickEst(q, kg).kcal), rounds: q.n, done: 0, kcal: 0 };
     begin();
   };
   const addRound = (secs: number, kcal: number) => setGym((g) => {
@@ -108,7 +123,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
     const r = run.current!;
     const ms = Math.min(r.ms, r.t[r.i] * 1000);
     r.secs += ms / 1000; r.kcal += burn(MET[r.ex[r.i]] || 3.5, ms, kg); r.ms = 0; r.i++;
-    if (r.i < 4) { beep(880, 0.3); call(); return; }
+    if (r.i < r.ex.length) { beep(880, 0.3); call(); return; }
     const s = r.secs, k = r.kcal; run.current = null; Voice?.keepAwake(false);
     const q = (sess.current = sess.current || { goal: Math.max(1, Math.round(k)), rounds: 1, done: 0, kcal: 0 });
     q.done++; q.kcal += k; addRound(s, k);
@@ -208,21 +223,37 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
         {!back ? (
           <View style={{ alignItems: 'center', gap: 14 }}>
             {/* the glossy black orb with the ember play button, then the Workout / Meditate / Breathe tabs */}
-            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={() => flip(true)} id="wOrb" />
+            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={() => flip(true)} id="wOrb" extra={<OrbCount icon={<Repeat size={14} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} />} />
             <View style={{ height: BELOW_H, alignItems: 'center', gap: 14 }}>
-            <Press onPress={() => setHist(true)} to={0.97} accessibilityLabel={R_.history}>
-              <OrbStatus icon={<Repeat size={16} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} accent={EMBER} done={(d) => (gym.rounds?.days[d]?.length || 0) > 0 || (gym.walks || []).some((x) => x.d === d)} label={content.orbStatus.week} />
-            </Press>
             <CalmTabs tab="workout" onTab={onTab} />
             </View>
           </View>
         ) : (
-          <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center', paddingVertical: 8 }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center', paddingTop: insets.top + 6, paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
           <View style={styles.setup}>
             <View style={styles.bk}>
               <Press onPress={() => flip(false)} style={styles.backBtn} accessibilityLabel={R_.back}><Icon name="back" size={22} /></Press>
+              <Txt size={22} font="headMed" style={{ flex: 1, marginLeft: 6 }} numberOfLines={1}>{R_.setupQ}</Txt>
             </View>
-            <Txt size={24} font="headMed" style={{ marginTop: -4 }}>{R_.setupQ}</Txt>
+            {/* three ways to work out: your own Quick pick, a Plan (the default), or a walk or run */}
+            <View style={styles.modes}>
+              {([['quick', R_.mQuick, Zap], ['plans', R_.mPlans, ListChecks], ['walk', R_.mWalk, Footprints]] as const).map(([m, label, Ic]) => {
+                const on = mode === m;
+                return (
+                  <Press key={m} onPress={() => setMode(m)} to={0.96} style={[styles.modeBtn, on && styles.modeOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}>
+                    <Ic size={16} color={on ? '#000000' : colors.fg} strokeWidth={2.2} />
+                    <Txt size={14} font="semibold" color={on ? '#000000' : colors.fg}>{label}</Txt>
+                  </Press>
+                );
+              })}
+            </View>
+            {mode === 'quick' ? (
+              <QuickPane q={c.q || { ex: [], s: 30, n: 2 }} mine={c.mine || []} pro={pro} kg={kg} openPro={() => openPro(R_.proWhy)} onStart={startQuick}
+                onChange={(q) => edit((x) => { x.q = q; })} onSave={(q) => edit((x) => { x.mine = [...(x.mine || []), { ...q, name: R_.myPlanN((x.mine || []).length + 1) }].slice(-12); })}
+                onDelete={(i) => edit((x) => { x.mine = (x.mine || []).filter((_, j) => j !== i); })} />
+            ) : mode === 'walk' ? (
+              <WalkPane onPick={(k) => { setWalkKind(k); setWalk(true); }} />
+            ) : (<>
             {/* your plan and what you'll use, in one card; Change opens the picker, and it shimmers after a change */}
             <PlanCard p={c.p} kit={kit} shine={shine} onChange={() => setPicker(true)} />
             <View style={styles.sec}>
@@ -258,18 +289,21 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
                 )} />
             </View>
             <View style={styles.sec}>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-                <Txt size={12} font="headMed" color={colors.muted} spacing={0.1}>{R_.burnLbl}</Txt>
-                <Txt size={13} color={colors.muted}>{`${roundsWord(t.rounds)} · ${R_.about(mins)}`}</Txt>
-              </View>
+              <Txt size={12} font="headMed" color={colors.muted} spacing={0.1}>{R_.burnLbl}</Txt>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
                 <Txt size={52} font="light">{String(t.kcal)}</Txt>
                 <Txt size={16} color={colors.muted}>kcal</Txt>
               </View>
               <Slider min={t.min} max={t.max} value={t.kcal} label={R_.burnQ} onChange={(v) => edit((x) => { x.b = v; })} />
+              {/* what that means, updating as you slide */}
+              <View style={styles.badgeRow}>
+                <Badge icon={<Repeat size={15} color={EMBER} strokeWidth={2.4} />} text={roundsWord(t.rounds)} />
+                <Badge icon={<Clock size={15} color={EMBER} strokeWidth={2.4} />} text={R_.about(mins)} />
+              </View>
               <Txt size={12.5} color={colors.faint}>{hint}</Txt>
             </View>
             <StartButton label={R_.go} onPress={startSession} />
+            </>)}
           </View>
           </ScrollView>
         )}
@@ -282,15 +316,13 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
       {home}
       {!back && view === 'home' ? (
         <View pointerEvents="box-none" style={[styles.modeWrap, { bottom: navBottom }]}>
-          <Press onPress={() => setWalk(true)} to={0.96} style={styles.mode} accessibilityLabel={R_.walk}>
-            <Footprints size={18} color={EMBER} strokeWidth={2} />
-            <Txt size={14} font="headMed">{R_.walk}</Txt>
-          </Press>
+          <GoalPill done={Math.round(burntOn(gym, today()))} goal={c.g} onPress={() => setGoalOpen(true)} />
         </View>
       ) : null}
       {picker ? <PlanPicker c={c} kit={kit} pro={kitPro} onPro={() => openPro(R_.proWhy)} onClose={(changed) => { setPicker(false); if (changed) setTimeout(() => setShine((n) => n + 1), 280); }}
         onPlan={(i) => edit((x) => { if (x.p !== i) { x.p = i; x.l = 1; x.b = 0; ease(x, kg); shuffle(x); } })} onKit={(i) => edit((x) => { if (x.e !== i) { x.e = i; ease(x, kg); shuffle(x); } })} /> : null}
-      {walk ? <WalkScreen onClose={() => setWalk(false)} /> : null}
+      {walk ? <WalkScreen initial={walkKind} onClose={() => setWalk(false)} /> : null}
+      {goalOpen ? <GoalSheet goal={c.g} onClose={() => setGoalOpen(false)} onHistory={() => { setGoalOpen(false); setHist(true); }} /> : null}
       {view === 'run' && R ? <RunView R={R} Q={Q} kg={kg} todayK={now.k} goalDay={c.g} stop={stop} waiting={waiting()} count={R.goal[R.i] ? count() : 0}
         onPause={() => (R.goal[R.i] && !waiting() ? finish() : pause(!R.paused))} onSkip={skip} onEnd={endAsk} onKeep={() => { setStop(false); pause(false); }} onQuit={leave}
         onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} /> : null}
@@ -317,15 +349,15 @@ function RunView({ R, Q, kg, todayK, goalDay, stop, waiting, count, onPause, onS
   const half = R.sw === R.i && R.ms < R.t[R.i] * 500 + 3000 && left > 2;
   const soon = half || (left <= 5 && R.t[R.i] >= 10);
   const cue = waiting ? R_.first(R.ex[0].toLowerCase() + (R.goal[0] ? ', ' + R.goal[0] + ' reps' : ''))
-    : reps ? (SWAP[ex] && R.goal[R.i] > 1 && count === Math.floor(R.goal[R.i] / 2) ? SWAP[ex] + ' now' : count === R.goal[R.i] ? 'Done' : R.goal[R.i] - count <= 2 && R.goal[R.i] > 4 ? (R.i < 3 ? R_.next(R.ex[R.i + 1].toLowerCase()) : R_.lastOne) : CUES[ex])
-      : half ? SWAP[ex] + ' now' : soon ? (R.i < 3 ? R_.next(R.ex[R.i + 1].toLowerCase()) : R_.lastOne) : CUES[ex] || '';
+    : reps ? (SWAP[ex] && R.goal[R.i] > 1 && count === Math.floor(R.goal[R.i] / 2) ? SWAP[ex] + ' now' : count === R.goal[R.i] ? 'Done' : R.goal[R.i] - count <= 2 && R.goal[R.i] > 4 ? (R.i < R.ex.length - 1 ? R_.next(R.ex[R.i + 1].toLowerCase()) : R_.lastOne) : CUES[ex])
+      : half ? SWAP[ex] + ' now' : soon ? (R.i < R.ex.length - 1 ? R_.next(R.ex[R.i + 1].toLowerCase()) : R_.lastOne) : CUES[ex] || '';
   const strong = waiting || soon || (reps && R.goal[R.i] - count <= 2);
   return (
     <Portal>
       <View style={[StyleSheet.absoluteFill, styles.view, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 14 }]}>
         <View style={{ alignItems: 'center' }}>
-          <View style={styles.rn}><Txt size={13} font="headReg">{R_.roundOf(roundNo, Q && Q.done < Q.rounds ? Q.rounds : 0)}</Txt></View>
-          <Txt size={24} center style={{ marginTop: 6 }}>{waiting ? R_.getReady : ex}</Txt>
+          <View style={styles.rn}><Txt size={13} font="headMed" color="#000000">{R_.roundOf(roundNo, Q && Q.done < Q.rounds ? Q.rounds : 0)}</Txt></View>
+          <Txt size={22} font="headMed" center style={{ marginTop: 10, paddingHorizontal: 12 }}>{waiting ? R_.getReady : ex}</Txt>
           <Txt size={15} color={strong ? '#FFFFFF' : colors.muted} center style={{ marginTop: 6, maxWidth: 320, minHeight: 42 }}>{cue}</Txt>
         </View>
         <View style={{ width: dial, height: dial }}>
@@ -525,6 +557,223 @@ function StartButton({ label, onPress }: { label: string; onPress: () => void })
   );
 }
 
+// A small pill with an icon, for figures that change as you set things up.
+function Badge({ icon, text }: { icon: React.ReactNode; text: string }) {
+  return (
+    <View style={styles.badgeX}>
+      {icon}
+      <Txt size={14} font="headMed">{text}</Txt>
+    </View>
+  );
+}
+
+// Quick: build your own round from the library. Pick up to six, time each, rounds; save it as your own plan (Pro).
+function QuickPane({ q, mine, pro, kg, openPro, onChange, onStart, onSave, onDelete }: {
+  q: Quick; mine: MyPlan[]; pro: boolean; kg: number; openPro: () => void; onChange: (q: Quick) => void; onStart: () => void; onSave: (q: Quick) => void; onDelete: (i: number) => void;
+}) {
+  const [lib, setLib] = useState(0);
+  const est = quickEst(q, kg);
+  const set = (p: Partial<Quick>) => onChange({ ...q, ...p });
+  const toggle = (e: string) => (q.ex.includes(e) ? set({ ex: q.ex.filter((x) => x !== e) }) : q.ex.length < QUICK_MAX ? set({ ex: [...q.ex, e] }) : undefined);
+  const locked = lib > 0 && !pro;
+  return (
+    <>
+      {mine.length ? (
+        <View style={styles.sec}>
+          <Txt size={12} font="headMed" color={colors.muted} spacing={0.1}>{R_.yourPlans}</Txt>
+          <FlatList data={mine} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(m, i) => m.name + i} contentContainerStyle={{ gap: 8 }}
+            renderItem={({ item: m, index: i }) => (
+              <View style={styles.mineChip}>
+                <Press onPress={() => onChange({ ex: [...m.ex], s: m.s, n: m.n })} to={0.96} style={{ paddingLeft: 14, paddingRight: 6, height: 40, justifyContent: 'center' }} accessibilityLabel={`${R_.load} ${m.name}`}>
+                  <Txt size={13.5} font="semibold">{m.name}</Txt>
+                </Press>
+                <Press onPress={() => onDelete(i)} hitSlop={6} style={styles.mineDel} accessibilityLabel={`${R_.remove} ${m.name}`}><Trash2 size={14} color={colors.muted} strokeWidth={2} /></Press>
+              </View>
+            )} />
+        </View>
+      ) : null}
+      <View style={styles.sec}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Txt size={12} font="headMed" color={colors.muted} spacing={0.1}>{R_.yourRound}</Txt>
+          <Txt size={12.5} color={colors.muted}>{`${q.ex.length}/${QUICK_MAX}`}</Txt>
+        </View>
+        {q.ex.length ? (
+          <FlatList data={q.ex} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(e) => e} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -20 }} ListHeaderComponent={<View style={{ width: 12 }} />} ListFooterComponent={<View style={{ width: 12 }} />}
+            renderItem={({ item: e, index: i }) => (
+              <Press onPress={() => toggle(e)} to={0.96} style={styles.exChip} accessibilityLabel={`${R_.remove} ${e}`}>
+                <View style={styles.exNo}><Txt size={11.5} font="headMed" color={EMBER}>{String(i + 1)}</Txt></View>
+                <Txt size={14} font="medium">{e}</Txt>
+                <Icon name="close" size={13} color={colors.muted} />
+              </Press>
+            )} />
+        ) : <View style={styles.emptyQ}><Txt size={13.5} color={colors.muted} center>{R_.quickEmpty}</Txt></View>}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={[styles.sec, { flex: 1.4 }]}>
+          <Txt size={12} font="headMed" color={colors.muted} spacing={0.1}>{R_.eachLbl}</Txt>
+          <View style={styles.bar}>
+            {[20, 30, 45, 60].map((v) => (
+              <Press key={v} onPress={() => set({ s: v })} style={[styles.barBtn, q.s === v && styles.barOn]} accessibilityState={{ selected: q.s === v }} accessibilityLabel={`${v} seconds`}>
+                <Txt size={13.5} font="headReg" color={q.s === v ? '#000000' : colors.muted}>{`${v}s`}</Txt>
+              </Press>
+            ))}
+          </View>
+        </View>
+        <View style={[styles.sec, { flex: 1 }]}>
+          <Txt size={12} font="headMed" color={colors.muted} spacing={0.1}>{R_.roundsLbl}</Txt>
+          <View style={styles.stepRow}>
+            <Press onPress={() => set({ n: Math.max(1, q.n - 1) })} style={styles.exStep} accessibilityLabel={R_.roundLess}><Txt size={18}>−</Txt></Press>
+            <Txt size={18} font="headMed">{String(q.n)}</Txt>
+            <Press onPress={() => set({ n: Math.min(8, q.n + 1) })} style={styles.exStep} accessibilityLabel={R_.roundMore}><Txt size={18}>+</Txt></Press>
+          </View>
+        </View>
+      </View>
+      {q.ex.length ? (
+        <View style={styles.badgeRow}>
+          <Badge icon={<Clock size={15} color={EMBER} strokeWidth={2.4} />} text={R_.about(Math.max(1, Math.round(est.secs / 60)))} />
+          <Badge icon={<Flame size={15} color={EMBER} strokeWidth={2.4} />} text={`${est.kcal} kcal`} />
+        </View>
+      ) : null}
+      <View style={styles.sec}>
+        <Txt size={12} font="headMed" color={colors.muted} spacing={0.1}>{R_.libLbl}</Txt>
+        <View style={styles.bar}>
+          {LIB.map(([k], i) => (
+            <Press key={k} onPress={() => setLib(i)} style={[styles.barBtn, lib === i && styles.barOn]} accessibilityState={{ selected: lib === i }} accessibilityLabel={k}>
+              <Txt size={13} font="medium" color={lib === i ? '#000000' : colors.muted} numberOfLines={1}>{k}</Txt>
+              {i > 0 && !pro && lib !== i ? <View style={styles.proDot} /> : null}
+            </Press>
+          ))}
+        </View>
+        <View style={styles.libWrap}>
+          {LIB[lib][1].map((e) => {
+            const on = q.ex.includes(e), full = !on && q.ex.length >= QUICK_MAX;
+            return (
+              <Press key={e} disabled={full} onPress={() => (locked ? openPro() : toggle(e))} to={0.96} style={[styles.libChip, on && styles.libOn, full && { opacity: 0.35 }]} accessibilityState={{ selected: on, disabled: full }} accessibilityLabel={e}>
+                {on ? <Icon name="check" size={13} color={EMBER} /> : <Icon name="plus" size={13} color={colors.muted} />}
+                <Txt size={13.5} font="medium" color={on ? EMBER : colors.fg}>{e}</Txt>
+              </Press>
+            );
+          })}
+        </View>
+        {locked ? <Txt size={12} color={colors.faint}>{R_.proWhy}</Txt> : null}
+      </View>
+      <Press onPress={() => (pro ? (q.ex.length ? onSave(q) : undefined) : openPro())} disabled={pro && !q.ex.length} to={0.97} style={[styles.saveBtn, pro && !q.ex.length && { opacity: 0.4 }]} accessibilityLabel={R_.savePlan}>
+        <Icon name="plus" size={16} color={colors.fg} />
+        <Txt size={14.5} font="semibold">{R_.savePlan}</Txt>
+        {!pro ? <View style={styles.proTag}><Txt size={9.5} font="bold" color="#000000">PRO</Txt></View> : null}
+      </Press>
+      {q.ex.length ? <StartButton label={R_.go} onPress={onStart} /> : null}
+    </>
+  );
+}
+
+// Walk: a walk or a run, each opening the map screen.
+const WALK_ACC = { walk: '#5CC8B4', run: EMBER };
+function WalkPane({ onPick }: { onPick: (k: 'walk' | 'run') => void }) {
+  return (
+    <View style={{ gap: 12 }}>
+      {(['walk', 'run'] as const).map((k) => (
+        <Press key={k} onPress={() => onPick(k)} to={0.98} style={[styles.walkCard, { borderColor: WALK_ACC[k] + '55' }]} accessibilityLabel={k === 'run' ? R_.goRun : R_.goWalk}>
+          <View style={[styles.walkIc, { backgroundColor: WALK_ACC[k] + '22' }]}>{k === 'run' ? <Zap size={24} color={WALK_ACC[k]} strokeWidth={2.2} /> : <Footprints size={24} color={WALK_ACC[k]} strokeWidth={2.2} />}</View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Txt size={17} font="semibold">{k === 'run' ? R_.goRun : R_.goWalk}</Txt>
+            <Txt size={13} color={colors.muted} lh={1.4}>{k === 'run' ? R_.runLine : R_.walkLine}</Txt>
+          </View>
+          <Icon name="chev" size={16} color={colors.muted} />
+        </Press>
+      ))}
+      <Txt size={12} color={colors.faint} lh={1.45}>{R_.walkNote}</Txt>
+    </View>
+  );
+}
+
+// Home, above the nav: the daily burn goal with a small ring of today's progress; opens the goal sheet.
+function MiniRing({ size, frac, stroke = 4 }: { size: number; frac: number; stroke?: number }) {
+  const r = (size - stroke) / 2, len = 2 * Math.PI * r;
+  return (
+    <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
+      <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.12)" strokeWidth={stroke} fill="none" />
+      {frac > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={EMBER} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${Math.max(0.01, len * Math.min(1, frac))} ${len}`} /> : null}
+    </Svg>
+  );
+}
+function GoalPill({ done, goal, onPress }: { done: number; goal: number; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} to={0.96} style={styles.goalPill} accessibilityLabel={R_.goalA(done, goal)}>
+      <MiniRing size={32} frac={goal ? done / goal : 0} />
+      <View>
+        <Txt size={11} color={colors.muted}>{R_.goalTitle}</Txt>
+        <Txt size={14} font="headMed">{`${done} / ${goal} kcal`}</Txt>
+      </View>
+      <Icon name="chev" size={14} color={colors.muted} />
+    </Press>
+  );
+}
+
+// The goal sheet: today against the goal (rounds, walks and runs, other activity), then this week as bars.
+function GoalSheet({ goal, onClose, onHistory }: { goal: number; onClose: () => void; onHistory: () => void }) {
+  const { gym } = useStore();
+  const k = today();
+  const total = Math.round(burntOn(gym, k));
+  const rows: [string, string, number][] = [
+    [R_.gRounds, roundsWord(roundsOn(gym, k).length), roundsKcal(gym, k)],
+    [R_.gWalks, R_.gWalksN(walksOn(gym, k).length), Math.round(walksKcal(gym, k))],
+    [R_.gOther, '', Math.round(manualOn(gym, k))],
+  ];
+  const days = weekKeys(k).map((d) => ({ d, v: Math.round(burntOn(gym, d)) }));
+  const wk = days.reduce((a, x) => a + x.v, 0), hit = days.filter((x) => x.v >= goal && goal > 0).length;
+  const top = Math.max(goal * 1.25, ...days.map((x) => x.v), 1), H = 120;
+  return (
+    <Sheet onClose={onClose} title={R_.goalTitle} tall>
+      <View style={{ gap: 20 }}>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <View style={{ width: 150, height: 150, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={StyleSheet.absoluteFill}><MiniRing size={150} frac={goal ? total / goal : 0} stroke={12} /></View>
+            <Txt size={34} font="light">{String(total)}</Txt>
+            <Txt size={12.5} color={colors.muted}>{R_.ofKcal(goal)}</Txt>
+          </View>
+          <Txt size={14} color={total >= goal ? EMBER : colors.muted}>{total >= goal ? R_.goalHit : R_.goalLeft(goal - total)}</Txt>
+        </View>
+        <View style={styles.gCard}>
+          <Txt size={12} font="headMed" color={colors.muted} spacing={0.1}>{R_.gToday}</Txt>
+          {rows.map(([l, sub, v]) => (
+            <View key={l} style={styles.gRow}>
+              <View style={{ flex: 1 }}>
+                <Txt size={14.5} font="medium">{l}</Txt>
+                {sub ? <Txt size={12} color={colors.muted}>{sub}</Txt> : null}
+              </View>
+              <Txt size={15} font="semibold">{`${v} kcal`}</Txt>
+            </View>
+          ))}
+        </View>
+        <View style={styles.gCard}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Txt size={12} font="headMed" color={colors.muted} spacing={0.1}>{R_.gWeek}</Txt>
+            <Txt size={12.5} color={colors.muted}>{R_.gWeekSum(wk, hit)}</Txt>
+          </View>
+          <View style={{ height: H + 20, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingTop: 4 }}>
+            <View pointerEvents="none" style={[styles.gLine, { bottom: 20 + (goal / top) * H }]} />
+            {days.map((x, i) => {
+              const on = x.d === k, hitD = goal > 0 && x.v >= goal;
+              return (
+                <View key={x.d} style={{ alignItems: 'center', gap: 6, flex: 1 }} accessibilityLabel={`${x.v} kcal`}>
+                  <View style={{ width: 18, height: Math.max(4, (x.v / top) * H), borderRadius: 9, backgroundColor: hitD ? EMBER : on ? 'rgba(255,91,46,0.5)' : 'rgba(255,255,255,0.16)' }} />
+                  <Txt size={11} font={on ? 'semibold' : 'regular'} color={on ? colors.fg : colors.faint}>{'MTWTFSS'[i]}</Txt>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+        <Press onPress={onHistory} to={0.97} style={styles.saveBtn} accessibilityLabel={R_.history}>
+          <Repeat size={16} color={colors.fg} strokeWidth={2.2} />
+          <Txt size={14.5} font="semibold">{R_.allRounds}</Txt>
+        </Press>
+        <Txt size={12} color={colors.faint} center>{R_.goalWhere}</Txt>
+      </View>
+    </Sheet>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   orbShadow: { boxShadow: '0px 30px 90px -24px rgba(255,91,46,0.25)' },
@@ -534,6 +783,25 @@ const styles = StyleSheet.create({
   plan: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingLeft: 16, paddingRight: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   planBtn: { height: 38, paddingHorizontal: 16, borderRadius: 19, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   sec: { gap: 10 },
+  modes: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.06)' },
+  modeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 22 },
+  modeOn: { backgroundColor: EMBER },
+  badgeRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  badgeX: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: 'rgba(255,91,46,0.12)', borderWidth: 1, borderColor: 'rgba(255,91,46,0.35)' },
+  emptyQ: { paddingVertical: 18, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.16)' },
+  stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48, paddingHorizontal: 6, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.06)' },
+  libWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  libChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  libOn: { borderColor: EMBER, backgroundColor: 'rgba(255,91,46,0.1)' },
+  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  mineChip: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, backgroundColor: 'rgba(255,91,46,0.1)', borderWidth: 1, borderColor: 'rgba(255,91,46,0.35)' },
+  mineDel: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center' },
+  walkCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1 },
+  walkIc: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  goalPill: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 54, paddingLeft: 11, paddingRight: 16, borderRadius: 27, backgroundColor: '#141416', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  gCard: { gap: 10, padding: 16, borderRadius: 22, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line },
+  gRow: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
+  gLine: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,91,46,0.6)' },
   shuf: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 13, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   exChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 8, paddingRight: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   exList: { borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
@@ -564,7 +832,7 @@ const styles = StyleSheet.create({
   mode: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 46, paddingLeft: 16, paddingRight: 20, borderRadius: 23, backgroundColor: '#121213', borderWidth: 1, borderColor: '#38383B' },
   view: { zIndex: 70, elevation: 70, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   done: { justifyContent: 'center' },
-  rn: { paddingHorizontal: 15, paddingVertical: 7, borderRadius: 99, backgroundColor: '#161618' },
+  rn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 99, backgroundColor: EMBER },
   dialIn: { position: 'absolute', top: '11.5%', left: '11.5%', right: '11.5%', bottom: '11.5%', alignItems: 'center', justifyContent: 'center', gap: 6 },
   cnt: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   cntBtn: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1F1F21' },

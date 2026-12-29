@@ -77,7 +77,7 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          <TopBar tab={tab} onTab={go} />
+          {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} />}
           <Animated.View style={styles.body}>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace} onTab={go} onFull={setSetupFull} /></View>
             <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={navSpace} visible={tab === 'meditate'} onTab={go} /></View>

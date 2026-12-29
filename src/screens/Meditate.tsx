@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { MeditateIcon } from '../components/MeditateIcon';
-import { OrbStatus, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
+import { OrbCount, StartOrb, StartPanel, StartStage, startOrbSize, useStartFlow } from '../components/StartFlow';
 import { BigButton, Controls, Field, FormCard, useCountdown } from '../components/TimerKit';
 import { chosenMins, TimeChoice } from '../components/TimeChoice';
 import { Txt } from '../components/Txt';
@@ -86,10 +86,9 @@ export function MeditateScreen({ play, bottom, visible, onTab }: { play: number;
         <StartStage
           size={orbSize}
           bottom={bottom}
-          object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startMeditate} onPress={flow.open} accent={SECTION.meditate} id="mOrb" />}
+          object={<StartOrb size={orbSize} flip={flow.flip} title={content.fab.startMeditate} onPress={flow.open} accent={SECTION.meditate} id="mOrb" extra={<OrbCount icon={<MeditateIcon size={14} color={SECTION.meditate} />} text={content.orbStatus.meditate(meditateN(calm, today()))} />} />}
           below={
             <>
-              <OrbStatus icon={<MeditateIcon size={16} color={SECTION.meditate} />} text={content.orbStatus.meditate(meditateN(calm, today()))} accent={SECTION.meditate} done={(k) => meditateN(calm, k) > 0} label={content.orbStatus.week} />
               <CalmTabs tab="meditate" onTab={onTab} />
             </>
           }

@@ -82,11 +82,11 @@ export function GlossOrb({ size, accent, title, onPress, id, extra }: { size: nu
 }
 
 // The orb on Meditate and Breathe: the gloss orb in the section's accent, flipping away when the panel opens.
-export function StartOrb({ size, flip, title, onPress, accent, id }: { size: number; flip: Animated.Value; title: string; onPress: () => void; accent: string; id: string }) {
+export function StartOrb({ size, flip, title, onPress, accent, id, extra }: { size: number; flip: Animated.Value; title: string; onPress: () => void; accent: string; id: string; extra?: ReactNode }) {
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>
       <Animated.View style={{ opacity: flip.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [1, 1, 0, 0] }), transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '90deg'] }) }] }}>
-        <GlossOrb size={size} accent={accent} title={title} onPress={onPress} id={id} />
+        <GlossOrb size={size} accent={accent} title={title} onPress={onPress} id={id} extra={extra} />
       </Animated.View>
     </View>
   );
@@ -199,6 +199,16 @@ export function LastLine({ text }: { text: string }) {
   return <Txt size={12} color={colors.faint} numberOfLines={1}>{text}</Txt>;
 }
 
+// Today's count, inside the orb under its title.
+export function OrbCount({ icon, text }: { icon: ReactNode; text: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
+      {icon}
+      <Txt size={12.5} font="headMed">{text}</Txt>
+    </View>
+  );
+}
+
 // Under each orb: today's count with an icon, then this week as small circles (a check on each day done).
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 export function OrbStatus({ icon, text, accent, done, label }: { icon: ReactNode; text: string; accent: string; done: (k: string) => boolean; label: string }) {
@@ -230,7 +240,7 @@ const orbDot = StyleSheet.create({ dot: { width: 20, height: 20, borderRadius: 1
 
 // The orb's size, the same on every screen that starts with one.
 // One orb size for Workout, Meditate and Breathe, so switching tabs under it doesn't move it.
-export const startOrbSize = (width: number, height: number) => Math.round(Math.max(190, Math.min(width * 0.8, height - 470, 380)));
+export const startOrbSize = (width: number, height: number) => Math.round(Math.max(190, Math.min(width * 0.84, height - 400, 400)));
 
 // Two short tabs with a white pill that slides to the open one. Each screen draws its own copy, so when a
 // screen comes into view the pill slides over from the other tab.
@@ -267,7 +277,7 @@ const slide = StyleSheet.create({
 // The layout every orb screen uses, idle or running: the object (start orb, pomodoro box, ring, breathing
 // disc) at the given size, and a fixed-height area under it. The pair is centred in the screen, so with the
 // same size and the same area the object sits at exactly the same place on every screen.
-export const BELOW_H = 148;
+export const BELOW_H = 64;
 export function StartStage({ size, bottom, object, below, top }: { size: number; bottom: number; object: ReactNode; below: ReactNode; top?: ReactNode }) {
   return (
     <View style={[stage.wrap, { paddingBottom: bottom }, top ? { justifyContent: 'flex-start', paddingTop: 6 } : null]}>
