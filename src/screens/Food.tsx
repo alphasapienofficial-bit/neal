@@ -180,8 +180,17 @@ function GoalSetup({ onDone, inSheet }: { onDone: () => void; inSheet?: boolean 
         ) : null}
       </View>
       <Button label={inSheet ? C.budgetSave : G.see} onPress={save} disabled={!ok} stops={CAL_GREEN} text="#000000" />
-      <Txt size={12} color={colors.muted} lh={1.5}>{G.note}</Txt>
+      <Txt size={inSheet ? 11.5 : 12} color={colors.faint} lh={1.5}>{G.note}</Txt>
     </View>
+  );
+}
+
+// Your details in a bottom sheet: asked when the app first opens, and from the chip above the nav after that.
+export function DetailsSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <Sheet onClose={onClose} eyebrow={C.detailsEyebrow} title={G.detailsTitle} tall>
+      {(close: () => void) => <GoalSetup inSheet onDone={close} />}
+    </Sheet>
   );
 }
 
@@ -299,7 +308,7 @@ export function budgetToday(P: Profile, g: ReturnType<typeof useStore>['gym']) {
 }
 
 // "How your deficit is calculated?", from the chip above the nav: a short explanation, your details and
-// goal to change, then today's sum in plain steps: what you burn, minus what you ate, is your deficit.
+// goal (read only; they're changed from the Your details chip), then today's sum in plain steps: what you burn, minus what you ate, is your deficit.
 function BudgetSheet({ onClose }: { onClose: () => void }) {
   const { profile, gym, food } = useStore();
   const k = today();
@@ -322,7 +331,16 @@ function BudgetSheet({ onClose }: { onClose: () => void }) {
 
         <View style={{ gap: 10 }}>
           <Label>{C.howDetails}</Label>
-          <GoalSetup inSheet onDone={onClose} />
+          <View style={styles.gCard}>
+            <Obsidian />
+            {([[G.sex, profile.sex ? G[profile.sex] : '—'], [G.age, profile.age ? String(profile.age) : '—'], [G.weight, profile.weightKg ? String(profile.weightKg) : '—'], [G.height, profile.heightCm ? String(profile.heightCm) : '—'],
+              [G.goal, profile.loseKg && profile.weeks ? C.goalRead(String(profile.loseKg), profile.weeks) : '—'], [C.howDeficit, `${fmtK(goal)} kcal`]] as [string, string][]).map(([l, v]) => (
+              <View key={l} style={styles.roRow} accessible accessibilityLabel={`${l}: ${v}`}>
+                <Txt size={14} color={colors.muted} style={{ flex: 1 }}>{l}</Txt>
+                <Txt size={15} font="semibold">{v}</Txt>
+              </View>
+            ))}
+          </View>
         </View>
 
         <View style={{ gap: 10 }}>
@@ -651,6 +669,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout, 
 }
 
 const styles = StyleSheet.create({
+  roRow: { flexDirection: 'row', alignItems: 'center', minHeight: 30 },
   embed: { gap: 14 },
   center: { flexGrow: 1, justifyContent: 'center' },
   gCard: { gap: 12, padding: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },

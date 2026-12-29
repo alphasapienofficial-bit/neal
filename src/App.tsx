@@ -1,5 +1,5 @@
-// Revybe, a fitness app: Workout (the home screen, with Meditate and Breathe), Calories (with Recipes) and Settings.
-import React, { useCallback, useState } from 'react';
+// Revybe, a fitness app: Workout (the home screen), Calories (with Recipes) and Settings.
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, useColorScheme, View } from 'react-native';
 import { isLight, setLight } from './theme/mode';
 import { SystemBars } from 'react-native-edge-to-edge';
@@ -14,14 +14,12 @@ import { Splash } from './components/Splash';
 import { useBack } from './components/useBack';
 import { content } from './constants/content';
 import { Tab } from './constants/types';
-import { FoodScreen, goalReady } from './screens/Food';
-import { Info } from 'lucide-react-native';
+import { DetailsSheet, FoodScreen, goalReady } from './screens/Food';
+import { Info, UserRound } from 'lucide-react-native';
 import { Press } from './components/Press';
 import { Txt } from './components/Txt';
 import { Icon } from './components/Icon';
 import { colors } from './constants/theme';
-import { BreatheScreen } from './screens/Breathe';
-import { MeditateScreen } from './screens/Meditate';
 import { Menu } from './screens/Menu';
 import { RoundsScreen } from './rounds/RoundsScreen';
 import { StoreProvider, useStore } from './store';
@@ -38,13 +36,17 @@ function Main() {
   lastTab.v = tab;
   const [foodAdd, setFoodAdd] = useState(0);
   const [workoutPlay, setWorkoutPlay] = useState(0);
-  const [calmPlay, setCalmPlay] = useState(0);
-  const [breathePlay, setBreathePlay] = useState(0);
   const [setupFull, setSetupFull] = useState(false); // workout setup takes the whole screen, without the nav
   const [budgetOpen, setBudgetOpen] = useState(0); // opens the Daily budget sheet on Calories
   // The last page open in each section, so the nav returns you there.
   const [lastIn, setLastIn] = useState<Record<Group, Tab>>({ workout: 'workout', track: 'food', settings: 'settings' });
   const done = useCallback(() => setSplash(false), []);
+  // Your details: asked once when the app opens without them, then changed from the chip above the nav
+  const [details, setDetails] = useState(false);
+  const asked = useRef(false);
+  useEffect(() => { if (ready && !splash && !asked.current) { asked.current = true; if (!goalReady(profile)) setDetails(true); } }, [ready, splash, profile]);
+  const chips = (tab === 'workout' && !setupFull) || tab === 'food';
+  const chipSpace = chips ? 52 : 0;
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
   const navSpace = NAV_H + insets.bottom + 12;
@@ -57,12 +59,10 @@ function Main() {
   // each section returns to the page last open in it
   const onGroup = (g: Group) => setTab(lastIn[g]);
 
-  // The round button beside the nav: play on Workout, Meditate and Breathe; + on Calories logs food.
+  // The round button beside the nav: play on Workout; + on Calories logs food.
   const fab = (() => {
     if (tab === 'food') return null; // Calories logs from its own button
     if (tab === 'workout') return { label: content.fab.startWorkout, icon: 'play', run: () => setWorkoutPlay((n) => n + 1) };
-    if (tab === 'meditate') return { label: content.fab.startMeditate, icon: 'play', run: () => setCalmPlay((n) => n + 1) };
-    if (tab === 'breathe') return { label: content.fab.startMeditate, icon: 'play', run: () => setBreathePlay((n) => n + 1) };
     return null;
   })();
 
@@ -84,27 +84,32 @@ function Main() {
         <>
           {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} />}
           <Animated.View style={styles.body}>
-            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace} onTab={go} onFull={setSetupFull} /></View>
-            <View style={page('meditate')} pointerEvents={pe('meditate')} {...ax('meditate')}><MeditateScreen play={calmPlay} bottom={navSpace} visible={tab === 'meditate'} onTab={go} /></View>
-            <View style={page('breathe')} pointerEvents={pe('breathe')} {...ax('breathe')}><BreatheScreen play={breathePlay} bottom={navSpace} visible={tab === 'breathe'} onTab={go} /></View>
+            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace + chipSpace} onTab={go} onFull={setSetupFull} /></View>
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} budget={budgetOpen} visible={tab === 'food'} bottom={bottom + 50} onWorkout={() => setTab('workout')} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={0} bottom={bottom} /></View>
             <View style={page('settings')} pointerEvents={pe('settings')} {...ax('settings')}><Menu page bottom={bottom} onClose={() => setTab('workout')} /></View>
           </Animated.View>
-          {/* Calories: a chip just above the nav with today's food budget; opens the Daily budget sheet */}
-          {tab === 'food' && goalReady(profile) ? (
+          {/* Just above the nav: Your details (Workout and Calories), and on Calories how the deficit is worked out */}
+          {chips ? (
             <View pointerEvents="box-none" style={[styles.chipWrap, { bottom: NAV_H + insets.bottom + 10 }]}>
-              <Press onPress={() => setBudgetOpen((n) => n + 1)} to={0.95} style={styles.recipesChip} accessibilityLabel={content.cal.howChip}>
-                <Info size={16} color="#34D399" strokeWidth={2.4} />
-                <Txt size={13.5} font="semibold">{content.cal.howChip}</Txt>
-                <Icon name="chev" size={14} color={colors.muted} />
+              <Press onPress={() => setDetails(true)} to={0.95} style={[styles.recipesChip, styles.detailsChip]} accessibilityLabel={content.cal.detailsChip}>
+                <UserRound size={16} color={tab === 'food' ? '#34D399' : '#FF5B2E'} strokeWidth={2.4} />
+                <Txt size={13.5} font="semibold">{content.cal.detailsChip}</Txt>
               </Press>
+              {tab === 'food' && goalReady(profile) ? (
+                <Press onPress={() => setBudgetOpen((n) => n + 1)} to={0.95} style={styles.recipesChip} accessibilityLabel={content.cal.howChip}>
+                  <Info size={16} color="#34D399" strokeWidth={2.4} />
+                  <Txt size={13.5} font="semibold">{content.cal.howChipShort}</Txt>
+                  <Icon name="chev" size={14} color={colors.muted} />
+                </Press>
+              ) : null}
             </View>
           ) : null}
           {setupFull && tab === 'workout' ? null : <BottomNav tab={tab} onGroup={onGroup} add={fab} />}
 
         </>
       ) : null}
+      {details && ready ? <DetailsSheet onClose={() => setDetails(false)} /> : null}
       {splash ? <Splash onDone={done} /> : null}
     </View>
   );
@@ -139,7 +144,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   body: { flex: 1 },
   page: { ...StyleSheet.absoluteFillObject },
-  chipWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 20 },
+  chipWrap: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 8, zIndex: 20 },
+  detailsChip: { borderColor: 'rgba(255,255,255,0.16)' },
   recipesChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(52,211,153,0.45)', boxShadow: '0px 12px 28px -10px rgba(0,0,0,0.9)' },
   hidden: { opacity: 0, transform: [{ translateX: 100000 }] },
 });

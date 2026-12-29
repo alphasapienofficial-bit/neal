@@ -19,7 +19,6 @@ import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
 import { BELOW_H, GlossOrb, OrbCount, startOrbSize } from '../components/StartFlow';
-import { CalmTabs } from '../screens/Meditate';
 import { Tab } from '../constants/types';
 import { Txt } from '../components/Txt';
 import { useBack } from '../components/useBack';
@@ -257,10 +256,10 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
       <Animated.View style={[{ width: '100%', alignItems: 'center', transform: [{ perspective: 1100 }, { rotateY: rotY }] }, back && { flex: 1 }]}>
         {!back ? (
           <View style={{ alignItems: 'center', gap: 14 }}>
-            {/* the glossy black orb with the ember play button, then the Workout / Meditate / Breathe tabs */}
-            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={startSession} id="wOrb" extra={<OrbCount icon={<Repeat size={14} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} />} />
-            <View style={{ height: BELOW_H, alignItems: 'center', gap: 14 }}>
-            <CalmTabs tab="workout" onTab={onTab} />
+            {/* the glossy black orb with the ember play button, then today's rounds below it */}
+            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={startSession} id="wOrb" />
+            <View style={{ height: BELOW_H, alignItems: 'center', justifyContent: 'center' }}>
+              <OrbCount icon={<Repeat size={14} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} />
             </View>
           </View>
         ) : (

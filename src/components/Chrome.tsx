@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { content } from '../constants/content';
 import { ACCENT, colors, VIOLET } from '../constants/theme';
 import { Tab } from '../constants/types';
-import { MeditateIcon } from './MeditateIcon';
 import { BookOpen, Dumbbell, House, Flame, Footprints, Moon, Settings, Wind } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useStore } from '../store';
@@ -28,12 +27,12 @@ export function Mark() {
 // TAB_ROW: the pages offered as tabs at the top of the section.
 export type Group = 'workout' | 'track' | 'settings';
 export const GROUPS: Record<Group, Tab[]> = {
-  workout: ['workout', 'meditate', 'breathe'],
+  workout: ['workout'],
   track: ['food', 'recipes'],
   settings: ['settings'],
 };
 const TAB_ROW: Record<Group, Tab[]> = {
-  workout: [], // Workout, Meditate and Breathe tabs sit under the orb instead
+  workout: [],
   track: ['food', 'recipes'],
   settings: [],
 };
@@ -42,8 +41,6 @@ export const groupOf = (t: Tab): Group => (Object.keys(GROUPS) as Group[]).find(
 type IconC = React.ComponentType<{ size?: number; color: string; strokeWidth?: number }>;
 const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
   workout: { Ic: Dumbbell, color: '#FF5B2E' },
-  breathe: { Ic: Wind, color: '#5AC8FA' },
-  meditate: { Ic: MeditateIcon, color: '#8B8FFF' },
   food: { Ic: Flame, color: '#34D399' },
   sleep: { Ic: Moon, color: '#22D3EE' },
   steps: { Ic: Footprints, color: '#34D399' },

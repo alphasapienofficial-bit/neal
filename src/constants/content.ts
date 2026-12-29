@@ -858,6 +858,7 @@ export const content = {
   },
   goalSetup: {
     title: 'Let’s set your goal', about: 'About you', sex: 'Sex', male: 'Male', female: 'Female', age: 'Age', weight: 'Weight (kg)', height: 'Height (cm)',
+    detailsTitle: 'About you and your goal',
     goal: 'Your goal', lose: 'I want to lose', inWeeks: 'In', see: 'See my daily budget', fill: 'Fill in your details first',
     preview: (d: string) => `That’s a ${d} kcal deficit a day.`,
     capped: (d: string) => `That’s faster than is safe, so your daily deficit is capped at ${d} kcal. It will take a little longer.`,
@@ -896,7 +897,7 @@ export const content = {
     tip: (n: string) => `A 30 min brisk walk burns about ${n} kcal. Or just carry on tomorrow.`, startWorkout: 'Start workout',
     howChip: 'How your deficit is calculated?',
     howTitle: 'How your deficit is calculated', howIntro: 'Your deficit is what you burn minus what you eat. Burn more than you eat and your body uses stored fat to make up the difference, so you lose weight.',
-    howDetails: 'Your details', howToday: 'Today, step by step',
+    howDetails: 'Your details', detailsEyebrow: 'YOUR DETAILS', detailsChip: 'Your details', howChipShort: 'How it’s calculated', howDeficit: 'Daily deficit', goalRead: (kg: string, w: number) => `Lose ${kg} kg in ${w} ${w === 1 ? 'week' : 'weeks'}`, howToday: 'Today, step by step',
     howBody: 'Your body burns', howBodySub: 'Just by living, from your age, sex, height and weight', howAct: 'Workouts and activity', howActSub: 'Rounds, walks and activity you added', howAte: 'You ate', howAteSub: 'Everything you logged today',
     howGoal: (g: string, b: string) => `Your goal needs a ${g} kcal deficit a day, so today you can eat up to ${b} kcal.`, howKg: 'About 7,700 kcal of deficit is 1 kg of body fat. These are estimates; your real numbers can differ a little.', budgetTitle: 'Daily budget', budgetHead: (n: string) => `${n} kcal to eat today`, budgetBody: 'Your body burns', budgetAct: 'Workouts and activity', budgetGoal: 'Your daily deficit goal', budgetEq: 'You can eat', budgetSave: 'Save', burnAddShort: 'Add',
     eatTitle: 'Eaten today', eatLeft: (n: string) => `${n} kcal left`, eatOver: (n: string) => `${n} kcal over`, logCal: 'Log calories',
