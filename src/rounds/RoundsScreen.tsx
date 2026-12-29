@@ -54,7 +54,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   const [hist, setHist] = useState(false);
   const [view, setView] = useState<'home' | 'run' | 'done'>('home');
   const [, force] = useState(0);
-  useEffect(() => { if (c.p !== 1 || c.e !== 0) edit((x) => { x.p = 1; x.e = 0; x.b = 0; ease(x, kg); shuffle(x); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (c.p !== 1 || (c.e !== 0 && !(c.e === 2 && pro))) edit((x) => { x.p = 1; x.e = 0; x.b = 0; ease(x, kg); shuffle(x); }); }, []); // only none or dumbbells (Pro) now // eslint-disable-line react-hooks/exhaustive-deps
   const custom = useRef<Quick | null>(null); // a Quick workout under way (null: the plan)
   const [mode, setMode] = useState<'quick' | 'plans' | 'walk'>('plans');
   const [walkKind, setWalkKind] = useState<'walk' | 'run'>('walk');
@@ -248,7 +248,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   })();
   const sugg = suggestGoal(gym, c.g);
   useEffect(() => { const k = `${plan.rounds}-${plan.mins}`; if (sessKey.current && sessKey.current !== k) setSessShine((n) => n + 1); sessKey.current = k; });
-  const hint = (kit ? R_.startLight(LIGHT[kit][c.p]?.[c.l - 1] || '', kit === 2) : c.p === 3 && c.l < 3 ? R_.kbLater : '') + (t.rounds > t.hi ? R_.moreThan(w.aim) : R_.suggests(w.aim));
+  const hint = (kit ? R_.startLight(LIGHT[kit][c.p]?.[c.l - 1] || '', kit === 2) : '') + (t.rounds > t.hi ? R_.moreThan(w.aim) : R_.suggests(w.aim));
   const rotY = rot.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] });
   const navBottom = NAV_H + insets.bottom + 10;
 
@@ -396,6 +396,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
         onPlan={(i) => edit((x) => { if (x.p !== i) { x.p = i; x.l = 1; x.b = 0; ease(x, kg); shuffle(x); } })} onKit={(i) => edit((x) => { if (x.e !== i) { x.e = i; ease(x, kg); shuffle(x); } })} /> : null}
       {walk ? <WalkScreen initial={walkKind} onClose={() => setWalk(false)} /> : null}
       {sessOpen ? <SessionSheet st={c.st || 100} level={c.l} rounds={sessRounds} mins={(l, st) => Math.max(1, Math.round((sessRounds(l, st) * perRound({ ...c, l }, kg).secs) / 60))} isPro={levelPro}
+        kit={kitOf(c)} kitPro={!pro} onKit={(k) => (k && !pro ? openPro(R_.proWhy) : edit((x) => { if (x.e !== k) { x.e = k; x.b = 0; shuffle(x); } }))}
         onSt={(v) => edit((x) => { x.st = v; })} onLevel={(l) => (levelPro(l) ? openPro(R_.proWhy) : edit((x) => { if (x.l !== l) { x.l = l; x.b = 0; shuffle(x); } }))}
         onNext={goSession} onWalk={() => { setSessOpen(false); setWalk(true); }} onClose={() => setSessOpen(false)} /> : null}
       {libOpen ? <LibrarySheet q={c.q || { ex: [], s: 30, n: 2 }} pro={pro} openPro={() => openPro(R_.proWhy)} onChange={(q) => edit((x) => { x.q = q; })} onClose={() => setLibOpen(false)} /> : null}
@@ -570,7 +571,7 @@ function HistorySheet({ data, onClose }: { data: RoundsData; onClose: () => void
 // Your plan on the setup screen: who it's for, what you'll use, and Change. A light sweeps across it after a
 // change, so you can see it took.
 const PLAN_COPY = [null, { title: 'Everyday plan', sub: 'For most healthy adults. Builds up to running on the spot.' }, { title: 'Knee-friendly plan', sub: 'For a knee injury or arthritis. No jumping or deep knee bends.' }, { title: 'Gentle recovery plan', sub: 'For feeling weak or getting over an illness. Seated and lying first.' }];
-const KIT_ORDER = [0, 2, 1]; // No equipment, Dumbbells, Kettlebell
+const KIT_ORDER = [0, 2]; // No equipment, Dumbbells
 function Sweep({ run, color, width, loop }: { run: number; color: string; width: number; loop?: boolean }) {
   const x = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -641,7 +642,6 @@ function PlanPicker({ c, kit, pro, onPro, onPlan, onKit, onClose }: { c: Cfg; ki
             );
           })}
         </View>
-        {!hasKit(c, 1) ? <Txt size={12} color={colors.faint} lh={1.45}>{R_.kbLater}</Txt> : null}
         <Txt size={12} color={colors.faint} lh={1.45}>{R_.plansCheck}</Txt>
       </View>
     </Sheet>
@@ -982,8 +982,9 @@ function GlowBar({ frac }: { frac: number }) {
 // Before a workout: how much to burn this session (100 to 800 kcal), the level and the rounds that makes; Next
 // starts it. Not in the mood: a walk or run instead.
 const LEVEL_NAMES = ['', 'Easy', 'Light', 'Steady', 'Strong', 'Intense'];
-function SessionSheet({ st, level, rounds, mins, isPro, onSt, onLevel, onNext, onWalk, onClose }: {
+function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt, onLevel, onNext, onWalk, onClose }: {
   st: number; level: number; rounds: (l: number, st: number) => number; mins: (l: number, st: number) => number; isPro: (l: number) => boolean;
+  kit: number; kitPro: boolean; onKit: (k: number) => void;
   onSt: (v: number) => void; onLevel: (l: number) => void; onNext: (v: number) => void; onWalk: () => void; onClose: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -1018,6 +1019,18 @@ function SessionSheet({ st, level, rounds, mins, isPro, onSt, onLevel, onNext, o
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -10 }}>
           <Txt size={11.5} color={colors.faint}>100</Txt>
           <Txt size={11.5} color={colors.faint}>800</Txt>
+        </View>
+        <View style={styles.eqRow} accessibilityRole="radiogroup" accessibilityLabel={R_.equipWord}>
+          {[0, 2].map((k) => {
+            const on = kit === k;
+            return (
+              <Press key={k} onPress={() => onKit(k)} to={0.97} style={[styles.eqOpt, on && styles.eqOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={k ? R_.kitDb : `${R_.equipWord}: ${R_.kitNone}`}>
+                {k ? <Dumbbell size={16} color={on ? EMBER : colors.muted} strokeWidth={2.2} /> : null}
+                <Txt size={14.5} font="semibold" color={on ? EMBER : colors.fg}>{k ? R_.kitDb : R_.kitNone}</Txt>
+                {k && kitPro ? <View style={styles.proTag}><Txt size={9.5} font="bold" color="#000000">PRO</Txt></View> : null}
+              </Press>
+            );
+          })}
         </View>
         <View style={{ flexDirection: 'row', gap: 10, zIndex: 20 }}>
           <View style={{ flex: 1.3, zIndex: 20 }}>
@@ -1125,6 +1138,9 @@ const styles = StyleSheet.create({
   sel: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 62, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   menu: { position: 'absolute', bottom: 68, left: 0, width: 280, padding: 6, borderRadius: 18, backgroundColor: '#1A1A1D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 18px 40px rgba(0,0,0,0.6)' },
   menuRow: { flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 12, borderRadius: 12 },
+  eqRow: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  eqOpt: { flex: 1, height: 44, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  eqOn: { backgroundColor: 'rgba(255,91,46,0.14)' },
   menuIn: { marginTop: -8, padding: 6, borderRadius: 18, backgroundColor: '#1A1A1D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   walkBig: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, borderRadius: 20, backgroundColor: 'rgba(92,200,180,0.1)', borderWidth: 1, borderColor: 'rgba(92,200,180,0.35)' },
   walkBigIc: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(92,200,180,0.18)' },

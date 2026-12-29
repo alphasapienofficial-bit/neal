@@ -91,14 +91,168 @@ MOVES['Kettlebell bridges'] = held(MOVES['Glute bridges'], { hands: (s: Pt) => [
 MOVES['Dumbbell bridges'] = held(MOVES['Glute bridges'], { hands: (s: Pt) => [[s[0] + 40, s[1] - 14], [s[0] + 38, s[1] - 14]], db: (a: Pt[][], h: Pt) => [h[0] + 2, h[1] - 15] });
 MOVES['Dumbbell reverse lunges'] = held(MOVES['Reverse lunges'], { hands: down, ...inDb });
 
+// ---------- keyframed moves ----------
+// Each move is a loop of poses, eased from one to the next. A pose names the hip, the trunk's lean, where the feet
+// and hands go (or whole legs and arms), and optionally the head and toes. Side view unless front is set; the head
+// faces +x. Lying on the back: lean -90, head to the left. Face down or on all fours: lean near 90, head right.
+type K = { front?: number; kd?: number; ed?: number; hip: Pt; lean?: number; feet?: Pt[]; hands?: Pt[]; legs?: Pt[][]; arms?: Pt[][]; head?: Pt; toes?: Pt[]; rise?: number; dbAt?: Pt };
+const lerp = (a: any, b: any, u: number): any => (typeof a === 'number' ? mix(a, b, u) : Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], u)) : a);
+function kf(beat: number, frames: K[], extra: any = {}, wide?: number) {
+  return { beat, wide, f: (_p: number, t: number) => {
+    const n = frames.length, x = ((t / 4) % 1) * n, i = Math.floor(x) % n, f0 = x - Math.floor(x), u = f0 * f0 * (3 - 2 * f0);
+    const A: any = frames[i], B: any = frames[(i + 1) % n], q: any = {};
+    for (const k of Object.keys(A)) q[k] = k in B ? lerp(A[k], B[k], u) : A[k];
+    if (q.hands) { const h = q.hands; q.hands = () => h; }
+    if (q.arms) { const a = q.arms; q.arms = () => a; }
+    return { ...q, ...(typeof extra === 'function' ? extra(q) : extra) };
+  } };
+}
+const ST: K = { hip: [-4, 82], lean: 1, feet: [[2, 162], [-6, 162]], hands: [[0, 88], [-2, 88]] }; // standing, side
+const FR: K = { front: 1, hip: [0, 82], lean: 0, feet: [[9, 162], [-9, 162]], hands: [[16, 134], [-16, 134]] }; // standing, front
+const dbH = { db: 2 }, dbMid = { db: (a: Pt[][]) => mid(a) }, dbNear = { db: (a: Pt[][]) => near(a) };
+const sh = (k: K): Pt => P(k.hip[0], k.hip[1], 180 - (k.lean || 0), 46); // the shoulder of a pose
+// planks and push-ups: the body is a straight line from the feet (or knees) at angle th
+const line2 = (fx: number, th: number, fy = 160, len = 80) => { const c = Math.cos(th * rad), sn = Math.sin(th * rad); return { hip: [fx + len * c, fy - len * sn], lean: 90 - th }; };
+const plankUp = (dx = 0): K => ({ ...line2(-68 + dx, 23.4), feet: [[-68 + dx, 160], [-68 + dx, 160]], hands: [[50 + dx, 162], [48 + dx, 162]] });
+const plankDown = (dx = 0): K => ({ ...line2(-68 + dx, 8), feet: [[-68 + dx, 160], [-68 + dx, 160]], hands: [[50 + dx, 162], [48 + dx, 162]] });
+const kneeLeg = (h: Pt): Pt[][] => [[h, [-22, 160], [-54, 140]], [h, [-22, 160], [-54, 140]]];
+const kneeUp = (): K => { const b = line2(-22, 35.6, 160, 40); return { ...b, legs: kneeLeg(b.hip), hands: [[50, 162], [48, 162]] }; };
+const kneeDown = (): K => { const b = line2(-22, 12, 160, 40); return { ...b, legs: kneeLeg(b.hip), hands: [[50, 162], [48, 162]] }; };
+// lying on the back (head left), knees bent
+const SUP: K = { ed: 1, hip: [0, 157], lean: -90, feet: [[34, 162], [30, 162]], hands: [[6, 161], [4, 161]] };
+const sup = (lean: number, o: Partial<K> = {}): K => ({ ...SUP, lean, ...o });
+// face down (head right)
+const PRONE: K = { hip: [0, 158], lean: 90, feet: [[-80, 162], [-80, 162]], hands: [[60, 162], [58, 162]] };
+// on all fours (head right)
+const QH: Pt = [-22, 116];
+const QUAD: K = { hip: QH, lean: 84, legs: [[QH, [-22, 157], [-62, 161]], [QH, [-22, 157], [-62, 161]]], hands: [[26, 162], [24, 162]] };
+const quad = (o: Partial<K>): K => ({ ...QUAD, ...o });
+// squats and lunges
+const SQ: K = { hip: [-26, 116], lean: 32, feet: [[-2, 162], [-6, 162]], hands: [[24, 92], [22, 93]] };
+const chestH = (k: K): Pt[] => { const s0 = sh(k); return [[s0[0] + 17, s0[1] + 14], [s0[0] + 16, s0[1] + 15]]; };
+const downH = (k: K): Pt[] => { const s0 = sh(k); return [[s0[0] + 3, s0[1] + 52], [s0[0] + 1, s0[1] + 52]]; };
+const LUNGE_F = (i: number, o: Partial<K> = {}): K => ({ hip: [10, 113], lean: 3, feet: i ? [[-26, 162], [46, 162]] : [[46, 162], [-26, 162]], hands: [[18, 128], [16, 129]], ...o });
+const LUNGE_B = (i: number, o: Partial<K> = {}): K => ({ hip: [-6, 113], lean: 4, feet: i ? [[-50, 162], [10, 162]] : [[10, 162], [-50, 162]], hands: [[6, 130], [4, 131]], ...o });
+// side lunges: the near leg (index 0) always stays on the right, so the legs never cross
+const LAT = (k: number, deep = 0, o: Partial<K> = {}): K => ({ front: 1, hip: [-26 * k - 8 * deep * k, 112 + 18 * deep], lean: 6 * k, feet: k > 0 ? [[52, 162], [-34, 162]] : [[34, 162], [-52, 162]], hands: [[-26 * k + 14, 120], [-26 * k - 14, 120]], ...o });
+const hingeK = (u: number, o: Partial<K> = {}): K => ({ hip: [mix(-4, -22, u), mix(82, 90, u)], lean: mix(1, 64, u), feet: [[0, 162], [-7, 162]], ...o });
+const withHands = (k: K, f: (k: K) => Pt[]): K => ({ ...k, hands: f(k) });
+const sitV: K = { hip: [-12, 150], lean: -22, legs: [[[-12, 150], [18, 122], [44, 146]], [[-12, 150], [16, 123], [42, 147]]], hands: [[22, 118], [20, 118]] };
+
+const NEW: Record<string, any> = {
+  // chest, shoulders, triceps
+  'Push Up': kf(2.4, [plankUp(), plankDown()], {}, 1),
+  'Wide Push-Ups': kf(2.4, [plankUp(), plankDown()], {}, 1),
+  'Close-Grip Push-Up': kf(2.4, [plankUp(-4), plankDown(-4)], {}, 1),
+  'Bodyweight Knee Push Ups': kf(2.4, [kneeUp(), kneeDown()], {}, 1),
+  'Pike Push-Up': kf(2.6, [{ hip: [0, 92], lean: 138, feet: [[-40, 160], [-40, 160]], hands: [[40, 162], [38, 162]] }, { hip: [6, 100], lean: 150, feet: [[-40, 160], [-40, 160]], hands: [[40, 162], [38, 162]] }], {}, 1),
+  'Hand Plank': kf(3, [plankUp(), { ...plankUp(), hip: [plankUp().hip[0], plankUp().hip[1] + 1.5] }], {}, 1),
+  'Prone Y-T Raises': kf(2.6, [{ ...PRONE, hands: [[96, 162], [94, 162]] }, { ...PRONE, lean: 84, hands: [[98, 138], [96, 138]] }], {}, 1),
+  'Supermans': kf(2.8, [PRONE, { ...PRONE, lean: 80, feet: [[-78, 146], [-78, 146]], hands: [[100, 140], [98, 140]] }], {}, 1),
+  // core
+  'Crunches': kf(2.4, [sup(-90, { hands: [[-6, 150], [-8, 150]] }), sup(-62, { hands: [[14, 138], [12, 138]] })], {}, 1),
+  'Sit-Up': kf(3.2, [sup(-90, { hands: [[-36, 148], [-38, 148]] }), sup(-14, { hands: [[30, 120], [28, 120]] })], {}, 1),
+  'Reverse Crunch': kf(2.6, [sup(-90, { feet: [[40, 130], [38, 130]] }), sup(-96, { hip: [4, 150], feet: [[-8, 106], [-10, 106]] })], {}, 1),
+  'Bicycle Crunches': kf(2, [sup(-70, { feet: [[62, 136], [8, 112]], hands: [[-40, 112], [-42, 112]] }), sup(-70, { feet: [[8, 112], [62, 136]], hands: [[-40, 112], [-42, 112]] })], {}, 1),
+  'Dead Bug': kf(4, [sup(-90, { feet: [[40, 117], [38, 117]], hands: [[-46, 104], [-48, 104]] }), sup(-90, { feet: [[78, 150], [38, 117]], hands: [[-46, 104], [-98, 152]] }), sup(-90, { feet: [[40, 117], [38, 117]], hands: [[-46, 104], [-48, 104]] }), sup(-90, { feet: [[40, 117], [78, 150]], hands: [[-98, 152], [-48, 104]] })], {}, 1),
+  'Lying Leg Raise, straight legs': { beat: 3, wide: 1, f: (p: number) => { const a = mix(91, 178, wave(p)); return { hip: [0, 157], lean: -90, ed: 1, feet: [P(0, 157, a, 80), P(0, 157, a - 2, 80)], hands: () => [[8, 161], [6, 161]] }; } },
+  'Hollow Body Hold': kf(3, [sup(-74, { feet: [[76, 138], [74, 138]], hands: [[-98, 128], [-100, 128]] }), sup(-70, { feet: [[76, 134], [74, 134]], hands: [[-96, 124], [-98, 124]] })], {}, 1),
+  'V-Up': kf(2.8, [sup(-90, { feet: [[80, 160], [78, 160]], hands: [[-98, 158], [-100, 158]] }), sup(-38, { hip: [0, 160], feet: [[42, 92], [40, 92]], hands: [[34, 92], [32, 92]] })], {}, 1),
+  'Bodyweight Russian Twist': kf(2.2, [{ ...sitV, hands: [[34, 128], [30, 128]] }, { ...sitV, hands: [[-2, 112], [-4, 112]] }], {}, 1),
+  'Front Plank on Elbows': MOVES['Plank'],
+  'Elbow Side Plank': { beat: 3, wide: 1, f: (p: number) => ({ hip: [2, 140 - 6 * wave(p)], lean: 78, feet: [[-76, 160], [-76, 160]], hands: (s: Pt) => [[s[0] + 26, 161], [s[0] - 4, s[1] - 52]] }) },
+  'Mountain Climber': kf(1.4, [{ ...plankUp(), feet: [[-14, 148], [-68, 160]] }, { ...plankUp(), feet: [[-68, 160], [-14, 148]] }], {}, 1),
+  'Bird Dog': kf(4, [QUAD, quad({ legs: [[QH, [-62, 116], [-102, 114]], QUAD.legs![1]], hands: [[26, 162], [78, 104]] }), QUAD, quad({ legs: [QUAD.legs![0], [QH, [-62, 116], [-102, 114]]], hands: [[78, 104], [24, 162]] })], {}, 1),
+  'Bear Crawl': kf(1.6, [quad({ hip: [-22, 110], legs: [[[-22, 110], [-10, 146], [-48, 162]], [[-22, 110], [-30, 146], [-66, 162]]], hands: [[36, 162], [16, 162]] }), quad({ hip: [-22, 110], legs: [[[-22, 110], [-30, 146], [-66, 162]], [[-22, 110], [-10, 146], [-48, 162]]], hands: [[16, 162], [36, 162]] })], {}, 1),
+  'Cat-Camel': kf(4, [quad({ hip: [-22, 120], head: [50, 98] }), quad({ hip: [-22, 112], head: [36, 132] })], {}, 1),
+  // full body and cardio
+  'Burpee': kf(4.4, [ST, withHands({ ...SQ, hip: [-14, 126], lean: 50 }, () => [[34, 162], [32, 162]]), plankUp(), withHands({ ...SQ, hip: [-14, 126], lean: 50 }, () => [[34, 162], [32, 162]]), { hip: [-4, 66], lean: 0, feet: [[2, 148], [-6, 148]], hands: [[8, -12], [6, -12]] }], {}, 1),
+  'Squat Thrusts': kf(3.2, [ST, withHands({ ...SQ, hip: [-14, 126], lean: 50 }, () => [[34, 162], [32, 162]]), plankUp(), withHands({ ...SQ, hip: [-14, 126], lean: 50 }, () => [[34, 162], [32, 162]])], {}, 1),
+  'Jump Squats': kf(2.2, [SQ, { hip: [-4, 66], lean: 0, feet: [[2, 146], [-6, 146]], hands: [[2, 70], [0, 70]] }, ST]),
+  'Jump Rope': kf(0.9, [{ ...FR, hands: [[30, 124], [-30, 124]] }, { ...FR, hip: [0, 74], feet: [[9, 154], [-9, 154]], hands: [[32, 118], [-32, 118]] }]),
+  'Pogo Hops': kf(0.8, [{ ...FR, hands: [[24, 128], [-24, 128]] }, { ...FR, hip: [0, 70], feet: [[9, 150], [-9, 150]], hands: [[26, 124], [-26, 124]] }]),
+  // glutes and hamstrings
+  'Single Leg Glute Bridge': { beat: 2.8, wide: 1, f: (p: number) => { const a = mix(0, 27, wave(p)), h = [-46 + 46 * Math.cos(a * rad), 157 - 46 * Math.sin(a * rad)]; return { hip: h, lean: -90 - a, head: [-70, 153], feet: [P(h[0], h[1], 90 + a - 8, 80), [34, 162]], hands: () => [[7, 162], [7, 162]] }; } },
+  'Fire Hydrants': kf(2.4, [QUAD, quad({ legs: [[QH, [-30, 128], [-62, 132]], QUAD.legs![1]] })], {}, 1),
+  'Quadruped Bent-Knee Hip Extension': kf(2.6, [QUAD, quad({ legs: [[QH, [-58, 98], [-60, 58]], QUAD.legs![1]] })], {}, 1),
+  'Good Mornings': kf(3, [withHands(ST, (k) => { const s0 = sh(k); return [[s0[0] + 6, s0[1] - 18], [s0[0] + 4, s0[1] - 18]]; }), withHands(hingeK(1, { lean: 70 }), (k) => { const s0 = sh(k); return [[s0[0] + 20, s0[1] - 6], [s0[0] + 18, s0[1] - 6]]; })]),
+  'Bodyweight Deadlift': kf(3, [withHands(hingeK(0), downH), withHands(hingeK(1), downH)]),
+  'Single Legged Romanian Deadlifts': kf(3.2, [ST, { hip: [-8, 86], lean: 80, feet: [[-88, 82], [-6, 162]], hands: [[36, 136], [34, 136]] }]),
+  // legs
+  'Forward Lunge': kf(4, [ST, LUNGE_F(0), ST, LUNGE_F(1)]),
+  'Split Squat Isometric Hold': kf(3, [LUNGE_F(0), LUNGE_F(0, { hip: [10, 109] })]),
+  'Bodyweight Alternating Lateral Lunge': kf(4, [FR, { ...LAT(1), front: 1 } as any, FR, { ...LAT(-1), front: 1 } as any], { front: 1 }),
+  'Cossack Squat': kf(4, [FR, LAT(1, 1), FR, LAT(-1, 1)], { front: 1 }),
+  'Squat to Calf Raise': kf(4, [ST, SQ, ST, { ...ST, hip: [-4, 74], feet: [[2, 154], [-6, 154]], toes: [[16, 165], [8, 165]] }], (q: any) => (q.toes ? {} : { toes: [[16, 165], [8, 165]] })),
+  'Heel and Toe Walks': kf(2.4, [{ ...ST, toes: [[16, 165], [8, 165]] }, { ...ST, hip: [-4, 74], feet: [[2, 154], [-6, 154]], toes: [[16, 165], [8, 165]] }]),
+};
+
+// dumbbells
+const curlArm = (s: Pt, k: number, u: number): Pt[] => { const e = P(s[0], s[1], 4 - k, 28); return [s, e, P(e[0], e[1], mix(10, 150, u), 26)]; };
+const altCurl = (one = 0) => ({ beat: 3, f: (p: number) => { const u = alt(p); return { ...stand, arms: (s: Pt) => [curlArm(s, 0, one ? wave(p) : u[0]), curlArm(s, 3, one ? 0 : u[1])], ...dbH }; } });
+const frontRaise = { beat: 3, f: (p: number) => ({ ...stand, hands: (s: Pt) => [0, 3].map((k) => P(s[0], s[1], mix(8, 92, wave(p)) - k, 53)), ...dbH }) };
+const kickback = { beat: 2.6, f: (p: number) => ({ hip: [-20, 89], lean: 58, feet: [[0, 162], [-9, 162]], arms: (s: Pt) => [0, 3].map((k) => { const e = P(s[0], s[1], -64 - k, 28); return [s, e, P(e[0], e[1], mix(10, -78, wave(p)), 26)]; }), ...dbH }) };
+const shrug = { beat: 2.2, f: (p: number) => ({ ...stand, rise: 9 * wave(p), hands: (s: Pt) => [[s[0] + 3, s[1] + 52], [s[0] + 1, s[1] + 52]], ...dbH }) };
+const upright = { beat: 2.6, f: (p: number) => ({ front: 1, hip: [0, 82], feet: [[9, 162], [-9, 162]], hands: (s: Pt) => [1, -1].map((k) => [s[0] + k * mix(8, 6, wave(p)), s[1] + mix(52, 4, wave(p))]), ...dbH }) };
+const march = (load: any) => ({ beat: 1.6, f: (p: number) => ({ hip: [-4, 82], lean: 1, feet: alt(p).map((u) => { const k = P(-4, 82, 34 * u, 40); return P(k[0], k[1], -8 * u, 40); }), hands: (s: Pt) => [[s[0] + 3, s[1] + 52], [s[0] + 1, s[1] + 52]], ...load }) });
+const pressAlt = (one = 0) => ({ beat: 3, f: (p: number) => { const u = alt(p); return { front: 1, hip: [0, 82], feet: [[9, 162], [-9, 162]], arms: (s: Pt) => [1, -1].map((k, i) => { const v = one ? (i ? 0 : wave(p)) : u[i], a = [s[0] + 13 * k, s[1]], e = P(a[0], a[1], k * mix(48, 163, v), 28); return [a, e, P(e[0], e[1], k * 184, 26)]; }), ...(one ? dbNear : dbH) }; } });
+const sideBend = kf(3, [{ ...FR, hands: [[16, 134], [-14, 110]] }, { ...FR, lean: 16, hands: [[34, 140], [-4, 104]] }, { ...FR, hands: [[16, 134], [-14, 110]] }, { ...FR, lean: -8, hands: [[6, 130], [-18, 108]] }], { ...dbNear, front: 1 });
+const PR = (lean: number, hands: Pt[]): K => ({ ...SUP, lean, hands });
+
+const NEW_DB: Record<string, any> = {
+  'Dumbbell Hammer Curl': MOVES['Dumbbell curls'], 'Zottman Curl': MOVES['Dumbbell curls'],
+  'Alternate Hammer Curl': altCurl(), 'Cross-Body Hammer Curl': altCurl(), 'Dumbbell Standing Single Arm Curl': altCurl(1),
+  'Controlled Forearm Pronation and Supination': { beat: 2, f: (p: number) => ({ ...stand, arms: (s: Pt) => [0, 3].map((k) => curlArm(s, k, 0.55 + 0.04 * Math.sin(p))), spark: '', ...dbH }) },
+  'Dumbbell Farmer Carry': march(dbH), 'Dumbbell Suitcase Carry': march(dbNear),
+  'Dumbbell Tricep Kickback': kickback,
+  'Close-Grip Push-Up off a Dumbbell': kf(2.4, [plankUp(-4), plankDown(-4)], { dbAt: [47, 158] }, 1),
+  'Floor Press': kf(2.4, [PR(-90, [[-40, 134], [-42, 134]]), PR(-90, [[-46, 104], [-48, 104]])], dbH, 1),
+  'Front Raise And Pullover': kf(3.2, [PR(-90, [[-46, 104], [-48, 104]]), PR(-90, [[-98, 148], [-100, 148]])], dbMid, 1),
+  'Dumbbell Shrug': shrug, 'Dumbbell Upright Row': upright,
+  'Dumbbell High Pull': kf(2.4, [withHands(hingeK(0.6), downH), { ...ST, hip: [-4, 78], feet: [[2, 158], [-6, 158]], hands: [[14, 40], [12, 40]] }], dbH),
+  'Standing Alternating Dumbbell Press': pressAlt(), 'Single-Arm Dumbbell Overhead Press': pressAlt(1),
+  'Dumbbell Push Press': { beat: 2.4, f: (p: number) => { const u = wave(p), d = Math.max(0, 1 - u * 3); return { front: 1, hip: [0, 82 + 10 * d], feet: [[9, 162], [-9, 162]], arms: (s: Pt) => [1, -1].map((k) => { const a = [s[0] + 13 * k, s[1]], e = P(a[0], a[1], k * mix(48, 163, Math.max(0, u * 1.3 - 0.3)), 28); return [a, e, P(e[0], e[1], k * 184, 26)]; }), ...dbH }; } },
+  'Dumbbell Front Raise': frontRaise,
+  'Dumbbell Rear Delt Fly': { beat: 2.6, f: (p: number) => ({ hip: [-20, 89], lean: 64, feet: [[0, 162], [-9, 162]], hands: (s: Pt) => [0, 3].map((k) => P(s[0], s[1], mix(4, 70, wave(p)) - k, 53)), ...dbH }) },
+  'Cuban Press': kf(3.6, [{ ...FR, hands: [[20, 70], [-20, 70]] }, { ...FR, hands: [[34, 40], [-34, 40]] }, { ...FR, hands: [[30, 10], [-30, 10]] }, { ...FR, hands: [[12, -18], [-12, -18]] }], { front: 1, ...dbH }),
+  'Z Press': kf(2.6, [{ hip: [-24, 152], lean: 0, feet: [[56, 162], [54, 162]], hands: [[-12, 110], [-14, 110]] }, { hip: [-24, 152], lean: 0, feet: [[56, 162], [54, 162]], hands: [[-22, 54], [-24, 54]] }], dbH, 1),
+  'Overhead Hold with Load': { beat: 3, f: (p: number) => ({ front: 1, hip: [0, 82], feet: [[9, 162], [-9, 162]], hands: (s: Pt) => [1, -1].map((k) => [s[0] + 12 * k + 1.5 * Math.sin(p), s[1] - 52]), ...dbH }) },
+  'Dumbbell Halo': { beat: 4, f: (p: number) => ({ front: 1, hip: [0, 82], feet: [[9, 162], [-9, 162]], hands: (s: Pt) => [1, -1].map((k) => [s[0] + 22 * Math.sin(p) + 4 * k, s[1] - 30 - 14 * Math.cos(p)]), db: (a: Pt[][]) => { const q = mid(a); return [q[0], q[1] - 8]; } }) },
+  'Dumbbell Russian Twist': kf(2.2, [{ ...sitV, hands: [[34, 128], [30, 128]] }, { ...sitV, hands: [[-2, 112], [-4, 112]] }], dbMid, 1),
+  'Dumbbell Side Bend': sideBend,
+  'Dumbbell Situp': kf(3.2, [sup(-90, { hands: [[-36, 146], [-38, 146]] }), sup(-14, { hands: [[-2, 118], [-4, 118]] })], dbMid, 1),
+  'Dead Bug (Weighted)': kf(4, [sup(-90, { feet: [[40, 117], [38, 117]], hands: [[-46, 104], [-48, 104]] }), sup(-90, { feet: [[78, 150], [38, 117]], hands: [[-46, 104], [-48, 104]] }), sup(-90, { feet: [[40, 117], [38, 117]], hands: [[-46, 104], [-48, 104]] }), sup(-90, { feet: [[40, 117], [78, 150]], hands: [[-46, 104], [-48, 104]] })], dbMid, 1),
+  'Dumbbell Windmill': kf(3.6, [{ ...FR, hands: [[13, -18], [-16, 120]] }, { ...FR, hip: [-8, 86], lean: -48, hands: [[22, -4], [-40, 150]] }], { front: 1, ...dbNear }),
+  'Dumbbell Side Plank': { beat: 3, wide: 1, f: (p: number) => ({ hip: [2, 140 - 6 * wave(p)], lean: 78, feet: [[-76, 160], [-76, 160]], hands: (s: Pt) => [[s[0] + 26, 161], [s[0] - 4, s[1] - 52]], db: (a: Pt[][]) => a[1][2] }) },
+  'Stiff-Legged Dumbbell Deadlift': kf(3, [withHands(hingeK(0), downH), withHands({ ...hingeK(1), hip: [-14, 84], lean: 70, feet: [[0, 162], [-7, 162]] }, downH)], dbH),
+  'Dumbbell Good Morning': kf(3, [withHands(ST, chestH), withHands(hingeK(1, { lean: 70 }), chestH)], dbMid),
+  'Kickstand Dumbbell Romanian Deadlift': kf(3, [withHands({ ...hingeK(0), feet: [[0, 162], [-24, 160]] }, downH), withHands({ ...hingeK(1), feet: [[0, 162], [-24, 160]] }, downH)], dbH),
+  'Dumbbell Swing': { beat: 1.7, f: (p: number) => { const u = wave(p); return { hip: [mix(-22, -2, u), mix(90, 82, u)], lean: mix(56, 0, u), feet: [[2, 162], [-7, 162]], hands: (s: Pt) => [0, 2].map((k) => P(s[0], s[1], mix(-34, 86, u) - k, 53)), db: (a: Pt[][]) => mid(a) }; } },
+  'Hamstring Curl': kf(2.4, [{ ...PRONE, hands: [[62, 162], [60, 162]] }, { ...PRONE, feet: [[-36, 110], [-36, 110]], hands: [[62, 162], [60, 162]] }], (q: any) => ({ dbAt: [q.feet[0][0] - 2, q.feet[0][1] - 4] }), 1),
+  'Dumbbell Goblet Squat': kf(2.8, [withHands(ST, chestH), withHands(SQ, chestH)], dbMid),
+  'Dumbbell Front Squat': kf(2.8, [withHands(ST, (k) => { const s0 = sh(k); return [[s0[0] + 12, s0[1] + 4], [s0[0] + 10, s0[1] + 4]]; }), withHands(SQ, (k) => { const s0 = sh(k); return [[s0[0] + 12, s0[1] + 4], [s0[0] + 10, s0[1] + 4]]; })], dbH),
+  'Dumbbell Sumo Squat': kf(2.8, [{ ...FR, feet: [[30, 162], [-30, 162]], hands: [[5, 132], [-5, 132]] }, { ...FR, hip: [0, 118], feet: [[30, 162], [-30, 162]], hands: [[5, 162], [-5, 162]] }], { front: 1, ...dbMid }),
+  'Dumbbell Goblet Split Squat': kf(3, [withHands(LUNGE_F(0, { hip: [10, 100] }), chestH), withHands(LUNGE_F(0), chestH)], dbMid),
+  'Dumbbell Goblet Reverse Lunge': kf(4, [withHands(ST, chestH), withHands(LUNGE_B(0), chestH), withHands(ST, chestH), withHands(LUNGE_B(1), chestH)], dbMid),
+  'Dumbbell Goblet Forward Lunge': kf(4, [withHands(ST, chestH), withHands(LUNGE_F(0), chestH), withHands(ST, chestH), withHands(LUNGE_F(1), chestH)], dbMid),
+  'Dumbbell Alternating Forward Lunge': kf(4, [withHands(ST, downH), withHands(LUNGE_F(0), downH), withHands(ST, downH), withHands(LUNGE_F(1), downH)], dbH),
+  'Dumbbell Lateral Lunge': kf(4, [{ ...FR, hands: [[6, 70], [-6, 70]] }, LAT(1, 0, { hands: [[-20, 104], [-32, 104]] }), { ...FR, hands: [[6, 70], [-6, 70]] }, LAT(-1, 0, { hands: [[32, 104], [20, 104]] })], { front: 1, ...dbMid }),
+  'Dumbbell Cossack Squat': kf(4, [{ ...FR, hands: [[6, 70], [-6, 70]] }, LAT(1, 1, { hands: [[-28, 118], [-40, 118]] }), { ...FR, hands: [[6, 70], [-6, 70]] }, LAT(-1, 1, { hands: [[40, 118], [28, 118]] })], { front: 1, ...dbMid }),
+  'Dumbbell Goblet Alternating Curtsy Lunge': kf(4, [{ ...FR, hands: [[6, 70], [-6, 70]] }, { ...FR, hip: [-4, 108], feet: [[10, 162], [30, 160]], hands: [[4, 96], [-8, 96]] }, { ...FR, hands: [[6, 70], [-6, 70]] }, { ...FR, hip: [4, 108], feet: [[-30, 160], [-10, 162]], hands: [[8, 96], [-4, 96]] }], { front: 1, ...dbMid }),
+  'Single-Leg Standing Calf Raise': kf(2.4, [{ ...ST, feet: [[2, 162], [-26, 140]], toes: [[16, 165], [-14, 142]], hands: [[0, 88], [-2, 88]] }, { ...ST, hip: [-4, 72], feet: [[2, 152], [-26, 130]], toes: [[16, 165], [-14, 132]], hands: [[0, 78], [-2, 78]] }], dbNear),
+  'Single-Arm DB Snatch': kf(2.8, [withHands(hingeK(0.8), (k) => { const s0 = sh(k); return [[s0[0] + 3, s0[1] + 52], [s0[0] + 20, s0[1] + 30]]; }), { ...ST, hands: [[2, -18], [10, 70]] }], dbNear),
+  'Alternating Dumbbell Clean': kf(2.8, [withHands(hingeK(0.7), downH), withHands(ST, (k) => { const s0 = sh(k); return [[s0[0] + 14, s0[1] + 2], [s0[0] + 2, s0[1] + 52]]; })], dbNear),
+};
+Object.assign(MOVES, NEW, NEW_DB);
+
 const line = (w?: number) => `<path stroke-width="3" opacity=".35" d="M${w ? '-88 169H88' : '-44 169H44'}"/>`;
 function body(m: any, sec: number) { // draws one described pose; index 0 is the near limb
   const t = (sec / m.beat) * 4, q = m.f((t * Math.PI) / 2, t), F = q.front, h = q.hip, up = 180 - (q.lean || 0), n = P(h[0], h[1], up, 46), s = [n[0], n[1] - (q.rise || 0)], hd = q.head || P(n[0], n[1], up, 23), k = [1, -1];
-  const legs: Pt[][] = q.legs || q.feet.map((f: Pt, i: number) => bend([h[0] + (F ? 7 * k[i] : 0), h[1]], f, 40, 40, F ? k[i] : 1));
-  const arms: Pt[][] = q.arms ? q.arms(s) : q.hands(s).map((g: Pt, i: number) => bend([s[0] + (F ? 13 * k[i] : 0), s[1]], g, 28, 26, F ? k[i] : -1));
+  const legs: Pt[][] = q.legs || q.feet.map((f: Pt, i: number) => bend([h[0] + (F ? 7 * k[i] : 0), h[1]], f, 40, 40, F ? k[i] : (q.kd || 1))); // kd -1: knees bend the other way (lying on the back)
+  const arms: Pt[][] = q.arms ? q.arms(s) : q.hands(s).map((g: Pt, i: number) => bend([s[0] + (F ? 13 * k[i] : 0), s[1]], g, 28, 26, F ? k[i] : (q.ed || -1))); // ed 1: elbows the other way (lying on the back)
   const limb = (i: number) => `<path d="${J(legs[i])}"/>` + (q.toes ? `<path stroke-width="8" d="${J([legs[i][2], q.toes[i]])}"/>` : ''), arm = (i: number) => `<path d="${J(arms[i])}"/>`;
   const trunk = F ? `<path fill="currentColor" d="${J([[s[0] - 11, s[1] + 2], [s[0] + 11, s[1] + 2], [h[0] + 6, h[1]], [h[0] - 6, h[1]]])}Z"/>` : `<path stroke-width="15" d="${J([h, s])}"/>`;
-  return (q.prop ? `<path stroke-width="4" opacity=".4" d="${q.prop}"/>` : '') + (F ? limb(1) + arm(1) : `<g opacity=".45">${limb(1)}${arm(1)}</g>`) + limb(0) + trunk + arm(0) + `<circle cx="${hd[0]}" cy="${hd[1]}" r="12" fill="currentColor"/>` + (q.kb ? bell(q.kb(arms, h)) : '') + (q.db ? arms.map((a) => dumb(q.db === 2 ? [a[2][0], a[2][1]] : q.db(arms, h))).slice(0, q.db === 2 ? 2 : 1).join('') : '') + (q.spark ? `<path stroke-width="4" d="${q.spark}"/>` : '') + line(m.wide);
+  return (q.prop ? `<path stroke-width="4" opacity=".4" d="${q.prop}"/>` : '') + (F ? limb(1) + arm(1) : `<g opacity=".45">${limb(1)}${arm(1)}</g>`) + limb(0) + trunk + arm(0) + `<circle cx="${hd[0]}" cy="${hd[1]}" r="12" fill="currentColor"/>` + (q.kb ? bell(q.kb(arms, h)) : '') + (q.db ? arms.map((a) => dumb(q.db === 2 ? [a[2][0], a[2][1]] : q.db(arms, h))).slice(0, q.db === 2 ? 2 : 1).join('') : '') + (q.dbAt ? dumb(q.dbAt) : '') + (q.spark ? `<path stroke-width="4" d="${q.spark}"/>` : '') + line(m.wide);
 }
 export function pose(m: any, sec: number) {
   if (!m) return '';
