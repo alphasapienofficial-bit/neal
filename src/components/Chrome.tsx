@@ -49,7 +49,7 @@ const TAB_ICON: Partial<Record<Tab, { Ic: IconC; color: string }>> = {
 
 // Top of every page except Home: the section's name, then its pages as equal tabs across the width;
 // the open one is white.
-export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+export function TopBar({ tab, onTab, onStats }: { tab: Tab; onTab: (t: Tab) => void; onStats?: () => void }) {
   const insets = useSafeAreaInsets();
   const { gym } = useStore();
   const [w, setW] = useState(0);
@@ -89,6 +89,14 @@ export function TopBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
             </View>
             <Txt size={11} color={colors.muted}>{content.topKcalSub}</Txt>
           </View>
+        ) : g === 'workout' && onStats ? (
+          <Press onPress={onStats} to={0.94} hitSlop={6} style={styles.statsBtn} accessibilityLabel={content.rounds.history}>
+            <Svg width={22} height={22} viewBox="0 0 22 22">
+              <Rect x={2.5} y={10} width={4} height={9} rx={2} fill={accent || colors.fg} opacity={0.75} />
+              <Rect x={9} y={3} width={4} height={16} rx={2} fill="#FFFFFF" />
+              <Rect x={15.5} y={7.5} width={4} height={11.5} rx={2} fill={accent || colors.fg} />
+            </Svg>
+          </Press>
         ) : null}
       </View>
       {row.length ? <View style={styles.tabs}>
@@ -177,6 +185,7 @@ export function Backdrop() {
 }
 
 const styles = StyleSheet.create({
+  statsBtn: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   top: { gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
   tabs: { flexDirection: 'row', gap: 8 },
   word: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },

@@ -33,7 +33,7 @@ export function useStartFlow() {
 
 // The glossy black orb every section starts from: soft top light, a glow of the section's accent rising
 // from the bottom, a thin bright rim, the accent play circle and the title. Workout, Meditate and Breathe share it.
-export function GlossOrb({ size, accent, title, onPress, id, extra }: { size: number; accent: string; title: string; onPress: () => void; id: string; extra?: ReactNode }) {
+export function GlossOrb({ size, accent, title, onPress, id, extra, sub, ring }: { size: number; accent: string; title: string; onPress: () => void; id: string; extra?: ReactNode; sub?: string; ring?: boolean }) {
   const play = Math.max(56, Math.min(92, size * 0.2));
   // it breathes: slowly swells and settles (about 4 s in and out), with a soft halo in the accent
   const b = useRef(new Animated.Value(0)).current;
@@ -51,7 +51,7 @@ export function GlossOrb({ size, accent, title, onPress, id, extra }: { size: nu
     <Animated.View pointerEvents="none" style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, backgroundColor: accent + '22', opacity: b.interpolate({ inputRange: [0, 1], outputRange: [0, 0.6] }), transform: [{ scale: b.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.1] }) }] }} />
     <Animated.View style={{ transform: [{ scale: b.interpolate({ inputRange: [0, 1], outputRange: [1, 1.035] }) }] }}>
     <Press onPress={onPress} to={0.975} style={{ width: size, height: size, borderRadius: size / 2 }} accessibilityLabel={title}>
-      <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, boxShadow: `0px 30px 90px -24px ${accent}40` }]} />
+      <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, boxShadow: ring ? `0px 0px 46px -4px ${accent}8C` : `0px 30px 90px -24px ${accent}40` }]} />
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
         <Defs>
           <RadialGradient id={id + 'Orb'} cx="34%" cy="8%" rx="90%" ry="70%">
@@ -63,16 +63,24 @@ export function GlossOrb({ size, accent, title, onPress, id, extra }: { size: nu
           <LinearGradient id={id + 'Rim'} x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.7} /><Stop offset="0.32" stopColor="#FFFFFF" stopOpacity={0.12} /><Stop offset="0.6" stopColor="#FFFFFF" stopOpacity={0.04} /><Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.25} />
           </LinearGradient>
+          <LinearGradient id={id + 'Ring'} x1="0.1" y1="0" x2="0.9" y2="1">
+            <Stop offset="0" stopColor="#FFB08F" stopOpacity={1} /><Stop offset="0.25" stopColor={accent} stopOpacity={0.85} /><Stop offset="0.55" stopColor={accent} stopOpacity={0.35} /><Stop offset="1" stopColor={accent} stopOpacity={1} />
+          </LinearGradient>
         </Defs>
         <Rect x={0} y={0} width={size} height={size} rx={size / 2} fill={`url(#${id}Orb)`} />
         <Rect x={0} y={0} width={size} height={size} rx={size / 2} fill={`url(#${id}Glow)`} />
-        <Rect x={0.5} y={0.5} width={size - 1} height={size - 1} rx={size / 2 - 0.5} fill="none" stroke={`url(#${id}Rim)`} strokeWidth={1} />
+        {ring ? (
+          <Rect x={1} y={1} width={size - 2} height={size - 2} rx={size / 2 - 1} fill="none" stroke={`url(#${id}Ring)`} strokeWidth={2} />
+        ) : <Rect x={0.5} y={0.5} width={size - 1} height={size - 1} rx={size / 2 - 0.5} fill="none" stroke={`url(#${id}Rim)`} strokeWidth={1} />}
       </Svg>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: size * 0.06 }]}>
         <View style={{ width: play, height: play, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: accent }}>
           <Icon name="play" size={Math.max(24, Math.min(40, size * 0.088))} color="#000000" />
         </View>
-        <Txt size={Math.max(19, Math.min(30, size * 0.07))} font="headMed" center>{title}</Txt>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <Txt size={Math.max(20, Math.min(32, size * 0.085))} font={sub ? 'head' : 'headMed'} center spacing={-0.02}>{title}</Txt>
+          {sub ? <Txt size={Math.max(13, Math.min(16, size * 0.045))} color={colors.muted} center>{sub}</Txt> : null}
+        </View>
       </View>
       {extra ? <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: size * 0.13, alignItems: 'center' }}>{extra}</View> : null}
     </Press>

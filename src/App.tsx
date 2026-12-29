@@ -15,7 +15,6 @@ import { useBack } from './components/useBack';
 import { content } from './constants/content';
 import { Tab } from './constants/types';
 import { DetailsSheet, FoodScreen, goalReady } from './screens/Food';
-import { UserRound } from 'lucide-react-native';
 import { Press } from './components/Press';
 import { Txt } from './components/Txt';
 import { Icon } from './components/Icon';
@@ -45,8 +44,7 @@ function Main() {
   const [details, setDetails] = useState(false);
   const asked = useRef(false);
   useEffect(() => { if (ready && !splash && !asked.current) { asked.current = true; if (!goalReady(profile)) setDetails(true); } }, [ready, splash, profile]);
-  const chips = (tab === 'workout' && !setupFull) || tab === 'food';
-  const chipSpace = chips ? 52 : 0;
+  const [histOpen, setHistOpen] = useState(0); // the stats button top right on Workout opens your history
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
   const navSpace = NAV_H + insets.bottom + 12;
@@ -82,22 +80,13 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} />}
+          {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} onStats={() => setHistOpen((n) => n + 1)} />}
           <Animated.View style={styles.body}>
-            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace + chipSpace} onTab={go} onFull={setSetupFull} /></View>
+            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace} onDetails={() => setDetails(true)} history={histOpen} onTab={go} onFull={setSetupFull} /></View>
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} budget={budgetOpen} visible={tab === 'food'} bottom={bottom + 50} onWorkout={() => setTab('workout')} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={0} bottom={bottom} /></View>
             <View style={page('settings')} pointerEvents={pe('settings')} {...ax('settings')}><Menu page bottom={bottom} onClose={() => setTab('workout')} /></View>
           </Animated.View>
-          {/* Just above the nav on Workout and Calories: Your details */}
-          {chips ? (
-            <View pointerEvents="box-none" style={[styles.chipWrap, { bottom: NAV_H + insets.bottom + 10 }]}>
-              <Press onPress={() => setDetails(true)} to={0.95} style={[styles.recipesChip, styles.detailsChip]} accessibilityLabel={content.cal.detailsChip}>
-                <UserRound size={16} color={tab === 'food' ? '#34D399' : '#FF5B2E'} strokeWidth={2.4} />
-                <Txt size={13.5} font="semibold">{content.cal.detailsChip}</Txt>
-              </Press>
-            </View>
-          ) : null}
           {setupFull && tab === 'workout' ? null : <BottomNav tab={tab} onGroup={onGroup} add={fab} />}
 
         </>
@@ -138,7 +127,6 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   page: { ...StyleSheet.absoluteFillObject },
   chipWrap: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 8, zIndex: 20 },
-  detailsChip: { borderColor: 'rgba(255,255,255,0.16)' },
   recipesChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(52,211,153,0.45)', boxShadow: '0px 12px 28px -10px rgba(0,0,0,0.9)' },
   hidden: { opacity: 0, transform: [{ translateX: 100000 }] },
 });

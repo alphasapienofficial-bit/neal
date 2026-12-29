@@ -6,12 +6,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, FlatList, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Clock, Dumbbell, Flame, Footprints, Repeat, Shuffle, Sparkles, Trash2, Zap } from 'lucide-react-native';
+import { ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
+import { goalReady } from '../screens/Food';
 import { WalkScreen } from '../components/workout/Walk';
 import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
-import { today, weekKeys } from '../helpers/dates';
+import { fmtK, today, weekKeys } from '../helpers/dates';
 import { useStore } from '../store';
 import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
@@ -37,7 +38,7 @@ const FREE_LEVELS = 2; // levels 3 to 5 and the weights are Pro
 type Run = { t: number[]; goal: number[]; ex: string[]; rest?: number; ready: number; demo?: boolean; i: number; ms: number; secs: number; kcal: number; paused: boolean; sw?: number };
 type Sess = { goal: number; rounds: number; done: number; kcal: number };
 
-export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bottom: number; onTab: (t: Tab) => void; onFull?: (on: boolean) => void }) {
+export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history = 0 }: { play: number; bottom: number; onTab: (t: Tab) => void; onFull?: (on: boolean) => void; onDetails?: () => void; history?: number }) {
   const { gym, setGym, profile, pro, openPro } = useStore();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -250,17 +251,51 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   const hint = (kit ? R_.startLight(LIGHT[kit][c.p]?.[c.l - 1] || '', kit === 2) : '') + (t.rounds > t.hi ? R_.moreThan(w.aim) : R_.suggests(w.aim));
   const rotY = rot.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] });
   const navBottom = NAV_H + insets.bottom + 10;
+  // the orb fills what's left above the two cards (about 290 tall with their gaps)
+  const homeOrb = Math.round(Math.max(190, Math.min(width - 64, 360, height - insets.top - 96 - bottom - 300)));
+  const perWeek = profile.loseKg && profile.weeks ? Math.round((profile.loseKg / profile.weeks) * 10) / 10 : 0;
+  const goalTxt = goalReady(profile) ? R_.losePerWeek(String(perWeek)) : R_.setGoal;
+  useEffect(() => { if (history) setHist(true); }, [history]);
 
   const home = (
     <View style={[styles.wrap, { paddingBottom: bottom }]}>
       <Animated.View style={[{ width: '100%', alignItems: 'center', transform: [{ perspective: 1100 }, { rotateY: rotY }] }, back && { flex: 1 }]}>
         {!back ? (
           <View style={{ alignItems: 'center', gap: 14 }}>
-            {/* the glossy black orb with the ember play button, then today's rounds below it */}
-            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={startSession} id="wOrb" />
-            <View style={{ height: BELOW_H, alignItems: 'center', justifyContent: 'center' }}>
-              <OrbCount icon={<Repeat size={14} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} />
+            {/* the orb with its ember ring, then today's activity and your goal */}
+            <GlossOrb size={homeOrb} accent={EMBER} title={R_.start} sub={now.n ? R_.orbAgain : R_.orbFirst} onPress={startSession} id="wOrb" ring />
+            <View style={[styles.actCard, { marginTop: 18 }]} accessible accessibilityLabel={`${R_.todayAct}: ${R_.actTime} ${Math.round(now.s / 60)} min, ${R_.roundsWordCap} ${now.n}, ${R_.actBurnt} ${fmtK(Math.round(now.k))} kcal`}>
+              <Txt size={12} font="head" color={colors.muted} spacing={0.16}>{R_.todayAct.toUpperCase()}</Txt>
+              <View style={{ flexDirection: 'row' }}>
+                {([[Timer, `${Math.round(now.s / 60)}`, 'min', R_.actTime], [Layers, String(now.n), '', R_.roundsWordCap], [Flame, fmtK(Math.round(now.k)), 'kcal', R_.actBurnt]] as const).map(([Ic, v, u, l], i) => (
+                  <View key={l} style={[styles.actCol, i > 0 && styles.actSep]}>
+                    <Ic size={21} color={EMBER} strokeWidth={2.2} />
+                    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+                      <Txt size={23} font="head" spacing={-0.02}>{v}</Txt>
+                      {u ? <Txt size={u === 'min' ? 23 : 14} font={u === 'min' ? 'head' : 'semibold'} style={u === 'min' ? undefined : { marginBottom: 3 }}>{u}</Txt> : null}
+                    </View>
+                    <Txt size={12.5} color={colors.muted} numberOfLines={1}>{l}</Txt>
+                  </View>
+                ))}
+              </View>
             </View>
+            {/* your goal: lose this much a week (opens your details), and today's burn against the daily goal */}
+            <Press onPress={() => onDetails?.()} to={0.98} style={styles.goalCard} accessibilityLabel={`${R_.yourGoal}: ${goalTxt}`}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+                <Target size={30} color={EMBER} strokeWidth={2.2} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Txt size={13} color={colors.muted}>{R_.yourGoal}</Txt>
+                  <Txt size={17} font="bold">{goalTxt}</Txt>
+                </View>
+                <ChevronRight size={20} color={colors.fg} strokeWidth={2.4} />
+              </View>
+              {goalReady(profile) ? (
+                <View style={{ gap: 6 }}>
+                  <View style={styles.goalBar}><View style={[styles.goalFill, { width: `${Math.min(1, burntNow / Math.max(1, c.g)) * 100}%` }]} /></View>
+                  <Txt size={11.5} color={colors.faint}>{R_.goalBurnLine(fmtK(burntNow), fmtK(c.g))}</Txt>
+                </View>
+              ) : null}
+            </Press>
           </View>
         ) : (
           <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center', paddingTop: insets.top + 6, paddingBottom: mode === 'walk' ? 16 : 110 }} showsVerticalScrollIndicator={false}>
@@ -1066,6 +1101,12 @@ function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  actCard: { alignSelf: 'stretch', width: '100%', maxWidth: 520, gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  actCol: { flex: 1, gap: 6, paddingHorizontal: 10 },
+  actSep: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.12)' },
+  goalCard: { alignSelf: 'stretch', width: '100%', maxWidth: 520, gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  goalBar: { height: 10, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' },
+  goalFill: { height: '100%', borderRadius: 99, backgroundColor: EMBER },
   orbShadow: { boxShadow: '0px 30px 90px -24px rgba(255,91,46,0.25)' },
   play: { borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: EMBER },
   count: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 16, borderRadius: 99, backgroundColor: '#121213', borderWidth: 1, borderColor: '#2C2C2E' },
