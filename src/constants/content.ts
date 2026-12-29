@@ -818,7 +818,7 @@ export const content = {
     edit: 'Edit',
   },
   rounds: {
-    start: 'Start workout', walk: 'Go for a walk or run', planQ: 'Choose a plan', setupQ: 'Set up your workout', levelLbl: 'LEVEL', mQuick: 'Quick', mPlans: 'Plans', mWalk: 'Walk', myPlanN: (n: number) => `My plan ${n}`, yourPlans: 'YOUR PLANS', load: 'Load', remove: 'Remove',
+    start: 'Start workout', walk: 'Go for a walk or run', planQ: 'Choose a plan', setupQ: 'Set up your workout', levelLbl: 'LEVEL', lvShort: 'LV', mQuickLong: 'Quick workout', burnToday: 'Calories burnt today', mQuick: 'Quick', mPlans: 'Plans', mWalk: 'Walk', myPlanN: (n: number) => `My plan ${n}`, yourPlans: 'YOUR PLANS', load: 'Load', remove: 'Remove',
     yourRound: 'YOUR ROUND', quickEmpty: 'Choose up to six from the library to build your round.', addEx: 'Add exercises', reps10: '10 reps', timeLess: 'Shorter', timeMore: 'Longer', doneN: (n: number, m: number) => `Done · ${n} of ${m}`, eachLbl: 'TIME EACH', roundsLbl: 'ROUNDS', roundLess: 'One round less', roundMore: 'One round more', libLbl: 'LIBRARY', savePlan: 'Save as my plan',
     goWalk: 'Go for a walk', goRun: 'Go for a run', walkLine: 'Steps, distance and time, at an easy pace.', runLine: 'Distance, pace per km and time.', walkNote: 'Both keep tracking with the screen off, and count toward calories burnt.',
     goalTitle: 'Daily burn goal', goalA: (d: number, g: number) => `Daily burn goal: ${d} of ${g} kcal`, ofKcal: (g: number) => `of ${g} kcal`, goalHit: 'Goal reached today. Nice work.', goalLeft: (n: number) => `${n} kcal to go today`,

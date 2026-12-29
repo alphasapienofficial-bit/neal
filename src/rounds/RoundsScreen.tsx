@@ -53,6 +53,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   const [hist, setHist] = useState(false);
   const [view, setView] = useState<'home' | 'run' | 'done'>('home');
   const [, force] = useState(0);
+  useEffect(() => { if (c.p !== 1 || c.e !== 0) edit((x) => { x.p = 1; x.e = 0; x.b = 0; ease(x, kg); shuffle(x); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const custom = useRef<Quick | null>(null); // a Quick workout under way (null: the plan)
   const [mode, setMode] = useState<'quick' | 'plans' | 'walk'>('plans');
   const [walkKind, setWalkKind] = useState<'walk' | 'run'>('walk');
@@ -71,9 +72,9 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
   useEffect(() => { Voice?.prepare(); }, []);
 
   // ---------- the card flip ----------
-  const flip = (toBack: boolean) => {
+  const flip = (toBack: boolean, m: 'quick' | 'walk' = 'quick') => {
     if (turning.current) return;
-    if (toBack) setMode('plans');
+    if (toBack) setMode(m);
     turning.current = true;
     const d = toBack ? 1 : -1;
     rot.setValue(0);
@@ -224,8 +225,25 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
         {!back ? (
           <View style={{ alignItems: 'center', gap: 14 }}>
             {/* the glossy black orb with the ember play button, then the Workout / Meditate / Breathe tabs */}
-            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={() => flip(true)} id="wOrb" extra={<OrbCount icon={<Repeat size={14} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} />} />
-            <View style={{ height: BELOW_H, alignItems: 'center', gap: 14 }}>
+            <GlossOrb size={orb} accent={EMBER} title={R_.start} onPress={startSession} id="wOrb" extra={<OrbCount icon={<Repeat size={14} color={EMBER} strokeWidth={2.4} />} text={content.orbStatus.rounds(now.n)} />} />
+            <View style={{ height: BELOW_H, width: '100%', maxWidth: 400, alignItems: 'center', gap: 14 }}>
+            {/* the level, chosen right here; levels 3 to 5 are Pro */}
+            <View style={[styles.bar, { width: '100%' }]}>
+              {[1, 2, 3, 4, 5].map((l) => {
+                const on = c.l === l;
+                return (
+                  <Press key={l} onPress={() => (levelPro(l) ? openPro(R_.proWhy) : edit((x) => { if (x.l !== l) { x.l = l; x.b = 0; ease(x, kg); shuffle(x); } }))} style={[styles.barBtn, on && styles.barOn]} accessibilityState={{ selected: on }} accessibilityLabel={`Level ${l}`}>
+                    <Txt size={11} font="headMed" color={on ? '#000000' : colors.faint}>{R_.lvShort}</Txt>
+                    <Txt size={16} font="headReg" color={on ? '#000000' : colors.muted}>{String(l)}</Txt>
+                    {levelPro(l) && !on ? <View style={styles.proDot} /> : null}
+                  </Press>
+                );
+              })}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Press onPress={() => flip(true, 'quick')} to={0.96} style={styles.shuf} accessibilityLabel={R_.mQuickLong}><Zap size={15} color={EMBER} strokeWidth={2.2} /><Txt size={13.5} font="semibold">{R_.mQuickLong}</Txt></Press>
+              <Press onPress={() => flip(true, 'walk')} to={0.96} style={styles.shuf} accessibilityLabel={R_.walk}><Footprints size={15} color="#5CC8B4" strokeWidth={2.2} /><Txt size={13.5} font="semibold">{R_.walk}</Txt></Press>
+            </View>
             <CalmTabs tab="workout" onTab={onTab} />
             </View>
           </View>
@@ -234,11 +252,11 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
           <View style={styles.setup}>
             <View style={styles.bk}>
               <Press onPress={() => flip(false)} style={styles.backBtn} accessibilityLabel={R_.back}><Icon name="back" size={22} /></Press>
-              <Txt size={22} font="headMed" style={{ flex: 1, marginLeft: 6 }} numberOfLines={1}>{R_.setupQ}</Txt>
+              <Txt size={22} font="headMed" style={{ flex: 1, marginLeft: 6 }} numberOfLines={1}>{mode === 'walk' ? R_.walk : R_.mQuickLong}</Txt>
             </View>
             {/* three ways to work out: your own Quick pick, a Plan (the default), or a walk or run */}
             <View style={styles.modes}>
-              {([['quick', R_.mQuick, Zap], ['plans', R_.mPlans, ListChecks], ['walk', R_.mWalk, Footprints]] as const).map(([m, label, Ic]) => {
+              {([['quick', R_.mQuick, Zap], ['walk', R_.mWalk, Footprints]] as const).map(([m, label, Ic]) => {
                 const on = mode === m;
                 return (
                   <Press key={m} onPress={() => setMode(m)} to={0.96} style={[styles.modeBtn, on && styles.modeOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}>
@@ -324,7 +342,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull }: { play: number; bo
       {home}
       {!back && view === 'home' ? (
         <View pointerEvents="box-none" style={[styles.modeWrap, { bottom: navBottom }]}>
-          <GoalPill done={Math.round(burntOn(gym, today()))} goal={c.g} onPress={() => setGoalOpen(true)} />
+          <BurnBar done={Math.round(burntOn(gym, today()))} goal={c.g} onPress={() => setGoalOpen(true)} />
         </View>
       ) : null}
       {picker ? <PlanPicker c={c} kit={kit} pro={kitPro} onPro={() => openPro(R_.proWhy)} onClose={(changed) => { setPicker(false); if (changed) setTimeout(() => setShine((n) => n + 1), 280); }}
@@ -832,6 +850,37 @@ function GoalSheet({ goal, onGoal, onClose, onHistory }: { goal: number; onGoal:
   );
 }
 
+// Home, above the nav: calories burnt today as a glowing ember bar against the daily goal; opens the goal sheet.
+function BurnBar({ done, goal, onPress }: { done: number; goal: number; onPress: () => void }) {
+  const [w, setW] = useState(0);
+  const frac = goal > 0 ? Math.min(1, done / goal) : 0;
+  return (
+    <Press onPress={onPress} to={0.98} style={styles.burnBar} accessibilityLabel={R_.goalA(done, goal)}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Flame size={15} color={EMBER} fill={EMBER} strokeWidth={1.6} />
+        <Txt size={13} color={colors.muted} style={{ flex: 1 }}>{R_.burnToday}</Txt>
+        <Txt size={15} font="headMed">{String(done)}</Txt>
+        <Txt size={12.5} color={colors.muted}>{`/ ${goal} kcal`}</Txt>
+        <Icon name="chev" size={13} color={colors.muted} />
+      </View>
+      <View style={styles.bbTrack} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+        {frac > 0 && w ? (
+          <View style={[styles.bbFill, { width: Math.max(10, w * frac), boxShadow: `0px 0px 12px 0px ${EMBER}99` }]}>
+            <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+              <Defs>
+                <LinearGradient id="bbGrad" x1="0" y1="0" x2="1" y2="0">
+                  <Stop offset="0" stopColor="#FFB08F" /><Stop offset="0.55" stopColor={EMBER} /><Stop offset="1" stopColor="#FF3D0A" />
+                </LinearGradient>
+              </Defs>
+              <Rect x={0} y={0} width="100%" height="100%" rx={5} fill="url(#bbGrad)" />
+            </Svg>
+          </View>
+        ) : null}
+      </View>
+    </Press>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   orbShadow: { boxShadow: '0px 30px 90px -24px rgba(255,91,46,0.25)' },
@@ -890,7 +939,10 @@ const styles = StyleSheet.create({
   proDot: { position: 'absolute', top: 8, right: 10, width: 6, height: 6, borderRadius: 3, backgroundColor: '#F5C04A' },
   tr: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingVertical: 15, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#121213', borderWidth: 1, borderColor: '#2C2C2E' },
   goBtn: { flexDirection: 'row', gap: 10, height: 64, borderRadius: 32, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: EMBER, boxShadow: '0px 14px 36px -10px rgba(255,91,46,0.6)' },
-  modeWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 2 },
+  modeWrap: { position: 'absolute', left: 20, right: 20, alignItems: 'center', zIndex: 2 },
+  burnBar: { width: '100%', maxWidth: 400, gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderRadius: 22, backgroundColor: '#121214', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  bbTrack: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'visible' },
+  bbFill: { height: 10, borderRadius: 5, overflow: 'hidden' },
   mode: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 46, paddingLeft: 16, paddingRight: 20, borderRadius: 23, backgroundColor: '#121213', borderWidth: 1, borderColor: '#38383B' },
   view: { zIndex: 70, elevation: 70, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   done: { justifyContent: 'center' },
