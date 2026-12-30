@@ -14,7 +14,7 @@ import { Splash } from './components/Splash';
 import { useBack } from './components/useBack';
 import { content } from './constants/content';
 import { Tab } from './constants/types';
-import { DetailsSheet, FoodScreen, goalReady } from './screens/Food';
+import { DetailsSheet, FoodScreen, GoalSheet, goalReady } from './screens/Food';
 import { Press } from './components/Press';
 import { Txt } from './components/Txt';
 import { Icon } from './components/Icon';
@@ -42,6 +42,7 @@ function Main() {
   const done = useCallback(() => setSplash(false), []);
   // Your details: asked once when the app opens without them, then changed from the chip above the nav
   const [details, setDetails] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false); // the Your goal sheet, from the goal card on home
   const asked = useRef(false);
   useEffect(() => { if (ready && !splash && !asked.current) { asked.current = true; if (!goalReady(profile)) setDetails(true); } }, [ready, splash, profile]);
   const [histOpen, setHistOpen] = useState(0); // the stats button top right on Workout opens your history
@@ -82,7 +83,7 @@ function Main() {
         <>
           {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} onStats={() => setHistOpen((n) => n + 1)} />}
           <Animated.View style={styles.body}>
-            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace} onDetails={() => setDetails(true)} history={histOpen} onTab={go} onFull={setSetupFull} /></View>
+            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace} onDetails={() => setGoalOpen(true)} history={histOpen} onTab={go} onFull={setSetupFull} /></View>
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} budget={budgetOpen} visible={tab === 'food'} bottom={bottom + 50} onWorkout={() => setTab('workout')} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={0} bottom={bottom} /></View>
             <View style={page('settings')} pointerEvents={pe('settings')} {...ax('settings')}><Menu page bottom={bottom} onClose={() => setTab('workout')} /></View>
@@ -92,6 +93,7 @@ function Main() {
         </>
       ) : null}
       {details && ready ? <DetailsSheet onClose={() => setDetails(false)} /> : null}
+      {goalOpen && ready ? <GoalSheet onClose={() => setGoalOpen(false)} /> : null}
       {splash ? <Splash onDone={done} /> : null}
     </View>
   );

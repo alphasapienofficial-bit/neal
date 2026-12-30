@@ -27,6 +27,7 @@ import { Meal, Profile, Recipe } from '../constants/types';
 import { fmtK, longDay, nice, today, uid, weekKeys, WEEK } from '../helpers/dates';
 import { balance, bodyBurn, eatenOn, loggedOn, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
 import { useStore } from '../store';
+import { Slider } from '../rounds/ui';
 
 const R = content.food, Q = content.quickFood, C = content.cal, G = content.goalSetup;
 const ICONS: Record<string, { Ic: typeof Coffee; tint: string }> = {
@@ -185,6 +186,110 @@ function GoalSetup({ onDone, inSheet }: { onDone: () => void; inSheet?: boolean 
   );
 }
 
+// Your goal, from the goal card on home. At the top, in big: how much you'll lose this week. Below, how much
+// you want to lose (a slider) and over how many weeks (− / +), the deficit a day that takes, then your
+// details with Edit. Nothing is stored while you move things; Save (ember) stores it and lights up only
+// once something has changed. The Calories deficit reads the same numbers.
+const EMBER_STOPS = ['#FFA05C', '#FF6A2E', '#E8461E'] as const;
+export function GoalSheet({ onClose }: { onClose: () => void }) {
+  const { profile, setProfile, toast } = useStore();
+  const [lose, setLose] = useState(profile.loseKg || 2);
+  const [weeks, setWeeks] = useState(profile.weeks || 6);
+  const [edit, setEdit] = useState(!goalReady(profile));
+  const [sex, setSex] = useState<'male' | 'female' | undefined>(profile.sex);
+  const [age, setAge] = useState(profile.age ? String(profile.age) : '');
+  const [kg, setKg] = useState(profile.weightKg ? String(profile.weightKg) : '');
+  const [cm, setCm] = useState(profile.heightCm ? String(profile.heightCm) : '');
+  const n = (v: string) => Number(v.replace(/[^0-9.]/g, ''));
+  const ok = !!sex && n(age) >= 13 && n(age) <= 100 && n(kg) >= 30 && n(kg) <= 300 && n(cm) >= 100 && n(cm) <= 250;
+  const draft: Profile = { ...profile, own: undefined, sex, age: n(age), weightKg: n(kg), heightCm: n(cm), loseKg: lose, weeks };
+  const g = ok ? dailyGoal(draft) : null;
+  const perWeek = Math.round((lose / weeks) * 10) / 10;
+  const changed = lose !== profile.loseKg || weeks !== profile.weeks || sex !== profile.sex || n(age) !== (profile.age || 0) || n(kg) !== (profile.weightKg || 0) || n(cm) !== (profile.heightCm || 0);
+  const save = (close: () => void) => {
+    if (!ok) { toast(G.fill); setEdit(true); return; }
+    setProfile((p) => { p.sex = sex; p.age = Math.round(n(age)); p.weightKg = n(kg); p.heightCm = Math.round(n(cm)); p.loseKg = lose; p.weeks = weeks; delete p.own; });
+    close();
+  };
+  return (
+    <Sheet onClose={onClose} eyebrow={C.goalEyebrow} title={C.goalSheetTitle} tall
+      footer={(close: () => void) => <Button label={C.budgetSave} onPress={() => save(close)} disabled={!changed || !ok} stops={EMBER_STOPS} text="#000000" />}>
+      {() => (
+        <View style={{ gap: 14 }}>
+          {/* this week, in big */}
+          <View style={styles.gHero} accessible accessibilityLabel={C.goalWeekA11y(String(perWeek))}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+              <Txt size={64} font="display" color={ACCENT.workout} spacing={-0.04}>{String(perWeek)}</Txt>
+              <Txt size={24} font="head" style={{ marginBottom: 12 }}>kg</Txt>
+            </View>
+            <Txt size={14.5} color={colors.muted}>{C.goalThisWeek}</Txt>
+          </View>
+          {/* how much, and how long */}
+          <View style={styles.gCard}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Txt size={14.5} style={{ flex: 1 }}>{G.lose}</Txt>
+              <Txt size={17} font="head">{`${lose} kg`}</Txt>
+            </View>
+            <Slider min={0.5} max={30} step={0.5} value={lose} onChange={setLose} label={G.lose} />
+            <Stepper label={G.inWeeks} value={String(weeks)} unit={weeks === 1 ? 'week' : 'weeks'} onMinus={() => setWeeks((v) => Math.max(1, v - 1))} onPlus={() => setWeeks((v) => Math.min(52, v + 1))} />
+            {g ? (
+              <Txt size={13} color={colors.muted} lh={1.45}>{g.capped ? C.goalCapped(fmtK(g.want), fmtK(g.deficit)) : C.goalDeficit(fmtK(g.deficit))}</Txt>
+            ) : <Txt size={13} color={colors.muted}>{C.goalNeedDetails}</Txt>}
+          </View>
+          {/* your details, with Edit */}
+          <View style={styles.gCard}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Txt size={16} font="head" style={{ flex: 1 }}>{G.about}</Txt>
+              <Press onPress={() => setEdit((v) => !v)} hitSlop={8} style={styles.gEdit} accessibilityLabel={edit ? C.goalDoneEdit : C.goalEdit}>
+                <Txt size={13} font="semibold" color={ACCENT.workout}>{edit ? C.goalDoneEdit : C.goalEdit}</Txt>
+              </Press>
+            </View>
+            {!edit ? (
+              <View style={styles.gFacts}>
+                {([[G.sex, sex ? G[sex] : '—'], [G.age, age || '—'], [G.weight, kg || '—'], [G.height, cm || '—']] as [string, string][]).map(([l, v]) => (
+                  <View key={l} style={{ width: '50%', gap: 2, paddingVertical: 6 }}>
+                    <Txt size={12} color={colors.muted}>{l}</Txt>
+                    <Txt size={16} font="semibold">{v}</Txt>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <View style={{ gap: 12 }}>
+                <View style={styles.gRow}>
+                  <View style={{ flex: 1, gap: 6 }}>
+                    <Txt size={12.5} color={colors.muted}>{G.sex}</Txt>
+                    <View style={styles.seg}>
+                      {(['male', 'female'] as const).map((x) => (
+                        <Press key={x} onPress={() => setSex(x)} style={[styles.segBtn, sex === x && styles.segOn]} accessibilityState={{ selected: sex === x }} accessibilityLabel={G[x]}>
+                          <Txt size={13.5} font="semibold" color={sex === x ? '#000000' : colors.fg}>{G[x]}</Txt>
+                        </Press>
+                      ))}
+                    </View>
+                  </View>
+                  <View style={{ flex: 1, gap: 6 }}>
+                    <Txt size={12.5} color={colors.muted}>{G.age}</Txt>
+                    <Field value={age} onChangeText={(t) => setAge(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="30" />
+                  </View>
+                </View>
+                <View style={styles.gRow}>
+                  <View style={{ flex: 1, gap: 6 }}>
+                    <Txt size={12.5} color={colors.muted}>{G.weight}</Txt>
+                    <Field value={kg} onChangeText={(t) => setKg(t.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" maxLength={5} placeholder="70" />
+                  </View>
+                  <View style={{ flex: 1, gap: 6 }}>
+                    <Txt size={12.5} color={colors.muted}>{G.height}</Txt>
+                    <Field value={cm} onChangeText={(t) => setCm(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="170" />
+                  </View>
+                </View>
+              </View>
+            )}
+          </View>
+        </View>
+      )}
+    </Sheet>
+  );
+}
+
 // Your details in a bottom sheet: asked when the app first opens, and from the chip above the nav after that.
 export function DetailsSheet({ onClose }: { onClose: () => void }) {
   return (
@@ -258,7 +363,7 @@ function Horizon({ w, color }: { w: number; color: string }) {
 // The Calories screen, top to bottom: Eaten today and Burnt today side by side, the day's deficit in big
 // numbers over a glowing horizon with the weekly pace and your goal, how it's calculated (opens and closes),
 // then This week.
-function Tracker({ eaten, onFood, onWorkout, onWeek, onBurn, onHow, run }: { eaten: number; onFood: () => void; onWorkout?: () => void; onWeek: () => void; onBurn: () => void; onHow: () => void; run: number }) {
+function Tracker({ eaten, onFood, onWorkout, onDay, onBurn, onHow, run }: { eaten: number; onFood: () => void; onWorkout?: () => void; onDay: (k: string) => void; onBurn: () => void; onHow: () => void; run: number }) {
   const { profile, gym, food } = useStore();
   const { width } = useWindowDimensions();
   const k = today();
@@ -327,24 +432,17 @@ function Tracker({ eaten, onFood, onWorkout, onWeek, onBurn, onHow, run }: { eat
         ) : <Txt size={14.5} color={colors.muted} center style={{ paddingVertical: 18 }}>{C.defNone}</Txt>}
         <View style={{ alignItems: 'center', marginHorizontal: -20 }}><Horizon w={W} color={logged ? tone : GREEN} /></View>
         <View style={[styles.badges, { marginTop: -14 }]}>
-          {logged ? <Badge color={tone} icon={<Trophy size={17} color={tone} strokeWidth={2.2} />} text={balanceNow >= 0 ? C.badgeLose(pace(balanceNow)) : C.badgeGain(pace(balanceNow))} /> : null}
           {low ? <Badge color={BLUE} text={C.badgeLow} /> : null}
           {goal ? <Badge color={colors.muted} icon={<Target size={17} color={colors.fg} strokeWidth={2.2} />} text={C.badgeGoal(fmtK(goal))} /> : null}
         </View>
-        <Press onPress={onHow} to={0.95} style={styles.howChip} accessibilityLabel={C.howTitle}>
-          <Info size={15} color={GREEN} strokeWidth={2.2} />
-          <Txt size={13} font="semibold">{C.howChipShort}</Txt>
-          <Icon name="chev" size={12} color={colors.muted} />
+        <Press onPress={onHow} hitSlop={10} style={styles.howLink} accessibilityLabel={C.howTitle}>
+          <Txt size={13} font="semibold" color={colors.muted} style={{ textDecorationLine: 'underline' }}>{C.howChipShort}</Txt>
         </Press>
         {logged && balanceNow < 0 && onWorkout ? <Btn label={C.startWorkout} onPress={onWorkout} style={{ marginTop: 8 }} /> : null}
       </View>
 
-      {/* this week */}
-      <Press onPress={onWeek} to={0.96} style={styles.weekBtn} accessibilityLabel={C.weekTitle}>
-        <CalendarDays size={20} color={GREEN} strokeWidth={2.2} />
-        <Txt size={15.5} font="bold">{C.weekTitle}</Txt>
-        <Icon name="chev" size={15} color={colors.fg} width={2.4} />
-      </Press>
+      {/* this week, right on the screen */}
+      <ThisWeek inline onDay={onDay} onClose={() => {}} />
     </View>
   );
 }
@@ -496,7 +594,7 @@ function weekTotal(food: ReturnType<typeof useStore>['food'], gym: ReturnType<ty
   return ks.length ? ks.reduce((a, k) => a + maint + burntOn(gym, k) - eatenOn(food, k), 0) : null;
 }
 
-function ThisWeek({ onDay, onClose }: { onDay: (k: string) => void; onClose: () => void }) {
+function ThisWeek({ onDay, onClose, inline }: { onDay: (k: string) => void; onClose: () => void; inline?: boolean }) {
   const { food, gym, profile } = useStore();
   const t = today();
   const { maint } = dailyGoal(profile);
@@ -509,13 +607,13 @@ function ThisWeek({ onDay, onClose }: { onDay: (k: string) => void; onClose: () 
   const total = tracked.reduce((a, x) => a + x.d, 0);
   const fat = Math.abs(total) / KCAL_PER_KG;
   const done = t >= days[6].k; // Sunday: the week is complete
-  return (
-    <Sheet onClose={onClose} eyebrow={C.weekUnit} title={C.weekTitle}>
+  const body = (
+    <>
       <View style={styles.wkRow}>
         {days.map((x, i) => {
           const now = x.k === t;
           return (
-            <Press key={x.k} disabled={x.future} onPress={() => { onClose(); setTimeout(() => onDay(x.k), 280); }} to={0.94} style={[styles.wkDay, now && styles.wkNow, x.future && { opacity: 0.4 }]} accessibilityLabel={nice(x.k)}>
+            <Press key={x.k} disabled={x.future} onPress={() => { if (inline) { onDay(x.k); return; } onClose(); setTimeout(() => onDay(x.k), 280); }} to={0.94} style={[styles.wkDay, now && styles.wkNow, x.future && { opacity: 0.4 }]} accessibilityLabel={nice(x.k)}>
               <Txt size={11} font="bold" color={now ? colors.fg : colors.muted}>{WEEK[(i + 1) % 7].slice(0, 1)}</Txt>
               {x.has ? (
                 <Txt size={12} font="bold" color={x.d >= 0 ? GREEN : RED} numberOfLines={1} adjustsFontSizeToFit>{`${x.d >= 0 ? '−' : '+'}${fmtK(Math.abs(x.d))}`}</Txt>
@@ -541,8 +639,19 @@ function ThisWeek({ onDay, onClose }: { onDay: (k: string) => void; onClose: () 
           <Txt size={12.5} style={{ flex: 1 }} lh={1.4}>{C.weekBlank(blank)}</Txt>
         </View>
       ) : null}
-    </Sheet>
+    </>
   );
+  // on the Calories screen it sits in a card; elsewhere in a sheet
+  if (inline) return (
+    <View style={styles.wkCard}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <CalendarDays size={20} color={GREEN} strokeWidth={2.2} />
+        <Txt size={16} font="head">{C.weekTitle}</Txt>
+      </View>
+      {body}
+    </View>
+  );
+  return <Sheet onClose={onClose} eyebrow={C.weekUnit} title={C.weekTitle}>{body}</Sheet>;
 }
 
 // Today's meals in a sheet: Breakfast, Lunch, Dinner (and any you added), each with its calories,
@@ -648,7 +757,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout, 
         {!goalReady(profile) ? (
           <GoalSetup onDone={() => undefined} />
         ) : (
-          <Tracker eaten={b.eaten} onFood={() => openMeals(today())} onWorkout={onWorkout} onWeek={() => setWeek(true)} onBurn={() => setBurnOpen(true)} onHow={() => setBudgetSheet(true)} run={run} />
+          <Tracker eaten={b.eaten} onFood={() => openMeals(today())} onWorkout={onWorkout} onDay={openMeals} onBurn={() => setBurnOpen(true)} onHow={() => setBudgetSheet(true)} run={run} />
         )}
 
         {onRecipes ? (
@@ -717,6 +826,9 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout, 
 }
 
 const styles = StyleSheet.create({
+  gHero: { alignItems: 'center', paddingVertical: 10, gap: 0 },
+  gEdit: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,91,46,0.45)' },
+  gFacts: { flexDirection: 'row', flexWrap: 'wrap' },
   roRow: { flexDirection: 'row', alignItems: 'center', minHeight: 30 },
   embed: { gap: 14 },
   center: { flexGrow: 1, justifyContent: 'center' },
@@ -751,6 +863,8 @@ const styles = StyleSheet.create({
   bTot: { flexDirection: 'row', alignItems: 'center', paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.line },
   pair: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
   half: { flex: 1, gap: 7, padding: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line },
+  howLink: { alignSelf: 'center', marginTop: 12, paddingVertical: 4 },
+  wkCard: { gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: colors.line, marginTop: 6 },
   howChip: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'center', height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', marginTop: 10 },
   def: { gap: 8, paddingTop: 18, paddingBottom: 6, alignItems: 'stretch' },
   hStep: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },

@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ArrowRight, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
 import { goalReady } from '../screens/Food';
-import { CURATED, CuratedPlan, FOCUS_TINT } from './plans';
+import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
+import { PlanScreen } from './PlanScreen';
 import { WalkScreen } from '../components/workout/Walk';
 import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { content } from '../constants/content';
@@ -41,11 +42,11 @@ type Sess = { goal: number; rounds: number; done: number; kcal: number };
 
 const PILL_H = 96;
 // one curated plan: tinted by its focus, with its icon, name, and weeks · level
-function CuratedCard({ p, i, w }: { p: CuratedPlan; i: number; w?: number }) {
+function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: number; onPress: () => void }) {
   const [a, b, line, ic] = FOCUS_TINT[p.focus];
   const Ic = p.focus === 'strength' ? Dumbbell : p.focus === 'fat' ? Flame : Zap;
   return (
-    <View style={[styles.planCard, { borderColor: line }, w ? { width: w } : null]} accessible accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
+    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: line }, w ? { width: w, height: 112 } : null]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
       <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
           <LinearGradient id={`pc${i}`} x1="0" y1="0" x2="0.8" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient>
@@ -55,9 +56,9 @@ function CuratedCard({ p, i, w }: { p: CuratedPlan; i: number; w?: number }) {
       <Ic size={24} color={ic} strokeWidth={2.2} />
       <View style={{ flex: 1, justifyContent: 'flex-end', gap: 6 }}>
         <Txt size={15.5} font="bold" lh={1.2} numberOfLines={2}>{p.name}</Txt>
-        <Txt size={11.5} color="rgba(255,255,255,0.72)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level)}</Txt>
+        <Txt size={11.5} color="rgba(255,255,255,0.72)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
       </View>
-    </View>
+    </Press>
   );
 }
 
@@ -81,7 +82,7 @@ function Breathe({ children }: { children: React.ReactNode }) {
 }
 
 export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history = 0 }: { play: number; bottom: number; onTab: (t: Tab) => void; onFull?: (on: boolean) => void; onDetails?: () => void; history?: number }) {
-  const { gym, setGym, profile, pro, openPro } = useStore();
+  const { gym, setGym, profile, pro, openPro, prefs, setPrefs } = useStore();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const data: RoundsData = gym.rounds || emptyRounds();
@@ -162,7 +163,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
     if (levelPro(c.l)) { openPro(R_.proWhy); return; }
     const st = chosen || c.st || 100;
     if (chosen && chosen !== c.st) edit((x) => { x.st = chosen; });
-    custom.current = null;
+    custom.current = null; planKey.current = null;
     sess.current = { goal: st, rounds: sessRounds(c.l, st), done: 0, kcal: 0 };
     setSessOpen(false);
     begin();
@@ -171,7 +172,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
     const q = c.q;
     if (!q || !q.ex.length) return;
     if (!pro && q.ex.some((e) => WEIGHT[e])) { openPro(R_.proWhy); return; }
-    custom.current = { ...q, ex: [...q.ex] };
+    custom.current = { ...q, ex: [...q.ex] }; planKey.current = null;
     sess.current = { goal: Math.max(1, quickEst(q, kg).kcal), rounds: q.n, done: 0, kcal: 0 };
     begin();
   };
@@ -190,6 +191,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
     const q = (sess.current = sess.current || { goal: Math.max(1, Math.round(k)), rounds: 1, done: 0, kcal: 0 });
     q.done++; q.kcal += k; addRound(s, k);
     const full = q.done >= q.rounds;
+    if (full && planKey.current) { const k = planKey.current; planKey.current = null; setPrefs((pr) => { if (pr.plan) pr.plan.done[k] = today(); }); }
     setView('done');
     [660, 880, 1175].forEach((f, i) => setTimeout(() => beep(f, 0.3), i * 150));
     say(full ? 'Target reached. Well done.' : r.rest ? 'Round done. Take a rest.' : 'Round done. Go again?');
@@ -297,6 +299,19 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const goalTxt = goalReady(profile) ? R_.losePerWeek(String(perWeek)) : R_.setGoal;
   useEffect(() => { if (history) setHist(true); }, [history]);
   const [plansAll, setPlansAll] = useState(false);
+  const [openPlan, setOpenPlan] = useState<CuratedPlan | null>(null);
+  const planKey = useRef<string | null>(null); // the curated session under way, ticked off when all its rounds are done
+  const followed = CURATED.find((p) => p.name === prefs.plan?.name) || null;
+  const nextUp = followed ? schedule(followed).flat().find((x) => !prefs.plan!.done[x.key]) || null : null;
+  const startPlan = (p: CuratedPlan, x: Session) => {
+    if (!pro && x.ex.some((e) => WEIGHT[e])) { openPro(R_.proWhy); return; }
+    setPrefs((pr) => { if (pr.plan?.name !== p.name) pr.plan = { name: p.name, at: Date.now(), done: {} }; });
+    const q = { ex: [...x.ex], s: x.s, n: x.n };
+    custom.current = q; planKey.current = x.key;
+    sess.current = { goal: Math.max(1, quickEst(q, kg).kcal), rounds: q.n, done: 0, kcal: 0 };
+    setOpenPlan(null);
+    begin();
+  };
 
   const home = (
     <View style={[styles.wrap, { paddingBottom: back ? bottom : 0 }, !back && styles.wrapHome]}>
@@ -424,17 +439,35 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
           curated plans (empty for now), then your goal. Kept outside the flipping view so nothing warps. */}
       {!back ? (
         <ScrollView style={{ flex: 1, width: '100%' }} contentContainerStyle={[styles.homeList, { paddingBottom: bottom + 8 }]} showsVerticalScrollIndicator={false}>
-          <View style={styles.statRow}>
-            {([[Timer, `${Math.round(now.s / 60)}`, 'min', R_.actTime], [Layers, String(now.n), '', R_.roundsWordCap], [Flame, fmtK(Math.round(now.k)), 'kcal', R_.actBurntShort]] as const).map(([Ic, v, u, l]) => (
-              <View key={l} style={styles.stat} accessible accessibilityLabel={`${l}: ${v} ${u}`}>
-                <Ic size={20} color={EMBER} strokeWidth={2.2} />
-                <View style={{ flexShrink: 1, minWidth: 0 }}>
-                  <Txt size={15.5} font="head" numberOfLines={1}>{v}{u ? <Txt size={u === 'min' ? 15.5 : 11.5} font={u === 'min' ? 'head' : 'semibold'}>{' ' + u}</Txt> : null}</Txt>
-                  <Txt size={11.5} color={colors.muted} numberOfLines={1}>{l}</Txt>
-                </View>
+          {/* the plan you're following, then today: workout time and rounds, and calories burnt against the daily goal */}
+          <Press onPress={() => (followed ? setOpenPlan(followed) : setPlansAll(true))} to={0.98} style={styles.hero} accessibilityLabel={followed ? `${R_.heroEyebrow}: ${followed.name}` : `${R_.noPlan}. ${R_.noPlanSub}`}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Txt size={11.5} font="head" color={colors.muted} spacing={0.16}>{R_.heroEyebrow}</Txt>
+                <Txt size={20} font="head" numberOfLines={1}>{followed ? followed.name : R_.noPlan}</Txt>
+                <Txt size={13} color={colors.muted} numberOfLines={1}>{followed ? (nextUp ? R_.heroNext(nextUp.week, nextUp.day) : R_.heroDone) : R_.noPlanSub}</Txt>
               </View>
-            ))}
-          </View>
+              <ChevronRight size={20} color={colors.fg} strokeWidth={2.4} />
+            </View>
+            <View style={styles.heroLine} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+              <View style={{ gap: 2 }} accessible accessibilityLabel={`${R_.actTime}: ${Math.round(now.s / 60)} min`}>
+                <Txt size={20} font="head">{`${Math.round(now.s / 60)}`}<Txt size={12} color={colors.muted}>{' min'}</Txt></Txt>
+                <Txt size={11.5} color={colors.muted}>{R_.actTime}</Txt>
+              </View>
+              <View style={{ gap: 2 }} accessible accessibilityLabel={`${R_.roundsWordCap}: ${now.n}`}>
+                <Txt size={20} font="head">{String(now.n)}</Txt>
+                <Txt size={11.5} color={colors.muted}>{R_.roundsWordCap}</Txt>
+              </View>
+              <View style={{ flex: 1, gap: 7 }} accessible accessibilityLabel={R_.goalBurnLine(fmtK(burntNow), fmtK(c.g))}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
+                  <Flame size={14} color={EMBER} strokeWidth={2.4} />
+                  <Txt size={13} font="semibold">{fmtK(burntNow)}<Txt size={12} color={colors.muted}>{` / ${fmtK(c.g)} kcal`}</Txt></Txt>
+                </View>
+                <View style={styles.goalBar}><View style={[styles.goalFill, { width: `${Math.min(1, burntNow / Math.max(1, c.g)) * 100}%` }]} /></View>
+              </View>
+            </View>
+          </Press>
 
           <View style={styles.startWrap}>
             {/* the glowing arc above the button */}
@@ -477,7 +510,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
             </Press>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }} style={{ marginHorizontal: -20, flexGrow: 0 }}>
-            {CURATED.slice(0, 6).map((p, i) => <CuratedCard key={p.name} p={p} i={i} />)}
+            {CURATED.slice(0, 6).map((p, i) => <CuratedCard key={p.name} p={p} i={i} onPress={() => setOpenPlan(p)} />)}
           </ScrollView>
 
           {/* your goal: lose this much a week (opens your details), and today's burn against the daily goal */}
@@ -490,12 +523,6 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
               </View>
               <ChevronRight size={20} color={colors.fg} strokeWidth={2.4} />
             </View>
-            {goalReady(profile) ? (
-              <View style={{ gap: 6 }}>
-                <View style={styles.goalBar}><View style={[styles.goalFill, { width: `${Math.min(1, burntNow / Math.max(1, c.g)) * 100}%` }]} /></View>
-                <Txt size={11.5} color={colors.faint}>{R_.goalBurnLine(fmtK(burntNow), fmtK(c.g))}</Txt>
-              </View>
-            ) : null}
           </Press>
         </ScrollView>
       ) : null}
@@ -523,10 +550,11 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} onShuffle={runShuffle} onNext={() => { go1(); }} goal={Q ? Q.goal : c.st || 100} /> : null}
       {view === 'done' && Q ? <DoneView Q={Q} rest={!!w.rest} onAgain={begin} onDone={leave} /> : null}
       {hist ? <HistorySheet data={data} onClose={() => setHist(false)} /> : null}
+      {openPlan ? <PlanScreen plan={openPlan} kg={kg} onClose={() => setOpenPlan(null)} onStart={(x) => startPlan(openPlan, x)} /> : null}
       {plansAll ? (
         <Sheet onClose={() => setPlansAll(false)} eyebrow={R_.plansEyebrow(CURATED.length)} title={R_.curated} tall>
-          <View style={styles.planGrid}>
-            {CURATED.map((p, i) => <CuratedCard key={p.name} p={p} i={100 + i} w={Math.floor((Math.min(width, 560) - 40 - 12) / 2)} />)}
+          <View style={{ gap: 12 }}>
+            {CURATED.map((p, i) => <CuratedCard key={p.name} p={p} i={100 + i} w={Math.min(width, 560) - 40} onPress={() => { setPlansAll(false); setTimeout(() => setOpenPlan(p), 250); }} />)}
           </View>
         </Sheet>
       ) : null}
@@ -1201,7 +1229,8 @@ const styles = StyleSheet.create({
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
   planCard: { width: 156, height: 132, borderRadius: 22, overflow: 'hidden', borderWidth: 1, padding: 14 },
   breatheGlow: { position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, borderRadius: PILL_H / 2, boxShadow: '0px 12px 44px 2px rgba(255,91,46,0.75)' },
-  planGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  hero: { gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  heroLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
   goalCard: { gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   goalBar: { height: 10, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' },
   goalFill: { height: '100%', borderRadius: 99, backgroundColor: EMBER },
