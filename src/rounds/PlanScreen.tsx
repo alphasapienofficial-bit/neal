@@ -1,11 +1,11 @@
-// A curated plan, full screen: its name, length, level and focus, a button to follow it, then every week
-// with its sessions. Each session lists its four moves, the rounds and roughly how long and how much it
-// burns, with its own Start workout button. Sessions you've finished get a tick.
+// A curated plan, full screen. The top card: the person, name, chips, what it's about, your progress and
+// Start this plan (which follows the plan and starts the next session). Then the plan path: a numbered
+// timeline of weeks that open to their days, each with its own play button, and a summary at the bottom.
 import React, { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { ArrowLeft, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, Dumbbell, Flame, Play, Zap } from 'lucide-react-native';
+import { ArrowLeft, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, Clock, Dumbbell, Flame, Play, Zap } from 'lucide-react-native';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
@@ -40,8 +40,15 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
   const following = prefs.plan?.name === plan.name;
   const done = following ? prefs.plan!.done : {};
   const total = weeks.reduce((n, w) => n + w.length, 0), finished = Object.keys(done).length;
-  // tap to follow; tap again to stop following
-  const follow = () => setPrefs((p) => { if (p.plan?.name === plan.name) delete p.plan; else p.plan = { name: plan.name, at: Date.now(), done: {} }; });
+  const unfollow = () => setPrefs((p) => { if (p.plan?.name === plan.name) delete p.plan; });
+  const flat = weeks.flat();
+  const next = flat.find((x) => !done[x.key]) || flat[0] || null;
+  const curWeek = next ? next.week - 1 : 0;
+  const [open, setOpen] = useState(curWeek); // the week you're on starts open
+  const [peek, setPeek] = useState<string | null>(null); // a day opened to show its moves
+  const ests = flat.map((x) => quickEst({ ex: x.ex, s: x.s, n: x.n }, kg));
+  const avgMin = Math.max(1, Math.round(ests.reduce((t, e) => t + e.secs, 0) / Math.max(1, ests.length) / 60));
+  const totalKcal = Math.round(ests.reduce((t, e) => t + e.kcal, 0));
   return (
     <Portal>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
@@ -92,57 +99,110 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
               ))}
             </View>
             <Txt size={14} color="rgba(255,244,232,0.8)" lh={1.5}>{R_.focusAbout[plan.focus]}</Txt>
-            <Press onPress={follow} to={0.97} style={[styles.follow, following && styles.following]} accessibilityLabel={following ? R_.planUnfollowA11y : R_.planFollow}>
-              {following ? <Check size={18} color="#FFF4E8" strokeWidth={2.6} /> : null}
-              <Txt size={15.5} font="head" color={following ? '#FFF4E8' : '#000000'}>{following ? R_.planFollowingN(finished, total) : R_.planFollow}</Txt>
-              {!following ? <ArrowRight size={20} color="#000000" strokeWidth={2.4} /> : null}
+            {/* how far along you are, then one button: start (or carry on with) the plan */}
+            <View style={{ gap: 8, marginTop: 2 }} accessible accessibilityLabel={R_.planProgressA11y(finished, total)}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Txt size={13.5} font="bold" color="#FFF4E8" style={{ flex: 1 }}>{R_.planProgress}</Txt>
+                <Txt size={12.5} color="rgba(255,244,232,0.75)">{R_.planWorkoutsOf(finished, total)}</Txt>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={styles.progTrack}><View style={[styles.progFill, { width: `${(finished / Math.max(1, total)) * 100}%` }]} /></View>
+                <Txt size={12.5} font="semibold" color="#FFF4E8">{`${Math.round((finished / Math.max(1, total)) * 100)}%`}</Txt>
+              </View>
+            </View>
+            <Press onPress={() => next && onStart(next)} to={0.97} style={styles.startPlan} accessibilityLabel={finished ? `${R_.planContinue}: ${R_.planWeekN(next?.week || 1)}, ${R_.planDayN(next?.day || 1)}` : R_.startThisPlanA11y}>
+              <Play size={18} color="#000000" fill="#000000" />
+              <Txt size={16} font="head" color="#000000">{finished ? R_.planContinueAt(next?.week || 1, next?.day || 1) : R_.startThisPlan}</Txt>
             </Press>
-            {following ? <Txt size={12} color="rgba(255,244,232,0.62)" center>{R_.planTapUnfollow}</Txt> : null}
             {following ? (
-              <Press onPress={() => onStart(weeks[0][0])} to={0.97} style={styles.startPlan} accessibilityLabel={R_.startThisPlanA11y}>
-                <Play size={17} color="#000000" fill="#000000" />
-                <Txt size={15.5} font="head" color="#000000">{R_.startThisPlan}</Txt>
+              <Press onPress={unfollow} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 2 }} accessibilityLabel={R_.planStop}>
+                <Txt size={12.5} color="rgba(255,244,232,0.6)" style={{ textDecorationLine: 'underline' }}>{R_.planStop}</Txt>
               </Press>
             ) : null}
           </View>
 
-          {weeks.map((w, wi) => (
-            <View key={wi} style={{ gap: 10 }}>
-              <Txt size={18} font="head">{R_.planWeekN(wi + 1)}</Txt>
-              {w.map((s) => {
-                const est = quickEst({ ex: s.ex, s: s.s, n: s.n }, kg);
-                const ok = !!done[s.key];
-                const weighted = s.ex.some((e) => WEIGHT[e]);
-                return (
-                  <View key={s.key} style={styles.sess}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Txt size={12} color={colors.muted}>{R_.planDayN(s.day)}</Txt>
-                        <Txt size={16} font="bold">{s.name}</Txt>
-                      </View>
-                      {ok ? <View style={styles.tick}><Check size={15} color="#000000" strokeWidth={3} /></View> : null}
+          {/* the path: a numbered timeline of weeks; open one to see its days */}
+          <View style={{ gap: 6, marginTop: 8 }}>
+            <Txt size={24} font="head" spacing={-0.02}>{R_.pathTitle}</Txt>
+            <Txt size={14} color={colors.muted} lh={1.45}>{R_.pathSub(plan.weeks, plan.focus)}</Txt>
+          </View>
+          <View>
+            {weeks.map((w, wi) => {
+              const isOpen = open === wi;
+              const wDone = w.every((x) => done[x.key]);
+              const reached = wi <= curWeek; // the weeks up to the one you're on are lit
+              const last = wi === weeks.length - 1;
+              return (
+                <View key={wi} style={{ flexDirection: 'row', gap: 12 }}>
+                  {/* the timeline: a numbered dot, and the line down to the next week */}
+                  <View style={{ width: 40, alignItems: 'center' }}>
+                    <View style={[styles.dot, reached ? styles.dotOn : null, { marginTop: 14 }]}>
+                      {wDone ? <Check size={18} color="#000000" strokeWidth={3} /> : <Txt size={16} font="head" color={reached ? '#000000' : colors.fg}>{String(wi + 1)}</Txt>}
                     </View>
-                    <View style={{ gap: 6 }}>
-                      {s.ex.map((e, i) => (
-                        <View key={e} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                          <Txt size={12} font="semibold" color={colors.faint} style={{ width: 14 }}>{i + 1}</Txt>
-                          <Txt size={14} style={{ flex: 1 }} numberOfLines={1}>{e}</Txt>
-                          <Txt size={12} color={colors.muted}>{`${s.s}s`}</Txt>
-                        </View>
-                      ))}
-                    </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <Txt size={12.5} color={colors.muted} style={{ flex: 1 }}>{R_.sessMeta(s.n, Math.max(1, Math.round(est.secs / 60)), fmtK(est.kcal), weighted)}</Txt>
-                      <Press onPress={() => onStart(s)} to={0.96} style={styles.start} accessibilityLabel={`${R_.start}: ${R_.planWeekN(s.week)}, ${R_.planDayN(s.day)}`}>
-                        <Play size={14} color="#000000" fill="#000000" />
-                        <Txt size={13.5} font="bold" color="#000000">{ok ? R_.planAgain : R_.start}</Txt>
-                      </Press>
-                    </View>
+                    {!last ? <View style={[styles.rail, wi < curWeek ? { backgroundColor: EMBER } : null]} /> : null}
                   </View>
-                );
-              })}
-            </View>
-          ))}
+                  <View style={[styles.weekCard, { marginBottom: last ? 0 : 14 }]}>
+                    <Press onPress={() => setOpen(isOpen ? -1 : wi)} style={styles.weekHead} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={`${R_.planWeekN(wi + 1)}, ${R_.phase(wi, weeks.length)}`}>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Txt size={20} font="head">{R_.planWeekN(wi + 1)}</Txt>
+                        <Txt size={14} color={colors.muted}>{R_.phase(wi, weeks.length)}</Txt>
+                      </View>
+                      <View style={styles.countChip}><Txt size={12.5} color={colors.fg}>{R_.workoutsN(w.length)}</Txt></View>
+                      <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}><ChevronDown size={20} color={colors.fg} strokeWidth={2.4} /></View>
+                    </Press>
+                    {isOpen ? (
+                      <View style={{ gap: 4, paddingHorizontal: 10, paddingBottom: 12 }}>
+                        {w.map((x) => {
+                          const ok = !!done[x.key], isNext = next?.key === x.key, shown = peek === x.key;
+                          return (
+                            <View key={x.key} style={[styles.dayRow, isNext && styles.dayNext]}>
+                              <Press onPress={() => setPeek(shown ? null : x.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: 48 }} accessibilityLabel={`${R_.planDayN(x.day)}, ${x.name}${ok ? ', done' : ''}`}>
+                                <View style={[styles.ring, ok && styles.ringDone]}>{ok ? <Check size={13} color="#000000" strokeWidth={3} /> : null}</View>
+                                <Txt size={14} color={colors.muted}>{R_.planDayN(x.day)}</Txt>
+                                <Txt size={15} font="bold" style={{ flex: 1 }} numberOfLines={1}>{x.name}</Txt>
+                              </Press>
+                              <Press onPress={() => onStart(x)} to={0.92} style={[styles.play, isNext && { backgroundColor: EMBER }]} accessibilityLabel={`${R_.start}: ${R_.planWeekN(x.week)}, ${R_.planDayN(x.day)}`}>
+                                <Play size={14} color={isNext ? '#000000' : colors.fg} fill={isNext ? '#000000' : colors.fg} />
+                              </Press>
+                              {shown ? (
+                                <View style={{ width: '100%', gap: 6, paddingLeft: 36, paddingBottom: 10 }}>
+                                  {x.ex.map((e, k) => (
+                                    <View key={e} style={{ flexDirection: 'row', gap: 10 }}>
+                                      <Txt size={12} color={colors.faint} style={{ width: 12 }}>{k + 1}</Txt>
+                                      <Txt size={13.5} style={{ flex: 1 }} numberOfLines={1}>{e}</Txt>
+                                      <Txt size={12} color={colors.muted}>{`${x.s}s`}</Txt>
+                                    </View>
+                                  ))}
+                                </View>
+                              ) : null}
+                            </View>
+                          );
+                        })}
+                        {(() => {
+                          const x = w.find((y) => y.key === peek) || w.find((y) => y.key === next?.key) || w[0];
+                          const est = quickEst({ ex: x.ex, s: x.s, n: x.n }, kg);
+                          return <Txt size={13} color={colors.muted} center style={{ marginTop: 8 }}>{R_.sessMeta(x.n, Math.max(1, Math.round(est.secs / 60)), fmtK(est.kcal), x.ex.some((e) => WEIGHT[e]))}</Txt>;
+                        })()}
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+
+          {/* the whole plan at a glance */}
+          <View style={styles.summary}>
+            {([[Dumbbell, EMBER, String(total), R_.sumWorkouts], [Clock, '#B27BFF', `~${avgMin} min`, R_.sumPer], [Flame, EMBER, `~${fmtK(totalKcal)} kcal`, R_.sumTotal]] as const).map(([C, col, v, l], k) => (
+              <View key={l} style={[styles.sumCol, k > 0 && styles.sumSep]}>
+                <C size={24} color={col} strokeWidth={2.2} />
+                <View style={{ flexShrink: 1 }}>
+                  <Txt size={16} font="head" numberOfLines={1}>{v}</Txt>
+                  <Txt size={12} color={colors.muted} numberOfLines={1}>{l}</Txt>
+                </View>
+              </View>
+            ))}
+          </View>
         </ScrollView>
       </View>
     </Portal>
@@ -158,6 +218,22 @@ const styles = StyleSheet.create({
   follow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56, borderRadius: 28, backgroundColor: '#FFF4E8', marginTop: 4 },
   following: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   sess: { gap: 12, padding: 16, borderRadius: 22, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  progTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
+  progFill: { height: '100%', borderRadius: 5, backgroundColor: EMBER },
+  dot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#141416', borderWidth: 2, borderColor: 'rgba(255,255,255,0.22)' },
+  dotOn: { backgroundColor: EMBER, borderColor: EMBER, boxShadow: '0px 0px 18px rgba(255,91,46,0.55)' },
+  rail: { width: 3, flex: 1, marginTop: -2, marginBottom: -16, backgroundColor: 'rgba(255,255,255,0.18)' },
+  weekCard: { flex: 1, borderRadius: 22, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' },
+  weekHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
+  countChip: { height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  dayRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: 'transparent', borderBottomColor: 'rgba(255,255,255,0.06)' },
+  dayNext: { backgroundColor: 'rgba(255,91,46,0.16)', borderColor: 'rgba(255,91,46,0.55)' },
+  ring: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center' },
+  ringDone: { backgroundColor: EMBER, borderColor: EMBER },
+  play: { width: 40, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
+  summary: { flexDirection: 'row', padding: 16, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginTop: 8 },
+  sumCol: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, minWidth: 0 },
+  sumSep: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.1)' },
   startPlan: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56, borderRadius: 28, backgroundColor: EMBER, boxShadow: '0px 10px 30px -8px rgba(255,91,46,0.7)' },
   tick: { width: 26, height: 26, borderRadius: 13, backgroundColor: EMBER, alignItems: 'center', justifyContent: 'center' },
   start: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: EMBER },
