@@ -66,3 +66,18 @@ export const WOMEN: ImageSourcePropType[] = [
 ];
 
 export const planPhoto = (i: number, sex?: 'male' | 'female') => (sex === 'female' ? WOMEN : MEN)[i] || null;
+
+// People cut out of their background (from a green-screen sheet), drawn over the card's colour and glow.
+// Only some plans have one so far; the rest use the photos above.
+export const CUT_MEN: (ImageSourcePropType | null)[] = [
+  require('../../assets/cut/m01.png'),
+  require('../../assets/cut/m02.png'),
+  require('../../assets/cut/m03.png'),
+  require('../../assets/cut/m04.png'),
+  require('../../assets/cut/m05.png'),
+  require('../../assets/cut/m06.png'),
+  require('../../assets/cut/m07.png'),
+  require('../../assets/cut/m08.png'),
+];
+export const CUT_WOMEN: (ImageSourcePropType | null)[] = [];
+export const planCut = (i: number, sex?: 'male' | 'female') => (sex === 'female' ? CUT_WOMEN : CUT_MEN)[i] || null;

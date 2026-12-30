@@ -1,11 +1,11 @@
 // A curated plan, full screen: its name, length, level and focus, a button to follow it, then every week
 // with its sessions. Each session lists its four moves, the rounds and roughly how long and how much it
 // burns, with its own Start workout button. Sessions you've finished get a tick.
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { ArrowLeft, Check, Dumbbell, Flame, Play, Zap } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, Dumbbell, Flame, Play, Zap } from 'lucide-react-native';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
@@ -16,7 +16,8 @@ import { fmtK } from '../helpers/dates';
 import { useStore } from '../store';
 import { quickEst, WEIGHT } from './data';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
-import { planPhoto } from './planImages';
+import { planCut, planPhoto } from './planImages';
+import { ART, Cutout, PlanBg } from './PlanArt';
 import { PhotoTop } from './PhotoTop';
 import { EMBER } from './ui';
 
@@ -26,6 +27,10 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
   const insets = useSafeAreaInsets();
   const { prefs, setPrefs, profile } = useStore();
   const photo = planPhoto(CURATED.indexOf(plan), profile.sex);
+  const cut = planCut(CURATED.indexOf(plan), profile.sex);
+  const glow = ART[plan.focus][2];
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const PH = 320; // the cut-out's height on the plan card
   useBack(onClose, true);
   const weeks = schedule(plan);
   const [a, b, line, ic] = FOCUS_TINT[plan.focus];
@@ -42,23 +47,35 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
           <Press onPress={onClose} hitSlop={10} style={styles.back} accessibilityLabel={R_.planBack}>
             <ArrowLeft size={22} color={colors.fg} strokeWidth={2.2} />
           </Press>
-          {/* the plan's card */}
-          <View style={[styles.hero, { borderColor: line }]}>
-            <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-              <Defs><LinearGradient id="planHero" x1="0" y1="0" x2="0.8" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient></Defs>
-              <Rect x="0" y="0" width="100%" height="100%" fill="url(#planHero)" />
-            </Svg>
-            {/* the plan's photo, as it is, top right */}
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-              <Ic size={30} color={ic} strokeWidth={2.2} />
-              {photo ? <PhotoTop source={photo} w={140} h={140} style={styles.photo} /> : null}
+          {/* the plan's card: its colour and glowing curve, the person standing out over the top edge,
+              then the name, chips for weeks, level and focus, what it's about, and Follow */}
+          <View style={[styles.hero, { borderColor: glow + '80', boxShadow: `0px 18px 50px -18px ${glow}88` }]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+            <View style={[StyleSheet.absoluteFill, { borderRadius: 28, overflow: 'hidden' }]}>
+              {box.w ? <PlanBg focus={plan.focus} id="phero" w={box.w} h={box.h} from={0.62} to={0.3} /> : null}
             </View>
-            <Txt size={28} font="head" lh={1.15} spacing={-0.02} color="#FFF4E8" >{plan.name}</Txt>
-            <Txt size={14} color="rgba(255,244,232,0.8)">{R_.planMetaLong(plan.weeks, plan.level, R_.focusName[plan.focus], !!plan.db)}</Txt>
-            <Txt size={13.5} color="rgba(255,244,232,0.72)" lh={1.45}>{R_.focusAbout[plan.focus]}</Txt>
+            {cut && box.w ? (
+              <>
+                <Cutout source={cut} h={PH} style={{ right: -4, top: -56 }} />
+                {/* the bottom of the picture melts into the card */}
+                <Svg width={box.w} height={110} style={{ position: 'absolute', left: 0, top: PH - 56 - 100 }} pointerEvents="none">
+                  <Defs><LinearGradient id="heroMelt" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={ART[plan.focus][1]} stopOpacity="0" /><Stop offset="0.75" stopColor={ART[plan.focus][1]} stopOpacity="0.92" /><Stop offset="1" stopColor={ART[plan.focus][1]} stopOpacity="0" /></LinearGradient></Defs>
+                  <Rect x={0} y={0} width={box.w} height={110} fill="url(#heroMelt)" />
+                </Svg>
+              </>
+            ) : null}
+            <View style={[styles.heroIc, { backgroundColor: glow + '26', borderColor: glow + '40' }]}><Ic size={28} color={glow} strokeWidth={2.2} /></View>
+            <Txt size={32} font="head" lh={1.12} spacing={-0.02} color="#FFF4E8" style={{ maxWidth: cut ? '58%' : '100%', minHeight: cut ? PH - 56 - 120 - 60 : undefined }}>{plan.name}</Txt>
+            {!cut && photo ? <PhotoTop source={photo} w={140} h={140} style={styles.photo} /> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {([[CalendarDays, R_.planWeeksChip(plan.weeks)], [ChartNoAxesColumnIncreasing, plan.level], [Ic, R_.focusName[plan.focus] + (plan.db ? ' · ' + R_.kitDb : '')]] as const).map(([C, t], k) => (
+                <View key={k} style={styles.chip}><C size={15} color={k === 2 ? EMBER : glow} strokeWidth={2.2} /><Txt size={13} font="semibold" color="#FFF4E8">{t}</Txt></View>
+              ))}
+            </View>
+            <Txt size={14} color="rgba(255,244,232,0.8)" lh={1.5}>{R_.focusAbout[plan.focus]}</Txt>
             <Press onPress={follow} to={0.97} style={[styles.follow, following && styles.following]} accessibilityLabel={following ? R_.planUnfollowA11y : R_.planFollow}>
-              {following ? <Check size={18} color="#FFFFFF" strokeWidth={2.6} /> : null}
-              <Txt size={15} font="bold" color={following ? '#FFFFFF' : '#000000'}>{following ? R_.planFollowingN(finished, total) : R_.planFollow}</Txt>
+              {following ? <Check size={18} color="#FFF4E8" strokeWidth={2.6} /> : null}
+              <Txt size={15.5} font="head" color={following ? '#FFF4E8' : '#000000'}>{following ? R_.planFollowingN(finished, total) : R_.planFollow}</Txt>
+              {!following ? <ArrowRight size={20} color="#000000" strokeWidth={2.4} /> : null}
             </Press>
             {following ? <Txt size={12} color="rgba(255,244,232,0.62)" center>{R_.planTapUnfollow}</Txt> : null}
           </View>
@@ -108,9 +125,11 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
 
 const styles = StyleSheet.create({
   back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
-  hero: { borderRadius: 26, overflow: 'hidden', borderWidth: 1, padding: 20, gap: 10 },
+  hero: { borderRadius: 28, borderWidth: 1.5, padding: 22, gap: 14, marginTop: 50 },
+  heroIc: { width: 54, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   photo: { width: 140, height: 140, borderRadius: 20, backgroundColor: '#0A0A0A' },
-  follow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25, backgroundColor: '#FFFFFF', marginTop: 6 },
+  follow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56, borderRadius: 28, backgroundColor: '#FFF4E8', marginTop: 4 },
   following: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   sess: { gap: 12, padding: 16, borderRadius: 22, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   tick: { width: 26, height: 26, borderRadius: 13, backgroundColor: EMBER, alignItems: 'center', justifyContent: 'center' },

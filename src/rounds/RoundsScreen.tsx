@@ -10,8 +10,9 @@ import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flame, 
 import { goalReady } from '../screens/Food';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
-import { planPhoto } from './planImages';
+import { planCut, planPhoto } from './planImages';
 import { PhotoTop } from './PhotoTop';
+import { ART, BottomFade, Cutout, PlanBg } from './PlanArt';
 import { WalkScreen } from '../components/workout/Walk';
 import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { content } from '../constants/content';
@@ -49,43 +50,39 @@ const ON_PHOTO = '#FFF4E8';
 
 function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: number; onPress: () => void }) {
   const { profile } = useStore();
-  const [a, b, line, ic] = FOCUS_TINT[p.focus];
   const Ic = p.focus === 'strength' ? Dumbbell : p.focus === 'fat' ? Flame : Zap;
-  const photo = planPhoto(CURATED.indexOf(p), profile.sex);
-  const wide = !!w; // View all: words on the left, a square photo on the right
-  const bg = (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Defs><LinearGradient id={`pc${i}`} x1="0" y1="0" x2="0.8" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient></Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pc${i})`} />
-    </Svg>
-  );
-  const words = (
+  const glow = ART[p.focus][2];
+  const idx = CURATED.indexOf(p);
+  const cut = planCut(idx, profile.sex), photo = planPhoto(idx, profile.sex);
+  const words = (big: boolean) => (
     <View style={{ gap: 4 }}>
-      <Txt size={15} font="bold" lh={1.2} numberOfLines={2} color={ON_PHOTO}>{p.name}</Txt>
-      <Txt size={11.5} color="rgba(255,244,232,0.75)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
+      <Txt size={big ? 19 : 15.5} font="head" lh={1.2} numberOfLines={2} color={ON_PHOTO}>{p.name}</Txt>
+      <Txt size={big ? 13 : 11.5} color="rgba(255,244,232,0.78)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
     </View>
   );
-  if (wide) return (
-    <Press onPress={onPress} to={0.97} style={[styles.planWide, { borderColor: line, width: w }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
-      {bg}
-      <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
-        <Ic size={20} color={ic} strokeWidth={2.4} />
-        {words}
-      </View>
-      {photo ? <PhotoTop source={photo} w={96} h={96} style={styles.planThumb} /> : null}
-    </Press>
-  );
+  if (w) { // View all: words on the left, the person on the right
+    const H = 132;
+    return (
+      <Press onPress={onPress} to={0.97} style={[styles.planWide, { borderColor: glow + '66', width: w, height: H }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
+        <PlanBg focus={p.focus} id={`pw${i}`} w={w} h={H} from={0.95} to={0.3} />
+        {cut ? <Cutout source={cut} h={H + 22} style={{ right: 4, top: 4 }} />
+          : photo ? <PhotoTop source={photo} w={110} h={H} style={{ position: 'absolute', right: 0, top: 0 }} /> : null}
+        <View style={{ flex: 1, gap: 10, maxWidth: '60%', justifyContent: 'center' }}>
+          <Ic size={24} color={glow} strokeWidth={2.4} />
+          {words(true)}
+        </View>
+      </Press>
+    );
+  }
+  const CW = 150, CH = 204;
   return (
-    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: line }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
-      {bg}
-      {/* the photo fills the card; a fade at the bottom keeps the words readable */}
-      {photo ? <Image source={photo} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
-      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Defs><LinearGradient id={`pf${i}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.45" stopColor="#050505" stopOpacity="0" /><Stop offset="1" stopColor="#050505" stopOpacity="0.92" /></LinearGradient></Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pf${i})`} />
-      </Svg>
-      <View style={styles.planIc}><Ic size={15} color={ic} strokeWidth={2.4} /></View>
-      <View style={{ flex: 1, justifyContent: 'flex-end', padding: 12 }}>{words}</View>
+    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: glow + '66' }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
+      <PlanBg focus={p.focus} id={`ph${i}`} w={CW} h={CH} from={0.7} to={0.38} />
+      {cut ? <Cutout source={cut} h={196} style={{ left: Math.round((CW - 147) / 2), top: 26 }} />
+        : photo ? <Image source={photo} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
+      <BottomFade id={`ph${i}`} w={CW} h={CH} from={0.45} />
+      <View style={{ position: 'absolute', top: 14, left: 14 }}><Ic size={22} color={glow} strokeWidth={2.4} /></View>
+      <View style={{ flex: 1, justifyContent: 'flex-end', padding: 14 }}>{words(false)}</View>
     </Press>
   );
 }
@@ -306,7 +303,6 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   useBack(() => { if (stop) { setStop(false); pause(false); } else endAsk(); }, view === 'run');
   useBack(leave, view === 'done');
   useBack(() => flip(false), view === 'home' && back && !hist && !picker && !libOpen && !sessOpen);
-  useEffect(() => { onFull?.(back); }, [back, onFull]);
 
   // ---------- home ----------
   const w = cur(c), t = target(c, kg), kit = kitOf(c);
@@ -332,6 +328,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const innerW = Math.min(width - 40, 520) - 36; // inside the plan card
   const weekDone = weekKeys().filter((k) => roundsOn(gym, k).length > 0 || walksOn(gym, k).length > 0).length;
   const [openPlan, setOpenPlan] = useState<CuratedPlan | null>(null);
+  useEffect(() => { onFull?.(back || !!openPlan); }, [back, openPlan, onFull]); // full screen (no nav) for the plan screen
   const planKey = useRef<string | null>(null); // the curated session under way, ticked off when all its rounds are done
   const followed = CURATED.find((p) => p.name === prefs.plan?.name) || null;
   const nextUp = followed ? schedule(followed).flat().find((x) => !prefs.plan!.done[x.key]) || null : null;
@@ -1341,7 +1338,7 @@ const styles = StyleSheet.create({
   planCard: { width: 150, height: 204, borderRadius: 24, overflow: 'hidden', borderWidth: 1.5 },
   planPhotoBox: { width: '100%', height: 128, backgroundColor: '#0A0A0A' },
   planIc: { position: 'absolute', top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
-  planWide: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, paddingLeft: 16, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
+  planWide: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, paddingLeft: 20, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
   planThumb: { width: 96, height: 96, borderRadius: 16, backgroundColor: '#0A0A0A' },
   breatheGlow: { position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, borderRadius: PILL_H / 2, boxShadow: '0px 12px 44px 2px rgba(255,91,46,0.75)' },
   hero: { gap: 6, padding: 18, paddingBottom: 22, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
