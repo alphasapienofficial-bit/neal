@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ArrowRight, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
 import { goalReady } from '../screens/Food';
+import { CURATED, CuratedPlan, FOCUS_TINT } from './plans';
 import { WalkScreen } from '../components/workout/Walk';
 import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { content } from '../constants/content';
@@ -39,25 +40,43 @@ type Run = { t: number[]; goal: number[]; ex: string[]; rest?: number; ready: nu
 type Sess = { goal: number; rounds: number; done: number; kcal: number };
 
 const PILL_H = 96;
-// the three curated plan cards: ember, violet and green tints, from top left to bottom right, with a line in the same hue
-const PLAN_TINTS: [string, string, string][] = [
-  ['#7A3414', '#1A0E09', 'rgba(255,140,90,0.32)'],
-  ['#3E2275', '#120C22', 'rgba(170,130,255,0.32)'],
-  ['#1A5A34', '#0A1A10', 'rgba(110,230,150,0.32)'],
-];
-
-// a soft ember glow behind the home screen, top right and bottom left
-function HomeGlow() {
-  const { width, height } = useWindowDimensions();
+// one curated plan: tinted by its focus, with its icon, name, and weeks · level
+function CuratedCard({ p, i, w }: { p: CuratedPlan; i: number; w?: number }) {
+  const [a, b, line, ic] = FOCUS_TINT[p.focus];
+  const Ic = p.focus === 'strength' ? Dumbbell : p.focus === 'fat' ? Flame : Zap;
   return (
-    <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Defs>
-        <RadialGradient id="hgA" cx="85%" cy="8%" rx="70%" ry="35%"><Stop offset="0" stopColor={EMBER} stopOpacity="0.16" /><Stop offset="1" stopColor={EMBER} stopOpacity="0" /></RadialGradient>
-        <RadialGradient id="hgB" cx="0%" cy="100%" rx="60%" ry="30%"><Stop offset="0" stopColor={EMBER} stopOpacity="0.14" /><Stop offset="1" stopColor={EMBER} stopOpacity="0" /></RadialGradient>
-      </Defs>
-      <Rect x="0" y="0" width={width} height={height} fill="url(#hgA)" />
-      <Rect x="0" y="0" width={width} height={height} fill="url(#hgB)" />
-    </Svg>
+    <View style={[styles.planCard, { borderColor: line }, w ? { width: w } : null]} accessible accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
+      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>
+          <LinearGradient id={`pc${i}`} x1="0" y1="0" x2="0.8" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pc${i})`} />
+      </Svg>
+      <Ic size={24} color={ic} strokeWidth={2.2} />
+      <View style={{ flex: 1, justifyContent: 'flex-end', gap: 6 }}>
+        <Txt size={15.5} font="bold" lh={1.2} numberOfLines={2}>{p.name}</Txt>
+        <Txt size={11.5} color="rgba(255,255,255,0.72)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level)}</Txt>
+      </View>
+    </View>
+  );
+}
+
+// Start Workout breathes: a slow swell in size and glow
+function Breathe({ children }: { children: React.ReactNode }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(v, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
+  return (
+    <View style={{ width: '100%' }}>
+      <Animated.View pointerEvents="none" style={[styles.breatheGlow, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.85] }), transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.03] }) }, { scaleY: v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.08] }) }] }]} />
+      <Animated.View style={{ transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] }) }] }}>{children}</Animated.View>
+    </View>
   );
 }
 
@@ -277,10 +296,10 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const perWeek = profile.loseKg && profile.weeks ? Math.round((profile.loseKg / profile.weeks) * 10) / 10 : 0;
   const goalTxt = goalReady(profile) ? R_.losePerWeek(String(perWeek)) : R_.setGoal;
   useEffect(() => { if (history) setHist(true); }, [history]);
+  const [plansAll, setPlansAll] = useState(false);
 
   const home = (
     <View style={[styles.wrap, { paddingBottom: back ? bottom : 0 }, !back && styles.wrapHome]}>
-      {!back ? <HomeGlow /> : null}
       <Animated.View style={[{ width: '100%', alignItems: 'center', transform: [{ perspective: 1100 }, { rotateY: rotY }] }, back && { flex: 1 }]}>
         {!back ? null : (
           <ScrollView style={{ width: '100%' }} contentContainerStyle={{ alignItems: 'center', paddingTop: insets.top + 6, paddingBottom: mode === 'walk' ? 16 : 110 }} showsVerticalScrollIndicator={false}>
@@ -424,13 +443,10 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
                 <LinearGradient id="hArc" x1="0" y1="0" x2="1" y2="0">
                   <Stop offset="0" stopColor={EMBER} stopOpacity="0" /><Stop offset="0.5" stopColor="#FFB08F" stopOpacity="1" /><Stop offset="1" stopColor={EMBER} stopOpacity="0" />
                 </LinearGradient>
-                <RadialGradient id="hArcGlow" cx="50%" cy="100%" rx="50%" ry="100%">
-                  <Stop offset="0" stopColor={EMBER} stopOpacity="0.28" /><Stop offset="1" stopColor={EMBER} stopOpacity="0" />
-                </RadialGradient>
               </Defs>
-              <Ellipse cx={Math.min(width - 40, 520) / 2} cy={86} rx={Math.min(width - 40, 520) * 0.42} ry={80} fill="url(#hArcGlow)" />
               <Path d={`M${Math.min(width - 40, 520) * 0.12} 86 Q ${Math.min(width - 40, 520) / 2} -24 ${Math.min(width - 40, 520) * 0.88} 86`} stroke="url(#hArc)" strokeWidth={1.6} fill="none" />
             </Svg>
+            <Breathe>
             <Press onPress={startSession} to={0.97} style={styles.startPill} accessibilityLabel={R_.start}>
               <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
                 <Defs>
@@ -449,27 +465,19 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
               <Txt size={Math.min(26, (width - 40) * 0.068)} font="head" color="#000000" style={{ flex: 1 }} center numberOfLines={1}>{R_.startCap}</Txt>
               <ArrowRight size={24} color="#000000" strokeWidth={2.4} style={{ marginRight: 6 }} />
             </Press>
+            </Breathe>
           </View>
 
           {/* curated plans: empty cards for now, to be filled later */}
           <View style={styles.plansHead}>
             <Txt size={20} font="head">{R_.curated}</Txt>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: 0.9 }} accessible accessibilityLabel={R_.viewAll}>
+            <Press onPress={() => setPlansAll(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityLabel={R_.viewAllPlans}>
               <Txt size={14} font="semibold" color={EMBER}>{R_.viewAll}</Txt>
               <ArrowRight size={16} color={EMBER} strokeWidth={2.4} />
-            </View>
+            </Press>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }} style={{ marginHorizontal: -20, flexGrow: 0 }}>
-            {PLAN_TINTS.map(([a, b, line], i) => (
-              <View key={i} style={[styles.planCard, { borderColor: line }]}>
-                <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-                  <Defs>
-                    <LinearGradient id={`pc${i}`} x1="0" y1="0" x2="0.8" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient>
-                  </Defs>
-                  <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pc${i})`} />
-                </Svg>
-              </View>
-            ))}
+            {CURATED.slice(0, 6).map((p, i) => <CuratedCard key={p.name} p={p} i={i} />)}
           </ScrollView>
 
           {/* your goal: lose this much a week (opens your details), and today's burn against the daily goal */}
@@ -515,6 +523,13 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} onShuffle={runShuffle} onNext={() => { go1(); }} goal={Q ? Q.goal : c.st || 100} /> : null}
       {view === 'done' && Q ? <DoneView Q={Q} rest={!!w.rest} onAgain={begin} onDone={leave} /> : null}
       {hist ? <HistorySheet data={data} onClose={() => setHist(false)} /> : null}
+      {plansAll ? (
+        <Sheet onClose={() => setPlansAll(false)} eyebrow={R_.plansEyebrow(CURATED.length)} title={R_.curated} tall>
+          <View style={styles.planGrid}>
+            {CURATED.map((p, i) => <CuratedCard key={p.name} p={p} i={100 + i} w={Math.floor((Math.min(width, 560) - 40 - 12) / 2)} />)}
+          </View>
+        </Sheet>
+      ) : null}
     </>
   );
 }
@@ -1179,12 +1194,14 @@ const styles = StyleSheet.create({
   wrapHome: { justifyContent: 'flex-start', paddingHorizontal: 0 },
   homeList: { paddingHorizontal: 20, paddingTop: 6, gap: 22, width: '100%', maxWidth: 560, alignSelf: 'center' },
   statRow: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 20, backgroundColor: 'rgba(14,12,11,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  stat: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   startWrap: { height: PILL_H + 58, justifyContent: 'flex-end', alignItems: 'center', marginTop: 4 },
-  startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, boxShadow: '0px 10px 40px -6px rgba(255,91,46,0.6)' },
+  startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
-  planCard: { width: 150, height: 126, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
+  planCard: { width: 156, height: 132, borderRadius: 22, overflow: 'hidden', borderWidth: 1, padding: 14 },
+  breatheGlow: { position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, borderRadius: PILL_H / 2, boxShadow: '0px 12px 44px 2px rgba(255,91,46,0.75)' },
+  planGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   goalCard: { gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   goalBar: { height: 10, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' },
   goalFill: { height: '100%', borderRadius: 99, backgroundColor: EMBER },
