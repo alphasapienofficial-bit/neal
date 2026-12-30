@@ -81,14 +81,14 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} />}
+          {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} onMenu={() => go('settings')} />}
           <Animated.View style={styles.body}>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace} onDetails={() => setGoalOpen(true)} history={histOpen} onTab={go} onFull={setSetupFull} /></View>
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} budget={budgetOpen} visible={tab === 'food'} bottom={bottom + 50} onWorkout={() => setTab('workout')} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={0} bottom={bottom} /></View>
             <View style={page('settings')} pointerEvents={pe('settings')} {...ax('settings')}><Menu page bottom={bottom} onClose={() => setTab('workout')} /></View>
           </Animated.View>
-          {setupFull && tab === 'workout' ? null : <BottomNav tab={tab} onGroup={onGroup} add={fab} />}
+          {setupFull && tab === 'workout' ? null : <BottomNav tab={tab} onGroup={onGroup} add={tab === 'workout' ? null : fab} onCenter={() => { go('workout'); setWorkoutPlay((n) => n + 1); }} />}
 
         </>
       ) : null}

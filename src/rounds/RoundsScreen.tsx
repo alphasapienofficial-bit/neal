@@ -77,12 +77,14 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
   return (
     <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: line }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
       {bg}
-      {/* the photo on top, as it is, with nothing laid over it but the focus icon */}
-      <View style={styles.planPhotoBox}>
-        {photo ? <Image source={photo} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
-        <View style={styles.planIc}><Ic size={15} color={ic} strokeWidth={2.4} /></View>
-      </View>
-      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 10 }}>{words}</View>
+      {/* the photo fills the card; a fade at the bottom keeps the words readable */}
+      {photo ? <Image source={photo} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
+      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs><LinearGradient id={`pf${i}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.45" stopColor="#050505" stopOpacity="0" /><Stop offset="1" stopColor="#050505" stopOpacity="0.92" /></LinearGradient></Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pf${i})`} />
+      </Svg>
+      <View style={styles.planIc}><Ic size={15} color={ic} strokeWidth={2.4} /></View>
+      <View style={{ flex: 1, justifyContent: 'flex-end', padding: 12 }}>{words}</View>
     </Press>
   );
 }
@@ -156,7 +158,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
       Animated.timing(rot, { toValue: 0, duration: 230, easing: Easing.out(Easing.ease), useNativeDriver: true }).start(() => { turning.current = false; });
     });
   };
-  useEffect(() => { if (play) { if (view === 'home' && !back) flip(true); } }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (play && view === 'home') setSessOpen(true); }, [play]); // the ring in the nav: start a workout // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- the workout ----------
   const kitPro = (e: number) => e > 0 && !pro;
@@ -501,31 +503,6 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
                   <Txt size={Math.min(24, innerW * 0.07)} font="head" color="#000000" style={{ flex: 1, marginRight: 14 }} center numberOfLines={1}>{followed ? R_.startCap : R_.selectPlan}</Txt>
                 </Press>
               </Breathe>
-            </View>
-          </View>
-
-          {/* today and this week: rounds and minutes, the days you worked out this week, calories burnt */}
-          <View style={styles.todayRow}>
-            <View style={styles.todayPill} accessible accessibilityLabel={`${R_.todayStatus}: ${roundsWord(now.n)}, ${Math.round(now.s / 60)} min`}>
-              <View style={styles.todayIc}><Layers size={15} color={EMBER} strokeWidth={2.4} /></View>
-              <View style={{ flexShrink: 1, minWidth: 0 }}>
-                <Txt size={14} font="head" numberOfLines={1}>{`${now.n} `}<Txt size={11.5} color={colors.muted}>{now.n === 1 ? R_.heroRound : R_.heroRounds}</Txt></Txt>
-                <Txt size={11.5} color={colors.muted} numberOfLines={1}>{`${Math.round(now.s / 60)} min`}</Txt>
-              </View>
-            </View>
-            <Press onPress={() => setWeekOpen(true)} to={0.96} style={styles.todayPill} accessibilityLabel={`${R_.thisWeekWord}: ${R_.weekDays(weekDone)}`}>
-              <View style={styles.todayIc}><CalendarDays size={15} color={EMBER} strokeWidth={2.4} /></View>
-              <View style={{ flexShrink: 1, minWidth: 0 }}>
-                <Txt size={14} font="head" numberOfLines={1}>{`${weekDone}`}<Txt size={11.5} color={colors.muted}>{' / 7'}</Txt></Txt>
-                <Txt size={11.5} color={colors.muted} numberOfLines={1}>{R_.thisWeekWord}</Txt>
-              </View>
-            </Press>
-            <View style={styles.todayPill} accessible accessibilityLabel={`${fmtK(burntNow)} kcal ${R_.actBurntShort}`}>
-              <View style={styles.todayIc}><Flame size={15} color={EMBER} strokeWidth={2.4} /></View>
-              <View style={{ flexShrink: 1, minWidth: 0 }}>
-                <Txt size={14} font="head" numberOfLines={1}>{fmtK(burntNow)}</Txt>
-                <Txt size={11.5} color={colors.muted} numberOfLines={1}>kcal</Txt>
-              </View>
             </View>
           </View>
 
@@ -1360,7 +1337,7 @@ const styles = StyleSheet.create({
   startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
-  planCard: { width: 148, height: 208, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
+  planCard: { width: 150, height: 204, borderRadius: 24, overflow: 'hidden', borderWidth: 1.5 },
   planPhotoBox: { width: '100%', height: 128, backgroundColor: '#0A0A0A' },
   planIc: { position: 'absolute', top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
   planWide: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, paddingLeft: 16, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
