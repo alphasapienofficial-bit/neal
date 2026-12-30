@@ -624,21 +624,10 @@ function ThisWeek({ onDay, onClose, inline }: { onDay: (k: string) => void; onCl
           );
         })}
       </View>
-      {tracked.length ? (
-        <View style={{ gap: 4 }}>
-          <Txt size={15} font="semibold" color={total >= 0 ? GREEN : RED}>
-            {total >= 0 ? (done ? C.weekLost(fmtK(total), fat.toFixed(2)) : C.weekSoFar(fmtK(total), fat.toFixed(2))) : C.weekGain(fmtK(-total), fat.toFixed(2))}
-          </Txt>
-          <Txt size={12} color={colors.muted} lh={1.45}>{C.weekNote}</Txt>
-        </View>
-      ) : (
-        <Txt size={13} color={colors.muted}>{C.weekEmpty}</Txt>
-      )}
-      {blank ? (
-        <View style={styles.wkNudge}>
-          <Txt size={12.5} style={{ flex: 1 }} lh={1.4}>{C.weekBlank(blank)}</Txt>
-        </View>
-      ) : null}
+      {/* one line: the week's deficit (or surplus) and roughly what it means on the scale */}
+      <Txt size={15} font="semibold" color={!tracked.length ? colors.muted : total >= 0 ? GREEN : RED}>
+        {total >= 0 ? C.weekDefLine(fmtK(total), fat.toFixed(2)) : C.weekSurLine(fmtK(-total), fat.toFixed(2))}
+      </Txt>
     </>
   );
   // on the Calories screen it sits in a card; elsewhere in a sheet
@@ -646,7 +635,7 @@ function ThisWeek({ onDay, onClose, inline }: { onDay: (k: string) => void; onCl
     <View style={styles.wkCard}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <CalendarDays size={20} color={GREEN} strokeWidth={2.2} />
-        <Txt size={16} font="head">{C.weekTitle}</Txt>
+        <Txt size={16} font="head">{C.weekCalTitle}</Txt>
       </View>
       {body}
     </View>
