@@ -1,7 +1,7 @@
 // Food: a glass card for today's calories against your target, your meals (breakfast, lunch, dinner and
 // any you add) each with a Log calories button, and recipes in a row underneath.
 import { CalendarDays, ChevronDown, Coffee, Cookie, Flame, Info, Moon, Sun, Target, Trophy, Utensils } from 'lucide-react-native';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -193,6 +193,92 @@ function GoalSetup({ onDone, inSheet }: { onDone: () => void; inSheet?: boolean 
 // details with Edit. Nothing is stored while you move things; Save (ember) stores it and lights up only
 // once something has changed. The Calories deficit reads the same numbers.
 const EMBER_STOPS = ['#FFA05C', '#FF6A2E', '#E8461E'] as const;
+// Your details, read-only or as fields (Edit). Memoized: dragging the goal slider doesn't redraw it.
+const DetailsCard = React.memo(function DetailsCard({ edit, onEdit, sex, age, kg, cm, setSex, setAge, setKg, setCm }: {
+  edit: boolean; onEdit: () => void; sex?: 'male' | 'female'; age: string; kg: string; cm: string;
+  setSex: (v: 'male' | 'female') => void; setAge: (v: string) => void; setKg: (v: string) => void; setCm: (v: string) => void;
+}) {
+  return (
+    <View style={styles.gCard}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Txt size={16} font="head" style={{ flex: 1 }}>{G.about}</Txt>
+        <Press onPress={onEdit} hitSlop={8} style={styles.gEdit} accessibilityLabel={edit ? C.goalDoneEdit : C.goalEdit}>
+          <Txt size={13} font="semibold" color={ACCENT.workout}>{edit ? C.goalDoneEdit : C.goalEdit}</Txt>
+        </Press>
+      </View>
+      {!edit ? (
+        <View style={styles.gFacts}>
+          {([[G.sex, sex ? G[sex] : '—'], [G.age, age || '—'], [G.weight, kg || '—'], [G.height, cm || '—']] as [string, string][]).map(([l, v]) => (
+            <View key={l} style={{ width: '50%', gap: 2, paddingVertical: 6 }}>
+              <Txt size={12} color={colors.muted}>{l}</Txt>
+              <Txt size={16} font="semibold">{v}</Txt>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <View style={{ gap: 12 }}>
+          <View style={styles.gRow}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Txt size={12.5} color={colors.muted}>{G.sex}</Txt>
+              <View style={styles.seg}>
+                {(['male', 'female'] as const).map((x) => (
+                  <Press key={x} onPress={() => setSex(x)} style={[styles.segBtn, sex === x && styles.segOn]} accessibilityState={{ selected: sex === x }} accessibilityLabel={G[x]}>
+                    <Txt size={13.5} font="semibold" color={sex === x ? '#000000' : colors.fg}>{G[x]}</Txt>
+                  </Press>
+                ))}
+              </View>
+            </View>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Txt size={12.5} color={colors.muted}>{G.age}</Txt>
+              <Field value={age} onChangeText={(t) => setAge(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="30" />
+            </View>
+          </View>
+          <View style={styles.gRow}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Txt size={12.5} color={colors.muted}>{G.weight}</Txt>
+              <Field value={kg} onChangeText={(t) => setKg(t.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" maxLength={5} placeholder="70" />
+            </View>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Txt size={12.5} color={colors.muted}>{G.height}</Txt>
+              <Field value={cm} onChangeText={(t) => setCm(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="170" />
+            </View>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+});
+
+// This week in big, then how much (slider) and how long (− / +), then the deficit a day. Memoized, with
+// stable callbacks, so a drag only redraws this part.
+const GoalControls = React.memo(function GoalControls({ lose, weeks, onLose, onMinus, onPlus, line }: {
+  lose: number; weeks: number; onLose: (v: number) => void; onMinus: () => void; onPlus: () => void; line: string;
+}) {
+  const perWeek = useMemo(() => Math.round((lose / weeks) * 10) / 10, [lose, weeks]);
+  return (
+    <>
+      <View style={styles.gHero} accessible accessibilityLabel={C.goalWeekA11y(String(perWeek))}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+          <Txt size={60} font="display" color={ACCENT.workout} spacing={-0.04}>{String(perWeek)}</Txt>
+          <Txt size={22} font="head" style={{ marginBottom: 11 }}>kg</Txt>
+        </View>
+        <Txt size={14.5} color={colors.muted}>{C.goalThisWeek}</Txt>
+      </View>
+      <View style={styles.gCard}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Txt size={14.5} style={{ flex: 1 }}>{G.lose}</Txt>
+          <Txt size={17} font="head">{`${lose} kg`}</Txt>
+        </View>
+        <Slider min={0.5} max={30} step={0.5} value={lose} onChange={onLose} label={G.lose} />
+        <Stepper label={G.inWeeks} value={String(weeks)} unit={weeks === 1 ? 'week' : 'weeks'} onMinus={onMinus} onPlus={onPlus} />
+        <Txt size={13} color={colors.muted} lh={1.45}>{line}</Txt>
+      </View>
+    </>
+  );
+});
+
+// Your goal and details, from the chip on home: your details first (with Edit), then the goal. Nothing
+// is stored while you change things; Save (ember) stores it and works only once something changed.
 export function GoalSheet({ onClose }: { onClose: () => void }) {
   const { profile, setProfile, toast } = useStore();
   const [lose, setLose] = useState(profile.loseKg || 2);
@@ -204,10 +290,13 @@ export function GoalSheet({ onClose }: { onClose: () => void }) {
   const [cm, setCm] = useState(profile.heightCm ? String(profile.heightCm) : '');
   const n = (v: string) => Number(v.replace(/[^0-9.]/g, ''));
   const ok = !!sex && n(age) >= 13 && n(age) <= 100 && n(kg) >= 30 && n(kg) <= 300 && n(cm) >= 100 && n(cm) <= 250;
-  const draft: Profile = { ...profile, own: undefined, sex, age: n(age), weightKg: n(kg), heightCm: n(cm), loseKg: lose, weeks };
-  const g = ok ? dailyGoal(draft) : null;
-  const perWeek = Math.round((lose / weeks) * 10) / 10;
+  const g = useMemo(() => (ok ? dailyGoal({ ...profile, own: undefined, sex, age: n(age), weightKg: n(kg), heightCm: n(cm), loseKg: lose, weeks }) : null),
+    [ok, profile, sex, age, kg, cm, lose, weeks]); // eslint-disable-line react-hooks/exhaustive-deps
+  const line = g ? (g.capped ? C.goalCapped(fmtK(g.want), fmtK(g.deficit)) : C.goalDeficit(fmtK(g.deficit))) : C.goalNeedDetails;
   const changed = lose !== profile.loseKg || weeks !== profile.weeks || sex !== profile.sex || n(age) !== (profile.age || 0) || n(kg) !== (profile.weightKg || 0) || n(cm) !== (profile.heightCm || 0);
+  const onEdit = useCallback(() => setEdit((v) => !v), []);
+  const onMinus = useCallback(() => setWeeks((v) => Math.max(1, v - 1)), []);
+  const onPlus = useCallback(() => setWeeks((v) => Math.min(52, v + 1)), []);
   const save = (close: () => void) => {
     if (!ok) { toast(G.fill); setEdit(true); return; }
     setProfile((p) => { p.sex = sex; p.age = Math.round(n(age)); p.weightKg = n(kg); p.heightCm = Math.round(n(cm)); p.loseKg = lose; p.weeks = weeks; delete p.own; });
@@ -218,74 +307,8 @@ export function GoalSheet({ onClose }: { onClose: () => void }) {
       footer={(close: () => void) => <Button label={C.budgetSave} onPress={() => save(close)} disabled={!changed || !ok} stops={EMBER_STOPS} text="#000000" />}>
       {() => (
         <View style={{ gap: 14 }}>
-          {/* this week, in big */}
-          <View style={styles.gHero} accessible accessibilityLabel={C.goalWeekA11y(String(perWeek))}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-              <Txt size={64} font="display" color={ACCENT.workout} spacing={-0.04}>{String(perWeek)}</Txt>
-              <Txt size={24} font="head" style={{ marginBottom: 12 }}>kg</Txt>
-            </View>
-            <Txt size={14.5} color={colors.muted}>{C.goalThisWeek}</Txt>
-          </View>
-          {/* how much, and how long */}
-          <View style={styles.gCard}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Txt size={14.5} style={{ flex: 1 }}>{G.lose}</Txt>
-              <Txt size={17} font="head">{`${lose} kg`}</Txt>
-            </View>
-            <Slider min={0.5} max={30} step={0.5} value={lose} onChange={setLose} label={G.lose} />
-            <Stepper label={G.inWeeks} value={String(weeks)} unit={weeks === 1 ? 'week' : 'weeks'} onMinus={() => setWeeks((v) => Math.max(1, v - 1))} onPlus={() => setWeeks((v) => Math.min(52, v + 1))} />
-            {g ? (
-              <Txt size={13} color={colors.muted} lh={1.45}>{g.capped ? C.goalCapped(fmtK(g.want), fmtK(g.deficit)) : C.goalDeficit(fmtK(g.deficit))}</Txt>
-            ) : <Txt size={13} color={colors.muted}>{C.goalNeedDetails}</Txt>}
-          </View>
-          {/* your details, with Edit */}
-          <View style={styles.gCard}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Txt size={16} font="head" style={{ flex: 1 }}>{G.about}</Txt>
-              <Press onPress={() => setEdit((v) => !v)} hitSlop={8} style={styles.gEdit} accessibilityLabel={edit ? C.goalDoneEdit : C.goalEdit}>
-                <Txt size={13} font="semibold" color={ACCENT.workout}>{edit ? C.goalDoneEdit : C.goalEdit}</Txt>
-              </Press>
-            </View>
-            {!edit ? (
-              <View style={styles.gFacts}>
-                {([[G.sex, sex ? G[sex] : '—'], [G.age, age || '—'], [G.weight, kg || '—'], [G.height, cm || '—']] as [string, string][]).map(([l, v]) => (
-                  <View key={l} style={{ width: '50%', gap: 2, paddingVertical: 6 }}>
-                    <Txt size={12} color={colors.muted}>{l}</Txt>
-                    <Txt size={16} font="semibold">{v}</Txt>
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <View style={{ gap: 12 }}>
-                <View style={styles.gRow}>
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Txt size={12.5} color={colors.muted}>{G.sex}</Txt>
-                    <View style={styles.seg}>
-                      {(['male', 'female'] as const).map((x) => (
-                        <Press key={x} onPress={() => setSex(x)} style={[styles.segBtn, sex === x && styles.segOn]} accessibilityState={{ selected: sex === x }} accessibilityLabel={G[x]}>
-                          <Txt size={13.5} font="semibold" color={sex === x ? '#000000' : colors.fg}>{G[x]}</Txt>
-                        </Press>
-                      ))}
-                    </View>
-                  </View>
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Txt size={12.5} color={colors.muted}>{G.age}</Txt>
-                    <Field value={age} onChangeText={(t) => setAge(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="30" />
-                  </View>
-                </View>
-                <View style={styles.gRow}>
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Txt size={12.5} color={colors.muted}>{G.weight}</Txt>
-                    <Field value={kg} onChangeText={(t) => setKg(t.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" maxLength={5} placeholder="70" />
-                  </View>
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Txt size={12.5} color={colors.muted}>{G.height}</Txt>
-                    <Field value={cm} onChangeText={(t) => setCm(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="170" />
-                  </View>
-                </View>
-              </View>
-            )}
-          </View>
+          <DetailsCard edit={edit} onEdit={onEdit} sex={sex} age={age} kg={kg} cm={cm} setSex={setSex} setAge={setAge} setKg={setKg} setCm={setCm} />
+          <GoalControls lose={lose} weeks={weeks} onLose={setLose} onMinus={onMinus} onPlus={onPlus} line={line} />
         </View>
       )}
     </Sheet>

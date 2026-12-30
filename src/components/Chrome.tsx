@@ -156,32 +156,17 @@ export function BottomNav({ tab, onGroup, add, bar = true, onCenter }: { tab: Ta
         </Defs>
         <Rect width="10" height="10" fill="url(#navFade)" />
       </Svg>
+      {/* a slim floating bar: the open tab is an ember pill with its name, the other just its icon */}
       <View style={styles.navBar}>
-        <Grad radius={32} stops={['#1C1C20', '#0E0E11', '#08080A']} x1={0} y1={0} x2={0} y2={1} />
-        {NAV.map(({ id, Ic, label }, i) => {
+        <Grad radius={31} stops={['#1A1A1E', '#0D0D10', '#08080A']} x1={0} y1={0} x2={0} y2={1} />
+        {NAV.map(({ id, Ic, label }) => {
           const on = id === g;
+          const name = id === 'workout' ? N.home : label;
           return (
-            <React.Fragment key={id}>
-              {i === 1 ? (
-                // calories burnt today: a curved gauge that sits inside the bar; tap to start a workout
-                <Press onPress={onCenter} to={0.94} style={styles.gauge} accessibilityLabel={content.rounds.goalBurnLine(fmtK(burnt), fmtK(goal))}>
-                  <Svg width={GW} height={GH} style={StyleSheet.absoluteFill} pointerEvents="none">
-                    <Path d={ARC} stroke="rgba(255,255,255,0.1)" strokeWidth={6} fill="none" strokeLinecap="round" />
-                    {pct > 0 ? <Path d={ARC} stroke={ACCENT.workout} strokeWidth={6} fill="none" strokeLinecap="round" strokeDasharray={`${ARC_LEN * pct} ${ARC_LEN}`} /> : null}
-                  </Svg>
-                  <View style={{ alignItems: 'center', marginTop: 14 }}>
-                    <Flame size={14} color={ACCENT.workout} strokeWidth={2.4} />
-                    <Txt size={12.5} font="head" numberOfLines={1}>{`${fmtK(burnt)} kcal`}</Txt>
-                  </View>
-                </Press>
-              ) : null}
-              <Press to={0.92} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={styles.tab}>
-                <View style={styles.pill}>
-                  <View pointerEvents="none" style={[styles.pillFill, { opacity: on ? 1 : 0, backgroundColor: ACCENT[tab as keyof typeof ACCENT] || '#F5F5F7' }]} />
-                  <Ic size={24} color={on ? '#0A0A0A' : 'rgba(245,245,247,0.8)'} strokeWidth={on ? 2.4 : 2} />
-                </View>
-              </Press>
-            </React.Fragment>
+            <Press key={id} to={0.94} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={name} style={[styles.tab, on && styles.tabOn, on && { backgroundColor: ACCENT[tab as keyof typeof ACCENT] || ACCENT.workout }]}>
+              <Ic size={22} color={on ? '#0A0A0A' : 'rgba(245,245,247,0.75)'} strokeWidth={on ? 2.4 : 2} />
+              {on ? <Txt size={14} font="head" color="#0A0A0A">{name}</Txt> : null}
+            </Press>
           );
         })}
       </View>
@@ -217,8 +202,9 @@ const styles = StyleSheet.create({
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, alignItems: 'center', zIndex: 20, elevation: 20 },
   gauge: { width: GW, height: GH, alignItems: 'center', justifyContent: 'flex-start' },
   ring: { position: 'absolute', alignSelf: 'center', width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 10px 30px rgba(0,0,0,0.6)' },
-  navBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', alignSelf: 'stretch', marginHorizontal: 20, height: 64, paddingHorizontal: 24, borderRadius: 32, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.95)' },
-  tab: { width: 70, height: 52, alignItems: 'center', justifyContent: 'center' },
+  navBar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6, height: 62, padding: 6, borderRadius: 31, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0px 12px 32px rgba(0,0,0,0.55)' },
+  tab: { height: 50, minWidth: 56, paddingHorizontal: 16, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  tabOn: { paddingHorizontal: 20 },
   pill: { width: 66, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 24, backgroundColor: '#F5F5F7' },
   fabAt: { position: 'absolute', right: 20 },

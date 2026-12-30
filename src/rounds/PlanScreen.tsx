@@ -18,6 +18,7 @@ import { quickEst, WEIGHT } from './data';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
 import { planCut, planPhoto } from './planImages';
 import { ART, Cutout } from './PlanArt';
+import { fitSize } from './fit';
 import { PhotoTop } from './PhotoTop';
 import { EMBER } from './ui';
 
@@ -51,7 +52,7 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
           {/* the plan's card: its colour and glowing curve, the person standing out over the top edge,
               then the name, chips for weeks, level and focus, what it's about, and Follow */}
           <View style={[styles.hero, { borderColor: glow + "4D", boxShadow: `0px 18px 40px -26px ${glow}66` }]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-            <View style={[StyleSheet.absoluteFill, { borderRadius: 28, overflow: 'hidden' }]}>
+            <View style={[StyleSheet.absoluteFill, { borderRadius: 26.5, overflow: 'hidden' }]}>
               {/* the plan's colour at the top, easing into black where the picture ends, black to the bottom */}
               {box.w ? (
                 <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -73,15 +74,17 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
             {cut && box.w ? (
               <>
                 <Cutout source={cut} h={PH} style={{ right: -14, top: -52 }} />
-                {/* the bottom of the picture melts into the card */}
-                <Svg width={box.w} height={120} style={{ position: 'absolute', left: 0, top: endY - 118 }} pointerEvents="none">
+                {/* the bottom of the picture melts into the black, clipped to the card's rounded corners */}
+                <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 26.5, overflow: 'hidden' }]}>
+                                <Svg width={box.w - 3} height={120} style={{ position: 'absolute', left: 0, top: endY - 118 }} pointerEvents="none">
                   <Defs><LinearGradient id="heroMelt" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000000" stopOpacity="0" /><Stop offset="0.45" stopColor="#000000" stopOpacity="0.35" /><Stop offset="0.8" stopColor="#000000" stopOpacity="0.85" /><Stop offset="1" stopColor="#000000" stopOpacity="1" /></LinearGradient></Defs>
-                  <Rect x={0} y={0} width={box.w} height={120} fill="url(#heroMelt)" />
+                  <Rect x={0} y={0} width={box.w - 3} height={120} fill="url(#heroMelt)" />
                 </Svg>
+                </View>
               </>
             ) : null}
             <View style={[styles.heroIc, { backgroundColor: glow + '26', borderColor: glow + '40' }]}><Ic size={28} color={glow} strokeWidth={2.2} /></View>
-            <Txt size={34} font="head" lh={1.1} spacing={-0.02} color="#FFF4E8" style={{ maxWidth: cut ? '56%' : '100%', minHeight: cut ? Math.max(0, PH - 52 - 28 - 104) : undefined }}>{plan.name}</Txt>
+            <Txt size={fitSize(plan.name, (box.w - 47) * (cut ? 0.6 : 1), 34)} font="head" lh={1.1} spacing={-0.02} color="#FFF4E8" style={{ maxWidth: cut ? '60%' : '100%', minHeight: cut ? Math.max(0, PH - 52 - 28 - 104) : undefined }}>{plan.name}</Txt>
             {!cut && photo ? <PhotoTop source={photo} w={140} h={140} style={styles.photo} /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {([[CalendarDays, R_.planWeeksChip(plan.weeks)], [ChartNoAxesColumnIncreasing, plan.level], [Ic, R_.focusName[plan.focus] + (plan.db ? ' · ' + R_.kitDb : '')]] as const).map(([C, t], k) => (

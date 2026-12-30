@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, FlatList, Image, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, CalendarDays, Play, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
 import { goalReady } from '../screens/Food';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
@@ -14,6 +14,7 @@ import { Loader } from '../components/Loader';
 import { planCut, planPhoto } from './planImages';
 import { PhotoTop } from './PhotoTop';
 import { ART, BottomFade, Cutout, PlanBg } from './PlanArt';
+import { fitSize } from './fit';
 import { WalkScreen } from '../components/workout/Walk';
 import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { content } from '../constants/content';
@@ -57,7 +58,7 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
   const cut = planCut(idx, profile.sex), photo = planPhoto(idx, profile.sex);
   const words = (big: boolean) => (
     <View style={{ gap: 4 }}>
-      <Txt size={big ? 19 : 14} font="head" lh={1.2} numberOfLines={2} color={ON_PHOTO}>{p.name}</Txt>
+      <Txt size={fitSize(p.name, big ? (w || 300) * 0.55 : 108, big ? 19 : 14)} font="head" lh={1.2} numberOfLines={3} color={ON_PHOTO}>{p.name}</Txt>
       <Txt size={big ? 13 : 10.5} color="rgba(255,244,232,0.78)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
     </View>
   );
@@ -101,6 +102,41 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
       <View style={[styles.planIcBadge, { borderColor: glow + '55' }]}><Ic size={15} color={glow} strokeWidth={2.4} /></View>
       <View style={{ flex: 1, justifyContent: 'flex-end', padding: 12 }}>{words(false)}</View>
     </Press>
+  );
+}
+
+// Curated Plans, full screen: back, the title, No equipment / Dumbbells tabs, then the plans of that tab
+function PlansList({ db, onTab, onClose, card }: { db: boolean; onTab: (db: boolean) => void; onClose: () => void; card: (p: CuratedPlan, i: number, w: number) => React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  useBack(onClose, true);
+  const list = CURATED.filter((p) => !!p.db === db);
+  const w = Math.min(width, 560) - 40;
+  return (
+    <Portal>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
+        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+          <Press onPress={onClose} hitSlop={10} style={styles.plansBack} accessibilityLabel={R_.planBack}>
+            <ArrowLeft size={22} color={colors.fg} strokeWidth={2.2} />
+          </Press>
+          <View style={{ gap: 4 }}>
+            <Txt size={12} font="head" color={EMBER} spacing={0.2}>{R_.plansCount(list.length)}</Txt>
+            <Txt size={30} font="head" spacing={-0.02}>{R_.curated}</Txt>
+          </View>
+          <View style={styles.modeRow} accessibilityRole="tablist">
+            {[false, true].map((d) => (
+              <Press key={String(d)} onPress={() => onTab(d)} style={[styles.modeOpt, db === d && styles.modeOnW, { flexDirection: 'row', gap: 8 }]} accessibilityRole="tab" accessibilityState={{ selected: db === d }} accessibilityLabel={d ? R_.tabDb : R_.tabNone}>
+                {d ? <Dumbbell size={16} color={db === d ? '#000000' : colors.fg} strokeWidth={2.2} /> : <Zap size={16} color={db === d ? '#000000' : colors.fg} strokeWidth={2.2} />}
+                <Txt size={14.5} font="semibold" color={db === d ? '#000000' : colors.fg}>{d ? R_.tabDb : R_.tabNone}</Txt>
+              </Press>
+            ))}
+          </View>
+        </View>
+        <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: insets.bottom + 32, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
+          {list.map((p, i) => card(p, i, w))}
+        </ScrollView>
+      </View>
+    </Portal>
   );
 }
 
@@ -341,14 +377,14 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   useEffect(() => { if (history) setHist(true); }, [history]);
   const [plansAll, setPlansAll] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
-  const shownPlans = CURATED.filter((p) => prefs.planDb || !p.db); // Include dumbbells off: bodyweight plans only // this week's days, from the chip on home
+  const shownPlans = CURATED.filter((p) => !!p.db === !!prefs.planDb); // the tab last picked in Curated Plans: No equipment or Dumbbells // this week's days, from the chip on home
   const innerW = Math.min(width - 40, 520) - 36; // inside the plan card
   const weekDone = weekKeys().filter((k) => roundsOn(gym, k).length > 0 || walksOn(gym, k).length > 0).length;
   const [openPlan, setOpenPlan] = useState<CuratedPlan | null>(null);
   const [loading, setLoading] = useState(false);
   // opening a plan: a short full-screen loader, then the plan screen
   const showPlan = (p: CuratedPlan) => { setLoading(true); setTimeout(() => { setOpenPlan(p); setTimeout(() => setLoading(false), 120); }, 650); };
-  useEffect(() => { onFull?.(back || !!openPlan); }, [back, openPlan, onFull]); // full screen (no nav) for the plan screen
+  useEffect(() => { onFull?.(back || !!openPlan || plansAll); }, [back, openPlan, plansAll, onFull]); // full screen (no nav) for plan screens
   const planKey = useRef<string | null>(null); // the curated session under way, ticked off when all its rounds are done
   const followed = CURATED.find((p) => p.name === prefs.plan?.name) || null;
   const nextUp = followed ? schedule(followed).flat().find((x) => !prefs.plan!.done[x.key]) || null : null;
@@ -491,16 +527,29 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
           {/* the plan card: the plan you follow and what's next, with Start Workout inside it
               (Select a plan when you aren't following one) */}
           <View style={styles.hero}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
+            <Press onPress={() => (followed ? showPlan(followed) : setPlansAll(true))} to={0.99} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }} accessibilityLabel={followed ? `${R_.openPlan}: ${followed.name}` : R_.choosePlan}>
+              <View style={{ flex: 1, gap: 6, minWidth: 0 }}>
                 <Txt size={11.5} font="head" color={colors.muted} spacing={0.16}>{R_.heroEyebrow}</Txt>
-                <Txt size={21} font="head" numberOfLines={2} lh={1.2}>{followed ? followed.name : R_.noPlan}</Txt>
-                <Txt size={13} color={colors.muted} numberOfLines={1}>{followed ? (nextUp ? R_.heroNext(nextUp.week, nextUp.day) : R_.heroDone) : R_.noPlanSub}</Txt>
+                <Txt size={fitSize(followed ? followed.name : R_.noPlan, innerW - 100, 21)} font="head" numberOfLines={2} lh={1.2}>{followed ? followed.name : R_.noPlan}</Txt>
+                {followed ? (
+                  <View style={styles.nextChip}>
+                    {nextUp ? <Play size={11} color={EMBER} fill={EMBER} /> : <Check size={12} color={EMBER} strokeWidth={3} />}
+                    <Txt size={12} font="semibold" color={EMBER}>{nextUp ? R_.nextUpWord : R_.heroDone}</Txt>
+                    {nextUp ? <Txt size={12} font="semibold">{R_.nextUpWhen(nextUp.week, nextUp.day)}</Txt> : null}
+                  </View>
+                ) : <Txt size={13} color={colors.muted} numberOfLines={1}>{R_.noPlanSub}</Txt>}
               </View>
-              <Press onPress={() => (followed ? showPlan(followed) : setPlansAll(true))} hitSlop={8} to={0.94} style={styles.heroGo} accessibilityLabel={followed ? `${R_.openPlan}: ${followed.name}` : R_.choosePlan}>
-                <ChevronRight size={22} color={EMBER} strokeWidth={2.6} />
-              </Press>
-            </View>
+              {/* calories burnt today against the daily burn goal */}
+              <View style={styles.burnRing} accessible accessibilityLabel={R_.goalBurnLine(fmtK(burntNow), fmtK(c.g))}>
+                <Svg width={76} height={76} style={StyleSheet.absoluteFill}>
+                  <Defs><LinearGradient id="burnArc" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#FFB08F" /><Stop offset="1" stopColor={EMBER} /></LinearGradient></Defs>
+                  <Circle cx={38} cy={38} r={32} stroke="rgba(255,255,255,0.08)" strokeWidth={6} fill="none" />
+                  {burntNow > 0 ? <Circle cx={38} cy={38} r={32} stroke="url(#burnArc)" strokeWidth={6} fill="none" strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 32 * Math.min(1, burntNow / Math.max(1, c.g))} ${2 * Math.PI * 32}`} transform="rotate(-90 38 38)" /> : null}
+                </Svg>
+                <Txt size={15} font="head" lh={1.1}>{fmtK(burntNow)}</Txt>
+                <Txt size={9.5} color={colors.muted}>{`/ ${fmtK(c.g)} kcal`}</Txt>
+              </View>
+            </Press>
             <View style={[styles.startWrap, { width: innerW }]}>
               <Breathe>
                 <Press onPress={followed ? startSession : () => setPlansAll(true)} to={0.97} style={styles.startPill} accessibilityLabel={followed ? R_.start : R_.selectPlan}>
@@ -536,17 +585,6 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
             {shownPlans.slice(0, 6).map((p, i) => <CuratedCard key={p.name} p={p} i={i} onPress={() => showPlan(p)} />)}
           </ScrollView>
 
-          {/* your goal: lose this much a week (opens your details), and today's burn against the daily goal */}
-          <Press onPress={() => onDetails?.()} to={0.98} style={styles.goalCard} accessibilityLabel={`${R_.yourGoal}: ${goalTxt}`}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-              <Target size={30} color={EMBER} strokeWidth={2.2} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt size={13} color={colors.muted}>{R_.yourGoal}</Txt>
-                <Txt size={17} font="bold">{goalTxt}</Txt>
-              </View>
-              <ChevronRight size={20} color={colors.fg} strokeWidth={2.4} />
-            </View>
-          </Press>
         </ScrollView>
       ) : null}
     </View>
@@ -602,20 +640,8 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         </Sheet>
       ) : null}
       {plansAll ? (
-        <Sheet onClose={() => setPlansAll(false)} eyebrow={R_.plansEyebrow(shownPlans.length)} title={R_.curated} tall>
-          <View style={{ gap: 12 }}>
-            {/* Include dumbbells: off shows the bodyweight plans, on adds the bodyweight-and-dumbbell ones */}
-            <Press onPress={() => setPrefs((pr) => { pr.planDb = !pr.planDb; })} to={0.98} style={styles.dbToggle} accessibilityRole="switch" accessibilityState={{ checked: !!prefs.planDb }} accessibilityLabel={R_.includeDb}>
-              <View style={styles.todayIc}><Dumbbell size={16} color={EMBER} strokeWidth={2.2} /></View>
-              <View style={{ flex: 1, gap: 1 }}>
-                <Txt size={15} font="semibold">{R_.includeDb}</Txt>
-                <Txt size={12} color={colors.muted}>{prefs.planDb ? R_.includeDbOn : R_.includeDbOff}</Txt>
-              </View>
-              <View style={[styles.swTrack, prefs.planDb && styles.swOn]}><View style={[styles.swKnob, prefs.planDb && { transform: [{ translateX: 20 }] }]} /></View>
-            </Press>
-            {shownPlans.map((p, i) => <CuratedCard key={p.name} p={p} i={100 + i} w={Math.min(width, 560) - 40} onPress={() => { setPlansAll(false); setTimeout(() => showPlan(p), 200); }} />)}
-          </View>
-        </Sheet>
+        <PlansList db={!!prefs.planDb} onTab={(db) => setPrefs((pr) => { pr.planDb = db; })} onClose={() => setPlansAll(false)}
+          card={(p, i, w) => <CuratedCard key={p.name} p={p} i={100 + i} w={w} onPress={() => showPlan(p)} />} />
       ) : null}
     </>
   );
@@ -1381,6 +1407,9 @@ const styles = StyleSheet.create({
   wkChipOn: { backgroundColor: 'rgba(255,91,46,0.14)', borderColor: EMBER },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0B0B0D' },
   dayRowOn: { borderColor: EMBER, backgroundColor: 'rgba(255,91,46,0.08)' },
+  nextChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: 'rgba(255,91,46,0.12)', borderWidth: 1, borderColor: 'rgba(255,91,46,0.3)' },
+  burnRing: { width: 76, height: 76, alignItems: 'center', justifyContent: 'center' },
+  plansBack: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   dbToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingRight: 14, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginBottom: 4 },
   swTrack: { width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: 'rgba(255,255,255,0.16)' },
   swOn: { backgroundColor: EMBER },
