@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ArrowLeft, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, Dumbbell, Flame, Play, Zap } from 'lucide-react-native';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
@@ -17,7 +17,7 @@ import { useStore } from '../store';
 import { quickEst, WEIGHT } from './data';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
 import { planCut, planPhoto } from './planImages';
-import { ART, Cutout, PlanBg } from './PlanArt';
+import { ART, Cutout } from './PlanArt';
 import { PhotoTop } from './PhotoTop';
 import { EMBER } from './ui';
 
@@ -31,6 +31,7 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
   const glow = ART[plan.focus][2];
   const [box, setBox] = useState({ w: 0, h: 0 });
   const PH = Math.round((box.w || 340) * 0.78); // the cut-out's height: about three quarters of the card's width
+  const endY = cut ? PH - 52 : 210; // where the picture ends inside the card
   useBack(onClose, true);
   const weeks = schedule(plan);
   const [a, b, line, ic] = FOCUS_TINT[plan.focus];
@@ -49,17 +50,33 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
           </Press>
           {/* the plan's card: its colour and glowing curve, the person standing out over the top edge,
               then the name, chips for weeks, level and focus, what it's about, and Follow */}
-          <View style={[styles.hero, { borderColor: glow + '80', boxShadow: `0px 18px 50px -18px ${glow}88` }]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+          <View style={[styles.hero, { borderColor: glow + "4D", boxShadow: `0px 18px 40px -26px ${glow}66` }]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
             <View style={[StyleSheet.absoluteFill, { borderRadius: 28, overflow: 'hidden' }]}>
-              {box.w ? <PlanBg focus={plan.focus} id="phero" w={box.w} h={box.h} glow /> : null}
+              {/* the plan's colour at the top, easing into black where the picture ends, black to the bottom */}
+              {box.w ? (
+                <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
+                  <Defs>
+                    <LinearGradient id="heroBg" x1="0" y1="0" x2="0" y2="1">
+                      <Stop offset="0" stopColor={ART[plan.focus][0]} />
+                      <Stop offset={String(Math.min(0.9, endY / box.h * 0.45))} stopColor={ART[plan.focus][0]} stopOpacity="0.85" />
+                      <Stop offset={String(Math.min(0.95, endY / box.h * 0.8))} stopColor={ART[plan.focus][1]} />
+                      <Stop offset={String(Math.min(0.98, endY / box.h))} stopColor="#000000" />
+                      <Stop offset="1" stopColor="#000000" />
+                    </LinearGradient>
+                    <RadialGradient id="heroHl" cx="15%" cy="0%" rx="70%" ry="45%"><Stop offset="0" stopColor={glow} stopOpacity="0.25" /><Stop offset="1" stopColor={glow} stopOpacity="0" /></RadialGradient>
+                  </Defs>
+                  <Rect x={0} y={0} width={box.w} height={box.h} fill="url(#heroBg)" />
+                  <Rect x={0} y={0} width={box.w} height={box.h} fill="url(#heroHl)" />
+                </Svg>
+              ) : null}
             </View>
             {cut && box.w ? (
               <>
                 <Cutout source={cut} h={PH} style={{ right: -14, top: -52 }} />
                 {/* the bottom of the picture melts into the card */}
-                <Svg width={box.w} height={110} style={{ position: 'absolute', left: 0, top: PH - 52 - 100 }} pointerEvents="none">
-                  <Defs><LinearGradient id="heroMelt" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={ART[plan.focus][1]} stopOpacity="0" /><Stop offset="0.75" stopColor={ART[plan.focus][1]} stopOpacity="0.92" /><Stop offset="1" stopColor={ART[plan.focus][1]} stopOpacity="0" /></LinearGradient></Defs>
-                  <Rect x={0} y={0} width={box.w} height={110} fill="url(#heroMelt)" />
+                <Svg width={box.w} height={120} style={{ position: 'absolute', left: 0, top: endY - 118 }} pointerEvents="none">
+                  <Defs><LinearGradient id="heroMelt" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000000" stopOpacity="0" /><Stop offset="0.45" stopColor="#000000" stopOpacity="0.35" /><Stop offset="0.8" stopColor="#000000" stopOpacity="0.85" /><Stop offset="1" stopColor="#000000" stopOpacity="1" /></LinearGradient></Defs>
+                  <Rect x={0} y={0} width={box.w} height={120} fill="url(#heroMelt)" />
                 </Svg>
               </>
             ) : null}
@@ -78,6 +95,12 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
               {!following ? <ArrowRight size={20} color="#000000" strokeWidth={2.4} /> : null}
             </Press>
             {following ? <Txt size={12} color="rgba(255,244,232,0.62)" center>{R_.planTapUnfollow}</Txt> : null}
+            {following ? (
+              <Press onPress={() => onStart(weeks[0][0])} to={0.97} style={styles.startPlan} accessibilityLabel={R_.startThisPlanA11y}>
+                <Play size={17} color="#000000" fill="#000000" />
+                <Txt size={15.5} font="head" color="#000000">{R_.startThisPlan}</Txt>
+              </Press>
+            ) : null}
           </View>
 
           {weeks.map((w, wi) => (
@@ -132,6 +155,7 @@ const styles = StyleSheet.create({
   follow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56, borderRadius: 28, backgroundColor: '#FFF4E8', marginTop: 4 },
   following: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   sess: { gap: 12, padding: 16, borderRadius: 22, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  startPlan: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 56, borderRadius: 28, backgroundColor: EMBER, boxShadow: '0px 10px 30px -8px rgba(255,91,46,0.7)' },
   tick: { width: 26, height: 26, borderRadius: 13, backgroundColor: EMBER, alignItems: 'center', justifyContent: 'center' },
   start: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: EMBER },
 });

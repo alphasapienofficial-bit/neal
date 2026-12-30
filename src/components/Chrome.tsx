@@ -16,7 +16,7 @@ import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
-export const NAV_H = 112; // nav height plus its gap above the screen edge
+export const NAV_H = 100; // nav height plus its gap above the screen edge
 
 // The Revybe mark: a white spark, like an app glyph.
 export function Mark() {
@@ -130,7 +130,11 @@ export function MenuButton({ onPress }: { onPress: () => void }) {
 // Settings lives at the top right of each screen. The violet add button floats above the capsule on
 // screens that can add something.
 // bar={false}: only the + button, low in the corner (Home, which has the Explore chip instead of the nav).
-// Home on the left, Calories on the right, and in the middle a raised ring: calories burnt today against
+// the curved gauge in the nav: a half circle over the top
+const GW = 112, GH = 60, GR = 42;
+const ARC = `M ${GW / 2 - GR} ${GH - 4} A ${GR} ${GR} 0 0 1 ${GW / 2 + GR} ${GH - 4}`;
+const ARC_LEN = Math.PI * GR;
+// Home on the left, Calories on the right, and in the middle a curved gauge: calories burnt today against
 // the daily burn goal. Tapping it starts a workout. Settings sits behind the menu button, top right.
 export function BottomNav({ tab, onGroup, add, bar = true, onCenter }: { tab: Tab; onGroup: (g: Group) => void; add?: { label: string; icon: string; run: () => void; lift?: number } | null; bar?: boolean; onCenter?: () => void }) {
   const insets = useSafeAreaInsets();
@@ -138,7 +142,7 @@ export function BottomNav({ tab, onGroup, add, bar = true, onCenter }: { tab: Ta
   const { gym } = useStore();
   const burnt = Math.round(burntOn(gym, today()));
   const goal = Math.max(1, gym.rounds?.cfg?.g || 150);
-  const R = 40, C2 = 2 * Math.PI * R, pct = Math.min(1, burnt / goal);
+  const pct = Math.min(1, burnt / goal);
   return (
     <View style={[styles.navWrap, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
       {bar ? <>
@@ -158,7 +162,19 @@ export function BottomNav({ tab, onGroup, add, bar = true, onCenter }: { tab: Ta
           const on = id === g;
           return (
             <React.Fragment key={id}>
-              {i === 1 ? <View style={{ width: 104 }} /> : null}
+              {i === 1 ? (
+                // calories burnt today: a curved gauge that sits inside the bar; tap to start a workout
+                <Press onPress={onCenter} to={0.94} style={styles.gauge} accessibilityLabel={content.rounds.goalBurnLine(fmtK(burnt), fmtK(goal))}>
+                  <Svg width={GW} height={GH} style={StyleSheet.absoluteFill} pointerEvents="none">
+                    <Path d={ARC} stroke="rgba(255,255,255,0.1)" strokeWidth={6} fill="none" strokeLinecap="round" />
+                    {pct > 0 ? <Path d={ARC} stroke={ACCENT.workout} strokeWidth={6} fill="none" strokeLinecap="round" strokeDasharray={`${ARC_LEN * pct} ${ARC_LEN}`} /> : null}
+                  </Svg>
+                  <View style={{ alignItems: 'center', marginTop: 14 }}>
+                    <Flame size={14} color={ACCENT.workout} strokeWidth={2.4} />
+                    <Txt size={12.5} font="head" numberOfLines={1}>{`${fmtK(burnt)} kcal`}</Txt>
+                  </View>
+                </Press>
+              ) : null}
               <Press to={0.92} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={styles.tab}>
                 <View style={styles.pill}>
                   <View pointerEvents="none" style={[styles.pillFill, { opacity: on ? 1 : 0, backgroundColor: ACCENT[tab as keyof typeof ACCENT] || '#F5F5F7' }]} />
@@ -169,20 +185,10 @@ export function BottomNav({ tab, onGroup, add, bar = true, onCenter }: { tab: Ta
           );
         })}
       </View>
-      {/* the raised ring in the middle */}
-      <Press onPress={onCenter} to={0.94} style={[styles.ring, { bottom: insets.bottom + 12 + 8 }]} accessibilityLabel={content.rounds.goalBurnLine(fmtK(burnt), fmtK(goal))}>
-        <Svg width={100} height={100} style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Circle cx={50} cy={50} r={R} stroke="rgba(255,255,255,0.1)" strokeWidth={6} fill="none" />
-          <Circle cx={50} cy={50} r={R} stroke={ACCENT.workout} strokeWidth={6} fill="none" strokeLinecap="round"
-            strokeDasharray={`${C2 * pct} ${C2}`} transform="rotate(-90 50 50)" />
-        </Svg>
-        <Flame size={22} color={ACCENT.workout} strokeWidth={2.4} />
-        <Txt size={13} font="head" numberOfLines={1}>{`${fmtK(burnt)} kcal`}</Txt>
-      </Press>
       </> : null}
       {add && add.icon === 'plus' ? (
         // above the nav; on Home (no nav) it sits clear of the Explore apps chip
-        <Fab label={add.label} onPress={add.run} style={[styles.fabAt, { bottom: bar ? insets.bottom + 12 + 64 + 40 + (add.lift || 0) : insets.bottom + 16 + 44 + 14 }]} />
+        <Fab label={add.label} onPress={add.run} style={[styles.fabAt, { bottom: bar ? insets.bottom + 12 + 64 + 14 + (add.lift || 0) : insets.bottom + 16 + 44 + 14 }]} />
       ) : null}
     </View>
   );
@@ -209,6 +215,7 @@ const styles = StyleSheet.create({
   tabCard: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, paddingHorizontal: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   tabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 15, backgroundColor: '#F5F5F7' },
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, alignItems: 'center', zIndex: 20, elevation: 20 },
+  gauge: { width: GW, height: GH, alignItems: 'center', justifyContent: 'flex-start' },
   ring: { position: 'absolute', alignSelf: 'center', width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 10px 30px rgba(0,0,0,0.6)' },
   navBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', alignSelf: 'stretch', marginHorizontal: 20, height: 64, paddingHorizontal: 24, borderRadius: 32, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)', boxShadow: '0px 18px 40px -12px rgba(0,0,0,0.95)' },
   tab: { width: 70, height: 52, alignItems: 'center', justifyContent: 'center' },

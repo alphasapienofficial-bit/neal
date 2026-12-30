@@ -10,6 +10,7 @@ import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flame, 
 import { goalReady } from '../screens/Food';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
+import { Loader } from '../components/Loader';
 import { planCut, planPhoto } from './planImages';
 import { PhotoTop } from './PhotoTop';
 import { ART, BottomFade, Cutout, PlanBg } from './PlanArt';
@@ -76,12 +77,23 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
   }
   const CW = 132, CH = 178;
   return (
-    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: glow + '66' }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
-      <PlanBg focus={p.focus} id={`ph${i}`} w={CW} h={CH} />
-      {cut ? <Cutout source={cut} h={172} style={{ left: Math.round((CW - 129) / 2), top: 22 }} />
-        : photo ? <Image source={photo} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
-      <BottomFade id={`ph${i}`} w={CW} h={CH} from={0.45} />
-      <View style={{ position: 'absolute', top: 12, left: 12 }}><Ic size={19} color={glow} strokeWidth={2.4} /></View>
+    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: glow + '55' }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: ART[p.focus][1] }]} />
+      {/* the photo is the background, top-aligned so faces stay in view */}
+      {photo ? <PhotoTop source={photo} w={CW} h={CH} style={StyleSheet.absoluteFill} /> : null}
+      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>
+          <LinearGradient id={`pf${i}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0.35" stopColor="#000000" stopOpacity="0" />
+            <Stop offset="0.68" stopColor="#000000" stopOpacity="0.6" />
+            <Stop offset="1" stopColor="#000000" stopOpacity="0.95" />
+          </LinearGradient>
+          <LinearGradient id={`pt${i}`} x1="0" y1="0" x2="1" y2="0.6"><Stop offset="0" stopColor={glow} stopOpacity="0.22" /><Stop offset="0.6" stopColor={glow} stopOpacity="0" /></LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pt${i})`} />
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pf${i})`} />
+      </Svg>
+      <View style={[styles.planIcBadge, { borderColor: glow + '55' }]}><Ic size={15} color={glow} strokeWidth={2.4} /></View>
       <View style={{ flex: 1, justifyContent: 'flex-end', padding: 12 }}>{words(false)}</View>
     </Press>
   );
@@ -328,6 +340,9 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const innerW = Math.min(width - 40, 520) - 36; // inside the plan card
   const weekDone = weekKeys().filter((k) => roundsOn(gym, k).length > 0 || walksOn(gym, k).length > 0).length;
   const [openPlan, setOpenPlan] = useState<CuratedPlan | null>(null);
+  const [loading, setLoading] = useState(false);
+  // opening a plan: a short full-screen loader, then the plan screen
+  const showPlan = (p: CuratedPlan) => { setLoading(true); setTimeout(() => { setOpenPlan(p); setTimeout(() => setLoading(false), 120); }, 650); };
   useEffect(() => { onFull?.(back || !!openPlan); }, [back, openPlan, onFull]); // full screen (no nav) for the plan screen
   const planKey = useRef<string | null>(null); // the curated session under way, ticked off when all its rounds are done
   const followed = CURATED.find((p) => p.name === prefs.plan?.name) || null;
@@ -477,7 +492,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
                 <Txt size={21} font="head" numberOfLines={2} lh={1.2}>{followed ? followed.name : R_.noPlan}</Txt>
                 <Txt size={13} color={colors.muted} numberOfLines={1}>{followed ? (nextUp ? R_.heroNext(nextUp.week, nextUp.day) : R_.heroDone) : R_.noPlanSub}</Txt>
               </View>
-              <Press onPress={() => (followed ? setOpenPlan(followed) : setPlansAll(true))} hitSlop={8} to={0.94} style={styles.heroGo} accessibilityLabel={followed ? `${R_.openPlan}: ${followed.name}` : R_.choosePlan}>
+              <Press onPress={() => (followed ? showPlan(followed) : setPlansAll(true))} hitSlop={8} to={0.94} style={styles.heroGo} accessibilityLabel={followed ? `${R_.openPlan}: ${followed.name}` : R_.choosePlan}>
                 <ChevronRight size={22} color={EMBER} strokeWidth={2.6} />
               </Press>
             </View>
@@ -513,7 +528,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
             </Press>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20 }} style={{ marginHorizontal: -20, flexGrow: 0 }}>
-            {shownPlans.slice(0, 6).map((p, i) => <CuratedCard key={p.name} p={p} i={i} onPress={() => setOpenPlan(p)} />)}
+            {shownPlans.slice(0, 6).map((p, i) => <CuratedCard key={p.name} p={p} i={i} onPress={() => showPlan(p)} />)}
           </ScrollView>
 
           {/* your goal: lose this much a week (opens your details), and today's burn against the daily goal */}
@@ -555,6 +570,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
       {view === 'done' && Q ? <DoneView Q={Q} rest={!!w.rest} onAgain={begin} onDone={leave} /> : null}
       {hist ? <HistorySheet data={data} onClose={() => setHist(false)} /> : null}
       {openPlan ? <PlanScreen plan={openPlan} kg={kg} onClose={() => setOpenPlan(null)} onStart={(x) => startPlan(openPlan, x)} /> : null}
+      {loading ? <Loader label={R_.loadingPlan} /> : null}
       {weekOpen ? (
         <Sheet onClose={() => setWeekOpen(false)} eyebrow={R_.weekDays(weekDone).toUpperCase()} title={R_.thisWeekWord}>
           {(close: () => void) => (
@@ -592,7 +608,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
               </View>
               <View style={[styles.swTrack, prefs.planDb && styles.swOn]}><View style={[styles.swKnob, prefs.planDb && { transform: [{ translateX: 20 }] }]} /></View>
             </Press>
-            {shownPlans.map((p, i) => <CuratedCard key={p.name} p={p} i={100 + i} w={Math.min(width, 560) - 40} onPress={() => { setPlansAll(false); setTimeout(() => setOpenPlan(p), 250); }} />)}
+            {shownPlans.map((p, i) => <CuratedCard key={p.name} p={p} i={100 + i} w={Math.min(width, 560) - 40} onPress={() => { setPlansAll(false); setTimeout(() => showPlan(p), 200); }} />)}
           </View>
         </Sheet>
       ) : null}
@@ -1335,7 +1351,8 @@ const styles = StyleSheet.create({
   startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
-  planCard: { width: 132, height: 178, borderRadius: 22, overflow: 'hidden', borderWidth: 1.5 },
+  planCard: { width: 132, height: 178, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
+  planIcBadge: { position: 'absolute', top: 10, left: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', borderWidth: 1 },
   planPhotoBox: { width: '100%', height: 128, backgroundColor: '#0A0A0A' },
   planIc: { position: 'absolute', top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
   planWide: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, paddingLeft: 20, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
