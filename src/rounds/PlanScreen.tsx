@@ -17,6 +17,7 @@ import { useStore } from '../store';
 import { quickEst, WEIGHT } from './data';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
 import { planPhoto } from './planImages';
+import { PhotoTop } from './PhotoTop';
 import { EMBER } from './ui';
 
 const R_ = content.rounds;
@@ -50,7 +51,7 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
             {/* the plan's photo, as it is, top right */}
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
               <Ic size={30} color={ic} strokeWidth={2.2} />
-              {photo ? <Image source={photo} resizeMode="cover" style={styles.photo} /> : null}
+              {photo ? <PhotoTop source={photo} w={140} h={140} style={styles.photo} /> : null}
             </View>
             <Txt size={28} font="head" lh={1.15} spacing={-0.02} color="#FFF4E8" >{plan.name}</Txt>
             <Txt size={14} color="rgba(255,244,232,0.8)">{R_.planMetaLong(plan.weeks, plan.level, R_.focusName[plan.focus], !!plan.db)}</Txt>

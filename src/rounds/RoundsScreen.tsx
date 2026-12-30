@@ -11,6 +11,7 @@ import { goalReady } from '../screens/Food';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
 import { planPhoto } from './planImages';
+import { PhotoTop } from './PhotoTop';
 import { WalkScreen } from '../components/workout/Walk';
 import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { content } from '../constants/content';
@@ -71,7 +72,7 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
         <Ic size={20} color={ic} strokeWidth={2.4} />
         {words}
       </View>
-      {photo ? <Image source={photo} resizeMode="cover" style={styles.planThumb} /> : null}
+      {photo ? <PhotoTop source={photo} w={96} h={96} style={styles.planThumb} /> : null}
     </Press>
   );
   return (

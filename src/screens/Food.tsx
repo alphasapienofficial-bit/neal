@@ -29,6 +29,7 @@ import { balance, bodyBurn, eatenOn, loggedOn, mealNow, entryInfo, mealKcal, mea
 import { useStore } from '../store';
 import { Slider } from '../rounds/ui';
 import { MEN, WOMEN } from '../rounds/planImages';
+import { PhotoTop } from '../rounds/PhotoTop';
 
 const R = content.food, Q = content.quickFood, C = content.cal, G = content.goalSetup;
 const ICONS: Record<string, { Ic: typeof Coffee; tint: string }> = {
@@ -338,9 +339,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               const on = sex === x;
               return (
                 <Press key={x} onPress={() => setSex(x)} to={0.97} style={[styles.obSex, { width: card }, on && styles.obSexOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={G[x]}>
-                  <View style={{ width: '100%', height: card, backgroundColor: '#0A0A0A' }}>
-                    <Image source={(x === 'male' ? MEN : WOMEN)[2]} resizeMode="cover" style={StyleSheet.absoluteFill} />
-                  </View>
+                  <PhotoTop source={(x === 'male' ? MEN : WOMEN)[2]} w={card - 4} h={card - 4} />
                   <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12 }}>
                     <Txt size={16} font="head" style={{ flex: 1 }}>{G[x]}</Txt>
                     <View style={[styles.obCheck, on && { backgroundColor: ACCENT.workout, borderColor: ACCENT.workout }]}>{on ? <Icon name="check" size={14} color="#000000" width={3} /> : null}</View>
