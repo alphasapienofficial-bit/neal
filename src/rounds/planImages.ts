@@ -67,17 +67,66 @@ export const WOMEN: ImageSourcePropType[] = [
 
 export const planPhoto = (i: number, sex?: 'male' | 'female') => (sex === 'female' ? WOMEN : MEN)[i] || null;
 
-// People cut out of their background (from a green-screen sheet), drawn over the card's colour and glow.
-// Only some plans have one so far; the rest use the photos above.
-export const CUT_MEN: (ImageSourcePropType | null)[] = [
-  require('../../assets/cut/m01.png'),
-  require('../../assets/cut/m02.png'),
-  require('../../assets/cut/m03.png'),
-  require('../../assets/cut/m04.png'),
-  require('../../assets/cut/m05.png'),
-  require('../../assets/cut/m06.png'),
-  require('../../assets/cut/m07.png'),
-  require('../../assets/cut/m08.png'),
+// People cut out of their background (from green-screen sheets), drawn over the card's colour. Each is a
+// 3:4 portrait with a transparent background, the person standing at the bottom.
+export const CUT_MEN: ImageSourcePropType[] = [
+  require('../../assets/cut/m01.webp'),
+  require('../../assets/cut/m02.webp'),
+  require('../../assets/cut/m03.webp'),
+  require('../../assets/cut/m04.webp'),
+  require('../../assets/cut/m05.webp'),
+  require('../../assets/cut/m06.webp'),
+  require('../../assets/cut/m07.webp'),
+  require('../../assets/cut/m08.webp'),
+  require('../../assets/cut/m09.webp'),
+  require('../../assets/cut/m10.webp'),
+  require('../../assets/cut/m11.webp'),
+  require('../../assets/cut/m12.webp'),
+  require('../../assets/cut/m13.webp'),
+  require('../../assets/cut/m14.webp'),
+  require('../../assets/cut/m15.webp'),
+  require('../../assets/cut/m16.webp'),
+  require('../../assets/cut/m17.webp'),
+  require('../../assets/cut/m18.webp'),
+  require('../../assets/cut/m19.webp'),
+  require('../../assets/cut/m20.webp'),
+  require('../../assets/cut/m21.webp'),
+  require('../../assets/cut/m22.webp'),
+  require('../../assets/cut/m23.webp'),
+  require('../../assets/cut/m24.webp'),
+  require('../../assets/cut/m25.webp'),
+  require('../../assets/cut/m26.webp'),
+  require('../../assets/cut/m27.webp'),
+  require('../../assets/cut/m28.webp'),
 ];
-export const CUT_WOMEN: (ImageSourcePropType | null)[] = [];
+export const CUT_WOMEN: ImageSourcePropType[] = [
+  require('../../assets/cut/w01.webp'),
+  require('../../assets/cut/w02.webp'),
+  require('../../assets/cut/w03.webp'),
+  require('../../assets/cut/w04.webp'),
+  require('../../assets/cut/w05.webp'),
+  require('../../assets/cut/w06.webp'),
+  require('../../assets/cut/w07.webp'),
+  require('../../assets/cut/w08.webp'),
+  require('../../assets/cut/w09.webp'),
+  require('../../assets/cut/w10.webp'),
+  require('../../assets/cut/w11.webp'),
+  require('../../assets/cut/w12.webp'),
+  require('../../assets/cut/w13.webp'),
+  require('../../assets/cut/w14.webp'),
+  require('../../assets/cut/w15.webp'),
+  require('../../assets/cut/w16.webp'),
+  require('../../assets/cut/w17.webp'),
+  require('../../assets/cut/w18.webp'),
+  require('../../assets/cut/w19.webp'),
+  require('../../assets/cut/w20.webp'),
+  require('../../assets/cut/w21.webp'),
+  require('../../assets/cut/w22.webp'),
+  require('../../assets/cut/w23.webp'),
+  require('../../assets/cut/w24.webp'),
+  require('../../assets/cut/w25.webp'),
+  require('../../assets/cut/w26.webp'),
+  require('../../assets/cut/w27.webp'),
+  require('../../assets/cut/w28.webp'),
+];
 export const planCut = (i: number, sex?: 'male' | 'female') => (sex === 'female' ? CUT_WOMEN : CUT_MEN)[i] || null;

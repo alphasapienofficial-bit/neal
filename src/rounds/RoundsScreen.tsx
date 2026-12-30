@@ -79,8 +79,13 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
   return (
     <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: glow + '55' }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: ART[p.focus][1] }]} />
-      {/* the photo is the background, top-aligned so faces stay in view */}
-      {photo ? <PhotoTop source={photo} w={CW} h={CH} style={StyleSheet.absoluteFill} /> : null}
+      {/* the person fills the card over the plan's colour (or the photo, where there's no cut-out) */}
+      {cut ? (
+        <>
+          <PlanBg focus={p.focus} id={`ph${i}`} w={CW} h={CH} />
+          <Image source={cut} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 6, width: CW, height: Math.round((CW * 4) / 3) }} />
+        </>
+      ) : photo ? <PhotoTop source={photo} w={CW} h={CH} style={StyleSheet.absoluteFill} /> : null}
       <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
           <LinearGradient id={`pf${i}`} x1="0" y1="0" x2="0" y2="1">
