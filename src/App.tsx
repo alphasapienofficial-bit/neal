@@ -14,7 +14,7 @@ import { Splash } from './components/Splash';
 import { useBack } from './components/useBack';
 import { content } from './constants/content';
 import { Tab } from './constants/types';
-import { DetailsSheet, FoodScreen, GoalSheet, goalReady } from './screens/Food';
+import { FoodScreen, GoalSheet, goalReady, Onboarding } from './screens/Food';
 import { Press } from './components/Press';
 import { Txt } from './components/Txt';
 import { Icon } from './components/Icon';
@@ -26,7 +26,7 @@ import { StoreProvider, useStore } from './store';
 const lastTab: { v: Tab; seen?: boolean } = { v: 'workout' }; // kept across the rebuild when switching light and dark
 
 function Main() {
-  const { ready, profile } = useStore();
+  const { ready, profile, prefs } = useStore();
   useAutoBackup(); // backs up quietly when the app goes to the background (Pro, signed in)
   const insets = useSafeAreaInsets();
   const [splash, setSplash] = useState(!lastTab.seen);
@@ -44,7 +44,7 @@ function Main() {
   const [details, setDetails] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false); // the Your goal sheet, from the goal card on home
   const asked = useRef(false);
-  useEffect(() => { if (ready && !splash && !asked.current) { asked.current = true; if (!goalReady(profile)) setDetails(true); } }, [ready, splash, profile]);
+  useEffect(() => { if (ready && !splash && !asked.current) { asked.current = true; if (!goalReady(profile) && !prefs.onboarded) setDetails(true); } }, [ready, splash, profile, prefs.onboarded]); // first time: Before we start
   const [histOpen, setHistOpen] = useState(0); // the stats button top right on Workout opens your history
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
@@ -92,7 +92,7 @@ function Main() {
 
         </>
       ) : null}
-      {details && ready ? <DetailsSheet onClose={() => setDetails(false)} /> : null}
+      {details && ready ? <Onboarding onDone={() => setDetails(false)} /> : null}
       {goalOpen && ready ? <GoalSheet onClose={() => setGoalOpen(false)} /> : null}
       {splash ? <Splash onDone={done} /> : null}
     </View>

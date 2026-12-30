@@ -3,13 +3,14 @@
 // moving figure, a countdown (or a rep counter for weighted moves) and a calorie bar. The mix changes after
 // every round. Change Mode holds the plan, level, exercise times and settings; the count chip opens history.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Easing, FlatList, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, Easing, FlatList, Image, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
 import { goalReady } from '../screens/Food';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
+import { planPhoto } from './planImages';
 import { WalkScreen } from '../components/workout/Walk';
 import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { content } from '../constants/content';
@@ -42,21 +43,33 @@ type Sess = { goal: number; rounds: number; done: number; kcal: number };
 
 const PILL_H = 88;
 // one curated plan: tinted by its focus, with its icon, name, and weeks · level
+// Text over photos: a warm white, so light mode leaves it light
+const ON_PHOTO = '#FFF4E8';
+
 function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: number; onPress: () => void }) {
-  const [a, b, line, ic] = FOCUS_TINT[p.focus];
+  const { profile } = useStore();
+  const [a, , line, ic] = FOCUS_TINT[p.focus];
   const Ic = p.focus === 'strength' ? Dumbbell : p.focus === 'fat' ? Flame : Zap;
+  const photo = planPhoto(CURATED.indexOf(p), profile.sex);
+  const wide = !!w; // the full-width cards in View all: photo on the right, words on the left
   return (
-    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: line }, w ? { width: w, height: 112 } : null]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
+    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: line }, wide ? { width: w, height: 128 } : null]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0A0A0A' }]} />
+      {photo ? <Image source={photo} resizeMode="cover" style={wide ? styles.photoWide : StyleSheet.absoluteFill} /> : null}
       <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
-          <LinearGradient id={`pc${i}`} x1="0" y1="0" x2="0.8" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient>
+          {wide ? (
+            <LinearGradient id={`pc${i}`} x1="0" y1="0" x2="1" y2="0"><Stop offset="0.38" stopColor={a} stopOpacity="1" /><Stop offset="0.62" stopColor={a} stopOpacity="0.35" /><Stop offset="1" stopColor={a} stopOpacity="0" /></LinearGradient>
+          ) : (
+            <LinearGradient id={`pc${i}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={a} stopOpacity="0.15" /><Stop offset="0.45" stopColor="#000000" stopOpacity="0.05" /><Stop offset="1" stopColor="#000000" stopOpacity="0.9" /></LinearGradient>
+          )}
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pc${i})`} />
       </Svg>
-      <Ic size={24} color={ic} strokeWidth={2.2} />
-      <View style={{ flex: 1, justifyContent: 'flex-end', gap: 6 }}>
-        <Txt size={15.5} font="bold" lh={1.2} numberOfLines={2}>{p.name}</Txt>
-        <Txt size={11.5} color="rgba(255,255,255,0.72)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
+      <View style={styles.planIc}><Ic size={16} color={ic} strokeWidth={2.4} /></View>
+      <View style={{ flex: 1, justifyContent: 'flex-end', gap: 4, maxWidth: wide ? '58%' : undefined }}>
+        <Txt size={15.5} font="bold" lh={1.2} numberOfLines={2} color={ON_PHOTO}>{p.name}</Txt>
+        <Txt size={11.5} color="rgba(255,244,232,0.78)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
       </View>
     </Press>
   );
@@ -1335,7 +1348,9 @@ const styles = StyleSheet.create({
   startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
-  planCard: { width: 156, height: 132, borderRadius: 22, overflow: 'hidden', borderWidth: 1, padding: 14 },
+  planCard: { width: 150, height: 186, borderRadius: 22, overflow: 'hidden', borderWidth: 1, padding: 12 },
+  photoWide: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '55%' },
+  planIc: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
   breatheGlow: { position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, borderRadius: PILL_H / 2, boxShadow: '0px 12px 44px 2px rgba(255,91,46,0.75)' },
   hero: { gap: 6, padding: 18, paddingBottom: 22, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   heroLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },

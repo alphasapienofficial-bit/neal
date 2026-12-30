@@ -2,7 +2,7 @@
 // any you add) each with a Log calories button, and recipes in a row underneath.
 import { CalendarDays, ChevronDown, Coffee, Cookie, Flame, Info, Moon, Sun, Target, Trophy, Utensils } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -28,6 +28,7 @@ import { fmtK, longDay, nice, today, uid, weekKeys, WEEK } from '../helpers/date
 import { balance, bodyBurn, eatenOn, loggedOn, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
 import { useStore } from '../store';
 import { Slider } from '../rounds/ui';
+import { MEN, WOMEN } from '../rounds/planImages';
 
 const R = content.food, Q = content.quickFood, C = content.cal, G = content.goalSetup;
 const ICONS: Record<string, { Ic: typeof Coffee; tint: string }> = {
@@ -287,6 +288,111 @@ export function GoalSheet({ onClose }: { onClose: () => void }) {
         </View>
       )}
     </Sheet>
+  );
+}
+
+// The first time the app opens: a full-screen "Before we start" page. Pick male or female (photo cards),
+// then age, weight and height, then how much you want to lose and over how long, with the pace and the
+// deficit it takes. Let's go saves it all; Skip for now leaves it for later (the goal card asks again).
+export function Onboarding({ onDone }: { onDone: () => void }) {
+  const { profile, setProfile, setPrefs } = useStore();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const [sex, setSex] = useState<'male' | 'female' | undefined>(profile.sex);
+  const [age, setAge] = useState(profile.age ? String(profile.age) : '');
+  const [kg, setKg] = useState(profile.weightKg ? String(profile.weightKg) : '');
+  const [cm, setCm] = useState(profile.heightCm ? String(profile.heightCm) : '');
+  const [lose, setLose] = useState(profile.loseKg || 4);
+  const [weeks, setWeeks] = useState(profile.weeks || 8);
+  const n = (v: string) => Number(v.replace(/[^0-9.]/g, ''));
+  const ok = !!sex && n(age) >= 13 && n(age) <= 100 && n(kg) >= 30 && n(kg) <= 300 && n(cm) >= 100 && n(cm) <= 250;
+  const g = ok ? dailyGoal({ ...profile, own: undefined, sex, age: n(age), weightKg: n(kg), heightCm: n(cm), loseKg: lose, weeks }) : null;
+  const perWeek = Math.round((lose / weeks) * 10) / 10;
+  const finish = (save: boolean) => {
+    if (save) setProfile((p) => { p.sex = sex; p.age = Math.round(n(age)); p.weightKg = n(kg); p.heightCm = Math.round(n(cm)); p.loseKg = lose; p.weeks = weeks; delete p.own; });
+    setPrefs((p) => { p.onboarded = true; });
+    onDone();
+  };
+  const card = Math.floor((Math.min(width, 560) - 40 - 12) / 2);
+  return (
+    <Portal>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000000' }]}>
+        <Svg width={width} height={360} style={{ position: 'absolute', top: 0, left: 0 }} pointerEvents="none">
+          <Defs>
+            <RadialGradient id="obGlow" gradientUnits="userSpaceOnUse" cx={width * 0.15} cy={-40} r={Math.max(width * 0.9, 360)}>
+              <Stop offset="0" stopColor={ACCENT.workout} stopOpacity={0.32} /><Stop offset="0.5" stopColor={ACCENT.workout} stopOpacity={0.08} /><Stop offset="1" stopColor={ACCENT.workout} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x={0} y={0} width={width} height={360} fill="url(#obGlow)" />
+        </Svg>
+        <KeyboardAwareScrollView bottomOffset={120} contentContainerStyle={{ paddingTop: insets.top + 28, paddingBottom: 150, paddingHorizontal: 20, gap: 22, width: '100%', maxWidth: 560, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
+          <View style={{ gap: 8 }}>
+            <Txt size={12} font="head" color={ACCENT.workout} spacing={0.24}>{C.obEyebrow}</Txt>
+            <Txt size={32} font="display" lh={1.1} spacing={-0.03}>{C.obTitle}</Txt>
+            <Txt size={14.5} color={colors.muted} lh={1.5}>{C.obSub}</Txt>
+          </View>
+
+          {/* male or female, as two photo cards */}
+          <View style={{ flexDirection: 'row', gap: 12 }} accessibilityRole="radiogroup" accessibilityLabel={G.sex}>
+            {(['male', 'female'] as const).map((x) => {
+              const on = sex === x;
+              return (
+                <Press key={x} onPress={() => setSex(x)} to={0.97} style={[styles.obSex, { width: card, height: Math.round(card * 1.15) }, on && styles.obSexOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={G[x]}>
+                  <Image source={(x === 'male' ? MEN : WOMEN)[2]} resizeMode="cover" style={StyleSheet.absoluteFill} />
+                  <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+                    <Defs><LinearGradient id={`ob${x}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.5" stopColor="#000000" stopOpacity="0" /><Stop offset="1" stopColor="#000000" stopOpacity="0.85" /></LinearGradient></Defs>
+                    <Rect x="0" y="0" width="100%" height="100%" fill={`url(#ob${x})`} />
+                  </Svg>
+                  <View style={{ flex: 1, justifyContent: 'flex-end', flexDirection: 'row', alignItems: 'flex-end' }}>
+                    <Txt size={17} font="head" color="#FFF4E8" style={{ flex: 1 }}>{G[x]}</Txt>
+                    <View style={[styles.obCheck, on && { backgroundColor: ACCENT.workout, borderColor: ACCENT.workout }]}>{on ? <Icon name="check" size={14} color="#000000" width={3} /> : null}</View>
+                  </View>
+                </Press>
+              );
+            })}
+          </View>
+
+          {/* age, weight, height */}
+          <View style={styles.gCard}>
+            <Txt size={16} font="head">{G.about}</Txt>
+            <View style={styles.gRow}>
+              {([[G.age, age, setAge, '30', 3, 'number-pad'], [G.weight, kg, setKg, '70', 5, 'decimal-pad'], [G.height, cm, setCm, '170', 3, 'number-pad']] as const).map(([l, v, set, ph, max, kb]) => (
+                <View key={l} style={{ flex: 1, gap: 6 }}>
+                  <Txt size={12} color={colors.muted} numberOfLines={1}>{l}</Txt>
+                  <Field value={v} onChangeText={(t) => set(t.replace(kb === 'decimal-pad' ? /[^0-9.]/g : /[^0-9]/g, ''))} keyboardType={kb} maxLength={max} placeholder={ph} />
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* the goal */}
+          <View style={styles.gCard}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+              <Txt size={16} font="head">{G.goal}</Txt>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+                <Txt size={30} font="display" color={ACCENT.workout} spacing={-0.03}>{String(perWeek)}</Txt>
+                <Txt size={13} color={colors.muted} style={{ marginBottom: 5 }}>{C.obPerWeek}</Txt>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Txt size={14.5} style={{ flex: 1 }}>{G.lose}</Txt>
+              <Txt size={17} font="head">{`${lose} kg`}</Txt>
+            </View>
+            <Slider min={0.5} max={30} step={0.5} value={lose} onChange={setLose} label={G.lose} />
+            <Stepper label={G.inWeeks} value={String(weeks)} unit={weeks === 1 ? 'week' : 'weeks'} onMinus={() => setWeeks((v) => Math.max(1, v - 1))} onPlus={() => setWeeks((v) => Math.min(52, v + 1))} />
+            <Txt size={13} color={colors.muted} lh={1.45}>{g ? (g.capped ? C.goalCapped(fmtK(g.want), fmtK(g.deficit)) : C.goalDeficit(fmtK(g.deficit))) : C.obNeed}</Txt>
+          </View>
+        </KeyboardAwareScrollView>
+
+        {/* Let's go, pinned to the bottom */}
+        <View style={[styles.obFoot, { paddingBottom: insets.bottom + 14 }]}>
+          <Button label={C.obGo} onPress={() => finish(true)} disabled={!ok} stops={EMBER_STOPS} text="#000000" />
+          <Press onPress={() => finish(false)} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 4 }} accessibilityLabel={C.obSkip}>
+            <Txt size={13.5} font="semibold" color={colors.muted}>{C.obSkip}</Txt>
+          </Press>
+        </View>
+      </View>
+    </Portal>
   );
 }
 
@@ -818,6 +924,10 @@ const styles = StyleSheet.create({
   gHero: { alignItems: 'center', paddingVertical: 10, gap: 0 },
   gEdit: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,91,46,0.45)' },
   gFacts: { flexDirection: 'row', flexWrap: 'wrap' },
+  obSex: { borderRadius: 24, overflow: 'hidden', padding: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0B0B0D' },
+  obSexOn: { borderColor: ACCENT.workout },
+  obCheck: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: 'rgba(255,244,232,0.6)', alignItems: 'center', justifyContent: 'center' },
+  obFoot: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 14, gap: 10, backgroundColor: 'rgba(0,0,0,0.92)', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
   roRow: { flexDirection: 'row', alignItems: 'center', minHeight: 30 },
   embed: { gap: 14 },
   center: { flexGrow: 1, justifyContent: 'center' },
