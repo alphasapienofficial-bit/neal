@@ -299,7 +299,8 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const goalTxt = goalReady(profile) ? R_.losePerWeek(String(perWeek)) : R_.setGoal;
   useEffect(() => { if (history) setHist(true); }, [history]);
   const [plansAll, setPlansAll] = useState(false);
-  const [weekOpen, setWeekOpen] = useState(false); // this week's days, from the chip on home
+  const [weekOpen, setWeekOpen] = useState(false);
+  const shownPlans = CURATED.filter((p) => prefs.planDb || !p.db); // Include dumbbells off: bodyweight plans only // this week's days, from the chip on home
   const innerW = Math.min(width - 40, 520) - 36; // inside the plan card
   const weekDone = weekKeys().filter((k) => roundsOn(gym, k).length > 0 || walksOn(gym, k).length > 0).length;
   const [openPlan, setOpenPlan] = useState<CuratedPlan | null>(null);
@@ -512,7 +513,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
             </Press>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }} style={{ marginHorizontal: -20, flexGrow: 0 }}>
-            {CURATED.slice(0, 6).map((p, i) => <CuratedCard key={p.name} p={p} i={i} onPress={() => setOpenPlan(p)} />)}
+            {shownPlans.slice(0, 6).map((p, i) => <CuratedCard key={p.name} p={p} i={i} onPress={() => setOpenPlan(p)} />)}
           </ScrollView>
 
           {/* your goal: lose this much a week (opens your details), and today's burn against the daily goal */}
@@ -580,9 +581,18 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         </Sheet>
       ) : null}
       {plansAll ? (
-        <Sheet onClose={() => setPlansAll(false)} eyebrow={R_.plansEyebrow(CURATED.length)} title={R_.curated} tall>
+        <Sheet onClose={() => setPlansAll(false)} eyebrow={R_.plansEyebrow(shownPlans.length)} title={R_.curated} tall>
           <View style={{ gap: 12 }}>
-            {CURATED.map((p, i) => <CuratedCard key={p.name} p={p} i={100 + i} w={Math.min(width, 560) - 40} onPress={() => { setPlansAll(false); setTimeout(() => setOpenPlan(p), 250); }} />)}
+            {/* Include dumbbells: off shows the bodyweight plans, on adds the bodyweight-and-dumbbell ones */}
+            <Press onPress={() => setPrefs((pr) => { pr.planDb = !pr.planDb; })} to={0.98} style={styles.dbToggle} accessibilityRole="switch" accessibilityState={{ checked: !!prefs.planDb }} accessibilityLabel={R_.includeDb}>
+              <View style={styles.todayIc}><Dumbbell size={16} color={EMBER} strokeWidth={2.2} /></View>
+              <View style={{ flex: 1, gap: 1 }}>
+                <Txt size={15} font="semibold">{R_.includeDb}</Txt>
+                <Txt size={12} color={colors.muted}>{prefs.planDb ? R_.includeDbOn : R_.includeDbOff}</Txt>
+              </View>
+              <View style={[styles.swTrack, prefs.planDb && styles.swOn]}><View style={[styles.swKnob, prefs.planDb && { transform: [{ translateX: 20 }] }]} /></View>
+            </Press>
+            {shownPlans.map((p, i) => <CuratedCard key={p.name} p={p} i={100 + i} w={Math.min(width, 560) - 40} onPress={() => { setPlansAll(false); setTimeout(() => setOpenPlan(p), 250); }} />)}
           </View>
         </Sheet>
       ) : null}
@@ -1345,6 +1355,10 @@ const styles = StyleSheet.create({
   wkChipOn: { backgroundColor: 'rgba(255,91,46,0.14)', borderColor: EMBER },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0B0B0D' },
   dayRowOn: { borderColor: EMBER, backgroundColor: 'rgba(255,91,46,0.08)' },
+  dbToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingRight: 14, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginBottom: 4 },
+  swTrack: { width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: 'rgba(255,255,255,0.16)' },
+  swOn: { backgroundColor: EMBER },
+  swKnob: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFFFFF' },
   dayDoneTick: { width: 24, height: 24, borderRadius: 12, backgroundColor: EMBER, alignItems: 'center', justifyContent: 'center' },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
   goalCard: { gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },

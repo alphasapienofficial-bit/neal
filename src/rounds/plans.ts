@@ -25,6 +25,15 @@ export const CURATED: CuratedPlan[] = [
   { name: 'Strength Endurance', weeks: 8, level: 'Advanced', focus: 'both', db: true },
   { name: 'Advanced Fat Loss', weeks: 6, level: 'Advanced', focus: 'fat' },
   { name: 'Push-Pull Strength', weeks: 10, level: 'Advanced', focus: 'strength', db: true },
+  // bodyweight plus dumbbells
+  { name: 'Dumbbell Fat Burn', weeks: 4, level: 'Beginner', focus: 'fat', db: true },
+  { name: 'Beginner Dumbbell Strength', weeks: 6, level: 'Beginner', focus: 'strength', db: true },
+  { name: 'Sculpt & Burn', weeks: 6, level: 'All levels', focus: 'both', db: true },
+  { name: 'Dumbbell HIIT', weeks: 4, level: 'Intermediate', focus: 'fat', db: true },
+  { name: 'Dumbbell Full Body', weeks: 6, level: 'Intermediate', focus: 'strength', db: true },
+  { name: 'Arms & Shoulders Builder', weeks: 6, level: 'Intermediate', focus: 'strength', db: true },
+  { name: 'Dumbbell Shred', weeks: 6, level: 'Advanced', focus: 'fat', db: true },
+  { name: 'Power & Conditioning', weeks: 8, level: 'Advanced', focus: 'both', db: true },
 ];
 
 // card colours by focus: top-left tint, bottom-right shade, outline
@@ -82,11 +91,12 @@ export function schedule(p: CuratedPlan): Session[][] {
   const perWeek = beginner ? 3 : 4;
   const s = beginner ? 30 : adv ? 45 : 40; // seconds per move
   const [n0, n1] = beginner ? [3, 6] : adv ? [5, 10] : [4, 8]; // rounds in week 1 and in the last week
-  const pool = (slot: Slot) => {
+  // Bodyweight plans use bodyweight moves only. Dumbbell plans mix the two in every session: the 1st and
+  // 3rd moves use dumbbells, the 2nd and 4th bodyweight.
+  const pool = (slot: Slot, j: number) => {
     const bw = BW[slot].filter((e) => !beginner || !HARD.has(e));
-    if (!p.db) return bw;
-    const d = DB[slot].filter((e) => !beginner || !HARD.has(e));
-    return slot === 'cardio' ? [...d, ...bw] : d; // dumbbell plans: weights first, bodyweight cardio to mix in
+    if (!p.db || j % 2 === 1) return bw;
+    return DB[slot].filter((e) => !beginner || !HARD.has(e));
   };
   let seed = hash(p.name);
   const out: Session[][] = [];
@@ -97,7 +107,7 @@ export function schedule(p: CuratedPlan): Session[][] {
       const day = DAYS[p.focus][d % 4];
       const used = new Set<string>();
       const ex = day.slots.map((slot, j) => {
-        const list = pool(slot);
+        const list = pool(slot, j);
         let k = (seed + w * 3 + d * 5 + j * 7) % list.length;
         while (used.has(list[k])) k = (k + 1) % list.length;
         used.add(list[k]);
