@@ -107,6 +107,35 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
   );
 }
 
+// The plan card's scene: the plan's colour deepening downwards, a warm sun setting behind a ridge at the
+// top right, and an ember glow rising behind the button.
+function HeroScene({ w, h, tint }: { w: number; h: number; tint: [string, string, string] }) {
+  const sx = w * 0.82, sy = 108, r = Math.min(46, w * 0.13);
+  const ridge = `M ${w * 0.42} ${sy + 78} C ${w * 0.56} ${sy + 64}, ${w * 0.66} ${sy + 40}, ${w * 0.78} ${sy - 2} L ${w * 0.84} ${sy + 4} C ${w * 0.9} ${sy + 14}, ${w * 0.96} ${sy + 18}, ${w + 2} ${sy + 22} L ${w + 2} ${sy + 150} L ${w * 0.42} ${sy + 150} Z`;
+  return (
+    <Svg width={w} height={h}>
+      <Defs>
+        <LinearGradient id="hsBg" x1="0" y1="0" x2="0.6" y2="1">
+          <Stop offset="0" stopColor={tint[0]} stopOpacity="0.95" /><Stop offset="0.5" stopColor={tint[1]} /><Stop offset="1" stopColor="#0A0710" />
+        </LinearGradient>
+        <RadialGradient id="hsSunGlow" gradientUnits="userSpaceOnUse" cx={sx} cy={sy} r={r * 3.2}>
+          <Stop offset="0" stopColor="#FF7A3D" stopOpacity="0.55" /><Stop offset="0.5" stopColor="#FF5B2E" stopOpacity="0.15" /><Stop offset="1" stopColor="#FF5B2E" stopOpacity="0" />
+        </RadialGradient>
+        <LinearGradient id="hsSun" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#FFD27A" /><Stop offset="0.6" stopColor="#FF9A45" /><Stop offset="1" stopColor="#FF5B2E" /></LinearGradient>
+        <LinearGradient id="hsRidge" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={tint[0]} /><Stop offset="0.55" stopColor={tint[1]} stopOpacity="0.85" /><Stop offset="1" stopColor={tint[1]} stopOpacity="0" /></LinearGradient>
+        <LinearGradient id="hsEdge" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#FF8A4C" stopOpacity="0" /><Stop offset="0.75" stopColor="#FF8A4C" stopOpacity="0.9" /><Stop offset="1" stopColor="#FF8A4C" stopOpacity="0.2" /></LinearGradient>
+        <RadialGradient id="hsLow" cx="50%" cy="100%" rx="65%" ry="38%"><Stop offset="0" stopColor="#FF5B2E" stopOpacity="0.32" /><Stop offset="1" stopColor="#FF5B2E" stopOpacity="0" /></RadialGradient>
+      </Defs>
+      <Rect x={0} y={0} width={w} height={h} fill="url(#hsBg)" />
+      <Rect x={0} y={0} width={w} height={h} fill="url(#hsSunGlow)" />
+      <Circle cx={sx} cy={sy} r={r} fill="url(#hsSun)" />
+      <Path d={ridge} fill="url(#hsRidge)" />
+      <Path d={`M ${w * 0.42} ${sy + 78} C ${w * 0.56} ${sy + 64}, ${w * 0.66} ${sy + 40}, ${w * 0.78} ${sy - 2} L ${w * 0.84} ${sy + 4} C ${w * 0.9} ${sy + 14}, ${w * 0.96} ${sy + 18}, ${w + 2} ${sy + 22}`} stroke="url(#hsEdge)" strokeWidth={1.4} fill="none" />
+      <Rect x={0} y={0} width={w} height={h} fill="url(#hsLow)" />
+    </Svg>
+  );
+}
+
 // Curated Plans, full screen: back, the title, No equipment / Dumbbells tabs, then the plans of that tab
 function PlansList({ db, onTab, onClose, card }: { db: boolean; onTab: (db: boolean) => void; onClose: () => void; card: (p: CuratedPlan, i: number, w: number) => React.ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -380,7 +409,8 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const [plansAll, setPlansAll] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
   const shownPlans = CURATED.filter((p) => !!p.db === !!prefs.planDb); // the tab last picked in Curated Plans: No equipment or Dumbbells // this week's days, from the chip on home
-  const innerW = Math.min(width - 40, 520) - 36; // inside the plan card
+  const innerW = Math.min(width - 40, 520) - 40; // inside the plan card
+  const [heroBox, setHeroBox] = useState({ w: 0, h: 0 });
   const weekDone = weekKeys().filter((k) => roundsOn(gym, k).length > 0 || walksOn(gym, k).length > 0).length;
   const [openPlan, setOpenPlan] = useState<CuratedPlan | null>(null);
   const [loading, setLoading] = useState(false);
@@ -389,6 +419,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   useEffect(() => { onFull?.(back || !!openPlan || plansAll); }, [back, openPlan, plansAll, onFull]); // full screen (no nav) for plan screens
   const planKey = useRef<string | null>(null); // the curated session under way, ticked off when all its rounds are done
   const followed = CURATED.find((p) => p.name === prefs.plan?.name) || null;
+  const heroTint = ART[followed?.focus || 'fat']; // the plan card takes the colour of the plan you follow (violet when none)
   const nextUp = followed ? schedule(followed).flat().find((x) => !prefs.plan!.done[x.key]) || null : null;
   const startPlan = (p: CuratedPlan, x: Session) => {
     if (planLocked(p, pro) || (!pro && x.ex.some((e) => WEIGHT[e]))) { openPro(R_.proPlans); return; }
@@ -528,20 +559,18 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         <ScrollView style={{ flex: 1, width: '100%' }} contentContainerStyle={[styles.homeList, { paddingBottom: bottom + 8 }]} showsVerticalScrollIndicator={false}>
           {/* the plan card: the plan you follow and what's next, with Start Workout inside it
               (Select a plan when you aren't following one) */}
-          <View style={styles.hero}>
-            {/* an ember glow from the top right */}
+          <View style={[styles.hero, { borderColor: heroTint[2] + '66' }]} onLayout={(e) => setHeroBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+            {/* the scene: the plan's colour, a setting sun behind a ridge at the top right, an ember glow below */}
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 25, overflow: 'hidden' }]}>
-              <Svg width="100%" height="100%">
-                <Defs>
-                  <RadialGradient id="heroGlowTR" cx="100%" cy="0%" rx="75%" ry="60%"><Stop offset="0" stopColor={EMBER} stopOpacity="0.42" /><Stop offset="0.6" stopColor={EMBER} stopOpacity="0.08" /><Stop offset="1" stopColor={EMBER} stopOpacity="0" /></RadialGradient>
-                </Defs>
-                <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroGlowTR)" />
-              </Svg>
+              {heroBox.w ? <HeroScene w={heroBox.w} h={heroBox.h} tint={heroTint} /> : null}
             </View>
             <Press onPress={() => (followed ? showPlan(followed) : setPlansAll(true))} to={0.99} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }} accessibilityLabel={followed ? `${R_.openPlan}: ${followed.name}` : R_.choosePlan}>
-              <View style={{ flex: 1, gap: 6, minWidth: 0 }}>
-                <Txt size={11.5} font="head" color={colors.muted} spacing={0.16}>{R_.heroEyebrow}</Txt>
-                <Txt size={fitSize(followed ? followed.name : R_.noPlan, innerW - 100, 21)} font="head" numberOfLines={2} lh={1.2}>{followed ? followed.name : R_.noPlan}</Txt>
+              <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
+                <View style={[styles.planPill, { borderColor: heroTint[2] + '40', backgroundColor: heroTint[2] + '1F' }]}>
+                  <Layers size={15} color={heroTint[2]} strokeWidth={2.4} />
+                  <Txt size={11.5} font="head" color={heroTint[2]} spacing={0.12}>{R_.heroEyebrow}</Txt>
+                </View>
+                <Txt size={fitSize(followed ? followed.name : R_.noPlan, innerW, 26)} font="head" numberOfLines={2} lh={1.15} spacing={-0.02} style={{ maxWidth: '92%' }}>{followed ? followed.name : R_.noPlan}</Txt>
                 {followed ? (
                   <View style={styles.nextChip}>
                     {nextUp ? <Play size={11} color={EMBER} fill={EMBER} /> : <Check size={12} color={EMBER} strokeWidth={3} />}
@@ -553,8 +582,9 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
             </Press>
             {/* today's calories burnt against the daily burn goal */}
             <View style={{ gap: 10, marginTop: 8 }} accessible accessibilityLabel={R_.goalBurnLine(fmtK(burntNow), fmtK(c.g))}>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-                <Txt size={20} font="head" lh={1.1}>{fmtK(burntNow)}</Txt>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Flame size={22} color={EMBER} strokeWidth={2.2} style={{ marginRight: 8 }} />
+                <Txt size={18} font="head" lh={1.1}>{fmtK(burntNow)}</Txt>
                 <Txt size={14} color={colors.muted} style={{ flex: 1, marginLeft: 6, marginBottom: 1 }}>{`/ ${fmtK(c.g)} kcal`}</Txt>
                 <Txt size={14} font="semibold">{`${Math.round(Math.min(1, burntNow / Math.max(1, c.g)) * 100)}%`}</Txt>
               </View>
@@ -580,7 +610,8 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
               </Svg>
                   <View style={styles.playDot}>{followed ? <Icon name="play" size={22} color={EMBER} /> : <Layers size={20} color={EMBER} strokeWidth={2.4} />}</View>
                   <View style={styles.pillSep} />
-                  <Txt size={Math.min(24, innerW * 0.07)} font="head" color="#000000" style={{ flex: 1, marginRight: 14 }} center numberOfLines={1}>{followed ? R_.startCap : R_.selectPlan}</Txt>
+                  <Txt size={Math.min(24, innerW * 0.07)} font="head" color="#000000" style={{ flex: 1 }} center numberOfLines={1}>{followed ? R_.startCap : R_.selectPlan}</Txt>
+                  <ChevronRight size={24} color="#000000" strokeWidth={2.6} style={{ marginRight: 6 }} />
                 </Press>
               </Breathe>
             </View>
@@ -1402,7 +1433,8 @@ const styles = StyleSheet.create({
   planWide: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, paddingLeft: 20, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
   planThumb: { width: 96, height: 96, borderRadius: 16, backgroundColor: '#0A0A0A' },
   breatheGlow: { position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, borderRadius: PILL_H / 2, boxShadow: '0px 12px 44px 2px rgba(255,91,46,0.75)' },
-  hero: { gap: 6, padding: 20, paddingBottom: 22, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,140,90,0.3)' },
+  hero: { gap: 8, padding: 20, paddingBottom: 22, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1.2, boxShadow: '0px 20px 50px -26px rgba(255,91,46,0.55)' },
+  planPill: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1 },
   heroLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
   todayCol: { gap: 5, alignItems: 'flex-start', paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.1)' },
   dayPill: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingTop: 10, paddingBottom: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
