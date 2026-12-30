@@ -48,29 +48,41 @@ const ON_PHOTO = '#FFF4E8';
 
 function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: number; onPress: () => void }) {
   const { profile } = useStore();
-  const [a, , line, ic] = FOCUS_TINT[p.focus];
+  const [a, b, line, ic] = FOCUS_TINT[p.focus];
   const Ic = p.focus === 'strength' ? Dumbbell : p.focus === 'fat' ? Flame : Zap;
   const photo = planPhoto(CURATED.indexOf(p), profile.sex);
-  const wide = !!w; // the full-width cards in View all: photo on the right, words on the left
-  return (
-    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: line }, wide ? { width: w, height: 128 } : null]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0A0A0A' }]} />
-      {photo ? <Image source={photo} resizeMode="cover" style={wide ? styles.photoWide : StyleSheet.absoluteFill} /> : null}
-      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Defs>
-          {wide ? (
-            <LinearGradient id={`pc${i}`} x1="0" y1="0" x2="1" y2="0"><Stop offset="0.38" stopColor={a} stopOpacity="1" /><Stop offset="0.62" stopColor={a} stopOpacity="0.35" /><Stop offset="1" stopColor={a} stopOpacity="0" /></LinearGradient>
-          ) : (
-            <LinearGradient id={`pc${i}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={a} stopOpacity="0.15" /><Stop offset="0.45" stopColor="#000000" stopOpacity="0.05" /><Stop offset="1" stopColor="#000000" stopOpacity="0.9" /></LinearGradient>
-          )}
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pc${i})`} />
-      </Svg>
-      <View style={styles.planIc}><Ic size={16} color={ic} strokeWidth={2.4} /></View>
-      <View style={{ flex: 1, justifyContent: 'flex-end', gap: 4, maxWidth: wide ? '58%' : undefined }}>
-        <Txt size={15.5} font="bold" lh={1.2} numberOfLines={2} color={ON_PHOTO}>{p.name}</Txt>
-        <Txt size={11.5} color="rgba(255,244,232,0.78)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
+  const wide = !!w; // View all: words on the left, a square photo on the right
+  const bg = (
+    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Defs><LinearGradient id={`pc${i}`} x1="0" y1="0" x2="0.8" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient></Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pc${i})`} />
+    </Svg>
+  );
+  const words = (
+    <View style={{ gap: 4 }}>
+      <Txt size={15} font="bold" lh={1.2} numberOfLines={2} color={ON_PHOTO}>{p.name}</Txt>
+      <Txt size={11.5} color="rgba(255,244,232,0.75)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
+    </View>
+  );
+  if (wide) return (
+    <Press onPress={onPress} to={0.97} style={[styles.planWide, { borderColor: line, width: w }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
+      {bg}
+      <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
+        <Ic size={20} color={ic} strokeWidth={2.4} />
+        {words}
       </View>
+      {photo ? <Image source={photo} resizeMode="cover" style={styles.planThumb} /> : null}
+    </Press>
+  );
+  return (
+    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: line }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
+      {bg}
+      {/* the photo on top, as it is, with nothing laid over it but the focus icon */}
+      <View style={styles.planPhotoBox}>
+        {photo ? <Image source={photo} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
+        <View style={styles.planIc}><Ic size={15} color={ic} strokeWidth={2.4} /></View>
+      </View>
+      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 10 }}>{words}</View>
     </Press>
   );
 }
@@ -1348,9 +1360,11 @@ const styles = StyleSheet.create({
   startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
-  planCard: { width: 150, height: 186, borderRadius: 22, overflow: 'hidden', borderWidth: 1, padding: 12 },
-  photoWide: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '55%' },
-  planIc: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
+  planCard: { width: 148, height: 208, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
+  planPhotoBox: { width: '100%', height: 128, backgroundColor: '#0A0A0A' },
+  planIc: { position: 'absolute', top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
+  planWide: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, paddingLeft: 16, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
+  planThumb: { width: 96, height: 96, borderRadius: 16, backgroundColor: '#0A0A0A' },
   breatheGlow: { position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, borderRadius: PILL_H / 2, boxShadow: '0px 12px 44px 2px rgba(255,91,46,0.75)' },
   hero: { gap: 6, padding: 18, paddingBottom: 22, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   heroLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },

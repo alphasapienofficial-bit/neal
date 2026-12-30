@@ -43,18 +43,16 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
           </Press>
           {/* the plan's card */}
           <View style={[styles.hero, { borderColor: line }]}>
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: b }]} />
-            {photo ? <Image source={photo} resizeMode="cover" style={styles.photo} /> : null}
             <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-              <Defs>
-                <LinearGradient id="planHero" x1="0" y1="0" x2="1" y2="0"><Stop offset="0.3" stopColor={a} stopOpacity="1" /><Stop offset="0.7" stopColor={a} stopOpacity="0.25" /><Stop offset="1" stopColor={a} stopOpacity="0" /></LinearGradient>
-                <LinearGradient id="planHeroB" x1="0" y1="0" x2="0" y2="1"><Stop offset="0.5" stopColor="#000000" stopOpacity="0" /><Stop offset="1" stopColor="#000000" stopOpacity="0.55" /></LinearGradient>
-              </Defs>
+              <Defs><LinearGradient id="planHero" x1="0" y1="0" x2="0.8" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient></Defs>
               <Rect x="0" y="0" width="100%" height="100%" fill="url(#planHero)" />
-              <Rect x="0" y="0" width="100%" height="100%" fill="url(#planHeroB)" />
             </Svg>
-            <Ic size={30} color={ic} strokeWidth={2.2} />
-            <Txt size={28} font="head" lh={1.15} spacing={-0.02} color="#FFF4E8" style={{ maxWidth: '70%' }}>{plan.name}</Txt>
+            {/* the plan's photo, as it is, top right */}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+              <Ic size={30} color={ic} strokeWidth={2.2} />
+              {photo ? <Image source={photo} resizeMode="cover" style={styles.photo} /> : null}
+            </View>
+            <Txt size={28} font="head" lh={1.15} spacing={-0.02} color="#FFF4E8" >{plan.name}</Txt>
             <Txt size={14} color="rgba(255,244,232,0.8)">{R_.planMetaLong(plan.weeks, plan.level, R_.focusName[plan.focus], !!plan.db)}</Txt>
             <Txt size={13.5} color="rgba(255,244,232,0.72)" lh={1.45}>{R_.focusAbout[plan.focus]}</Txt>
             <Press onPress={follow} to={0.97} style={[styles.follow, following && styles.following]} accessibilityLabel={following ? R_.planUnfollowA11y : R_.planFollow}>
@@ -109,8 +107,8 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
 
 const styles = StyleSheet.create({
   back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
-  hero: { borderRadius: 26, overflow: 'hidden', borderWidth: 1, padding: 20, gap: 10, minHeight: 300 },
-  photo: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '62%' },
+  hero: { borderRadius: 26, overflow: 'hidden', borderWidth: 1, padding: 20, gap: 10 },
+  photo: { width: 140, height: 140, borderRadius: 20, backgroundColor: '#0A0A0A' },
   follow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25, backgroundColor: '#FFFFFF', marginTop: 6 },
   following: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   sess: { gap: 12, padding: 16, borderRadius: 22, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },

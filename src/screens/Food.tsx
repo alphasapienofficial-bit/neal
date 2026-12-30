@@ -337,14 +337,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             {(['male', 'female'] as const).map((x) => {
               const on = sex === x;
               return (
-                <Press key={x} onPress={() => setSex(x)} to={0.97} style={[styles.obSex, { width: card, height: Math.round(card * 1.15) }, on && styles.obSexOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={G[x]}>
-                  <Image source={(x === 'male' ? MEN : WOMEN)[2]} resizeMode="cover" style={StyleSheet.absoluteFill} />
-                  <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-                    <Defs><LinearGradient id={`ob${x}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.5" stopColor="#000000" stopOpacity="0" /><Stop offset="1" stopColor="#000000" stopOpacity="0.85" /></LinearGradient></Defs>
-                    <Rect x="0" y="0" width="100%" height="100%" fill={`url(#ob${x})`} />
-                  </Svg>
-                  <View style={{ flex: 1, justifyContent: 'flex-end', flexDirection: 'row', alignItems: 'flex-end' }}>
-                    <Txt size={17} font="head" color="#FFF4E8" style={{ flex: 1 }}>{G[x]}</Txt>
+                <Press key={x} onPress={() => setSex(x)} to={0.97} style={[styles.obSex, { width: card }, on && styles.obSexOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={G[x]}>
+                  <View style={{ width: '100%', height: card, backgroundColor: '#0A0A0A' }}>
+                    <Image source={(x === 'male' ? MEN : WOMEN)[2]} resizeMode="cover" style={StyleSheet.absoluteFill} />
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12 }}>
+                    <Txt size={16} font="head" style={{ flex: 1 }}>{G[x]}</Txt>
                     <View style={[styles.obCheck, on && { backgroundColor: ACCENT.workout, borderColor: ACCENT.workout }]}>{on ? <Icon name="check" size={14} color="#000000" width={3} /> : null}</View>
                   </View>
                 </Press>
@@ -924,9 +922,9 @@ const styles = StyleSheet.create({
   gHero: { alignItems: 'center', paddingVertical: 10, gap: 0 },
   gEdit: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,91,46,0.45)' },
   gFacts: { flexDirection: 'row', flexWrap: 'wrap' },
-  obSex: { borderRadius: 24, overflow: 'hidden', padding: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0B0B0D' },
+  obSex: { borderRadius: 24, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0B0B0D' },
   obSexOn: { borderColor: ACCENT.workout },
-  obCheck: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: 'rgba(255,244,232,0.6)', alignItems: 'center', justifyContent: 'center' },
+  obCheck: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' },
   obFoot: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 14, gap: 10, backgroundColor: 'rgba(0,0,0,0.92)', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
   roRow: { flexDirection: 'row', alignItems: 'center', minHeight: 30 },
   embed: { gap: 14 },
