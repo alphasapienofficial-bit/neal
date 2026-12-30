@@ -30,7 +30,8 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
   const following = prefs.plan?.name === plan.name;
   const done = following ? prefs.plan!.done : {};
   const total = weeks.reduce((n, w) => n + w.length, 0), finished = Object.keys(done).length;
-  const follow = () => setPrefs((p) => { if (p.plan?.name !== plan.name) p.plan = { name: plan.name, at: Date.now(), done: {} }; });
+  // tap to follow; tap again to stop following
+  const follow = () => setPrefs((p) => { if (p.plan?.name === plan.name) delete p.plan; else p.plan = { name: plan.name, at: Date.now(), done: {} }; });
   return (
     <Portal>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
@@ -48,10 +49,11 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
             <Txt size={28} font="head" lh={1.15} spacing={-0.02}>{plan.name}</Txt>
             <Txt size={14} color="rgba(255,255,255,0.78)">{R_.planMetaLong(plan.weeks, plan.level, R_.focusName[plan.focus], !!plan.db)}</Txt>
             <Txt size={13.5} color="rgba(255,255,255,0.7)" lh={1.45}>{R_.focusAbout[plan.focus]}</Txt>
-            <Press onPress={follow} disabled={following} to={0.97} style={[styles.follow, following && styles.following]} accessibilityLabel={following ? R_.planFollowing : R_.planFollow}>
+            <Press onPress={follow} to={0.97} style={[styles.follow, following && styles.following]} accessibilityLabel={following ? R_.planUnfollowA11y : R_.planFollow}>
               {following ? <Check size={18} color="#FFFFFF" strokeWidth={2.6} /> : null}
               <Txt size={15} font="bold" color={following ? '#FFFFFF' : '#000000'}>{following ? R_.planFollowingN(finished, total) : R_.planFollow}</Txt>
             </Press>
+            {following ? <Txt size={12} color="rgba(255,255,255,0.6)" center>{R_.planTapUnfollow}</Txt> : null}
           </View>
 
           {weeks.map((w, wi) => (

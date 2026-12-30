@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, FlatList, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { ArrowRight, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
+import { ArrowRight, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
 import { goalReady } from '../screens/Food';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
@@ -14,7 +14,7 @@ import { WalkScreen } from '../components/workout/Walk';
 import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
-import { fmtK, today, weekKeys } from '../helpers/dates';
+import { fmtK, today, weekKeys, WEEK } from '../helpers/dates';
 import { useStore } from '../store';
 import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
@@ -441,30 +441,37 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         <ScrollView style={{ flex: 1, width: '100%' }} contentContainerStyle={[styles.homeList, { paddingBottom: bottom + 8 }]} showsVerticalScrollIndicator={false}>
           {/* the plan you're following, then today: workout time and rounds, and calories burnt against the daily goal */}
           <Press onPress={() => (followed ? setOpenPlan(followed) : setPlansAll(true))} to={0.98} style={styles.hero} accessibilityLabel={followed ? `${R_.heroEyebrow}: ${followed.name}` : `${R_.noPlan}. ${R_.noPlanSub}`}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+              <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
                 <Txt size={11.5} font="head" color={colors.muted} spacing={0.16}>{R_.heroEyebrow}</Txt>
-                <Txt size={20} font="head" numberOfLines={1}>{followed ? followed.name : R_.noPlan}</Txt>
-                <Txt size={13} color={colors.muted} numberOfLines={1}>{followed ? (nextUp ? R_.heroNext(nextUp.week, nextUp.day) : R_.heroDone) : R_.noPlanSub}</Txt>
+                <Txt size={19} font="head" numberOfLines={2} lh={1.2}>{followed ? followed.name : R_.noPlan}</Txt>
+                <Txt size={12.5} color={colors.muted} numberOfLines={1}>{followed ? (nextUp ? R_.heroNext(nextUp.week, nextUp.day) : R_.heroDone) : R_.noPlanSub}</Txt>
               </View>
-              <ChevronRight size={20} color={colors.fg} strokeWidth={2.4} />
+              {/* today, top right */}
+              <View style={styles.todayCol} accessible accessibilityLabel={`${R_.todayStatus}: ${roundsWord(now.n)}, ${Math.round(now.s / 60)} min, ${fmtK(burntNow)} kcal`}>
+                <Txt size={10.5} font="head" color={colors.muted} spacing={0.16}>{R_.todayStatus}</Txt>
+                {([[Layers, String(now.n), now.n === 1 ? R_.heroRound : R_.heroRounds], [Timer, String(Math.round(now.s / 60)), 'min'], [Flame, fmtK(burntNow), 'kcal']] as const).map(([Ic, v, u]) => (
+                  <View key={u} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ic size={13} color={EMBER} strokeWidth={2.4} />
+                    <Txt size={14} font="head">{v}<Txt size={11.5} color={colors.muted}>{' ' + u}</Txt></Txt>
+                  </View>
+                ))}
+              </View>
             </View>
             <View style={styles.heroLine} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-              <View style={{ gap: 2 }} accessible accessibilityLabel={`${R_.actTime}: ${Math.round(now.s / 60)} min`}>
-                <Txt size={20} font="head">{`${Math.round(now.s / 60)}`}<Txt size={12} color={colors.muted}>{' min'}</Txt></Txt>
-                <Txt size={11.5} color={colors.muted}>{R_.actTime}</Txt>
-              </View>
-              <View style={{ gap: 2 }} accessible accessibilityLabel={`${R_.roundsWordCap}: ${now.n}`}>
-                <Txt size={20} font="head">{String(now.n)}</Txt>
-                <Txt size={11.5} color={colors.muted}>{R_.roundsWordCap}</Txt>
-              </View>
-              <View style={{ flex: 1, gap: 7 }} accessible accessibilityLabel={R_.goalBurnLine(fmtK(burntNow), fmtK(c.g))}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
-                  <Flame size={14} color={EMBER} strokeWidth={2.4} />
-                  <Txt size={13} font="semibold">{fmtK(burntNow)}<Txt size={12} color={colors.muted}>{` / ${fmtK(c.g)} kcal`}</Txt></Txt>
-                </View>
-                <View style={styles.goalBar}><View style={[styles.goalFill, { width: `${Math.min(1, burntNow / Math.max(1, c.g)) * 100}%` }]} /></View>
+            {/* this week: a pill a day, ember with a tick on days you worked out */}
+            <View style={{ gap: 8 }}>
+              <Txt size={11.5} font="head" color={colors.muted} spacing={0.16}>{R_.thisWeekCaps}</Txt>
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {weekKeys().map((k, i) => {
+                  const did = roundsOn(gym, k).length > 0 || walksOn(gym, k).length > 0, isToday = k === today(), future = k > today();
+                  return (
+                    <View key={k} style={[styles.dayPill, did && styles.dayDid, isToday && !did && styles.dayToday, future && { opacity: 0.4 }]} accessible accessibilityLabel={`${WEEK[(i + 1) % 7]}${did ? ', ' + R_.workedOut : ''}`}>
+                      <Txt size={11} font="bold" color={did ? '#000000' : isToday ? colors.fg : colors.muted}>{WEEK[(i + 1) % 7].slice(0, 1)}</Txt>
+                      {did ? <Check size={12} color="#000000" strokeWidth={3} /> : <View style={[styles.dayDot, isToday && { backgroundColor: EMBER }]} />}
+                    </View>
+                  );
+                })}
               </View>
             </View>
           </Press>
@@ -542,7 +549,8 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
       {sessOpen ? <SessionSheet st={c.st || 100} level={c.l} rounds={sessRounds} mins={(l, st) => Math.max(1, Math.round((sessRounds(l, st) * perRound({ ...c, l }, kg).secs) / 60))} isPro={levelPro}
         kit={kitOf(c)} kitPro={!pro} onKit={(k) => (k && !pro ? openPro(R_.proWhy) : edit((x) => { if (x.e !== k) { x.e = k; x.b = 0; shuffle(x); } }))}
         onSt={(v) => edit((x) => { x.st = v; })} onLevel={(l) => (levelPro(l) ? openPro(R_.proWhy) : edit((x) => { if (x.l !== l) { x.l = l; x.b = 0; shuffle(x); } }))}
-        onNext={goSession} onWalk={() => { setSessOpen(false); setWalk(true); }} onClose={() => setSessOpen(false)} /> : null}
+        onNext={goSession} onWalk={() => { setSessOpen(false); setWalk(true); }} onClose={() => setSessOpen(false)}
+        plan={followed} done={prefs.plan?.done || {}} kg={kg} onPlan={(x) => { setSessOpen(false); if (followed) startPlan(followed, x); }} onPick={() => { setSessOpen(false); setTimeout(() => setPlansAll(true), 250); }} /> : null}
       {libOpen ? <LibrarySheet q={c.q || { ex: [], s: 30, n: 2 }} pro={pro} openPro={() => openPro(R_.proWhy)} onChange={(q) => edit((x) => { x.q = q; })} onClose={() => setLibOpen(false)} /> : null}
       {goalOpen ? <GoalSheet goal={c.g} onGoal={(g) => edit((x) => { x.g = g; })} onClose={() => setGoalOpen(false)} onHistory={() => { setGoalOpen(false); setHist(true); }} /> : null}
       {view === 'run' && R ? <RunView R={R} Q={Q} kg={kg} todayK={now.k} goalDay={c.g} stop={stop} waiting={waiting()} count={R.goal[R.i] ? count() : 0}
@@ -1134,7 +1142,10 @@ function GlowBar({ frac }: { frac: number }) {
 // Before a workout: how much to burn this session (100 to 800 kcal), the level and the rounds that makes; Next
 // starts it. Not in the mood: a walk or run instead.
 const LEVEL_NAMES = ['', 'Easy', 'Light', 'Steady', 'Strong', 'Intense'];
-function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt, onLevel, onNext, onWalk, onClose }: {
+// After Start Workout: Plan (the default) or Quick. Plan shows the plan you follow, its weeks and that
+// week's sessions, with the next one picked; Next starts it. Quick is the calories slider, equipment and level.
+function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt, onLevel, onNext, onWalk, onClose, plan, done, kg, onPlan, onPick }: {
+  plan: CuratedPlan | null; done: Record<string, string>; kg: number; onPlan: (x: Session) => void; onPick: () => void;
   st: number; level: number; rounds: (l: number, st: number) => number; mins: (l: number, st: number) => number; isPro: (l: number) => boolean;
   kit: number; kitPro: boolean; onKit: (k: number) => void;
   onSt: (v: number) => void; onLevel: (l: number) => void; onNext: (v: number) => void; onWalk: () => void; onClose: () => void;
@@ -1142,10 +1153,17 @@ function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt
   const [open, setOpen] = useState(false);
   const [v, setV] = useState(st); // while dragging, only this sheet updates; it's saved when you let go
   const n = rounds(level, v);
+  const [mode, setMode] = useState<'plan' | 'quick'>('plan');
+  const weeks = plan ? schedule(plan) : [];
+  const next = weeks.flat().find((x) => !done[x.key]) || weeks[0]?.[0] || null;
+  const [wk, setWk] = useState(next ? next.week - 1 : 0);
+  const [pick, setPick] = useState<string | null>(next ? next.key : null);
+  const chosen = weeks[wk]?.find((x) => x.key === pick) || weeks[wk]?.find((x) => !done[x.key]) || weeks[wk]?.[0] || null;
+  const canGo = mode === 'quick' || !!chosen;
   return (
-    <Sheet onClose={onClose} title={R_.sessQ} footer={
+    <Sheet onClose={onClose} title={mode === 'plan' ? R_.planSheetTitle : R_.sessQ} footer={
       <View style={{ gap: 14 }}>
-        <Press onPress={() => onNext(v)} to={0.97} style={styles.goBtn} accessibilityLabel={R_.nextBtn}>
+        <Press onPress={() => (mode === 'quick' ? onNext(v) : chosen ? onPlan(chosen) : onPick())} to={0.97} style={[styles.goBtn, !canGo && { opacity: 0.4 }]} disabled={!canGo} accessibilityLabel={R_.nextBtn}>
           <Txt size={18} font="headMed" color="#000000">{R_.nextBtn}</Txt>
           <Icon name="chev" size={18} color="#000000" />
         </Press>
@@ -1160,6 +1178,65 @@ function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt
       </View>
     }>
       <View style={{ gap: 18 }}>
+        <View style={styles.modeRow} accessibilityRole="tablist">
+          {(['plan', 'quick'] as const).map((m) => (
+            <Press key={m} onPress={() => setMode(m)} style={[styles.modeOpt, mode === m && styles.modeOnW]} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} accessibilityLabel={m === 'plan' ? R_.modePlan : R_.modeQuick}>
+              <Txt size={14.5} font="semibold" color={mode === m ? '#000000' : colors.fg}>{m === 'plan' ? R_.modePlan : R_.modeQuick}</Txt>
+            </Press>
+          ))}
+        </View>
+        {mode === 'plan' ? (
+          !plan ? (
+            <View style={[styles.dayRow, { flexDirection: 'column', alignItems: 'flex-start', gap: 6, padding: 18 }]}>
+              <Txt size={17} font="head">{R_.noPlan}</Txt>
+              <Txt size={13} color={colors.muted}>{R_.noPlanSub}</Txt>
+              <Press onPress={onPick} to={0.97} style={[styles.wkChip, styles.wkChipOn, { marginTop: 8 }]} accessibilityLabel={R_.choosePlan}>
+                <Txt size={14} font="semibold" color={EMBER}>{R_.choosePlan}</Txt>
+              </Press>
+            </View>
+          ) : (
+            <View style={{ gap: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Txt size={12} color={colors.muted}>{R_.heroEyebrow}</Txt>
+                  <Txt size={17} font="head" numberOfLines={1}>{plan.name}</Txt>
+                </View>
+                <Press onPress={onPick} hitSlop={8} style={styles.wkChip} accessibilityLabel={R_.changePlan}>
+                  <Txt size={13} font="semibold">{R_.change}</Txt>
+                </Press>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {weeks.map((w, i) => {
+                  const all = w.every((x) => done[x.key]);
+                  return (
+                    <Press key={i} onPress={() => { setWk(i); setPick(null); }} style={[styles.wkChip, i === wk && styles.wkChipOn]} accessibilityState={{ selected: i === wk }} accessibilityLabel={R_.planWeekN(i + 1)}>
+                      {all ? <Check size={14} color={EMBER} strokeWidth={3} /> : null}
+                      <Txt size={13.5} font="semibold" color={i === wk ? EMBER : colors.fg}>{R_.planWeekN(i + 1)}</Txt>
+                    </Press>
+                  );
+                })}
+              </ScrollView>
+              <View style={{ gap: 8 }}>
+                {(weeks[wk] || []).map((x) => {
+                  const on = chosen?.key === x.key, ok = !!done[x.key];
+                  const est = quickEst({ ex: x.ex, s: x.s, n: x.n }, kg);
+                  return (
+                    <Press key={x.key} onPress={() => setPick(x.key)} to={0.98} style={[styles.dayRow, on && styles.dayRowOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${R_.planDayN(x.day)}, ${x.name}`}>
+                      <View style={[styles.radio, on && { borderColor: EMBER }]}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: EMBER }} /> : null}</View>
+                      <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+                        <Txt size={15} font="semibold">{`${R_.planDayN(x.day)} · ${x.name}`}</Txt>
+                        <Txt size={12} color={colors.muted} numberOfLines={1}>{x.ex.join(' · ')}</Txt>
+                        <Txt size={12} color={colors.faint}>{R_.sessMeta(x.n, Math.max(1, Math.round(est.secs / 60)), fmtK(est.kcal), x.ex.some((e) => WEIGHT[e]))}</Txt>
+                      </View>
+                      {ok ? <View style={styles.dayDoneTick}><Check size={13} color="#000000" strokeWidth={3} /></View> : null}
+                    </Press>
+                  );
+                })}
+              </View>
+            </View>
+          )
+        ) : null}
+        {mode === 'quick' ? (<>
         <View style={{ alignItems: 'center', gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
             <Txt size={60} font="light">{String(v)}</Txt>
@@ -1212,6 +1289,7 @@ function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt
             ))}
           </View>
         ) : null}
+        </>) : null}
       </View>
     </Sheet>
   );
@@ -1231,6 +1309,20 @@ const styles = StyleSheet.create({
   breatheGlow: { position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, borderRadius: PILL_H / 2, boxShadow: '0px 12px 44px 2px rgba(255,91,46,0.75)' },
   hero: { gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   heroLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
+  todayCol: { gap: 5, alignItems: 'flex-start', paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.1)' },
+  dayPill: { flex: 1, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  dayDid: { backgroundColor: EMBER, borderColor: EMBER },
+  dayToday: { borderColor: 'rgba(255,91,46,0.6)' },
+  dayDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' },
+  modeRow: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  modeOpt: { flex: 1, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  modeOnW: { backgroundColor: '#F5F5F7' },
+  wkChip: { height: 38, paddingHorizontal: 14, borderRadius: 19, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  wkChipOn: { backgroundColor: 'rgba(255,91,46,0.14)', borderColor: EMBER },
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0B0B0D' },
+  dayRowOn: { borderColor: EMBER, backgroundColor: 'rgba(255,91,46,0.08)' },
+  dayDoneTick: { width: 24, height: 24, borderRadius: 12, backgroundColor: EMBER, alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
   goalCard: { gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   goalBar: { height: 10, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' },
   goalFill: { height: '100%', borderRadius: 99, backgroundColor: EMBER },
