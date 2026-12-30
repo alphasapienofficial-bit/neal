@@ -30,7 +30,7 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
   const cut = planCut(CURATED.indexOf(plan), profile.sex);
   const glow = ART[plan.focus][2];
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const PH = 320; // the cut-out's height on the plan card
+  const PH = Math.round((box.w || 340) * 0.78); // the cut-out's height: about three quarters of the card's width
   useBack(onClose, true);
   const weeks = schedule(plan);
   const [a, b, line, ic] = FOCUS_TINT[plan.focus];
@@ -51,20 +51,20 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
               then the name, chips for weeks, level and focus, what it's about, and Follow */}
           <View style={[styles.hero, { borderColor: glow + '80', boxShadow: `0px 18px 50px -18px ${glow}88` }]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
             <View style={[StyleSheet.absoluteFill, { borderRadius: 28, overflow: 'hidden' }]}>
-              {box.w ? <PlanBg focus={plan.focus} id="phero" w={box.w} h={box.h} from={0.62} to={0.3} /> : null}
+              {box.w ? <PlanBg focus={plan.focus} id="phero" w={box.w} h={box.h} glow /> : null}
             </View>
             {cut && box.w ? (
               <>
-                <Cutout source={cut} h={PH} style={{ right: -4, top: -56 }} />
+                <Cutout source={cut} h={PH} style={{ right: -14, top: -52 }} />
                 {/* the bottom of the picture melts into the card */}
-                <Svg width={box.w} height={110} style={{ position: 'absolute', left: 0, top: PH - 56 - 100 }} pointerEvents="none">
+                <Svg width={box.w} height={110} style={{ position: 'absolute', left: 0, top: PH - 52 - 100 }} pointerEvents="none">
                   <Defs><LinearGradient id="heroMelt" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={ART[plan.focus][1]} stopOpacity="0" /><Stop offset="0.75" stopColor={ART[plan.focus][1]} stopOpacity="0.92" /><Stop offset="1" stopColor={ART[plan.focus][1]} stopOpacity="0" /></LinearGradient></Defs>
                   <Rect x={0} y={0} width={box.w} height={110} fill="url(#heroMelt)" />
                 </Svg>
               </>
             ) : null}
             <View style={[styles.heroIc, { backgroundColor: glow + '26', borderColor: glow + '40' }]}><Ic size={28} color={glow} strokeWidth={2.2} /></View>
-            <Txt size={32} font="head" lh={1.12} spacing={-0.02} color="#FFF4E8" style={{ maxWidth: cut ? '58%' : '100%', minHeight: cut ? PH - 56 - 120 - 60 : undefined }}>{plan.name}</Txt>
+            <Txt size={34} font="head" lh={1.1} spacing={-0.02} color="#FFF4E8" style={{ maxWidth: cut ? '56%' : '100%', minHeight: cut ? Math.max(0, PH - 52 - 28 - 104) : undefined }}>{plan.name}</Txt>
             {!cut && photo ? <PhotoTop source={photo} w={140} h={140} style={styles.photo} /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {([[CalendarDays, R_.planWeeksChip(plan.weeks)], [ChartNoAxesColumnIncreasing, plan.level], [Ic, R_.focusName[plan.focus] + (plan.db ? ' · ' + R_.kitDb : '')]] as const).map(([C, t], k) => (

@@ -56,15 +56,15 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
   const cut = planCut(idx, profile.sex), photo = planPhoto(idx, profile.sex);
   const words = (big: boolean) => (
     <View style={{ gap: 4 }}>
-      <Txt size={big ? 19 : 15.5} font="head" lh={1.2} numberOfLines={2} color={ON_PHOTO}>{p.name}</Txt>
-      <Txt size={big ? 13 : 11.5} color="rgba(255,244,232,0.78)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
+      <Txt size={big ? 19 : 14} font="head" lh={1.2} numberOfLines={2} color={ON_PHOTO}>{p.name}</Txt>
+      <Txt size={big ? 13 : 10.5} color="rgba(255,244,232,0.78)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
     </View>
   );
   if (w) { // View all: words on the left, the person on the right
     const H = 132;
     return (
       <Press onPress={onPress} to={0.97} style={[styles.planWide, { borderColor: glow + '66', width: w, height: H }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
-        <PlanBg focus={p.focus} id={`pw${i}`} w={w} h={H} from={0.95} to={0.3} />
+        <PlanBg focus={p.focus} id={`pw${i}`} w={w} h={H} />
         {cut ? <Cutout source={cut} h={H + 22} style={{ right: 4, top: 4 }} />
           : photo ? <PhotoTop source={photo} w={110} h={H} style={{ position: 'absolute', right: 0, top: 0 }} /> : null}
         <View style={{ flex: 1, gap: 10, maxWidth: '60%', justifyContent: 'center' }}>
@@ -74,15 +74,15 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
       </Press>
     );
   }
-  const CW = 150, CH = 204;
+  const CW = 132, CH = 178;
   return (
     <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: glow + '66' }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
-      <PlanBg focus={p.focus} id={`ph${i}`} w={CW} h={CH} from={0.7} to={0.38} />
-      {cut ? <Cutout source={cut} h={196} style={{ left: Math.round((CW - 147) / 2), top: 26 }} />
+      <PlanBg focus={p.focus} id={`ph${i}`} w={CW} h={CH} />
+      {cut ? <Cutout source={cut} h={172} style={{ left: Math.round((CW - 129) / 2), top: 22 }} />
         : photo ? <Image source={photo} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
       <BottomFade id={`ph${i}`} w={CW} h={CH} from={0.45} />
-      <View style={{ position: 'absolute', top: 14, left: 14 }}><Ic size={22} color={glow} strokeWidth={2.4} /></View>
-      <View style={{ flex: 1, justifyContent: 'flex-end', padding: 14 }}>{words(false)}</View>
+      <View style={{ position: 'absolute', top: 12, left: 12 }}><Ic size={19} color={glow} strokeWidth={2.4} /></View>
+      <View style={{ flex: 1, justifyContent: 'flex-end', padding: 12 }}>{words(false)}</View>
     </Press>
   );
 }
@@ -512,7 +512,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
               <ArrowRight size={16} color={EMBER} strokeWidth={2.4} />
             </Press>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }} style={{ marginHorizontal: -20, flexGrow: 0 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20 }} style={{ marginHorizontal: -20, flexGrow: 0 }}>
             {shownPlans.slice(0, 6).map((p, i) => <CuratedCard key={p.name} p={p} i={i} onPress={() => setOpenPlan(p)} />)}
           </ScrollView>
 
@@ -1335,7 +1335,7 @@ const styles = StyleSheet.create({
   startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
-  planCard: { width: 150, height: 204, borderRadius: 24, overflow: 'hidden', borderWidth: 1.5 },
+  planCard: { width: 132, height: 178, borderRadius: 22, overflow: 'hidden', borderWidth: 1.5 },
   planPhotoBox: { width: '100%', height: 128, backgroundColor: '#0A0A0A' },
   planIc: { position: 'absolute', top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
   planWide: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, paddingLeft: 20, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
