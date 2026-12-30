@@ -81,7 +81,7 @@ function Main() {
       <Backdrop />
       {ready ? (
         <>
-          {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} onStats={() => setHistOpen((n) => n + 1)} />}
+          {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} />}
           <Animated.View style={styles.body}>
             <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace} onDetails={() => setGoalOpen(true)} history={histOpen} onTab={go} onFull={setSetupFull} /></View>
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} budget={budgetOpen} visible={tab === 'food'} bottom={bottom + 50} onWorkout={() => setTab('workout')} /></View>

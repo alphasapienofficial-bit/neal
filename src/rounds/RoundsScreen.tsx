@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, FlatList, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { ArrowRight, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
+import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
 import { goalReady } from '../screens/Food';
 import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
@@ -299,6 +299,8 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const goalTxt = goalReady(profile) ? R_.losePerWeek(String(perWeek)) : R_.setGoal;
   useEffect(() => { if (history) setHist(true); }, [history]);
   const [plansAll, setPlansAll] = useState(false);
+  const innerW = Math.min(width - 40, 520) - 36; // inside the plan card
+  const weekDone = weekKeys().filter((k) => roundsOn(gym, k).length > 0 || walksOn(gym, k).length > 0).length;
   const [openPlan, setOpenPlan] = useState<CuratedPlan | null>(null);
   const planKey = useRef<string | null>(null); // the curated session under way, ticked off when all its rounds are done
   const followed = CURATED.find((p) => p.name === prefs.plan?.name) || null;
@@ -439,49 +441,31 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
           curated plans (empty for now), then your goal. Kept outside the flipping view so nothing warps. */}
       {!back ? (
         <ScrollView style={{ flex: 1, width: '100%' }} contentContainerStyle={[styles.homeList, { paddingBottom: bottom + 8 }]} showsVerticalScrollIndicator={false}>
-          {/* the plan you're following, then today: workout time and rounds, and calories burnt against the daily goal */}
-          <Press onPress={() => (followed ? setOpenPlan(followed) : setPlansAll(true))} to={0.98} style={styles.hero} accessibilityLabel={followed ? `${R_.heroEyebrow}: ${followed.name}` : `${R_.noPlan}. ${R_.noPlanSub}`}>
+          {/* the plan card: the plan you follow and what's next, with Start Workout inside it
+              (Select a plan when you aren't following one) */}
+          <View style={styles.hero}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
                 <Txt size={11.5} font="head" color={colors.muted} spacing={0.16}>{R_.heroEyebrow}</Txt>
-                <Txt size={19} font="head" numberOfLines={2} lh={1.2}>{followed ? followed.name : R_.noPlan}</Txt>
-                <Txt size={12.5} color={colors.muted} numberOfLines={1}>{followed ? (nextUp ? R_.heroNext(nextUp.week, nextUp.day) : R_.heroDone) : R_.noPlanSub}</Txt>
+                <Txt size={21} font="head" numberOfLines={2} lh={1.2}>{followed ? followed.name : R_.noPlan}</Txt>
+                <Txt size={13} color={colors.muted} numberOfLines={1}>{followed ? (nextUp ? R_.heroNext(nextUp.week, nextUp.day) : R_.heroDone) : R_.noPlanSub}</Txt>
               </View>
-              <View style={styles.heroGo}><ArrowRight size={20} color="#000000" strokeWidth={2.6} /></View>
+              <Press onPress={() => (followed ? setOpenPlan(followed) : setPlansAll(true))} hitSlop={8} to={0.94} style={styles.heroGo} accessibilityLabel={followed ? `${R_.openPlan}: ${followed.name}` : R_.choosePlan}>
+                <ChevronRight size={22} color={EMBER} strokeWidth={2.6} />
+              </Press>
             </View>
-            <View style={styles.heroLine} />
-            {/* this week: a pill a day, ember with a tick on days you worked out */}
-            <View style={{ gap: 8 }}>
-              <Txt size={11.5} font="head" color={colors.muted} spacing={0.16}>{R_.thisWeekCaps}</Txt>
-              <View style={{ flexDirection: 'row', gap: 6 }}>
-                {weekKeys().map((k) => {
-                  const did = roundsOn(gym, k).length > 0 || walksOn(gym, k).length > 0, isToday = k === today(), future = k > today();
-                  const d = new Date(k + 'T12:00:00');
-                  return (
-                    <View key={k} style={[styles.dayPill, isToday && styles.dayToday, future && { opacity: 0.45 }]} accessible accessibilityLabel={`${WEEK[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${did ? ', ' + R_.workedOut : ''}`}>
-                      <Txt size={10.5} font="semibold" color={isToday ? EMBER : colors.muted}>{WEEK[d.getDay()]}</Txt>
-                      <Txt size={16} font="head" color={isToday ? colors.fg : colors.fg}>{String(d.getDate())}</Txt>
-                      <Txt size={10} color={colors.faint}>{MON[d.getMonth()]}</Txt>
-                      <View style={[styles.dayRing, did && styles.dayRingDone]} />
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          </Press>
-
-          <View style={styles.startWrap}>
-            {/* the glowing arc above the button */}
-            <Svg width={Math.min(width - 40, 520)} height={86} style={StyleSheet.absoluteFill} pointerEvents="none">
-              <Defs>
-                <LinearGradient id="hArc" x1="0" y1="0" x2="1" y2="0">
-                  <Stop offset="0" stopColor={EMBER} stopOpacity="0" /><Stop offset="0.5" stopColor="#FFB08F" stopOpacity="1" /><Stop offset="1" stopColor={EMBER} stopOpacity="0" />
-                </LinearGradient>
-              </Defs>
-              <Path d={`M${Math.min(width - 40, 520) * 0.12} 86 Q ${Math.min(width - 40, 520) / 2} -24 ${Math.min(width - 40, 520) * 0.88} 86`} stroke="url(#hArc)" strokeWidth={1.6} fill="none" />
-            </Svg>
-            <Breathe>
-            <Press onPress={startSession} to={0.97} style={styles.startPill} accessibilityLabel={R_.start}>
+            <View style={[styles.startWrap, { width: innerW }]}>
+              {/* the glowing arc above the button */}
+              <Svg width={innerW} height={70} style={StyleSheet.absoluteFill} pointerEvents="none">
+                <Defs>
+                  <LinearGradient id="hArc" x1="0" y1="0" x2="1" y2="0">
+                    <Stop offset="0" stopColor={EMBER} stopOpacity="0" /><Stop offset="0.5" stopColor="#FFB08F" stopOpacity="0.9" /><Stop offset="1" stopColor={EMBER} stopOpacity="0" />
+                  </LinearGradient>
+                </Defs>
+                <Path d={`M${innerW * 0.18} 70 Q ${innerW / 2} -6 ${innerW * 0.82} 70`} stroke="url(#hArc)" strokeWidth={1.6} fill="none" />
+              </Svg>
+              <Breathe>
+                <Press onPress={followed ? startSession : () => setPlansAll(true)} to={0.97} style={styles.startPill} accessibilityLabel={followed ? R_.start : R_.selectPlan}>
               <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
                 <Defs>
                   <LinearGradient id="hPill" x1="0" y1="0" x2="1" y2="1">
@@ -495,21 +479,36 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
                 <Rect x="0" y="0" width="100%" height="100%" rx={PILL_H / 2} fill="url(#hPillShine)" />
                 <Rect x="0.75" y="0.75" width="99.6%" height="98.5%" rx={PILL_H / 2} fill="none" stroke="#FFD2B0" strokeOpacity={0.55} strokeWidth={1.5} />
               </Svg>
-              <View style={styles.playDot}><Icon name="play" size={22} color={EMBER} /></View>
-              <Txt size={Math.min(26, (width - 40) * 0.068)} font="head" color="#000000" style={{ flex: 1 }} center numberOfLines={1}>{R_.startCap}</Txt>
-              <ArrowRight size={24} color="#000000" strokeWidth={2.4} style={{ marginRight: 6 }} />
-            </Press>
-            </Breathe>
+                  <View style={styles.playDot}>{followed ? <Icon name="play" size={22} color={EMBER} /> : <Layers size={20} color={EMBER} strokeWidth={2.4} />}</View>
+                  <Txt size={Math.min(24, innerW * 0.07)} font="head" color="#000000" style={{ flex: 1, marginRight: 14 }} center numberOfLines={1}>{followed ? R_.startCap : R_.selectPlan}</Txt>
+                </Press>
+              </Breathe>
+            </View>
           </View>
 
-          {/* today, in three pills */}
-          <View style={styles.todayRow} accessible accessibilityLabel={`${R_.todayStatus}: ${roundsWord(now.n)}, ${Math.round(now.s / 60)} min, ${fmtK(burntNow)} kcal`}>
-            {([[Layers, String(now.n), now.n === 1 ? R_.heroRound : R_.heroRounds], [Timer, String(Math.round(now.s / 60)), 'min'], [Flame, fmtK(burntNow), 'kcal']] as const).map(([Ic, v, u]) => (
-              <View key={u} style={styles.todayPill}>
-                <View style={styles.todayIc}><Ic size={15} color={EMBER} strokeWidth={2.4} /></View>
-                <Txt size={15} font="head" numberOfLines={1} style={{ flexShrink: 1 }}>{v}<Txt size={11.5} color={colors.muted}>{' ' + u}</Txt></Txt>
+          {/* today and this week: rounds and minutes, the days you worked out this week, calories burnt */}
+          <View style={styles.todayRow}>
+            <View style={styles.todayPill} accessible accessibilityLabel={`${R_.todayStatus}: ${roundsWord(now.n)}, ${Math.round(now.s / 60)} min`}>
+              <View style={styles.todayIc}><Layers size={15} color={EMBER} strokeWidth={2.4} /></View>
+              <View style={{ flexShrink: 1, minWidth: 0 }}>
+                <Txt size={14} font="head" numberOfLines={1}>{`${now.n} `}<Txt size={11.5} color={colors.muted}>{now.n === 1 ? R_.heroRound : R_.heroRounds}</Txt></Txt>
+                <Txt size={11.5} color={colors.muted} numberOfLines={1}>{`${Math.round(now.s / 60)} min`}</Txt>
               </View>
-            ))}
+            </View>
+            <Press onPress={() => setHist(true)} to={0.96} style={styles.todayPill} accessibilityLabel={`${R_.thisWeekWord}: ${R_.weekDays(weekDone)}. ${R_.history}`}>
+              <View style={styles.todayIc}><CalendarDays size={15} color={EMBER} strokeWidth={2.4} /></View>
+              <View style={{ flexShrink: 1, minWidth: 0 }}>
+                <Txt size={14} font="head" numberOfLines={1}>{`${weekDone}`}<Txt size={11.5} color={colors.muted}>{' / 7'}</Txt></Txt>
+                <Txt size={11.5} color={colors.muted} numberOfLines={1}>{R_.thisWeekWord}</Txt>
+              </View>
+            </Press>
+            <View style={styles.todayPill} accessible accessibilityLabel={`${fmtK(burntNow)} kcal ${R_.actBurntShort}`}>
+              <View style={styles.todayIc}><Flame size={15} color={EMBER} strokeWidth={2.4} /></View>
+              <View style={{ flexShrink: 1, minWidth: 0 }}>
+                <Txt size={14} font="head" numberOfLines={1}>{fmtK(burntNow)}</Txt>
+                <Txt size={11.5} color={colors.muted} numberOfLines={1}>kcal</Txt>
+              </View>
+            </View>
           </View>
 
           {/* curated plans: empty cards for now, to be filled later */}
@@ -1305,22 +1304,22 @@ const styles = StyleSheet.create({
   homeList: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 6, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
   statRow: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  startWrap: { height: PILL_H + 40, justifyContent: 'flex-end', alignItems: 'center', marginTop: 4 },
+  startWrap: { height: PILL_H + 34, justifyContent: 'flex-end', alignItems: 'center', marginTop: 4 },
   startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
   planCard: { width: 156, height: 132, borderRadius: 22, overflow: 'hidden', borderWidth: 1, padding: 14 },
   breatheGlow: { position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, borderRadius: PILL_H / 2, boxShadow: '0px 12px 44px 2px rgba(255,91,46,0.75)' },
-  hero: { gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  hero: { gap: 6, padding: 18, paddingBottom: 22, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   heroLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
   todayCol: { gap: 5, alignItems: 'flex-start', paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.1)' },
   dayPill: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingTop: 10, paddingBottom: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   dayToday: { borderColor: 'rgba(255,91,46,0.65)', backgroundColor: 'rgba(255,91,46,0.08)' },
   dayRing: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.6, borderColor: 'rgba(255,255,255,0.35)', marginTop: 6 },
   dayRingDone: { backgroundColor: EMBER, borderColor: EMBER },
-  heroGo: { width: 42, height: 42, borderRadius: 21, backgroundColor: EMBER, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 16px -2px rgba(255,91,46,0.55)' },
-  todayRow: { flexDirection: 'row', gap: 8, marginTop: -4 },
-  todayPill: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingLeft: 6, paddingRight: 12, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  heroGo: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,91,46,0.12)', borderWidth: 1, borderColor: 'rgba(255,91,46,0.28)', alignItems: 'center', justifyContent: 'center' },
+  todayRow: { flexDirection: 'row', gap: 8 },
+  todayPill: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, height: 54, paddingLeft: 7, paddingRight: 10, borderRadius: 27, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   todayIc: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,91,46,0.14)' },
   modeRow: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   modeOpt: { flex: 1, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
