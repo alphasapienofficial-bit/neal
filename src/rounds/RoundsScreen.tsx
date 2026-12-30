@@ -6,9 +6,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, FlatList, Image, NativeModules, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { ArrowLeft, ArrowRight, CalendarDays, Play, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, CalendarDays, Lock, Play, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
 import { goalReady } from '../screens/Food';
-import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
+import { CURATED, CuratedPlan, FOCUS_TINT, planLocked, schedule, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
 import { Loader } from '../components/Loader';
 import { planCut, planPhoto } from './planImages';
@@ -51,7 +51,8 @@ const PILL_H = 88;
 const ON_PHOTO = '#FFF4E8';
 
 function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: number; onPress: () => void }) {
-  const { profile } = useStore();
+  const { profile, pro } = useStore();
+  const lock = planLocked(p, pro) ? <View style={styles.proBadge}><Lock size={11} color="#000000" strokeWidth={2.8} /><Txt size={10} font="bold" color="#000000">PRO</Txt></View> : null;
   const Ic = p.focus === 'strength' ? Dumbbell : p.focus === 'fat' ? Flame : Zap;
   const glow = ART[p.focus][2];
   const idx = CURATED.indexOf(p);
@@ -70,7 +71,7 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
         {cut ? <Cutout source={cut} h={H + 22} style={{ right: 4, top: 4 }} />
           : photo ? <PhotoTop source={photo} w={110} h={H} style={{ position: 'absolute', right: 0, top: 0 }} /> : null}
         <View style={{ flex: 1, gap: 10, maxWidth: '60%', justifyContent: 'center' }}>
-          <Ic size={24} color={glow} strokeWidth={2.4} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Ic size={24} color={glow} strokeWidth={2.4} />{lock}</View>
           {words(true)}
         </View>
       </Press>
@@ -100,6 +101,7 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pf${i})`} />
       </Svg>
       <View style={[styles.planIcBadge, { borderColor: glow + '55' }]}><Ic size={15} color={glow} strokeWidth={2.4} /></View>
+      {lock ? <View style={{ position: 'absolute', top: 12, right: 10 }}>{lock}</View> : null}
       <View style={{ flex: 1, justifyContent: 'flex-end', padding: 12 }}>{words(false)}</View>
     </Press>
   );
@@ -389,7 +391,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const followed = CURATED.find((p) => p.name === prefs.plan?.name) || null;
   const nextUp = followed ? schedule(followed).flat().find((x) => !prefs.plan!.done[x.key]) || null : null;
   const startPlan = (p: CuratedPlan, x: Session) => {
-    if (!pro && x.ex.some((e) => WEIGHT[e])) { openPro(R_.proWhy); return; }
+    if (planLocked(p, pro) || (!pro && x.ex.some((e) => WEIGHT[e]))) { openPro(R_.proPlans); return; }
     setPrefs((pr) => { if (pr.plan?.name !== p.name) pr.plan = { name: p.name, at: Date.now(), done: {} }; });
     const q = { ex: [...x.ex], s: x.s, n: x.n };
     custom.current = q; planKey.current = x.key;
@@ -623,7 +625,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} onShuffle={runShuffle} onNext={() => { go1(); }} goal={Q ? Q.goal : c.st || 100} /> : null}
       {view === 'done' && Q ? <DoneView Q={Q} rest={!!w.rest} onAgain={begin} onDone={leave} /> : null}
       {hist ? <HistorySheet data={data} onClose={() => setHist(false)} /> : null}
-      {openPlan ? <PlanScreen plan={openPlan} kg={kg} onClose={() => setOpenPlan(null)} onStart={(x) => startPlan(openPlan, x)} /> : null}
+      {openPlan ? <PlanScreen plan={openPlan} kg={kg} locked={planLocked(openPlan, pro)} onClose={() => setOpenPlan(null)} onStart={(x) => startPlan(openPlan, x)} /> : null}
       {loading ? <Loader label={R_.loadingPlan} /> : null}
       {weekOpen ? (
         <Sheet onClose={() => setWeekOpen(false)} eyebrow={R_.weekDays(weekDone).toUpperCase()} title={R_.thisWeekWord}>
@@ -1418,6 +1420,7 @@ const styles = StyleSheet.create({
   wkChipOn: { backgroundColor: 'rgba(255,91,46,0.14)', borderColor: EMBER },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0B0B0D' },
   dayRowOn: { borderColor: EMBER, backgroundColor: 'rgba(255,91,46,0.08)' },
+  proBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 10, backgroundColor: '#FFC44D' },
   nextChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: 'rgba(255,91,46,0.12)', borderWidth: 1, borderColor: 'rgba(255,91,46,0.3)' },
   heroBar: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
   heroFill: { height: '100%', borderRadius: 5, backgroundColor: EMBER },

@@ -84,6 +84,11 @@ export function TopBar({ tab, onTab, onMenu }: { tab: Tab; onTab: (t: Tab) => vo
             <Icon name="bowl" size={16} color="#4ADE80" />
             <Txt size={13} font="semibold">{content.cal.exploreShort}</Txt>
           </Press>
+        ) : tab === 'settings' ? (
+          <Press onPress={() => onTab('workout')} to={0.95} style={[styles.exploreBtn, { backgroundColor: 'rgba(255,255,255,0.06)', borderColor: 'rgba(255,255,255,0.16)' }]} accessibilityLabel={content.navShort.home}>
+            <Icon name="back" size={16} color={colors.fg} />
+            <Txt size={13} font="semibold">{content.navShort.home}</Txt>
+          </Press>
         ) : tab === 'recipes' ? (
           <Press onPress={() => onTab('food')} to={0.95} style={styles.exploreBtn} accessibilityLabel={content.cal.backToCal}>
             <Icon name="back" size={16} color={colors.fg} />

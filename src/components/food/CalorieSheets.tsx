@@ -1,5 +1,6 @@
 // Adding food to a meal, and setting your maintenance (type it, or a 4-step calculator).
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { FlashList } from '@shopify/flash-list';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
 import { Diet, DIET_CATS, DIET_NAMES, DIETS, FOOD_NAMES, FOODDB, inDiet } from '../../constants/foods';
@@ -24,15 +25,15 @@ type Pick = Diet | 'mine' | 'all';
 export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; onClose: () => void }) {
   const { food, setFood, toast } = useStore();
   const [diet, setDiet] = useState<Pick>((food.diet as Pick) || 'all');
-  const [more, setMore] = useState(1);
   const [q, setQ] = useState('');
   const [cName, setCName] = useState('');
   const [cKcal, setCKcal] = useState('');
   const [err, setErr] = useState('');
   const list = food.log[day]?.[meal] || [];
-  const countOf = (e: FoodEntry) => list.find((x) => (e.f && x.f === e.f) || (e.m && x.m === e.m))?.q || 0;
+  // how many servings of each item are already in this meal, by row key
+  const counts = useMemo(() => { const m: Record<string, number> = {}; list.forEach((x) => { m[x.f ? 'f' + x.f : 'm' + x.m] = x.q; }); return m; }, [list]);
 
-  const add = (e: FoodEntry, name: string) => {
+  const add = useCallback((e: FoodEntry, name: string) => {
     setFood((d) => {
       const dd = (d.log[day] = d.log[day] || {});
       const l = (dd[meal] = dd[meal] || []);
@@ -42,9 +43,9 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
       keys.slice(0, Math.max(0, keys.length - 180)).forEach((k) => delete d.log[k]);
     });
     toast(C.added(name));
-  };
+  }, [day, meal, setFood, toast]);
   // Take one serving back off this meal.
-  const remove = (e: FoodEntry) => {
+  const remove = useCallback((e: FoodEntry) => {
     setFood((d) => {
       const l = d.log[day]?.[meal];
       if (!l) return;
@@ -53,7 +54,7 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
       l[i].q -= 1;
       if (l[i].q <= 0) l.splice(i, 1);
     });
-  };
+  }, [day, meal, setFood]);
   const addCustom = () => {
     const n = (cName || q).trim().slice(0, 60), k = Math.round(Number(cKcal));
     if (!n || !(k > 0 && k < 5000)) { setErr(C.customErr); return; }
@@ -68,7 +69,7 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
   };
 
   const choose = (d: Pick) => {
-    setDiet(d); setMore(1);
+    setDiet(d);
     if (d !== 'mine' && d !== 'all') setFood((f) => { f.diet = d as Diet; });
   };
   const nq = norm(q.trim());
@@ -87,52 +88,71 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
       .sort((x, y) => (DIET_CATS[diet].indexOf(x[3]) - DIET_CATS[diet].indexOf(y[3])))
       .map(([id, k, u]) => ({ key: 'f' + id, name: FOOD_NAMES[id], sub: `${unitTxt(u, 1)} · ${fmtK(k)} kcal`, e: { f: id, q: 1 } as FoodEntry }));
   }, [diet, nq, food.mine]);
-  const page = rows.slice(0, more * 30);
 
   const picks: Pick[] = ['all', ...DIETS, ...(food.mine.length ? ['mine' as const] : [])];
-  return (
-    <Sheet tall onClose={onClose} eyebrow={C.addTo(mealName(food, meal))} title={C.logTitle} footer={(close) => <Btn green label={C.done} onPress={close} />}>
-      <Field accent="#34D399" placeholder={C.searchDishes} value={q} onChangeText={(v) => { setQ(v); setMore(1); if (v.trim() && !q.trim()) setDiet('all'); }} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
+  const header = (
+    <View style={{ gap: 12, paddingBottom: 6 }}>
+      <Field accent="#34D399" placeholder={C.searchDishes} value={q} onChangeText={(v) => { setQ(v); if (v.trim() && !q.trim()) setDiet('all'); }} returnKeyType="search" right={<Icon name="search" size={18} color={colors.faint} />} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }}>
         {picks.map((d) => <Chip key={d} small label={d === 'mine' ? C.mine : d === 'all' ? 'All' : DIET_NAMES[d]} on={diet === d} onPress={() => choose(d)} />)}
       </ScrollView>
-      {!page.length ? <Txt size={14} color={colors.muted}>{C.none}</Txt> : (
-        <View style={styles.list}>
-          {page.map((r) => {
-            const n = countOf(r.e);
-            return (
-              <Press key={r.key} to={0.98} onPress={() => add(r.e, r.name)} style={styles.row} accessibilityLabel={`Add ${r.name}`}>
-                <View style={{ flex: 1 }}>
-                  <Txt size={15} font="semibold">{r.name}</Txt>
-                  <Txt size={12} color={colors.muted}>{r.sub}</Txt>
-                </View>
-                {n ? (
-                  <>
-                    <Press onPress={() => remove(r.e)} hitSlop={6} style={styles.minus} accessibilityLabel={`Remove one ${r.name}`}>
-                      <Txt size={18} font="bold" lh={1}>−</Txt>
-                    </Press>
-                    <Txt size={13} font="bold" color={colors.accentSoft}>{`×${+n.toFixed(1)}`}</Txt>
-                  </>
-                ) : null}
-                <View style={styles.plus}><Icon name="plus" size={16} color="#FFFFFF" width={2.6} /></View>
-              </Press>
-            );
-          })}
-        </View>
-      )}
-      {rows.length > page.length ? <Btn label={C.showMore(rows.length - page.length)} kind="ghost" onPress={() => setMore((m) => m + 1)} /> : null}
+      {!rows.length ? <Txt size={14} color={colors.muted}>{C.none}</Txt> : null}
+    </View>
+  );
+  const footer = (
+    <View style={{ paddingTop: 12, paddingBottom: 24 }}>
       <View style={styles.custom}>
-        <Txt size={15} font="bold">{C.custom}</Txt>
-        <Field accent="#34D399" placeholder={C.customName} value={cName} onChangeText={(v) => { setCName(v); setErr(''); }} maxLength={60} />
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <View style={{ flex: 1 }}><Field accent="#34D399" placeholder={C.customKcal} value={cKcal} onChangeText={(v) => { setCKcal(v.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} /></View>
-          <Btn green label={C.customSave} onPress={addCustom} small style={{ height: 52 }} />
+          <Txt size={15} font="bold">{C.custom}</Txt>
+          <Field accent="#34D399" placeholder={C.customName} value={cName} onChangeText={(v) => { setCName(v); setErr(''); }} maxLength={60} />
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <View style={{ flex: 1 }}><Field accent="#34D399" placeholder={C.customKcal} value={cKcal} onChangeText={(v) => { setCKcal(v.replace(/[^0-9]/g, '')); setErr(''); }} keyboardType="number-pad" maxLength={4} /></View>
+            <Btn green label={C.customSave} onPress={addCustom} small style={{ height: 52 }} />
+          </View>
+          {err ? <Txt size={13} color={colors.danger}>{err}</Txt> : null}
         </View>
-        {err ? <Txt size={13} color={colors.danger}>{err}</Txt> : null}
+    </View>
+  );
+  // the food list is virtualized (FlashList): only the rows on screen are drawn, and each row redraws only
+  // when its own count changes
+  return (
+    <Sheet tall fixed onClose={onClose} eyebrow={C.addTo(mealName(food, meal))} title={C.logTitle} footer={(close) => <Btn green label={C.done} onPress={close} />}>
+      <View style={{ flex: 1, minHeight: 0 }}>
+        <FlashList
+          data={rows}
+          keyExtractor={(r) => r.key}
+          extraData={counts}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={header}
+          ListFooterComponent={footer}
+          renderItem={({ item }) => <FoodRow r={item} n={counts[item.key] || 0} onAdd={add} onRemove={remove} />}
+        />
       </View>
     </Sheet>
   );
 }
+
+// one food in the list: tap to add a serving; − takes one back
+type Row = { key: string; name: string; sub: string; e: FoodEntry };
+const FoodRow = React.memo(function FoodRow({ r, n, onAdd, onRemove }: { r: Row; n: number; onAdd: (e: FoodEntry, name: string) => void; onRemove: (e: FoodEntry) => void }) {
+  return (
+    <Press to={0.98} onPress={() => onAdd(r.e, r.name)} style={[styles.row, { marginBottom: 8 }]} accessibilityLabel={`Add ${r.name}`}>
+      <View style={{ flex: 1 }}>
+        <Txt size={15} font="semibold">{r.name}</Txt>
+        <Txt size={12} color={colors.muted}>{r.sub}</Txt>
+      </View>
+      {n ? (
+        <>
+          <Press onPress={() => onRemove(r.e)} hitSlop={6} style={styles.minus} accessibilityLabel={`Remove one ${r.name}`}>
+            <Txt size={18} font="bold" lh={1}>−</Txt>
+          </Press>
+          <Txt size={13} font="bold" color={colors.accentSoft}>{`×${+n.toFixed(1)}`}</Txt>
+        </>
+      ) : null}
+      <View style={styles.plus}><Icon name="plus" size={16} color="#FFFFFF" width={2.6} /></View>
+    </Press>
+  );
+});
 
 export function MaintSheet({ onClose, onCalc, onSaved }: { onClose: () => void; onCalc: () => void; onSaved?: () => void }) {
   const { profile, setProfile } = useStore();

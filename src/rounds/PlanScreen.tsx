@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { ArrowLeft, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, Clock, Dumbbell, Flame, Play, Zap } from 'lucide-react-native';
+import { ArrowLeft, Lock, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, Clock, Dumbbell, Flame, Play, Zap } from 'lucide-react-native';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
@@ -24,7 +24,7 @@ import { EMBER } from './ui';
 
 const R_ = content.rounds;
 
-export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; kg: number; onClose: () => void; onStart: (s: Session) => void }) {
+export function PlanScreen({ plan, kg, onClose, onStart, locked }: { plan: CuratedPlan; kg: number; onClose: () => void; onStart: (s: Session) => void; locked?: boolean }) {
   const insets = useSafeAreaInsets();
   const { prefs, setPrefs, profile } = useStore();
   const photo = planPhoto(CURATED.indexOf(plan), profile.sex);
@@ -111,8 +111,8 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
               </View>
             </View>
             <Press onPress={() => next && onStart(next)} to={0.97} style={styles.startPlan} accessibilityLabel={finished ? `${R_.planContinue}: ${R_.planWeekN(next?.week || 1)}, ${R_.planDayN(next?.day || 1)}` : R_.startThisPlanA11y}>
-              <Play size={18} color="#000000" fill="#000000" />
-              <Txt size={16} font="head" color="#000000">{finished ? R_.planContinueAt(next?.week || 1, next?.day || 1) : R_.startThisPlan}</Txt>
+              {locked ? <Lock size={17} color="#000000" strokeWidth={2.6} /> : <Play size={18} color="#000000" fill="#000000" />}
+              <Txt size={16} font="head" color="#000000">{locked ? R_.planUnlock : finished ? R_.planContinueAt(next?.week || 1, next?.day || 1) : R_.startThisPlan}</Txt>
             </Press>
             {following ? (
               <Press onPress={unfollow} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 2 }} accessibilityLabel={R_.planStop}>
@@ -153,16 +153,16 @@ export function PlanScreen({ plan, kg, onClose, onStart }: { plan: CuratedPlan; 
                     {isOpen ? (
                       <View style={{ gap: 4, paddingHorizontal: 10, paddingBottom: 12 }}>
                         {w.map((x) => {
-                          const ok = !!done[x.key], isNext = next?.key === x.key, shown = peek === x.key;
+                          const ok = !!done[x.key], shown = peek === x.key;
                           return (
-                            <View key={x.key} style={[styles.dayRow, isNext && styles.dayNext]}>
+                            <View key={x.key} style={[styles.dayRow, shown && styles.dayNext]}>
                               <Press onPress={() => setPeek(shown ? null : x.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: 48 }} accessibilityLabel={`${R_.planDayN(x.day)}, ${x.name}${ok ? ', done' : ''}`}>
                                 <View style={[styles.ring, ok && styles.ringDone]}>{ok ? <Check size={13} color="#000000" strokeWidth={3} /> : null}</View>
                                 <Txt size={14} color={colors.muted}>{R_.planDayN(x.day)}</Txt>
                                 <Txt size={15} font="bold" style={{ flex: 1 }} numberOfLines={1}>{x.name}</Txt>
                               </Press>
-                              <Press onPress={() => onStart(x)} to={0.92} style={[styles.play, isNext && { backgroundColor: EMBER }]} accessibilityLabel={`${R_.start}: ${R_.planWeekN(x.week)}, ${R_.planDayN(x.day)}`}>
-                                <Play size={14} color={isNext ? '#000000' : colors.fg} fill={isNext ? '#000000' : colors.fg} />
+                              <Press onPress={() => onStart(x)} to={0.92} style={[styles.play, shown && { backgroundColor: EMBER }]} accessibilityLabel={`${R_.start}: ${R_.planWeekN(x.week)}, ${R_.planDayN(x.day)}`}>
+                                <Play size={14} color={shown ? '#000000' : colors.fg} fill={shown ? '#000000' : colors.fg} />
                               </Press>
                               {shown ? (
                                 <View style={{ width: '100%', gap: 6, paddingLeft: 36, paddingBottom: 10 }}>

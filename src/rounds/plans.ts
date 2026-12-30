@@ -120,3 +120,7 @@ export function schedule(p: CuratedPlan): Session[][] {
   }
   return out;
 }
+
+// Only the first plan is free; the rest come with Revybe Pro.
+export const FREE_PLAN = 'Beginner Fat Loss';
+export const planLocked = (p: CuratedPlan, pro: boolean) => !pro && p.name !== FREE_PLAN;

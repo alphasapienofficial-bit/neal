@@ -102,7 +102,7 @@ function Main() {
               </Press>
             </View>
           ) : null}
-          {setupFull && tab === 'workout' ? null : <BottomNav tab={tab} onGroup={onGroup} add={tab === 'workout' ? null : fab} onCenter={() => { go('workout'); setWorkoutPlay((n) => n + 1); }} />}
+          {(setupFull && tab === 'workout') || tab === 'settings' ? null : <BottomNav tab={tab} onGroup={onGroup} add={tab === 'workout' ? null : fab} onCenter={() => { go('workout'); setWorkoutPlay((n) => n + 1); }} />}
 
         </>
       ) : null}

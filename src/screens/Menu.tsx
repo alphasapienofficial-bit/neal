@@ -123,7 +123,7 @@ export function Menu({ onClose, page, bottom = 0 }: { onClose: () => void; page?
 
               <Label>{R_.workoutSet}</Label>
               <View style={styles.group}>
-                <Item icon="bell" label={R_.audioCues} sub={R_.audioSub} right={<Switch value={cfg.sound !== false} onValueChange={(v) => editCfg((x) => { x.sound = v; })} trackColor={{ true: ACCENT.workout, false: 'rgba(255,255,255,0.18)' }} thumbColor="#FFFFFF" accessibilityLabel={R_.audioCues} />} />
+                <Item icon="bell" label={R_.audioCues} right={<Switch value={cfg.sound !== false} onValueChange={(v) => editCfg((x) => { x.sound = v; })} trackColor={{ true: ACCENT.workout, false: 'rgba(255,255,255,0.18)' }} thumbColor="#FFFFFF" accessibilityLabel={R_.audioCues} />} />
               </View>
 
               <Label>{M.backup}</Label>
