@@ -14,7 +14,7 @@ import { WalkScreen } from '../components/workout/Walk';
 import { burntOn, manualOn, roundsKcal, roundsOn, walksKcal, walksOn } from '../helpers/gym';
 import { content } from '../constants/content';
 import { colors } from '../constants/theme';
-import { fmtK, today, weekKeys, WEEK } from '../helpers/dates';
+import { fmtK, MON, today, weekKeys, WEEK } from '../helpers/dates';
 import { useStore } from '../store';
 import { Icon } from '../components/Icon';
 import { Portal } from '../components/Portal';
@@ -40,7 +40,7 @@ const FREE_LEVELS = 2; // levels 3 to 5 and the weights are Pro
 type Run = { t: number[]; goal: number[]; ex: string[]; rest?: number; ready: number; demo?: boolean; i: number; ms: number; secs: number; kcal: number; paused: boolean; sw?: number };
 type Sess = { goal: number; rounds: number; done: number; kcal: number };
 
-const PILL_H = 96;
+const PILL_H = 88;
 // one curated plan: tinted by its focus, with its icon, name, and weeks · level
 function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: number; onPress: () => void }) {
   const [a, b, line, ic] = FOCUS_TINT[p.focus];
@@ -441,34 +441,28 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         <ScrollView style={{ flex: 1, width: '100%' }} contentContainerStyle={[styles.homeList, { paddingBottom: bottom + 8 }]} showsVerticalScrollIndicator={false}>
           {/* the plan you're following, then today: workout time and rounds, and calories burnt against the daily goal */}
           <Press onPress={() => (followed ? setOpenPlan(followed) : setPlansAll(true))} to={0.98} style={styles.hero} accessibilityLabel={followed ? `${R_.heroEyebrow}: ${followed.name}` : `${R_.noPlan}. ${R_.noPlanSub}`}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
                 <Txt size={11.5} font="head" color={colors.muted} spacing={0.16}>{R_.heroEyebrow}</Txt>
                 <Txt size={19} font="head" numberOfLines={2} lh={1.2}>{followed ? followed.name : R_.noPlan}</Txt>
                 <Txt size={12.5} color={colors.muted} numberOfLines={1}>{followed ? (nextUp ? R_.heroNext(nextUp.week, nextUp.day) : R_.heroDone) : R_.noPlanSub}</Txt>
               </View>
-              {/* today, top right */}
-              <View style={styles.todayCol} accessible accessibilityLabel={`${R_.todayStatus}: ${roundsWord(now.n)}, ${Math.round(now.s / 60)} min, ${fmtK(burntNow)} kcal`}>
-                <Txt size={10.5} font="head" color={colors.muted} spacing={0.16}>{R_.todayStatus}</Txt>
-                {([[Layers, String(now.n), now.n === 1 ? R_.heroRound : R_.heroRounds], [Timer, String(Math.round(now.s / 60)), 'min'], [Flame, fmtK(burntNow), 'kcal']] as const).map(([Ic, v, u]) => (
-                  <View key={u} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ic size={13} color={EMBER} strokeWidth={2.4} />
-                    <Txt size={14} font="head">{v}<Txt size={11.5} color={colors.muted}>{' ' + u}</Txt></Txt>
-                  </View>
-                ))}
-              </View>
+              <View style={styles.heroGo}><ArrowRight size={20} color="#000000" strokeWidth={2.6} /></View>
             </View>
             <View style={styles.heroLine} />
             {/* this week: a pill a day, ember with a tick on days you worked out */}
             <View style={{ gap: 8 }}>
               <Txt size={11.5} font="head" color={colors.muted} spacing={0.16}>{R_.thisWeekCaps}</Txt>
               <View style={{ flexDirection: 'row', gap: 6 }}>
-                {weekKeys().map((k, i) => {
+                {weekKeys().map((k) => {
                   const did = roundsOn(gym, k).length > 0 || walksOn(gym, k).length > 0, isToday = k === today(), future = k > today();
+                  const d = new Date(k + 'T12:00:00');
                   return (
-                    <View key={k} style={[styles.dayPill, did && styles.dayDid, isToday && !did && styles.dayToday, future && { opacity: 0.4 }]} accessible accessibilityLabel={`${WEEK[(i + 1) % 7]}${did ? ', ' + R_.workedOut : ''}`}>
-                      <Txt size={11} font="bold" color={did ? '#000000' : isToday ? colors.fg : colors.muted}>{WEEK[(i + 1) % 7].slice(0, 1)}</Txt>
-                      {did ? <Check size={12} color="#000000" strokeWidth={3} /> : <View style={[styles.dayDot, isToday && { backgroundColor: EMBER }]} />}
+                    <View key={k} style={[styles.dayPill, isToday && styles.dayToday, future && { opacity: 0.45 }]} accessible accessibilityLabel={`${WEEK[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${did ? ', ' + R_.workedOut : ''}`}>
+                      <Txt size={10.5} font="semibold" color={isToday ? EMBER : colors.muted}>{WEEK[d.getDay()]}</Txt>
+                      <Txt size={16} font="head" color={isToday ? colors.fg : colors.fg}>{String(d.getDate())}</Txt>
+                      <Txt size={10} color={colors.faint}>{MON[d.getMonth()]}</Txt>
+                      <View style={[styles.dayRing, did && styles.dayRingDone]} />
                     </View>
                   );
                 })}
@@ -506,6 +500,16 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
               <ArrowRight size={24} color="#000000" strokeWidth={2.4} style={{ marginRight: 6 }} />
             </Press>
             </Breathe>
+          </View>
+
+          {/* today, in three pills */}
+          <View style={styles.todayRow} accessible accessibilityLabel={`${R_.todayStatus}: ${roundsWord(now.n)}, ${Math.round(now.s / 60)} min, ${fmtK(burntNow)} kcal`}>
+            {([[Layers, String(now.n), now.n === 1 ? R_.heroRound : R_.heroRounds], [Timer, String(Math.round(now.s / 60)), 'min'], [Flame, fmtK(burntNow), 'kcal']] as const).map(([Ic, v, u]) => (
+              <View key={u} style={styles.todayPill}>
+                <View style={styles.todayIc}><Ic size={15} color={EMBER} strokeWidth={2.4} /></View>
+                <Txt size={15} font="head" numberOfLines={1} style={{ flexShrink: 1 }}>{v}<Txt size={11.5} color={colors.muted}>{' ' + u}</Txt></Txt>
+              </View>
+            ))}
           </View>
 
           {/* curated plans: empty cards for now, to be filled later */}
@@ -1298,10 +1302,10 @@ function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   wrapHome: { justifyContent: 'flex-start', paddingHorizontal: 0 },
-  homeList: { paddingHorizontal: 20, paddingTop: 6, gap: 22, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  homeList: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 6, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
   statRow: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  startWrap: { height: PILL_H + 58, justifyContent: 'flex-end', alignItems: 'center', marginTop: 4 },
+  startWrap: { height: PILL_H + 40, justifyContent: 'flex-end', alignItems: 'center', marginTop: 4 },
   startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
@@ -1310,10 +1314,14 @@ const styles = StyleSheet.create({
   hero: { gap: 14, padding: 18, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   heroLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
   todayCol: { gap: 5, alignItems: 'flex-start', paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.1)' },
-  dayPill: { flex: 1, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  dayDid: { backgroundColor: EMBER, borderColor: EMBER },
-  dayToday: { borderColor: 'rgba(255,91,46,0.6)' },
-  dayDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)' },
+  dayPill: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingTop: 10, paddingBottom: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  dayToday: { borderColor: 'rgba(255,91,46,0.65)', backgroundColor: 'rgba(255,91,46,0.08)' },
+  dayRing: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.6, borderColor: 'rgba(255,255,255,0.35)', marginTop: 6 },
+  dayRingDone: { backgroundColor: EMBER, borderColor: EMBER },
+  heroGo: { width: 42, height: 42, borderRadius: 21, backgroundColor: EMBER, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 16px -2px rgba(255,91,46,0.55)' },
+  todayRow: { flexDirection: 'row', gap: 8, marginTop: -4 },
+  todayPill: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingLeft: 6, paddingRight: 12, borderRadius: 24, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  todayIc: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,91,46,0.14)' },
   modeRow: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   modeOpt: { flex: 1, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   modeOnW: { backgroundColor: '#F5F5F7' },
