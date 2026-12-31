@@ -2,21 +2,22 @@
 // and icon follow that focus. Their workouts aren't attached yet.
 
 export type Focus = 'fat' | 'strength' | 'both';
-export type CuratedPlan = { name: string; weeks: number; level: string; focus: Focus; db?: boolean }; // db: needs dumbbells
+export type Level = 'Beginner' | 'Intermediate' | 'Advanced';
+export type CuratedPlan = { name: string; weeks: number; level: Level; focus: Focus; db?: boolean }; // db: needs dumbbells
 
 export const CURATED: CuratedPlan[] = [
   { name: 'Beginner Fat Loss', weeks: 4, level: 'Beginner', focus: 'fat' },
   { name: 'Full Body Strength', weeks: 6, level: 'Intermediate', focus: 'strength' },
   { name: 'Lean & Strong', weeks: 8, level: 'Intermediate', focus: 'both' },
-  { name: 'Fat Loss Boost', weeks: 4, level: 'All levels', focus: 'fat' },
+  { name: 'Fat Loss Boost', weeks: 4, level: 'Beginner', focus: 'fat' },
   { name: 'Strength Foundations', weeks: 6, level: 'Beginner', focus: 'strength' },
   { name: 'Burn & Build', weeks: 8, level: 'Intermediate', focus: 'both' },
-  { name: '30-Day Fat Burn', weeks: 4, level: 'All levels', focus: 'fat' },
+  { name: '30-Day Fat Burn', weeks: 4, level: 'Beginner', focus: 'fat' },
   { name: 'Bodyweight Strength', weeks: 6, level: 'Beginner', focus: 'strength' },
   { name: 'Core & Conditioning', weeks: 4, level: 'Intermediate', focus: 'both' },
   { name: 'HIIT Shred', weeks: 4, level: 'Advanced', focus: 'fat' },
   { name: 'Upper Body Power', weeks: 6, level: 'Intermediate', focus: 'strength', db: true },
-  { name: 'Dumbbell Sculpt', weeks: 6, level: 'All levels', focus: 'both', db: true },
+  { name: 'Dumbbell Sculpt', weeks: 6, level: 'Intermediate', focus: 'both', db: true },
   { name: 'Cardio Kickstart', weeks: 3, level: 'Beginner', focus: 'fat' },
   { name: 'Lower Body Strength', weeks: 6, level: 'Intermediate', focus: 'strength' },
   { name: 'Total Body Recomp', weeks: 12, level: 'Intermediate', focus: 'both', db: true },
@@ -28,7 +29,7 @@ export const CURATED: CuratedPlan[] = [
   // bodyweight plus dumbbells
   { name: 'Dumbbell Fat Burn', weeks: 4, level: 'Beginner', focus: 'fat', db: true },
   { name: 'Beginner Dumbbell Strength', weeks: 6, level: 'Beginner', focus: 'strength', db: true },
-  { name: 'Sculpt & Burn', weeks: 6, level: 'All levels', focus: 'both', db: true },
+  { name: 'Sculpt & Burn', weeks: 6, level: 'Intermediate', focus: 'both', db: true },
   { name: 'Dumbbell HIIT', weeks: 4, level: 'Intermediate', focus: 'fat', db: true },
   { name: 'Dumbbell Full Body', weeks: 6, level: 'Intermediate', focus: 'strength', db: true },
   { name: 'Arms & Shoulders Builder', weeks: 6, level: 'Intermediate', focus: 'strength', db: true },
@@ -42,6 +43,8 @@ export const FOCUS_TINT: Record<Focus, [string, string, string, string]> = {
   fat: ['#3E2275', '#120C22', 'rgba(170,130,255,0.32)', '#B08CFF'],
   both: ['#1A5A34', '#0A1A10', 'rgba(110,230,150,0.32)', '#6EE69A'],
 };
+
+import { quickEst } from './data';
 
 // ---- the week-by-week schedule, built from the exercise library ----
 // Each session is one round of four moves, done for a number of rounds; rounds go up as the weeks go on.
@@ -82,43 +85,70 @@ const DAYS: Record<Focus, { name: string; slots: Slot[] }[]> = {
     { name: 'Full body', slots: ['cardio', 'upper', 'lower', 'cardio'] },
   ],
 };
-export type Session = { key: string; week: number; day: number; name: string; ex: string[]; s: number; n: number };
+// Each session is one round of four moves, repeated until it burns that day's calories; the rounds are
+// worked out from your weight. One day a week is a brisk walk instead, sized the same way.
+export type Session = { key: string; week: number; day: number; name: string; ex: string[]; s: number; n: number; kcal: number; walk?: number };
+
+// Calories to burn each day, week by week (beginners train 3 days, intermediate 4, advanced 5). Plans longer
+// than 8 weeks stay at the week-8 targets after that.
+export const TARGETS: Record<Level, number[][]> = {
+  Beginner: [[100, 100, 100], [125, 125, 125], [150, 150, 150], [175, 175, 175], [200, 200, 200], [225, 225, 225], [250, 250, 250], [275, 275, 275]],
+  Intermediate: [[300, 250, 300, 300], [300, 275, 300, 325], [325, 275, 325, 325], [325, 300, 325, 350], [350, 300, 350, 350], [350, 325, 350, 375], [375, 325, 375, 400], [400, 350, 400, 425]],
+  Advanced: [[400, 400, 350, 400, 450], [425, 425, 350, 425, 475], [450, 450, 375, 450, 500], [475, 475, 375, 475, 525], [500, 500, 400, 500, 550], [525, 525, 400, 525, 575], [550, 550, 425, 550, 600], [575, 575, 450, 575, 625]],
+};
+// which day of the week is the walk: the lighter day in each table
+const WALK_DAY: Record<Level, number> = { Beginner: 1, Intermediate: 1, Advanced: 2 };
+const SECS: Record<Level, number> = { Beginner: 30, Intermediate: 40, Advanced: 45 }; // seconds per move
+const WALK_MET = 4.3; // a brisk walk
+export const walkMinutes = (kcal: number, kg: number) => Math.max(10, Math.round(kcal / ((WALK_MET * 3.5 * kg) / 200)));
 
 const hash = (t: string) => [...t].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
-export function schedule(p: CuratedPlan): Session[][] {
-  const beginner = p.level === 'Beginner', adv = p.level === 'Advanced';
-  const perWeek = beginner ? 3 : 4;
-  const s = beginner ? 30 : adv ? 45 : 40; // seconds per move
-  const [n0, n1] = beginner ? [3, 6] : adv ? [5, 10] : [4, 8]; // rounds in week 1 and in the last week
-  // Bodyweight plans use bodyweight moves only. Dumbbell plans mix the two in every session: the 1st and
-  // 3rd moves use dumbbells, the 2nd and 4th bodyweight.
+export function schedule(p: CuratedPlan, kg = 70): Session[][] {
+  const lvl = p.level, beginner = lvl === 'Beginner', adv = lvl === 'Advanced';
+  const s = SECS[lvl];
+  // the moves for each slot: beginners skip the hard ones; advanced plans lead with them
   const pool = (slot: Slot, j: number) => {
-    const bw = BW[slot].filter((e) => !beginner || !HARD.has(e));
-    if (!p.db || j % 2 === 1) return bw;
-    return DB[slot].filter((e) => !beginner || !HARD.has(e));
+    const src = p.db && j % 2 === 0 ? DB[slot] : BW[slot];
+    const list = beginner ? src.filter((e) => !HARD.has(e)) : adv ? [...src.filter((e) => HARD.has(e)), ...src.filter((e) => !HARD.has(e))] : src;
+    return list.length ? list : BW[slot];
   };
   let seed = hash(p.name);
   const out: Session[][] = [];
   for (let w = 0; w < p.weeks; w++) {
-    const n = Math.round(n0 + ((n1 - n0) * w) / Math.max(1, p.weeks - 1));
+    const t = TARGETS[lvl][Math.min(w, 7)];
     const week: Session[] = [];
-    for (let d = 0; d < perWeek; d++) {
-      const day = DAYS[p.focus][d % 4];
+    let k = 0; // workout days so far this week
+    t.forEach((kcal, d) => {
+      if (d === WALK_DAY[lvl]) {
+        week.push({ key: `${w}-${d}`, week: w + 1, day: d + 1, name: 'Brisk walk', ex: [], s: 0, n: 0, kcal, walk: walkMinutes(kcal, kg) });
+        return;
+      }
+      const day = DAYS[p.focus][k % 4];
       const used = new Set<string>();
       const ex = day.slots.map((slot, j) => {
         const list = pool(slot, j);
-        let k = (seed + w * 3 + d * 5 + j * 7) % list.length;
-        while (used.has(list[k])) k = (k + 1) % list.length;
-        used.add(list[k]);
-        return list[k];
+        // advanced plans pick from the front (the hard moves) more often
+        let i = adv ? (seed + w + d * 3 + j * 5) % Math.min(list.length, 6) : (seed + w * 3 + d * 5 + j * 7) % list.length;
+        while (used.has(list[i])) i = (i + 1) % list.length;
+        used.add(list[i]);
+        return list[i];
       });
-      week.push({ key: `${w}-${d}`, week: w + 1, day: d + 1, name: day.name, ex, s, n });
-    }
+      const per = Math.max(1, quickEst({ ex, s, n: 1 }, kg).kcal); // calories in one round, for your weight
+      week.push({ key: `${w}-${d}`, week: w + 1, day: d + 1, name: day.name, ex, s, n: Math.max(2, Math.ceil(kcal / per)), kcal });
+      k++;
+    });
     seed = (seed * 13 + 11) >>> 0;
     out.push(week);
   }
   return out;
+}
+
+// how long a session takes and what it burns (a walk: its minutes and target)
+export function sessEst(x: Session, kg: number) {
+  if (x.walk) return { mins: x.walk, kcal: x.kcal };
+  const e = quickEst({ ex: x.ex, s: x.s, n: x.n }, kg);
+  return { mins: Math.max(1, Math.round(e.secs / 60)), kcal: e.kcal };
 }
 
 // Only the first plan is free; the rest come with Revybe Pro.

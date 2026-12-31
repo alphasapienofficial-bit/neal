@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ArrowLeft, ArrowRight, CalendarDays, Lock, Play, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
 import { goalReady } from '../screens/Food';
-import { CURATED, CuratedPlan, FOCUS_TINT, planLocked, schedule, Session } from './plans';
+import { CURATED, CuratedPlan, FOCUS_TINT, planLocked, schedule, sessEst, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
 import { Loader } from '../components/Loader';
 import { planCut, planPhoto } from './planImages';
@@ -210,6 +210,12 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const custom = useRef<Quick | null>(null); // a Quick workout under way (null: the plan)
   const [mode, setMode] = useState<'quick' | 'plans' | 'walk'>('plans');
   const [walkKind, setWalkKind] = useState<'walk' | 'run'>('walk');
+  // when the walk tracker closes after a plan's walk day, tick the day off if a walk was saved
+  useEffect(() => {
+    if (walk || !planWalk.current) return;
+    const pw = planWalk.current; planWalk.current = null;
+    if (walksOn(gym, today()).length > pw.before) setPrefs((pr) => { if (pr.plan) pr.plan.done[pw.key] = today(); });
+  }, [walk]); // eslint-disable-line react-hooks/exhaustive-deps
   const [goalOpen, setGoalOpen] = useState(false);
   const [libOpen, setLibOpen] = useState(false); // Quick: the library sheet
   const [sessW, setSessW] = useState(320);
@@ -417,13 +423,19 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   // opening a plan: a short full-screen loader, then the plan screen
   const showPlan = (p: CuratedPlan) => { setLoading(true); setTimeout(() => { setOpenPlan(p); setTimeout(() => setLoading(false), 120); }, 650); };
   useEffect(() => { onFull?.(back || !!openPlan || plansAll); }, [back, openPlan, plansAll, onFull]); // full screen (no nav) for plan screens
-  const planKey = useRef<string | null>(null); // the curated session under way, ticked off when all its rounds are done
+  const planKey = useRef<string | null>(null);
+  const planWalk = useRef<{ key: string; before: number } | null>(null); // a plan's walk day under way // the curated session under way, ticked off when all its rounds are done
   const followed = CURATED.find((p) => p.name === prefs.plan?.name) || null;
   const heroTint = ART[followed?.focus || 'fat']; // the plan card takes the colour of the plan you follow (violet when none)
-  const nextUp = followed ? schedule(followed).flat().find((x) => !prefs.plan!.done[x.key]) || null : null;
+  const nextUp = followed ? schedule(followed, kg).flat().find((x) => !prefs.plan!.done[x.key]) || null : null;
   const startPlan = (p: CuratedPlan, x: Session) => {
     if (planLocked(p, pro) || (!pro && x.ex.some((e) => WEIGHT[e]))) { openPro(R_.proPlans); return; }
     setPrefs((pr) => { if (pr.plan?.name !== p.name) pr.plan = { name: p.name, at: Date.now(), done: {} }; });
+    if (x.walk) { // a walk day: open the walk tracker; it's ticked off when you save a walk
+      planWalk.current = { key: x.key, before: walksOn(gym, today()).length };
+      setOpenPlan(null); setWalkKind('walk'); setWalk(true);
+      return;
+    }
     const q = { ex: [...x.ex], s: x.s, n: x.n };
     custom.current = q; planKey.current = x.key;
     sess.current = { goal: Math.max(1, quickEst(q, kg).kcal), rounds: q.n, done: 0, kcal: 0 };
@@ -1275,7 +1287,7 @@ function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt
   const [v, setV] = useState(st); // while dragging, only this sheet updates; it's saved when you let go
   const n = rounds(level, v);
   const [mode, setMode] = useState<'plan' | 'quick'>('plan');
-  const weeks = plan ? schedule(plan) : [];
+  const weeks = plan ? schedule(plan, kg) : [];
   const next = weeks.flat().find((x) => !done[x.key]) || weeks[0]?.[0] || null;
   const [wk, setWk] = useState(next ? next.week - 1 : 0);
   const [pick, setPick] = useState<string | null>(next ? next.key : null);
@@ -1340,14 +1352,14 @@ function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt
               <View style={{ gap: 8 }}>
                 {(weeks[wk] || []).map((x) => {
                   const on = chosen?.key === x.key, ok = !!done[x.key];
-                  const est = quickEst({ ex: x.ex, s: x.s, n: x.n }, kg);
+                  const est = sessEst(x, kg);
                   return (
                     <Press key={x.key} onPress={() => setPick(x.key)} to={0.98} style={[styles.dayRow, on && styles.dayRowOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${R_.planDayN(x.day)}, ${x.name}`}>
                       <View style={[styles.radio, on && { borderColor: EMBER }]}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: EMBER }} /> : null}</View>
                       <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
                         <Txt size={15} font="semibold">{`${R_.planDayN(x.day)} · ${x.name}`}</Txt>
-                        <Txt size={12} color={colors.muted} numberOfLines={1}>{x.ex.join(' · ')}</Txt>
-                        <Txt size={12} color={colors.faint}>{R_.sessMeta(x.n, Math.max(1, Math.round(est.secs / 60)), fmtK(est.kcal), x.ex.some((e) => WEIGHT[e]))}</Txt>
+                        <Txt size={12} color={colors.muted} numberOfLines={1}>{x.walk ? R_.walkDayLine(x.walk) : x.ex.join(' · ')}</Txt>
+                        <Txt size={12} color={colors.faint}>{x.walk ? R_.walkMeta(est.mins, fmtK(est.kcal)) : R_.sessMeta(x.n, est.mins, fmtK(est.kcal), x.ex.some((e) => WEIGHT[e]))}</Txt>
                       </View>
                       {ok ? <View style={styles.dayDoneTick}><Check size={13} color="#000000" strokeWidth={3} /></View> : null}
                     </Press>

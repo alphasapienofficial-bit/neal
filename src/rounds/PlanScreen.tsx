@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { ArrowLeft, Lock, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, Clock, Dumbbell, Flame, Play, Zap } from 'lucide-react-native';
+import { ArrowLeft, Footprints, Lock, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, Clock, Dumbbell, Flame, Play, Zap } from 'lucide-react-native';
 import { Portal } from '../components/Portal';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
@@ -15,7 +15,7 @@ import { colors } from '../constants/theme';
 import { fmtK } from '../helpers/dates';
 import { useStore } from '../store';
 import { quickEst, WEIGHT } from './data';
-import { CURATED, CuratedPlan, FOCUS_TINT, schedule, Session } from './plans';
+import { CURATED, CuratedPlan, FOCUS_TINT, schedule, sessEst, Session } from './plans';
 import { planCut, planPhoto } from './planImages';
 import { ART, Cutout } from './PlanArt';
 import { fitSize } from './fit';
@@ -34,7 +34,7 @@ export function PlanScreen({ plan, kg, onClose, onStart, locked }: { plan: Curat
   const PH = Math.round((box.w || 340) * 0.78); // the cut-out's height: about three quarters of the card's width
   const endY = cut ? PH - 52 : 210; // where the picture ends inside the card
   useBack(onClose, true);
-  const weeks = schedule(plan);
+  const weeks = schedule(plan, kg);
   const [a, b, line, ic] = FOCUS_TINT[plan.focus];
   const Ic = plan.focus === 'strength' ? Dumbbell : plan.focus === 'fat' ? Flame : Zap;
   const following = prefs.plan?.name === plan.name;
@@ -46,9 +46,9 @@ export function PlanScreen({ plan, kg, onClose, onStart, locked }: { plan: Curat
   const curWeek = next ? next.week - 1 : 0;
   const [open, setOpen] = useState(curWeek); // the week you're on starts open
   const [peek, setPeek] = useState<string | null>(null); // a day opened to show its moves
-  const ests = flat.map((x) => quickEst({ ex: x.ex, s: x.s, n: x.n }, kg));
-  const avgMin = Math.max(1, Math.round(ests.reduce((t, e) => t + e.secs, 0) / Math.max(1, ests.length) / 60));
-  const totalKcal = Math.round(ests.reduce((t, e) => t + e.kcal, 0));
+  const ests = flat.map((x) => sessEst(x, kg));
+  const avgMin = Math.max(1, Math.round(ests.reduce((t, e) => t + e.mins, 0) / Math.max(1, ests.length)));
+  const totalKcal = flat.reduce((t, x) => t + x.kcal, 0); // the plan's calorie targets, added up
   return (
     <Portal>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
@@ -157,7 +157,7 @@ export function PlanScreen({ plan, kg, onClose, onStart, locked }: { plan: Curat
                           return (
                             <View key={x.key} style={[styles.dayRow, shown && styles.dayNext]}>
                               <Press onPress={() => setPeek(shown ? null : x.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: 48 }} accessibilityLabel={`${R_.planDayN(x.day)}, ${x.name}${ok ? ', done' : ''}`}>
-                                <View style={[styles.ring, ok && styles.ringDone]}>{ok ? <Check size={13} color="#000000" strokeWidth={3} /> : null}</View>
+                                <View style={[styles.ring, ok && styles.ringDone]}>{ok ? <Check size={13} color="#000000" strokeWidth={3} /> : x.walk ? <Footprints size={12} color={colors.muted} strokeWidth={2.4} /> : null}</View>
                                 <Txt size={14} color={colors.muted}>{R_.planDayN(x.day)}</Txt>
                                 <Txt size={15} font="bold" style={{ flex: 1 }} numberOfLines={1}>{x.name}</Txt>
                               </Press>
@@ -166,6 +166,7 @@ export function PlanScreen({ plan, kg, onClose, onStart, locked }: { plan: Curat
                               </Press>
                               {shown ? (
                                 <View style={{ width: '100%', gap: 6, paddingLeft: 36, paddingBottom: 10 }}>
+                                  {x.walk ? <Txt size={13.5} color={colors.muted}>{R_.walkDayLine(x.walk)}</Txt> : null}
                                   {x.ex.map((e, k) => (
                                     <View key={e} style={{ flexDirection: 'row', gap: 10 }}>
                                       <Txt size={12} color={colors.faint} style={{ width: 12 }}>{k + 1}</Txt>
@@ -180,8 +181,8 @@ export function PlanScreen({ plan, kg, onClose, onStart, locked }: { plan: Curat
                         })}
                         {(() => {
                           const x = w.find((y) => y.key === peek) || w.find((y) => y.key === next?.key) || w[0];
-                          const est = quickEst({ ex: x.ex, s: x.s, n: x.n }, kg);
-                          return <Txt size={13} color={colors.muted} center style={{ marginTop: 8 }}>{R_.sessMeta(x.n, Math.max(1, Math.round(est.secs / 60)), fmtK(est.kcal), x.ex.some((e) => WEIGHT[e]))}</Txt>;
+                          const est = sessEst(x, kg);
+                          return <Txt size={13} color={colors.muted} center style={{ marginTop: 8 }}>{x.walk ? R_.walkMeta(est.mins, fmtK(est.kcal)) : R_.sessMeta(x.n, est.mins, fmtK(est.kcal), x.ex.some((e) => WEIGHT[e]))}</Txt>;
                         })()}
                       </View>
                     ) : null}
