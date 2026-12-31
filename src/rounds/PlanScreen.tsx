@@ -37,10 +37,10 @@ export function PlanScreen({ plan, kg, onClose, onStart, locked }: { plan: Curat
   const weeks = schedule(plan, kg);
   const [a, b, line, ic] = FOCUS_TINT[plan.focus];
   const Ic = plan.focus === 'strength' ? Dumbbell : plan.focus === 'fat' ? Flame : Zap;
-  const following = prefs.plan?.name === plan.name;
+  const following = prefs.plan?.name === plan.name && !prefs.plan.mine;
   const done = following ? prefs.plan!.done : {};
   const total = weeks.reduce((n, w) => n + w.length, 0), finished = Object.keys(done).length;
-  const unfollow = () => setPrefs((p) => { if (p.plan?.name === plan.name) delete p.plan; });
+  const unfollow = () => setPrefs((p) => { if (p.plan?.name === plan.name && !p.plan.mine) delete p.plan; });
   const flat = weeks.flat();
   const next = flat.find((x) => !done[x.key]) || flat[0] || null;
   const curWeek = next ? next.week - 1 : 0;

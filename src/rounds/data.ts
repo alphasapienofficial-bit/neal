@@ -64,6 +64,41 @@ export const WEIGHT: Record<string, [number, number, string]> = { // each weight
 for (const e in WEIGHT) { MET[e] = WEIGHT[e][0]; CUES[e] = WEIGHT[e][2]; }
 export const SWAP: Record<string, string> = {"Elbow Side Plank": "Swap sides", "Single Leg Glute Bridge": "Swap legs", "Fire Hydrants": "Swap sides", "Bodyweight Hip Abduction": "Swap sides", "Quadruped Bent-Knee Hip Extension": "Swap legs", "Single Legged Romanian Deadlifts": "Swap legs", "Lying Straight Leg Raise": "Swap legs", "Split Squat Isometric Hold": "Swap legs", "Knee Flexion-Extension": "Swap legs", "Dumbbell Standing Single Arm Curl": "Swap hands", "Single-Arm Dumbbell Overhead Press": "Swap hands", "Dumbbell Side Bend": "Swap hands", "Dumbbell Windmill": "Swap sides", "Dumbbell Side Plank": "Swap sides", "Kickstand Dumbbell Romanian Deadlift": "Swap legs", "Dumbbell Goblet Split Squat": "Swap legs", "Single-Leg Standing Calf Raise": "Swap legs", "Single-Arm DB Snatch": "Swap hands"};
 
+// The bodyweight plan moves added later: METs, how to do it, the figure we draw (if borrowed from another move),
+// and what to say halfway for one-sided moves.
+const ADDED: Record<string, [number, string, string?, string?]> = {
+  'Spot Running': [7, 'Run on the spot on the balls of your feet. Pump your arms.', 'Spot run'],
+  'Half Burpees': [6.5, 'Squat, hands down, jump or step your feet back to a plank, then back in and stand. No jump at the top.', 'Squat Thrusts'],
+  'Standing Alternating Knee Raises': [3.8, 'Stand tall. Lift one knee to hip height, lower it, then the other.', 'March in place'],
+  'Standing Cross-Body Boxing Punches': [5.5, 'Fists up. Punch across your body, turning your shoulders, one arm then the other.', 'Standing punches'],
+  'Standing Knee Raise with Under-Knee Clap': [4.5, 'Lift one knee and clap your hands under it. Lower, then the other knee.', 'High knee claps'],
+  'Lateral Step Tap': [3.5, 'Step out to the side and tap the other foot in. Then step back the other way. Swing your arms.', 'Step touch'],
+  'Standing Cross Knee Crunch': [4, 'Hands by your head. Bring one knee up and across to the opposite elbow. Swap each time.', 'Knee to elbow'],
+  'Standing Overhead Side Reach': [2.5, 'Feet apart. Reach one arm up and over to the side, then the other way.'],
+  'Side Bend': [2.5, 'Feet apart, arms by your sides. Slide one hand down your leg, come up, then the other side.'],
+  'Alternating Overhead Knee Drive': [4, 'Reach both arms up. Pull them down as you drive one knee up. Swap legs each time.'],
+  'Overhead Knee Drive (Left Leg)': [4, 'Reach both arms up. Pull them down as you drive your left knee up. Keep going on the left.'],
+  'Overhead Knee Drive (Right Leg)': [4, 'Reach both arms up. Pull them down as you drive your right knee up. Keep going on the right.'],
+  'Standing Diagonal Arm Swing (Woodchop)': [3.8, 'Hands together high on one side. Swing them down across your body to the other knee, then back up.'],
+  'Inner Thigh Heel Tap': [3.5, 'Lift one foot in front of the other knee and tap the heel with the opposite hand. Swap each time.'],
+  'Flutter Kicks': [3.8, 'Lie on your back, legs straight and a little off the floor. Kick them up and down in small, quick moves.'],
+  'Standing Oblique Crunch': [3.5, 'Hands behind your head. Lift one knee out to the side and bring your elbow down to meet it.', undefined, 'Swap sides'],
+  'Standing Side Knee Crunch': [3.8, 'Arms up. Pull them down as you lift one knee out to the side and crunch towards it.', undefined, 'Swap sides'],
+  'Standing Toe Touch': [3.8, 'Kick one straight leg up and reach the opposite hand towards your toes. Swap each time.'],
+  'Floor Touch': [3.5, 'Bend your knees and touch the floor in front of your feet, then stand tall again.'],
+  'Step-Ups': [5.5, 'Use a stair or sturdy step. Step up with one foot, bring the other up, then step down. Swap the leading leg.', undefined, 'Swap legs'],
+  'Low-Impact Step-Back with Arm Opens': [3.5, 'Arms in front. Step one foot back and open your arms wide, then step in. Swap legs each time.'],
+  'Low-Impact Step-Back with Overhead Arm Raises': [3.8, 'Step one foot back and raise both arms overhead, then step in and lower them. Swap legs each time.'],
+  'Standing Forward Bend to Overhead Twist': [3, 'Fold forward towards your feet, then stand and reach up, twisting to one side. Swap sides each time.'],
+  'Standing Kick (Straight Leg Kicks)': [4.5, 'Stand tall. Kick one straight leg forward and up, lower it with control, then the other.'],
+  'Butt Kicks': [7, 'Jog on the spot, kicking your heels up towards your bottom.'],
+  'Prisoner Squat with Alternating Knee Raise': [5.5, 'Hands behind your head. Squat, stand up and lift one knee. Swap knees each time.'],
+  'Push Up with Knee Tuck': [6, 'Do a push-up, then pull one knee in to your chest. Swap knees each time.'],
+  'Crab Toe Touches': [5, 'Sit, hands behind you, lift your hips. Kick one leg up and reach the opposite hand to it. Swap each time.'],
+  'Explosive Push Ups': [8, 'Lower your chest, then push up hard so your hands leave the floor. Land softly. Drop to your knees if needed.'],
+};
+for (const [e, [met, cue, fig, swap]] of Object.entries(ADDED)) { MET[e] = met; CUES[e] = cue; if (fig) FIG[e] = fig; if (swap) SWAP[e] = swap; }
+
 // ---------- helpers ----------
 export const burn = (met: number, ms: number, kg: number) => (met * 3.5 * kg / 200) * ms / 60000;
 const clamp = (v: number) => Math.min(600, Math.max(5, Math.round(+v) || 30));

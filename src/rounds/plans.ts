@@ -3,7 +3,7 @@
 
 export type Focus = 'fat' | 'strength' | 'both';
 export type Level = 'Beginner' | 'Intermediate' | 'Advanced';
-export type CuratedPlan = { name: string; weeks: number; level: Level; focus: Focus; db?: boolean }; // db: needs dumbbells
+export type CuratedPlan = { name: string; weeks: number; level: Level; focus: Focus; db?: boolean; mine?: string[][]; kcal?: number }; // db: needs dumbbells; mine: your own plan's days, kcal: what each of its days aims to burn
 
 export const CURATED: CuratedPlan[] = [
   { name: 'Beginner Fat Loss', weeks: 4, level: 'Beginner', focus: 'fat' },
@@ -45,6 +45,7 @@ export const FOCUS_TINT: Record<Focus, [string, string, string, string]> = {
 };
 
 import { quickEst } from './data';
+import { BW_DAYS } from './bodyweight';
 
 // ---- the week-by-week schedule, built from the exercise library ----
 // Each session is one round of four moves, done for a number of rounds; rounds go up as the weeks go on.
@@ -90,13 +91,15 @@ const DAYS: Record<Focus, { name: string; slots: Slot[] }[]> = {
 // s: seconds of work per move, re: rest after each move, rr: rest between rounds (seconds); cap: the most minutes it may take
 export type Session = { key: string; week: number; day: number; name: string; ex: string[]; s: number; n: number; kcal: number; walk?: number; re?: number; rr?: number; cap?: number };
 
-// Calories to burn each day, week by week (beginners train 3 days, intermediate 4, advanced 5). Plans longer
-// than 8 weeks stay at the week-8 targets after that.
-export const TARGETS: Record<Level, number[][]> = {
+// Calories to burn each day, week by week (beginners train 3 days, intermediate 4, advanced 5, one of them a
+// walk), plus one more workout day a week at the level's usual target for that week. Plans longer than 8 weeks
+// stay at the week-8 targets after that.
+const BASE: Record<Level, number[][]> = {
   Beginner: [[100, 100, 100], [125, 125, 125], [150, 150, 150], [175, 175, 175], [200, 200, 200], [225, 225, 225], [250, 250, 250], [275, 275, 275]],
   Intermediate: [[300, 250, 300, 300], [300, 275, 300, 325], [325, 275, 325, 325], [325, 300, 325, 350], [350, 300, 350, 350], [350, 325, 350, 375], [375, 325, 375, 400], [400, 350, 400, 425]],
   Advanced: [[400, 400, 350, 400, 450], [425, 425, 350, 425, 475], [450, 450, 375, 450, 500], [475, 475, 375, 475, 525], [500, 500, 400, 500, 550], [525, 525, 400, 525, 575], [550, 550, 425, 550, 600], [575, 575, 450, 575, 625]],
 };
+export const TARGETS = Object.fromEntries(Object.entries(BASE).map(([l, weeks]) => [l, weeks.map((t) => [...t, t[0]])])) as Record<Level, number[][]>;
 // which day of the week is the walk: the lighter day in each table
 const WALK_DAY: Record<Level, number> = { Beginner: 1, Intermediate: 1, Advanced: 2 };
 // How each level trains, in two-week blocks: moves per round, seconds of work, rest after each move, rest
@@ -116,7 +119,21 @@ export const walkMinutes = (kcal: number, kg: number) => Math.max(10, Math.round
 
 const hash = (t: string) => [...t].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
+// your own plan: no weeks, just your days; each repeats its round (40s on, 20s rest, 60s between rounds)
+// until it burns your session goal, for an hour at most
+export const OWN = { work: 40, re: 20, rr: 60, cap: 60 };
+function ownDays(p: CuratedPlan, kg: number): Session[][] {
+  const kcal = p.kcal || 100;
+  return [p.mine!.map((ex, i) => {
+    const per = Math.max(1, quickEst({ ex, s: OWN.work, n: 1 }, kg).kcal + restKcal((ex.length - 1) * OWN.re + OWN.rr, kg));
+    let n = Math.max(1, Math.ceil(kcal / per));
+    while (n > 1 && sessSecs(ex.length, n, OWN.work, OWN.re, OWN.rr) > OWN.cap * 60) n--;
+    return { key: `0-${i}`, week: 1, day: i + 1, name: 'Day ' + (i + 1), ex: [...ex], s: OWN.work, n, kcal, re: OWN.re, rr: OWN.rr, cap: OWN.cap };
+  })];
+}
+
 export function schedule(p: CuratedPlan, kg = 70): Session[][] {
+  if (p.mine) return ownDays(p, kg);
   const lvl = p.level, beginner = lvl === 'Beginner', adv = lvl === 'Advanced';
   const shape = SHAPE[lvl], s = shape.work;
   // the moves for each slot: beginners skip the hard ones; advanced plans lead with them
@@ -136,12 +153,21 @@ export function schedule(p: CuratedPlan, kg = 70): Session[][] {
         week.push({ key: `${w}-${d}`, week: w + 1, day: d + 1, name: 'Brisk walk', ex: [], s: 0, n: 0, kcal, walk: walkMinutes(kcal, kg) });
         return;
       }
+      const block = Math.min(3, Math.floor(w / 2)); // weeks 1-2, 3-4, 5-6, 7-8 (and on)
+      const cap = shape.cap[block];
+      const set = !p.db ? BW_DAYS[p.name] : undefined; // a bodyweight plan's own days
+      let ex: string[], name: string;
+      if (set) {
+        const list = set[k % set.length];
+        ex = list.slice(0, Math.min(shape.moves[block], list.length));
+        name = 'Day ' + 'ABCDE'[k % set.length];
+      } else {
       const day = DAYS[p.focus][k % 4];
       const used = new Set<string>();
-      const block = Math.min(3, Math.floor(w / 2)); // weeks 1-2, 3-4, 5-6, 7-8 (and on)
-      const moves = shape.moves[block], cap = shape.cap[block];
+      const moves = shape.moves[block];
       const slots = Array.from({ length: moves }, (_, j) => day.slots[j % day.slots.length]);
-      const ex = slots.map((slot, j) => {
+      name = day.name;
+      ex = slots.map((slot, j) => {
         const list = pool(slot, j);
         // advanced plans pick from the front (the hard moves) more often
         let i = adv ? (seed + w + d * 3 + j * 5) % Math.min(list.length, 6) : (seed + w * 3 + d * 5 + j * 7) % list.length;
@@ -149,11 +175,13 @@ export function schedule(p: CuratedPlan, kg = 70): Session[][] {
         used.add(list[i]);
         return list[i];
       });
+      }
+      const moves = ex.length;
       // rounds: enough to burn the day's calories for your weight, but never longer than the level's cap
       const per = Math.max(1, quickEst({ ex, s, n: 1 }, kg).kcal + restKcal((moves - 1) * shape.re + shape.rr, kg));
       let n = Math.max(1, Math.ceil(kcal / per));
       while (n > 1 && sessSecs(moves, n, s, shape.re, shape.rr) > cap * 60) n--;
-      week.push({ key: `${w}-${d}`, week: w + 1, day: d + 1, name: day.name, ex, s, n, kcal, re: shape.re, rr: shape.rr, cap });
+      week.push({ key: `${w}-${d}`, week: w + 1, day: d + 1, name, ex, s, n, kcal, re: shape.re, rr: shape.rr, cap });
       k++;
     });
     seed = (seed * 13 + 11) >>> 0;
@@ -172,4 +200,4 @@ export function sessEst(x: Session, kg: number) {
 
 // Only the first plan is free; the rest come with Revybe Pro.
 export const FREE_PLAN = 'Beginner Fat Loss';
-export const planLocked = (p: CuratedPlan, pro: boolean) => !pro && p.name !== FREE_PLAN;
+export const planLocked = (p: CuratedPlan, pro: boolean) => !pro && !p.mine && p.name !== FREE_PLAN;

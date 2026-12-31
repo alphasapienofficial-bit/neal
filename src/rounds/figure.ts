@@ -243,6 +243,46 @@ const NEW_DB: Record<string, any> = {
   'Single-Arm DB Snatch': kf(2.8, [withHands(hingeK(0.8), (k) => { const s0 = sh(k); return [[s0[0] + 3, s0[1] + 52], [s0[0] + 20, s0[1] + 30]]; }), { ...ST, hands: [[2, -18], [10, 70]] }], dbNear),
   'Alternating Dumbbell Clean': kf(2.8, [withHands(hingeK(0.7), downH), withHands(ST, (k) => { const s0 = sh(k); return [[s0[0] + 14, s0[1] + 2], [s0[0] + 2, s0[1] + 52]]; })], dbNear),
 };
+// the bodyweight plan moves
+const FRW: K = { ...FR, feet: [[16, 162], [-16, 162]] };
+const UPH: Pt[] = [[4, -16], [2, -16]]; // both hands overhead (side view)
+const drive = (i: number): K => ({ ...ST, lean: 4, feet: i ? [[-6, 162], [32, 122]] : [[32, 122], [-6, 162]], hands: [[24, 92], [22, 92]] });
+const behind = (k: K): Pt[] => { const s0 = sh(k); return [[s0[0] - 6, s0[1] - 16], [s0[0] - 8, s0[1] - 16]]; };
+const PSQ = (o: Partial<K>): K => withHands({ ...ST, ...o } as K, behind);
+const kick = (i: number): K => ({ ...ST, lean: -2, feet: i ? [[-6, 162], [68, 112]] : [[68, 112], [-6, 162]], hands: i ? [[-26, 96], [40, 74]] : [[40, 74], [-26, 96]] });
+const toe = (i: number): K => ({ hip: [-8, 84], lean: 50, feet: i ? [[-6, 162], [60, 122]] : [[60, 122], [-6, 162]], hands: i ? [[56, 110], [10, 100]] : [[10, 100], [56, 110]] });
+const stepB = (i: number, hands: Pt[]): K => ({ hip: [-6, 94], lean: 4, feet: i ? [[-44, 160], [10, 162]] : [[10, 162], [-44, 160]], hands });
+const CRAB: K = { ed: 1, hip: [0, 122], lean: -73, feet: [[40, 162], [36, 162]], hands: [[-46, 162], [-48, 162]] };
+const crab = (i: number): K => ({ ...CRAB, hip: [0, 118], feet: i ? [[40, 162], [56, 78]] : [[56, 78], [36, 162]], hands: i ? [[-2, 74], [-48, 162]] : [[-46, 162], [-4, 74]] });
+const NEW_BW: Record<string, any> = {
+  'Standing Overhead Side Reach': kf(4, [FRW, { ...FRW, lean: 22, hands: [[42, 136], [34, -2]] }, FRW, { ...FRW, lean: -22, hands: [[-34, -2], [-42, 136]] }], { front: 1 }),
+  'Side Bend': kf(3.6, [FRW, { ...FRW, lean: 24, hands: [[48, 156], [8, 116]] }, FRW, { ...FRW, lean: -24, hands: [[-8, 116], [-48, 156]] }], { front: 1 }),
+  'Alternating Overhead Knee Drive': kf(2.8, [{ ...ST, hands: UPH }, drive(0), { ...ST, hands: UPH }, drive(1)]),
+  'Overhead Knee Drive (Left Leg)': kf(1.5, [{ ...ST, hands: UPH }, drive(0)]),
+  'Overhead Knee Drive (Right Leg)': kf(1.5, [{ ...ST, hands: UPH }, drive(1)]),
+  'Standing Diagonal Arm Swing (Woodchop)': kf(6.4, [
+    { ...FRW, lean: 6, hands: [[40, 6], [34, 10]] }, { ...FRW, hip: [0, 96], lean: -10, hands: [[-30, 140], [-36, 138]] },
+    { ...FRW, lean: 6, hands: [[40, 6], [34, 10]] }, { ...FRW, hip: [0, 96], lean: -10, hands: [[-30, 140], [-36, 138]] },
+    { ...FRW, lean: -6, hands: [[-34, 10], [-40, 6]] }, { ...FRW, hip: [0, 96], lean: 10, hands: [[36, 138], [30, 140]] },
+    { ...FRW, lean: -6, hands: [[-34, 10], [-40, 6]] }, { ...FRW, hip: [0, 96], lean: 10, hands: [[36, 138], [30, 140]] }], { front: 1 }),
+  'Inner Thigh Heel Tap': kf(2.4, [FR, { ...FR, feet: [[9, 162], [6, 124]], hands: [[8, 122], [-34, 112]] }, FR, { ...FR, feet: [[-6, 124], [-9, 162]], hands: [[34, 112], [-8, 122]] }], { front: 1 }),
+  'Flutter Kicks': kf(0.9, [sup(-82, { feet: [[76, 136], [78, 150]] }), sup(-82, { feet: [[78, 150], [76, 136]] })], {}, 1),
+  'Standing Oblique Crunch': kf(1.8, [{ ...FR, hands: [[14, 18], [-14, 18]] }, { ...FR, lean: 14, feet: [[40, 132], [-9, 162]], hands: [[26, 32], [-10, 16]] }], { front: 1 }),
+  'Standing Side Knee Crunch': kf(1.8, [{ ...FR, hands: [[16, -14], [-16, -14]] }, { ...FR, lean: 14, feet: [[42, 128], [-9, 162]], hands: [[34, 94], [-4, 66]] }], { front: 1 }),
+  'Standing Toe Touch': kf(2.8, [ST, toe(0), ST, toe(1)]),
+  'Floor Touch': kf(2.8, [{ ...ST, hands: [[2, 120], [0, 120]] }, { hip: [-26, 118], lean: 78, feet: [[0, 162], [-7, 162]], hands: [[32, 160], [30, 160]] }]),
+  'Step-Ups': kf(3.4, [{ ...ST, hip: [-10, 82], feet: [[-6, 162], [-14, 162]] }, { ...ST, hip: [-2, 84], feet: [[30, 140], [-12, 162]] }, { ...ST, hip: [18, 62], lean: 3, feet: [[30, 140], [24, 140]] }, { ...ST, hip: [-2, 84], feet: [[30, 140], [-12, 162]] }], { prop: 'M6 140H64V168M6 140V168M64 140V168' }),
+  'Low-Impact Step-Back with Arm Opens': kf(3.2, [{ ...ST, hands: [[34, 50], [32, 50]] }, stepB(0, [[-26, 56], [-28, 56]]), { ...ST, hands: [[34, 50], [32, 50]] }, stepB(1, [[-26, 56], [-28, 56]])]),
+  'Low-Impact Step-Back with Overhead Arm Raises': kf(3.2, [ST, stepB(0, [[2, -4], [0, -4]]), ST, stepB(1, [[2, -4], [0, -4]])]),
+  'Standing Forward Bend to Overhead Twist': kf(5, [withHands(hingeK(1, { lean: 82 }), downH), { ...ST, hands: [[18, -4], [-10, -2]] }, withHands(hingeK(1, { lean: 82 }), downH), { ...ST, hands: [[-10, -2], [18, -4]] }]),
+  'Standing Kick (Straight Leg Kicks)': kf(2.6, [ST, kick(0), ST, kick(1)]),
+  'Butt Kicks': { beat: 0.66, lift: -12, bend: 128, hop: 6, lean: 6, arm: 40, elbow: 88 },
+  'Prisoner Squat with Alternating Knee Raise': kf(6, [PSQ({}), PSQ({ hip: [-26, 116], lean: 32 }), PSQ({}), PSQ({ feet: [[32, 122], [-6, 162]] }), PSQ({}), PSQ({ hip: [-26, 116], lean: 32 }), PSQ({}), PSQ({ feet: [[-6, 162], [32, 122]] })]),
+  'Push Up with Knee Tuck': kf(4.4, [plankUp(), plankDown(), plankUp(), { ...plankUp(), feet: [[-12, 148], [-68, 160]] }, plankUp(), plankDown(), plankUp(), { ...plankUp(), feet: [[-68, 160], [-12, 148]] }], {}, 1),
+  'Crab Toe Touches': kf(2.8, [CRAB, crab(0), CRAB, crab(1)], {}, 1),
+  'Explosive Push Ups': kf(1.8, [plankDown(), { ...line2(-68, 30), feet: [[-68, 160], [-68, 160]], hands: [[50, 146], [48, 146]] }], {}, 1),
+};
+Object.assign(MOVES, NEW_BW);
 // warm-up: hands on hips, the hips circle slowly (front view)
 MOVES['Hip Circles'] = { beat: 2.4, f: (p: number) => {
   const hx = 7 * Math.cos(p), hy = 82 + 2.5 * Math.sin(p);

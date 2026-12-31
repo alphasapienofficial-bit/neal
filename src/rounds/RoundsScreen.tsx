@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowRight, CalendarDays, Lock, Play, Check, ChevronRight, C
 import { goalReady } from '../screens/Food';
 import { CURATED, CuratedPlan, FOCUS_TINT, planLocked, REST_MET, schedule, sessEst, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
+import { MyPlanScreen, OwnPlan } from './MyPlanScreen';
 import { Loader } from '../components/Loader';
 import { WarmUp } from './WarmUp';
 import { planCut, planPhoto } from './planImages';
@@ -138,7 +139,22 @@ function HeroScene({ w, h, tint }: { w: number; h: number; tint: [string, string
 }
 
 // Curated Plans, full screen: back, the title, No equipment / Dumbbells tabs, then the plans of that tab
-function PlansList({ db, onTab, onClose, card }: { db: boolean; onTab: (db: boolean) => void; onClose: () => void; card: (p: CuratedPlan, i: number, w: number) => React.ReactNode }) {
+// the first card in Curated Plans: create your own plan, or open the one you made
+function OwnCard({ plan, following, onPress }: { plan: { name: string; days: string[][] } | null; following: boolean; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} to={0.98} style={styles.ownCard} accessibilityLabel={plan ? R_.ypEditA11y(plan.name) : R_.ypCreate}>
+      <View style={styles.ownIc}>{plan ? <Layers size={22} color="#6EE69A" strokeWidth={2.2} /> : <Icon name="plus" size={22} color={EMBER} />}</View>
+      <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+        <Txt size={12} font="head" color={plan ? '#6EE69A' : EMBER} spacing={0.12}>{plan ? (following ? R_.ypFollowing : R_.ypEyebrow) : R_.ypCreate.toUpperCase()}</Txt>
+        <Txt size={17} font="head" numberOfLines={1}>{plan ? plan.name : R_.ypCreate}</Txt>
+        <Txt size={13} color={colors.muted} numberOfLines={1}>{plan ? R_.ypCard(plan.days.length) : R_.ypCreateSub}</Txt>
+      </View>
+      <ChevronRight size={20} color={colors.muted} strokeWidth={2.2} />
+    </Press>
+  );
+}
+
+function PlansList({ db, onTab, onClose, card, top }: { db: boolean; onTab: (db: boolean) => void; onClose: () => void; card: (p: CuratedPlan, i: number, w: number) => React.ReactNode; top?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   useBack(onClose, true);
@@ -165,6 +181,7 @@ function PlansList({ db, onTab, onClose, card }: { db: boolean; onTab: (db: bool
           </View>
         </View>
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: insets.bottom + 32, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
+          {top}
           {list.map((p, i) => card(p, i, w))}
         </ScrollView>
       </View>
@@ -192,7 +209,7 @@ function Breathe({ children }: { children: React.ReactNode }) {
 }
 
 export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history = 0 }: { play: number; bottom: number; onTab: (t: Tab) => void; onFull?: (on: boolean) => void; onDetails?: () => void; history?: number }) {
-  const { gym, setGym, profile, pro, openPro, prefs, setPrefs } = useStore();
+  const { gym, setGym, profile, pro, openPro, prefs, setPrefs, toast } = useStore();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const data: RoundsData = gym.rounds || emptyRounds();
@@ -313,7 +330,14 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
     const q = (sess.current = sess.current || { goal: Math.max(1, Math.round(k)), rounds: 1, done: 0, kcal: 0 });
     q.done++; q.kcal += k; addRound(s, k);
     const full = q.done >= q.rounds;
-    if (full && planKey.current) { const k = planKey.current; planKey.current = null; setPrefs((pr) => { if (pr.plan) pr.plan.done[k] = today(); }); }
+    if (full && planKey.current) {
+      const k = planKey.current; planKey.current = null;
+      setPrefs((pr) => {
+        if (!pr.plan) return;
+        pr.plan.done[k] = today();
+        if (pr.plan.mine && pr.myPlan && pr.myPlan.days.every((_, i) => pr.plan!.done['0-' + i])) pr.plan.done = {}; // your own plan goes round again
+      });
+    }
     setView('done');
     [660, 880, 1175].forEach((f, i) => setTimeout(() => beep(f, 0.3), i * 150));
     say(full ? 'Target reached. Well done.' : r.rest || custom.current?.rr ? 'Round done. Take a rest.' : 'Round done. Go again?');
@@ -437,16 +461,29 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const [openPlan, setOpenPlan] = useState<CuratedPlan | null>(null);
   const [loading, setLoading] = useState(false);
   // opening a plan: a short full-screen loader, then the plan screen
-  const showPlan = (p: CuratedPlan) => { setLoading(true); setTimeout(() => { setOpenPlan(p); setTimeout(() => setLoading(false), 120); }, 650); };
-  useEffect(() => { onFull?.(back || !!openPlan || plansAll || warm); }, [back, openPlan, plansAll, warm, onFull]); // full screen (no nav) for plan screens
+  const [ownOpen, setOwnOpen] = useState(false); // your own plan: create or edit
+  const showPlan = (p: CuratedPlan) => { if (p.mine) { setOwnOpen(true); return; } setLoading(true); setTimeout(() => { setOpenPlan(p); setTimeout(() => setLoading(false), 120); }, 650); };
+  useEffect(() => { onFull?.(back || !!openPlan || plansAll || warm || ownOpen); }, [back, openPlan, plansAll, warm, ownOpen, onFull]); // full screen (no nav) for plan screens
   const planKey = useRef<string | null>(null);
   const planWalk = useRef<{ key: string; before: number } | null>(null); // a plan's walk day under way // the curated session under way, ticked off when all its rounds are done
-  const followed = CURATED.find((p) => p.name === prefs.plan?.name) || null;
+  // your own plan, shaped like a curated one so the home card, the session sheet and the run all treat it the same
+  const own: CuratedPlan | null = prefs.myPlan ? { name: prefs.myPlan.name, weeks: 1, level: 'Intermediate', focus: 'both', mine: prefs.myPlan.days, kcal: c.st || 100 } : null;
+  const followed = prefs.plan?.mine ? own : CURATED.find((p) => p.name === prefs.plan?.name) || null;
+  const saveOwn = (p: OwnPlan, follow: boolean) => {
+    setPrefs((pr) => {
+      pr.myPlan = { name: p.name, days: p.days.map((d) => [...d]) };
+      if (pr.plan?.mine) { pr.plan.name = p.name; for (const k of Object.keys(pr.plan.done)) if (+k.split('-')[1] >= p.days.length) delete pr.plan.done[k]; }
+      else if (follow) pr.plan = { name: p.name, at: Date.now(), done: {}, mine: true };
+    });
+    setOwnOpen(false); setPlansAll(false);
+    toast(follow || prefs.plan?.mine ? R_.ypNowFollowing(p.name) : R_.ypSaved);
+  };
+  const deleteOwn = () => { setPrefs((pr) => { delete pr.myPlan; if (pr.plan?.mine) delete pr.plan; }); setOwnOpen(false); };
   const heroTint = ART[followed?.focus || 'fat']; // the plan card takes the colour of the plan you follow (violet when none)
   const nextUp = followed ? schedule(followed, kg).flat().find((x) => !prefs.plan!.done[x.key]) || null : null;
   const startPlan = (p: CuratedPlan, x: Session) => {
     if (planLocked(p, pro) || (!pro && x.ex.some((e) => WEIGHT[e]))) { openPro(R_.proPlans); return; }
-    setPrefs((pr) => { if (pr.plan?.name !== p.name) pr.plan = { name: p.name, at: Date.now(), done: {} }; });
+    setPrefs((pr) => { if (pr.plan?.name !== p.name || !!pr.plan.mine !== !!p.mine) pr.plan = { name: p.name, at: Date.now(), done: {}, ...(p.mine ? { mine: true } : {}) }; });
     if (x.walk) { // a walk day: open the walk tracker; it's ticked off when you save a walk
       planWalk.current = { key: x.key, before: walksOn(gym, today()).length };
       setOpenPlan(null); setWalkKind('walk'); setWalk(true);
@@ -603,7 +640,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
                   <View style={styles.nextChip}>
                     {nextUp ? <Play size={11} color={EMBER} fill={EMBER} /> : <Check size={12} color={EMBER} strokeWidth={3} />}
                     <Txt size={12} font="semibold" color={EMBER}>{nextUp ? R_.nextUpWord : R_.heroDone}</Txt>
-                    {nextUp ? <Txt size={12} font="semibold">{R_.nextUpWhen(nextUp.week, nextUp.day)}</Txt> : null}
+                    {nextUp ? <Txt size={12} font="semibold">{followed.mine ? R_.planDayN(nextUp.day) : R_.nextUpWhen(nextUp.week, nextUp.day)}</Txt> : null}
                   </View>
                 ) : <Txt size={13} color={colors.muted} numberOfLines={1}>{R_.noPlanSub}</Txt>}
               </View>
@@ -676,7 +713,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         kit={kitOf(c)} kitPro={!pro} onKit={(k) => (k && !pro ? openPro(R_.proWhy) : edit((x) => { if (x.e !== k) { x.e = k; x.b = 0; shuffle(x); } }))}
         onSt={(v) => edit((x) => { x.st = v; })} onLevel={(l) => (levelPro(l) ? openPro(R_.proWhy) : edit((x) => { if (x.l !== l) { x.l = l; x.b = 0; shuffle(x); } }))}
         onNext={goSession} onWalk={() => { setSessOpen(false); setWalk(true); }} onClose={() => setSessOpen(false)}
-        plan={followed} done={prefs.plan?.done || {}} kg={kg} onPlan={(x) => { setSessOpen(false); if (followed) startPlan(followed, x); }} onPick={() => { setSessOpen(false); setTimeout(() => setPlansAll(true), 250); }} /> : null}
+        plan={followed} done={prefs.plan?.done || {}} kg={kg} onPlan={(x) => { setSessOpen(false); if (followed) startPlan(followed, x); }} onPick={() => { setSessOpen(false); setTimeout(() => setPlansAll(true), 250); }} onCreate={() => { setSessOpen(false); setTimeout(() => setOwnOpen(true), 250); }} /> : null}
       {libOpen ? <LibrarySheet q={c.q || { ex: [], s: 30, n: 2 }} pro={pro} openPro={() => openPro(R_.proWhy)} onChange={(q) => edit((x) => { x.q = q; })} onClose={() => setLibOpen(false)} /> : null}
       {goalOpen ? <GoalSheet goal={c.g} onGoal={(g) => edit((x) => { x.g = g; })} onClose={() => setGoalOpen(false)} onHistory={() => { setGoalOpen(false); setHist(true); }} /> : null}
       {view === 'run' && R ? <RunView R={R} Q={Q} kg={kg} todayK={now.k} goalDay={c.g} stop={stop} waiting={waiting()} count={R.goal[R.i] ? count() : 0}
@@ -684,6 +721,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} onShuffle={runShuffle} onNext={() => { go1(); }} goal={Q ? Q.goal : c.st || 100} /> : null}
       {view === 'done' && Q ? <DoneView Q={Q} rest={!!w.rest || !!custom.current?.rr} pause={custom.current?.rr || 0} onAgain={beginRun} onDone={leave} /> : null}
       {hist ? <HistorySheet data={data} onClose={() => setHist(false)} /> : null}
+      {ownOpen ? <MyPlanScreen initial={prefs.myPlan || null} following={!!prefs.plan?.mine} pro={pro} openPro={() => openPro(R_.proWhy)} onSave={saveOwn} onDelete={deleteOwn} onClose={() => setOwnOpen(false)} /> : null}
       {openPlan ? <PlanScreen plan={openPlan} kg={kg} locked={planLocked(openPlan, pro)} onClose={() => setOpenPlan(null)} onStart={(x) => startPlan(openPlan, x)} /> : null}
       {loading ? <Loader label={R_.loadingPlan} /> : null}
       {warm ? <WarmUp say={say} beep={beep} onDone={() => { setWarm(false); beginRun(); }} onSkip={() => { setWarm(false); beginRun(); }} /> : null}
@@ -714,6 +752,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
       ) : null}
       {plansAll ? (
         <PlansList db={!!prefs.planDb} onTab={(db) => setPrefs((pr) => { pr.planDb = db; })} onClose={() => setPlansAll(false)}
+          top={<OwnCard plan={prefs.myPlan || null} following={!!prefs.plan?.mine} onPress={() => setOwnOpen(true)} />}
           card={(p, i, w) => <CuratedCard key={p.name} p={p} i={100 + i} w={w} onPress={() => showPlan(p)} />} />
       ) : null}
     </>
@@ -1327,8 +1366,8 @@ function GlowBar({ frac }: { frac: number }) {
 const LEVEL_NAMES = ['', 'Easy', 'Light', 'Steady', 'Strong', 'Intense'];
 // After Start Workout: Plan (the default) or Quick. Plan shows the plan you follow, its weeks and that
 // week's sessions, with the next one picked; Next starts it. Quick is the calories slider, equipment and level.
-function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt, onLevel, onNext, onWalk, onClose, plan, done, kg, onPlan, onPick }: {
-  plan: CuratedPlan | null; done: Record<string, string>; kg: number; onPlan: (x: Session) => void; onPick: () => void;
+function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt, onLevel, onNext, onWalk, onClose, plan, done, kg, onPlan, onPick, onCreate }: {
+  plan: CuratedPlan | null; done: Record<string, string>; kg: number; onPlan: (x: Session) => void; onPick: () => void; onCreate: () => void;
   st: number; level: number; rounds: (l: number, st: number) => number; mins: (l: number, st: number) => number; isPro: (l: number) => boolean;
   kit: number; kitPro: boolean; onKit: (k: number) => void;
   onSt: (v: number) => void; onLevel: (l: number) => void; onNext: (v: number) => void; onWalk: () => void; onClose: () => void;
@@ -1373,22 +1412,27 @@ function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt
             <View style={[styles.dayRow, { flexDirection: 'column', alignItems: 'flex-start', gap: 6, padding: 18 }]}>
               <Txt size={17} font="head">{R_.noPlan}</Txt>
               <Txt size={13} color={colors.muted}>{R_.noPlanSub}</Txt>
-              <Press onPress={onPick} to={0.97} style={[styles.wkChip, styles.wkChipOn, { marginTop: 8 }]} accessibilityLabel={R_.choosePlan}>
-                <Txt size={14} font="semibold" color={EMBER}>{R_.choosePlan}</Txt>
-              </Press>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                <Press onPress={onPick} to={0.97} style={[styles.wkChip, styles.wkChipOn]} accessibilityLabel={R_.choosePlan}>
+                  <Txt size={14} font="semibold" color={EMBER}>{R_.choosePlan}</Txt>
+                </Press>
+                <Press onPress={onCreate} to={0.97} style={styles.wkChip} accessibilityLabel={R_.ypCreate}>
+                  <Txt size={14} font="semibold">{R_.ypCreate}</Txt>
+                </Press>
+              </View>
             </View>
           ) : (
             <View style={{ gap: 14 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Txt size={12} color={colors.muted}>{R_.heroEyebrow}</Txt>
+                  <Txt size={12} color={colors.muted}>{plan.mine ? R_.ypEyebrow : R_.heroEyebrow}</Txt>
                   <Txt size={17} font="head" numberOfLines={1}>{plan.name}</Txt>
                 </View>
                 <Press onPress={onPick} hitSlop={8} style={styles.wkChip} accessibilityLabel={R_.changePlan}>
                   <Txt size={13} font="semibold">{R_.change}</Txt>
                 </Press>
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {plan.mine ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 {weeks.map((w, i) => {
                   const all = w.every((x) => done[x.key]);
                   return (
@@ -1398,16 +1442,16 @@ function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt
                     </Press>
                   );
                 })}
-              </ScrollView>
+              </ScrollView>}
               <View style={{ gap: 8 }}>
                 {(weeks[wk] || []).map((x) => {
                   const on = chosen?.key === x.key, ok = !!done[x.key];
                   const est = sessEst(x, kg);
                   return (
-                    <Press key={x.key} onPress={() => setPick(x.key)} to={0.98} style={[styles.dayRow, on && styles.dayRowOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${R_.planDayN(x.day)}, ${x.name}`}>
+                    <Press key={x.key} onPress={() => setPick(x.key)} to={0.98} style={[styles.dayRow, on && styles.dayRowOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={plan.mine ? R_.planDayN(x.day) : `${R_.planDayN(x.day)}, ${x.name}`}>
                       <View style={[styles.radio, on && { borderColor: EMBER }]}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: EMBER }} /> : null}</View>
                       <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                        <Txt size={15} font="semibold">{`${R_.planDayN(x.day)} · ${x.name}`}</Txt>
+                        <Txt size={15} font="semibold">{plan.mine ? R_.planDayN(x.day) : `${R_.planDayN(x.day)} · ${x.name}`}</Txt>
                         <Txt size={12} color={colors.muted} numberOfLines={1}>{x.walk ? R_.walkDayLine(x.walk) : x.ex.join(' · ')}</Txt>
                         <Txt size={12} color={colors.faint}>{x.walk ? R_.walkMeta(est.mins, fmtK(est.kcal)) : R_.sessMeta(x.n, est.mins, fmtK(est.kcal), x.ex.some((e) => WEIGHT[e]))}</Txt>
                       </View>
@@ -1561,6 +1605,8 @@ const styles = StyleSheet.create({
   gLine: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,91,46,0.6)' },
   shuf: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 13, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   exChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 8, paddingRight: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  ownCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, borderWidth: 1.2, borderColor: 'rgba(110,230,150,0.32)', backgroundColor: 'rgba(110,230,150,0.06)' },
+  ownIc: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   exList: { borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   exRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
   exSep: { height: 1, marginLeft: 54, backgroundColor: 'rgba(255,255,255,0.07)' },
