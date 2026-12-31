@@ -11,6 +11,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Confetti, ConfirmDialog, SuccessDialog, Toast } from './components/Overlays';
 import { PortalHost } from './components/Portal';
 import { Splash } from './components/Splash';
+import { SetupLoader } from './components/SetupLoader';
 import { useBack } from './components/useBack';
 import { content } from './constants/content';
 import { Tab } from './constants/types';
@@ -47,6 +48,9 @@ function Main() {
   const perWeek = profile.loseKg && profile.weeks ? Math.round((profile.loseKg / profile.weeks) * 10) / 10 : 0; // the Your goal sheet, from the goal card on home
   const asked = useRef(false);
   useEffect(() => { if (ready && !splash && !asked.current) { asked.current = true; if (!goalReady(profile) && !prefs.onboarded) setDetails(true); } }, [ready, splash, profile, prefs.onboarded]); // first time: Before we start
+  const [settingUp, setSettingUp] = useState(false); // the short loader after Let's set you up
+  // while you're being set up, nothing of the app shows behind: no screens, no nav, no chip
+  const gate = details || settingUp || (ready && !prefs.onboarded && !goalReady(profile));
   const [histOpen, setHistOpen] = useState(0); // the stats button top right on Workout opens your history
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
@@ -81,7 +85,7 @@ function Main() {
     <View style={styles.root}>
       <SystemBars style={isLight() ? 'dark' : 'light'} hidden={{ statusBar: true, navigationBar: false }} />
       <Backdrop />
-      {ready ? (
+      {ready && !gate ? (
         <>
           {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} onMenu={() => go('settings')} />}
           <Animated.View style={styles.body}>
@@ -106,7 +110,8 @@ function Main() {
 
         </>
       ) : null}
-      {details && ready ? <Onboarding onDone={() => setDetails(false)} /> : null}
+      {details && ready ? <Onboarding onDone={() => { setSettingUp(true); setDetails(false); }} /> : null}
+      {settingUp ? <SetupLoader onDone={() => setSettingUp(false)} /> : null}
       {goalOpen && ready ? <GoalSheet onClose={() => setGoalOpen(false)} /> : null}
       {splash ? <Splash onDone={done} /> : null}
     </View>

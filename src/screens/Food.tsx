@@ -28,7 +28,7 @@ import { fmtK, longDay, nice, today, uid, weekKeys, WEEK } from '../helpers/date
 import { balance, bodyBurn, eatenOn, loggedOn, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
 import { useStore } from '../store';
 import { Slider } from '../rounds/ui';
-import { MEN, WOMEN } from '../rounds/planImages';
+import { CUT_WOMEN, MEN } from '../rounds/planImages';
 import { PhotoTop } from '../rounds/PhotoTop';
 
 const R = content.food, Q = content.quickFood, C = content.cal, G = content.goalSetup;
@@ -362,7 +362,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               const on = sex === x;
               return (
                 <Press key={x} onPress={() => setSex(x)} to={0.97} style={[styles.obSex, { width: card }, on && styles.obSexOn]} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={G[x]}>
-                  <PhotoTop source={(x === 'male' ? MEN : WOMEN)[2]} w={card - 4} h={card - 4} />
+                  <PhotoTop source={x === 'male' ? MEN[2] : CUT_WOMEN[2]} w={card - 4} h={card - 4} style={x === 'female' ? { backgroundColor: '#140B07' } : undefined} />
                   <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12 }}>
                     <Txt size={16} font="head" style={{ flex: 1 }}>{G[x]}</Txt>
                     <View style={[styles.obCheck, on && { backgroundColor: ACCENT.workout, borderColor: ACCENT.workout }]}>{on ? <Icon name="check" size={14} color="#000000" width={3} /> : null}</View>

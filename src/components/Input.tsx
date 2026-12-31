@@ -7,6 +7,7 @@ import { colors, font } from '../constants/theme';
 import { Txt } from './Txt';
 
 export const INPUT_VIOLET = '#A78BFA';
+const EMBER = '#FF5B2E'; // every text box focuses and shows its cursor in ember
 
 export type InputProps = TextInputProps & {
   label?: string; hint?: string; error?: string;
@@ -23,8 +24,9 @@ const rgba = (hex: string, a: number) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
-export const Input = forwardRef<TextInput, InputProps>(({ label, hint, error, accent = INPUT_VIOLET, left, right, suffix, big, multiline, style, wrapStyle, onFocus, onBlur, ...rest }, ref) => {
+export const Input = forwardRef<TextInput, InputProps>(({ label, hint, error, accent: _accent, left, right, suffix, big, multiline, style, wrapStyle, onFocus, onBlur, ...rest }, ref) => {
   const [focus, setFocus] = useState(false);
+  const accent = EMBER;
   const edge = error ? colors.danger : focus ? accent : 'rgba(255,255,255,0.09)';
   return (
     <View style={[styles.field, wrapStyle]}>

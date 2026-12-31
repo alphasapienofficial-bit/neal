@@ -125,7 +125,8 @@ export function Stepper({ value, onChange, by = 1, min = 0, label, placeholder, 
           keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
           placeholder={placeholder}
           placeholderTextColor={colors.faint}
-          selectionColor={colors.accent}
+          selectionColor="rgba(255,91,46,0.45)"
+          cursorColor="#FF5B2E"
           allowFontScaling={false}
           style={[styles.stepIn, big && styles.stepInBig]}
           accessibilityLabel={label}
