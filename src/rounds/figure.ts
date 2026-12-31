@@ -243,6 +243,11 @@ const NEW_DB: Record<string, any> = {
   'Single-Arm DB Snatch': kf(2.8, [withHands(hingeK(0.8), (k) => { const s0 = sh(k); return [[s0[0] + 3, s0[1] + 52], [s0[0] + 20, s0[1] + 30]]; }), { ...ST, hands: [[2, -18], [10, 70]] }], dbNear),
   'Alternating Dumbbell Clean': kf(2.8, [withHands(hingeK(0.7), downH), withHands(ST, (k) => { const s0 = sh(k); return [[s0[0] + 14, s0[1] + 2], [s0[0] + 2, s0[1] + 52]]; })], dbNear),
 };
+// warm-up: hands on hips, the hips circle slowly (front view)
+MOVES['Hip Circles'] = { beat: 2.4, f: (p: number) => {
+  const hx = 7 * Math.cos(p), hy = 82 + 2.5 * Math.sin(p);
+  return { front: 1, hip: [hx, hy], lean: -5 * Math.cos(p), feet: [[11, 162], [-11, 162]], hands: () => [[hx + 20, hy + 2], [hx - 20, hy + 2]] };
+} };
 Object.assign(MOVES, NEW, NEW_DB);
 
 const line = (w?: number) => `<path stroke-width="3" opacity=".35" d="M${w ? '-88 169H88' : '-44 169H44'}"/>`;

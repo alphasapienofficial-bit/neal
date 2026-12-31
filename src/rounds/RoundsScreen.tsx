@@ -11,6 +11,7 @@ import { goalReady } from '../screens/Food';
 import { CURATED, CuratedPlan, FOCUS_TINT, planLocked, schedule, sessEst, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
 import { Loader } from '../components/Loader';
+import { WarmUp } from './WarmUp';
 import { planCut, planPhoto } from './planImages';
 import { PhotoTop } from './PhotoTop';
 import { ART, BottomFade, Cutout, PlanBg } from './PlanArt';
@@ -201,6 +202,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const now = dayTotals(data, today());
   const [back, setBack] = useState(false); // the setup side of the card
   const [walk, setWalk] = useState(false); // Go for a walk
+  const [warm, setWarm] = useState(false); // the warm-up before a workout
   const [picker, setPicker] = useState(false); // the plan picker
   const [shine, setShine] = useState(0); // shimmers the plan card after a change
   const [hist, setHist] = useState(false);
@@ -254,7 +256,9 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const R = run.current, Q = sess.current;
   const waiting = () => (run.current?.ready || 0) > 0 || !!run.current?.demo;
   const call = () => { const r = run.current!; say(r.ex[r.i] + (r.goal[r.i] ? ', ' + r.goal[r.i] + ' reps' : '')); };
-  const begin = () => {
+  // every workout starts with the warm-up; when it's done (or skipped) the workout itself begins
+  const begin = () => { setWarm(true); };
+  const beginRun = () => {
     const w = custom.current ? quickRound(custom.current) : cur(c);
     run.current = { t: [...w.secs], goal: [...w.goal], ex: w.ex, rest: custom.current ? undefined : cur(c).rest, ready: READY, i: 0, ms: 0, secs: 0, kcal: 0, paused: false };
     last.current = Date.now(); shown.current = '';
@@ -269,7 +273,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
     q.rounds = q.done + Math.max(1, Math.ceil((left || per.kcal) / Math.max(1, per.kcal) - 0.15));
   };
   const restart = useRef(false);
-  useEffect(() => { if (restart.current && view === 'run') { restart.current = false; retarget(); begin(); } }, [c.l, c.k]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (restart.current && view === 'run') { restart.current = false; retarget(); beginRun(); } }, [c.l, c.k]); // eslint-disable-line react-hooks/exhaustive-deps
   const runShuffle = () => { restart.current = true; edit((x) => shuffle(x)); };
   const [sessOpen, setSessOpen] = useState(false); // "How much do you want to burn?"
   const startSession = () => setSessOpen(true);
@@ -422,7 +426,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const [loading, setLoading] = useState(false);
   // opening a plan: a short full-screen loader, then the plan screen
   const showPlan = (p: CuratedPlan) => { setLoading(true); setTimeout(() => { setOpenPlan(p); setTimeout(() => setLoading(false), 120); }, 650); };
-  useEffect(() => { onFull?.(back || !!openPlan || plansAll); }, [back, openPlan, plansAll, onFull]); // full screen (no nav) for plan screens
+  useEffect(() => { onFull?.(back || !!openPlan || plansAll || warm); }, [back, openPlan, plansAll, warm, onFull]); // full screen (no nav) for plan screens
   const planKey = useRef<string | null>(null);
   const planWalk = useRef<{ key: string; before: number } | null>(null); // a plan's walk day under way // the curated session under way, ticked off when all its rounds are done
   const followed = CURATED.find((p) => p.name === prefs.plan?.name) || null;
@@ -670,6 +674,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
       {hist ? <HistorySheet data={data} onClose={() => setHist(false)} /> : null}
       {openPlan ? <PlanScreen plan={openPlan} kg={kg} locked={planLocked(openPlan, pro)} onClose={() => setOpenPlan(null)} onStart={(x) => startPlan(openPlan, x)} /> : null}
       {loading ? <Loader label={R_.loadingPlan} /> : null}
+      {warm ? <WarmUp say={say} beep={beep} onDone={() => { setWarm(false); beginRun(); }} onSkip={() => { setWarm(false); beginRun(); }} /> : null}
       {weekOpen ? (
         <Sheet onClose={() => setWeekOpen(false)} eyebrow={R_.weekDays(weekDone).toUpperCase()} title={R_.thisWeekWord}>
           {(close: () => void) => (
