@@ -48,7 +48,7 @@ export function PlanScreen({ plan, kg, onClose, onStart, locked }: { plan: Curat
   const [peek, setPeek] = useState<string | null>(null); // a day opened to show its moves
   const ests = flat.map((x) => sessEst(x, kg));
   const avgMin = Math.max(1, Math.round(ests.reduce((t, e) => t + e.mins, 0) / Math.max(1, ests.length)));
-  const totalKcal = flat.reduce((t, x) => t + x.kcal, 0); // the plan's calorie targets, added up
+  const totalKcal = ests.reduce((t, e) => t + e.kcal, 0); // what you'll really burn, for your weight
   return (
     <Portal>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
