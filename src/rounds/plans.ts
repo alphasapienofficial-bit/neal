@@ -85,9 +85,10 @@ const DAYS: Record<Focus, { name: string; slots: Slot[] }[]> = {
     { name: 'Full body', slots: ['cardio', 'upper', 'lower', 'cardio'] },
   ],
 };
-// Each session is one round of four moves, repeated until it burns that day's calories; the rounds are
-// worked out from your weight. One day a week is a brisk walk instead, sized the same way.
-export type Session = { key: string; week: number; day: number; name: string; ex: string[]; s: number; n: number; kcal: number; walk?: number };
+// Each session is one round of moves, repeated (with rests) until it burns that day's calories or reaches
+// the level's time cap; the rounds are worked out from your weight. One day a week is a brisk walk instead, sized the same way.
+// s: seconds of work per move, re: rest after each move, rr: rest between rounds (seconds); cap: the most minutes it may take
+export type Session = { key: string; week: number; day: number; name: string; ex: string[]; s: number; n: number; kcal: number; walk?: number; re?: number; rr?: number; cap?: number };
 
 // Calories to burn each day, week by week (beginners train 3 days, intermediate 4, advanced 5). Plans longer
 // than 8 weeks stay at the week-8 targets after that.
@@ -98,7 +99,18 @@ export const TARGETS: Record<Level, number[][]> = {
 };
 // which day of the week is the walk: the lighter day in each table
 const WALK_DAY: Record<Level, number> = { Beginner: 1, Intermediate: 1, Advanced: 2 };
-const SECS: Record<Level, number> = { Beginner: 30, Intermediate: 40, Advanced: 45 }; // seconds per move
+// How each level trains, in two-week blocks: moves per round, seconds of work, rest after each move, rest
+// between rounds, and the longest a session may run (minutes).
+const SHAPE: Record<Level, { moves: number[]; work: number; re: number; rr: number; cap: number[] }> = {
+  Beginner: { moves: [4, 4, 5, 5], work: 30, re: 30, rr: 120, cap: [25, 35, 45, 50] },
+  Intermediate: { moves: [5, 5, 6, 6], work: 40, re: 20, rr: 90, cap: [45, 50, 55, 60] },
+  Advanced: { moves: [6, 7, 7, 8], work: 45, re: 15, rr: 60, cap: [60, 65, 70, 75] },
+};
+// a session's length in seconds: the work, the rests between moves, and the rests between rounds
+// rest still burns a little: an easy recovery pace
+export const REST_MET = 2;
+const restKcal = (secs: number, kg: number) => (REST_MET * 3.5 * kg) / 200 * (secs / 60);
+export const sessSecs = (nMoves: number, n: number, work: number, re: number, rr: number) => n * (nMoves * work + (nMoves - 1) * re) + Math.max(0, n - 1) * rr;
 const WALK_MET = 4.3; // a brisk walk
 export const walkMinutes = (kcal: number, kg: number) => Math.max(10, Math.round(kcal / ((WALK_MET * 3.5 * kg) / 200)));
 
@@ -106,7 +118,7 @@ const hash = (t: string) => [...t].reduce((a, ch) => (a * 31 + ch.charCodeAt(0))
 
 export function schedule(p: CuratedPlan, kg = 70): Session[][] {
   const lvl = p.level, beginner = lvl === 'Beginner', adv = lvl === 'Advanced';
-  const s = SECS[lvl];
+  const shape = SHAPE[lvl], s = shape.work;
   // the moves for each slot: beginners skip the hard ones; advanced plans lead with them
   const pool = (slot: Slot, j: number) => {
     const src = p.db && j % 2 === 0 ? DB[slot] : BW[slot];
@@ -126,7 +138,10 @@ export function schedule(p: CuratedPlan, kg = 70): Session[][] {
       }
       const day = DAYS[p.focus][k % 4];
       const used = new Set<string>();
-      const ex = day.slots.map((slot, j) => {
+      const block = Math.min(3, Math.floor(w / 2)); // weeks 1-2, 3-4, 5-6, 7-8 (and on)
+      const moves = shape.moves[block], cap = shape.cap[block];
+      const slots = Array.from({ length: moves }, (_, j) => day.slots[j % day.slots.length]);
+      const ex = slots.map((slot, j) => {
         const list = pool(slot, j);
         // advanced plans pick from the front (the hard moves) more often
         let i = adv ? (seed + w + d * 3 + j * 5) % Math.min(list.length, 6) : (seed + w * 3 + d * 5 + j * 7) % list.length;
@@ -134,8 +149,11 @@ export function schedule(p: CuratedPlan, kg = 70): Session[][] {
         used.add(list[i]);
         return list[i];
       });
-      const per = Math.max(1, quickEst({ ex, s, n: 1 }, kg).kcal); // calories in one round, for your weight
-      week.push({ key: `${w}-${d}`, week: w + 1, day: d + 1, name: day.name, ex, s, n: Math.max(2, Math.ceil(kcal / per)), kcal });
+      // rounds: enough to burn the day's calories for your weight, but never longer than the level's cap
+      const per = Math.max(1, quickEst({ ex, s, n: 1 }, kg).kcal + restKcal((moves - 1) * shape.re + shape.rr, kg));
+      let n = Math.max(1, Math.ceil(kcal / per));
+      while (n > 1 && sessSecs(moves, n, s, shape.re, shape.rr) > cap * 60) n--;
+      week.push({ key: `${w}-${d}`, week: w + 1, day: d + 1, name: day.name, ex, s, n, kcal, re: shape.re, rr: shape.rr, cap });
       k++;
     });
     seed = (seed * 13 + 11) >>> 0;
@@ -148,7 +166,8 @@ export function schedule(p: CuratedPlan, kg = 70): Session[][] {
 export function sessEst(x: Session, kg: number) {
   if (x.walk) return { mins: x.walk, kcal: x.kcal };
   const e = quickEst({ ex: x.ex, s: x.s, n: x.n }, kg);
-  return { mins: Math.max(1, Math.round(e.secs / 60)), kcal: e.kcal };
+  const rest = x.n * (x.ex.length - 1) * (x.re || 0) + Math.max(0, x.n - 1) * (x.rr || 0);
+  return { mins: Math.max(1, Math.round(sessSecs(x.ex.length, x.n, x.s, x.re || 0, x.rr || 0) / 60)), kcal: Math.round(e.kcal + restKcal(rest, kg)) };
 }
 
 // Only the first plan is free; the rest come with Revybe Pro.

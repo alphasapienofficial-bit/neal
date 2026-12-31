@@ -182,7 +182,12 @@ export function PlanScreen({ plan, kg, onClose, onStart, locked }: { plan: Curat
                         {(() => {
                           const x = w.find((y) => y.key === peek) || w.find((y) => y.key === next?.key) || w[0];
                           const est = sessEst(x, kg);
-                          return <Txt size={13} color={colors.muted} center style={{ marginTop: 8 }}>{x.walk ? R_.walkMeta(est.mins, fmtK(est.kcal)) : R_.sessMeta(x.n, est.mins, fmtK(est.kcal), x.ex.some((e) => WEIGHT[e]))}</Txt>;
+                          return (
+                            <View style={{ marginTop: 8, gap: 3 }}>
+                              <Txt size={13} color={colors.muted} center>{x.walk ? R_.walkMeta(est.mins, fmtK(est.kcal)) : R_.sessMeta(x.n, est.mins, fmtK(est.kcal), x.ex.some((e) => WEIGHT[e]))}</Txt>
+                              {!x.walk && x.re ? <Txt size={12} color={colors.faint} center>{R_.sessShape(x.ex.length, x.s, x.re, x.rr || 0)}</Txt> : null}
+                            </View>
+                          );
                         })()}
                       </View>
                     ) : null}

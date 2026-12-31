@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ArrowLeft, ArrowRight, CalendarDays, Lock, Play, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, Layers, Repeat, Shuffle, Sparkles, Target, Timer, Trash2, Zap } from 'lucide-react-native';
 import { goalReady } from '../screens/Food';
-import { CURATED, CuratedPlan, FOCUS_TINT, planLocked, schedule, sessEst, Session } from './plans';
+import { CURATED, CuratedPlan, FOCUS_TINT, planLocked, REST_MET, schedule, sessEst, Session } from './plans';
 import { PlanScreen } from './PlanScreen';
 import { Loader } from '../components/Loader';
 import { WarmUp } from './WarmUp';
@@ -43,7 +43,7 @@ const READY = 5000; // a black screen counting 5 to 1 before each round; then ea
 const COUNT = 0;
 const FREE_LEVELS = 2; // levels 3 to 5 and the weights are Pro
 
-type Run = { t: number[]; goal: number[]; ex: string[]; rest?: number; ready: number; demo?: boolean; i: number; ms: number; secs: number; kcal: number; paused: boolean; sw?: number };
+type Run = { t: number[]; goal: number[]; ex: string[]; rest?: number; re?: number; resting?: number; ready: number; demo?: boolean; i: number; ms: number; secs: number; kcal: number; paused: boolean; sw?: number };
 type Sess = { goal: number; rounds: number; done: number; kcal: number };
 
 const PILL_H = 88;
@@ -254,13 +254,13 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
   const kitPro = (e: number) => e > 0 && !pro;
   const levelPro = (l: number) => l > FREE_LEVELS && !pro;
   const R = run.current, Q = sess.current;
-  const waiting = () => (run.current?.ready || 0) > 0 || !!run.current?.demo;
+  const waiting = () => (run.current?.ready || 0) > 0 || !!run.current?.demo || (run.current?.resting || 0) > 0;
   const call = () => { const r = run.current!; say(r.ex[r.i] + (r.goal[r.i] ? ', ' + r.goal[r.i] + ' reps' : '')); };
   // every workout starts with the warm-up; when it's done (or skipped) the workout itself begins
   const begin = () => { setWarm(true); };
   const beginRun = () => {
     const w = custom.current ? quickRound(custom.current) : cur(c);
-    run.current = { t: [...w.secs], goal: [...w.goal], ex: w.ex, rest: custom.current ? undefined : cur(c).rest, ready: READY, i: 0, ms: 0, secs: 0, kcal: 0, paused: false };
+    run.current = { t: [...w.secs], goal: [...w.goal], ex: w.ex, rest: custom.current ? undefined : cur(c).rest, re: custom.current?.re, ready: READY, i: 0, ms: 0, secs: 0, kcal: 0, paused: false };
     last.current = Date.now(); shown.current = '';
     setStop(false); setView('run'); Voice?.keepAwake(true);
     say(R_.getReadySay);
@@ -305,7 +305,10 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
     const r = run.current!;
     const ms = Math.min(r.ms, r.t[r.i] * 1000);
     r.secs += ms / 1000; r.kcal += burn(MET[r.ex[r.i]] || 3.5, ms, kg); r.ms = 0; r.i++;
-    if (r.i < r.ex.length) { showHow(R_.nextSay(r.ex[r.i])); beep(880, 0.3); return; }
+    if (r.i < r.ex.length) {
+      if (r.re) { r.resting = r.re * 1000; shown.current = ''; beep(880, 0.3); say(R_.restSay(r.ex[r.i])); return; } // a timed rest, then the next move
+      showHow(R_.nextSay(r.ex[r.i])); beep(880, 0.3); return;
+    }
     const s = r.secs, k = r.kcal; run.current = null; Voice?.keepAwake(false);
     const q = (sess.current = sess.current || { goal: Math.max(1, Math.round(k)), rounds: 1, done: 0, kcal: 0 });
     q.done++; q.kcal += k; addRound(s, k);
@@ -313,7 +316,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
     if (full && planKey.current) { const k = planKey.current; planKey.current = null; setPrefs((pr) => { if (pr.plan) pr.plan.done[k] = today(); }); }
     setView('done');
     [660, 880, 1175].forEach((f, i) => setTimeout(() => beep(f, 0.3), i * 150));
-    say(full ? 'Target reached. Well done.' : r.rest ? 'Round done. Take a rest.' : 'Round done. Go again?');
+    say(full ? 'Target reached. Well done.' : r.rest || custom.current?.rr ? 'Round done. Take a rest.' : 'Round done. Go again?');
   };
   const showHow = (lead: string) => { // the exercise, shown and read out; it starts when you tap Next
     const r = run.current!; r.ready = 0; r.demo = true; r.ms = 0; shown.current = '';
@@ -325,6 +328,14 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
     const r = run.current;
     if (!r || r.paused) return;
     if (r.demo) return; // waiting for Next
+    if ((r.resting || 0) > 0) { // resting between moves; rest burns a little too
+      const d = Math.min(dt, r.resting!);
+      r.resting! -= dt; r.secs += d / 1000; r.kcal += burn(REST_MET, d, kg);
+      const n = Math.ceil(r.resting! / 1000);
+      if (r.resting! <= 0) { r.resting = 0; go1(); }
+      else if (shown.current !== 'z' + n) { shown.current = 'z' + n; if (n <= 3) beep(520); }
+      return;
+    }
     if (r.ready > 0) {
       r.ready -= dt;
       const n = Math.ceil(r.ready / 1000);
@@ -389,6 +400,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
     const r = run.current;
     if (!r) return;
     if (r.ready > 0) { r.paused = false; showHow(r.ex[r.i]); force((n) => n + 1); return; }
+    if ((r.resting || 0) > 0) { r.paused = false; r.resting = 0; go1(); return; } // skip the rest
     if (r.demo) { r.paused = false; r.demo = false; r.ms = 0; }
     advance(); if (run.current) run.current.ms = 0; force((n) => n + 1);
   };
@@ -440,9 +452,9 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
       setOpenPlan(null); setWalkKind('walk'); setWalk(true);
       return;
     }
-    const q = { ex: [...x.ex], s: x.s, n: x.n };
+    const q = { ex: [...x.ex], s: x.s, n: x.n, re: x.re, rr: x.rr };
     custom.current = q; planKey.current = x.key;
-    sess.current = { goal: Math.max(1, quickEst(q, kg).kcal), rounds: q.n, done: 0, kcal: 0 };
+    sess.current = { goal: Math.max(1, sessEst(x, kg).kcal), rounds: q.n, done: 0, kcal: 0 };
     setOpenPlan(null);
     begin();
   };
@@ -670,7 +682,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
       {view === 'run' && R ? <RunView R={R} Q={Q} kg={kg} todayK={now.k} goalDay={c.g} stop={stop} waiting={waiting()} count={R.goal[R.i] ? count() : 0}
         onPause={() => (R.goal[R.i] && !waiting() ? finish() : pause(!R.paused))} onSkip={skip} onEnd={endAsk} onKeep={() => { setStop(false); pause(false); }} onQuit={leave}
         onRep={rep} roundNo={(Q ? Q.done : now.n) + 1} onShuffle={runShuffle} onNext={() => { go1(); }} goal={Q ? Q.goal : c.st || 100} /> : null}
-      {view === 'done' && Q ? <DoneView Q={Q} rest={!!w.rest} onAgain={begin} onDone={leave} /> : null}
+      {view === 'done' && Q ? <DoneView Q={Q} rest={!!w.rest || !!custom.current?.rr} pause={custom.current?.rr || 0} onAgain={beginRun} onDone={leave} /> : null}
       {hist ? <HistorySheet data={data} onClose={() => setHist(false)} /> : null}
       {openPlan ? <PlanScreen plan={openPlan} kg={kg} locked={planLocked(openPlan, pro)} onClose={() => setOpenPlan(null)} onStart={(x) => startPlan(openPlan, x)} /> : null}
       {loading ? <Loader label={R_.loadingPlan} /> : null}
@@ -780,6 +792,17 @@ function RunView({ R, Q, kg, stop, waiting, count, onPause, onSkip, onEnd, onKee
           </Press>}
           <Press onPress={onSkip} style={styles.ctlBtn} accessibilityLabel={R_.skip}><View style={styles.ctlIc}><Icon name="skip" size={22} /></View><Txt size={13} color={colors.muted}>{R_.skip}</Txt></Press>
         </View>
+        {(R.resting || 0) > 0 ? (
+          <View style={[StyleSheet.absoluteFill, styles.black]} accessibilityLiveRegion="polite">
+            <Txt size={13} font="headMed" color={colors.muted} spacing={0.12}>{R_.restCaps}</Txt>
+            <Txt size={120} font="light" color={EMBER}>{String(Math.max(1, Math.ceil(R.resting! / 1000)))}</Txt>
+            <Txt size={12} font="headMed" color={colors.faint} spacing={0.1} style={{ marginTop: 6 }}>{R_.restUpNext.toUpperCase()}</Txt>
+            <Figure name={ex} size={Math.min(170, dial * 0.5)} paused />
+            <Txt size={20} font="headMed" center style={{ paddingHorizontal: 20 }}>{ex}</Txt>
+            <Txt size={14} color={colors.muted} center style={{ maxWidth: 300, marginTop: 4 }}>{(CUES[ex] || '') + (R.goal[R.i] ? ` ${R.goal[R.i]} reps.` : '')}</Txt>
+            <Press onPress={onSkip} style={[styles.pill, { marginTop: 24 }]} accessibilityLabel={R_.restSkip}><Txt size={14} font="semibold">{R_.restSkip}</Txt></Press>
+          </View>
+        ) : null}
         {counting ? (
           <View style={[StyleSheet.absoluteFill, styles.black]} accessibilityLiveRegion="assertive">
             <Txt size={13} font="headMed" color={colors.muted} spacing={0.12}>{R_.getReadyCaps}</Txt>
@@ -804,9 +827,24 @@ function RunView({ R, Q, kg, stop, waiting, count, onPause, onSkip, onEnd, onKee
 }
 
 // ---------- a round finished ----------
-function DoneView({ Q, rest, onAgain, onDone }: { Q: Sess; rest: boolean; onAgain: () => void; onDone: () => void }) {
+function DoneView({ Q, rest, pause = 0, onAgain, onDone }: { Q: Sess; rest: boolean; pause?: number; onAgain: () => void; onDone: () => void }) {
   const insets = useSafeAreaInsets();
   const full = Q.done >= Q.rounds, more = Q.rounds - Q.done;
+  // a plan's rest between rounds: counts down, then the next round starts by itself
+  const timed = !full && pause > 0;
+  const [left, setLeft] = useState(pause);
+  const go = useRef(onAgain); go.current = onAgain;
+  useEffect(() => {
+    if (!timed) return;
+    const end = Date.now() + pause * 1000;
+    const id = setInterval(() => {
+      const l = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      setLeft(l);
+      if (l <= 0) { clearInterval(id); go.current(); }
+    }, 250);
+    return () => clearInterval(id);
+  }, [timed, pause]);
+  const mmss = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   return (
     <Portal>
       <View style={[StyleSheet.absoluteFill, styles.view, styles.done, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
@@ -822,8 +860,15 @@ function DoneView({ Q, rest, onAgain, onDone }: { Q: Sess; rest: boolean; onAgai
             <Bar frac={Q.kcal / Q.goal} height={4} />
           </View>
           <Txt size={15} color={colors.muted} center style={{ maxWidth: 300 }}>{full ? (Q.done === 1 ? R_.oneDone : R_.allDone) : R_.toGo(roundsWord(more), rest)}</Txt>
+          {timed ? (
+            <View style={{ alignItems: 'center', marginTop: 8 }}>
+              <Txt size={12} font="headMed" color={colors.faint} spacing={0.1}>{R_.roundRestCaps}</Txt>
+              <Txt size={56} font="light" color={EMBER}>{mmss}</Txt>
+              <Txt size={13} color={colors.muted}>{R_.roundRestAuto}</Txt>
+            </View>
+          ) : null}
           <View style={[styles.row, { marginTop: 16 }]}>
-            <Press onPress={onAgain} style={[styles.pill, !full && { backgroundColor: EMBER }]} accessibilityLabel={full ? R_.oneMore : R_.again}><Txt size={15} font="semibold" color={full ? '#FFFFFF' : '#000000'}>{full ? R_.oneMore : R_.again}</Txt></Press>
+            <Press onPress={onAgain} style={[styles.pill, !full && { backgroundColor: EMBER }]} accessibilityLabel={full ? R_.oneMore : timed ? R_.roundRestGo : R_.again}><Txt size={15} font="semibold" color={full ? '#FFFFFF' : '#000000'}>{full ? R_.oneMore : timed ? R_.roundRestGo : R_.again}</Txt></Press>
             <Press onPress={onDone} style={[styles.pill, full && { backgroundColor: EMBER }]} accessibilityLabel={full ? R_.finish : R_.enough}><Txt size={15} font="semibold" color={full ? '#000000' : '#FFFFFF'}>{full ? R_.finish : R_.enough}</Txt></Press>
           </View>
         </View>

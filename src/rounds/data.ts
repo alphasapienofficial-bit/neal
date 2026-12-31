@@ -4,7 +4,7 @@
 /* eslint-disable max-len */
 
 // A quick workout you build yourself: exercises, seconds each (weights do QUICK_REPS reps), rounds.
-export type Quick = { ex: string[]; s: number; n: number };
+export type Quick = { ex: string[]; s: number; n: number; re?: number; rr?: number }; // re: rest after each move, rr: rest between rounds (seconds)
 export type MyPlan = Quick & { name: string };
 export type Cfg = { p: number; l: number; k: number; e: number; x: Record<string, Record<string, number>>; g: number; b: number; sound: boolean; q?: Quick; mine?: MyPlan[]; st?: number }; // st: kcal to burn in a session (100 to 800)
 export type Round = { at: number; secs: number; kcal: number };
