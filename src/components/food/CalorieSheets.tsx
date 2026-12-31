@@ -1,5 +1,5 @@
 // Adding food to a meal, and setting your maintenance (type it, or a 4-step calculator).
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { FlashList } from '@shopify/flash-list';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { content } from '../../constants/content';
@@ -29,32 +29,45 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
   const [cName, setCName] = useState('');
   const [cKcal, setCKcal] = useState('');
   const [err, setErr] = useState('');
-  const list = food.log[day]?.[meal] || [];
-  // how many servings of each item are already in this meal, by row key
-  const counts = useMemo(() => { const m: Record<string, number> = {}; list.forEach((x) => { m[x.f ? 'f' + x.f : 'm' + x.m] = x.q; }); return m; }, [list]);
+  // Taps change a draft of this meal kept here, so each + or − is instant; the meal is saved once, when the
+  // sheet closes (Done, ✕ or back).
+  const keyOf = (x: FoodEntry) => (x.f ? 'f' + x.f : 'm' + x.m);
+  const [draft, setDraft] = useState<FoodEntry[]>(() => (food.log[day]?.[meal] || []).map((x) => ({ ...x })));
+  const draftRef = useRef(draft); draftRef.current = draft;
+  const before = useRef(JSON.stringify(food.log[day]?.[meal] || []));
+  // how many servings of each item are in this meal, by row key
+  const counts = useMemo(() => { const m: Record<string, number> = {}; draft.forEach((x) => { m[keyOf(x)] = x.q; }); return m; }, [draft]);
 
-  const add = useCallback((e: FoodEntry, name: string) => {
+  const add = useCallback((e: FoodEntry) => {
+    setDraft((l) => {
+      const k = keyOf(e), i = l.findIndex((x) => keyOf(x) === k);
+      if (i < 0) return [...l, { ...e, q: 1 }];
+      const n = [...l]; n[i] = { ...n[i], q: n[i].q + 1 }; return n;
+    });
+  }, []);
+  // Take one serving back off this meal.
+  const remove = useCallback((e: FoodEntry) => {
+    setDraft((l) => {
+      const k = keyOf(e), i = l.findIndex((x) => keyOf(x) === k);
+      if (i < 0) return l;
+      const n = [...l];
+      if (n[i].q <= 1) n.splice(i, 1); else n[i] = { ...n[i], q: n[i].q - 1 };
+      return n;
+    });
+  }, []);
+  // save the meal once, if it changed
+  const save = useCallback(() => {
+    const l = draftRef.current;
+    if (JSON.stringify(l) === before.current) return;
     setFood((d) => {
       const dd = (d.log[day] = d.log[day] || {});
-      const l = (dd[meal] = dd[meal] || []);
-      const same = l.find((x) => (e.f && x.f === e.f) || (e.m && x.m === e.m));
-      if (same) same.q += 1; else l.push({ ...e, q: 1 });
+      if (l.length) dd[meal] = l.map((x) => ({ ...x })); else delete dd[meal];
       const keys = Object.keys(d.log).sort();
       keys.slice(0, Math.max(0, keys.length - 180)).forEach((k) => delete d.log[k]);
     });
-    toast(C.added(name));
+    toast(C.mealSaved);
   }, [day, meal, setFood, toast]);
-  // Take one serving back off this meal.
-  const remove = useCallback((e: FoodEntry) => {
-    setFood((d) => {
-      const l = d.log[day]?.[meal];
-      if (!l) return;
-      const i = l.findIndex((x) => (e.f && x.f === e.f) || (e.m && x.m === e.m));
-      if (i < 0) return;
-      l[i].q -= 1;
-      if (l[i].q <= 0) l.splice(i, 1);
-    });
-  }, [day, meal, setFood]);
+  const close = useCallback(() => { save(); onClose(); }, [save, onClose]);
   const addCustom = () => {
     const n = (cName || q).trim().slice(0, 60), k = Math.round(Number(cKcal));
     if (!n || !(k > 0 && k < 5000)) { setErr(C.customErr); return; }
@@ -64,7 +77,7 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
       const mm = m;
       setFood((d) => { d.mine = [mm, ...d.mine].slice(0, 100); });
     }
-    add({ m: m.id, q: 1 }, n);
+    add({ m: m.id, q: 1 });
     setCName(''); setCKcal(''); setErr(''); setQ('');
   };
 
@@ -115,7 +128,7 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
   // the food list is virtualized (FlashList): only the rows on screen are drawn, and each row redraws only
   // when its own count changes
   return (
-    <Sheet tall fixed onClose={onClose} eyebrow={C.addTo(mealName(food, meal))} title={C.logTitle} footer={(close) => <Btn green label={C.done} onPress={close} />}>
+    <Sheet tall fixed onClose={close} eyebrow={C.addTo(mealName(food, meal))} title={C.logTitle} footer={(close) => <Btn green label={C.done} onPress={close} />}>
       <View style={{ flex: 1, minHeight: 0 }}>
         <FlashList
           data={rows}
@@ -134,9 +147,9 @@ export function AddFoodSheet({ day, meal, onClose }: { day: string; meal: Meal; 
 
 // one food in the list: tap to add a serving; − takes one back
 type Row = { key: string; name: string; sub: string; e: FoodEntry };
-const FoodRow = React.memo(function FoodRow({ r, n, onAdd, onRemove }: { r: Row; n: number; onAdd: (e: FoodEntry, name: string) => void; onRemove: (e: FoodEntry) => void }) {
+const FoodRow = React.memo(function FoodRow({ r, n, onAdd, onRemove }: { r: Row; n: number; onAdd: (e: FoodEntry) => void; onRemove: (e: FoodEntry) => void }) {
   return (
-    <Press to={0.98} onPress={() => onAdd(r.e, r.name)} style={[styles.row, { marginBottom: 8 }]} accessibilityLabel={`Add ${r.name}`}>
+    <Press to={0.98} onPress={() => onAdd(r.e)} style={[styles.row, { marginBottom: 8 }]} accessibilityLabel={`Add ${r.name}`}>
       <View style={{ flex: 1 }}>
         <Txt size={15} font="semibold">{r.name}</Txt>
         <Txt size={12} color={colors.muted}>{r.sub}</Txt>

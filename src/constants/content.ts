@@ -998,6 +998,7 @@ export const content = {
     customSave: 'Add',
     customErr: 'Enter a name and calories between 1 and 5000.',
     added: (n: string) => `${n} added`,
+    mealSaved: 'Meal saved',
     removeTitle: (n: string) => `Remove ${n}?`,
     removeText: (m: string) => `It will be taken off ${m}.`,
     remove: 'Remove',

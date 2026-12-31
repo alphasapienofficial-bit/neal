@@ -629,7 +629,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 25, overflow: 'hidden' }]}>
               {heroBox.w ? <HeroScene w={heroBox.w} h={heroBox.h} tint={heroTint} /> : null}
             </View>
-            <Press onPress={() => (followed ? showPlan(followed) : setPlansAll(true))} to={0.99} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }} accessibilityLabel={followed ? `${R_.openPlan}: ${followed.name}` : R_.choosePlan}>
+            <Press onPress={() => (followed ? showPlan(followed) : setPlansAll(true))} to={1} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }} accessibilityLabel={followed ? `${R_.openPlan}: ${followed.name}` : R_.choosePlan}>
               <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
                 <View style={[styles.planPill, { borderColor: heroTint[2] + '40', backgroundColor: heroTint[2] + '1F' }]}>
                   <Layers size={15} color={heroTint[2]} strokeWidth={2.4} />
@@ -1529,7 +1529,7 @@ const styles = StyleSheet.create({
   statRow: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   startWrap: { height: PILL_H + 18, justifyContent: 'flex-end', alignItems: 'center', marginTop: 4 },
-  startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
+  startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
   planCard: { width: 150, height: 212, borderRadius: 24, overflow: 'hidden', borderWidth: 1 },
