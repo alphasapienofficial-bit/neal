@@ -50,11 +50,11 @@ import { BW_DAYS } from './bodyweight';
 // ---- the week-by-week schedule, built from the exercise library ----
 // Each session is one round of four moves, done for a number of rounds; rounds go up as the weeks go on.
 
-const BW = {
-  upper: ['Push Up', 'Bodyweight Knee Push Ups', 'Wide Push-Ups', 'Close-Grip Push-Up', 'Prone Y-T Raises', 'Supermans', 'Pike Push-Up', 'Hand Plank', 'Shadow Boxing'],
-  lower: ['Bodyweight Squat', 'Forward Lunge', 'Glute Bridge', 'Bodyweight Reverse Lunge', 'Good Mornings', 'Bodyweight Alternating Lateral Lunge', 'Single Leg Glute Bridge', 'Squat to Calf Raise', 'Bodyweight Deadlift', 'Split Squat Isometric Hold', 'Fire Hydrants', 'Cossack Squat', 'Single Legged Romanian Deadlifts', 'Quadruped Bent-Knee Hip Extension'],
-  core: ['Front Plank', 'Dead Bug', 'Crunches', 'Bicycle Crunches', 'Bird Dog', 'Reverse Crunch', 'Elbow Side Plank', 'Sit-Up', 'Bodyweight Russian Twist', 'Lying Leg Raise, straight legs', 'V-Up'],
-  cardio: ['Jumping Jack', 'High-Knees Running', 'Mountain Climber', 'Squat Thrusts', 'Jump Rope', 'Bear Crawl', 'Jump Squats', 'Pogo Hops', 'Burpee'],
+const BW = { // bodyweight moves for the dumbbell plans' bodyweight slots: only the bodyweight plan moves
+  upper: ['Push Up', 'Shadow Boxing', 'Standing Cross-Body Boxing Punches', 'Push Up with Knee Tuck', 'Crab Toe Touches', 'Explosive Push Ups'],
+  lower: ['Bodyweight Squat', 'Forward Lunge', 'Step-Ups', 'Low-Impact Step-Back with Arm Opens', 'Prisoner Squat with Alternating Knee Raise', 'Standing Kick (Straight Leg Kicks)', 'Inner Thigh Heel Tap', 'Low-Impact Step-Back with Overhead Arm Raises', 'Jump Squats'],
+  core: ['Front Plank', 'Crunches', 'Bicycle Crunches', 'Bodyweight Russian Twist', 'Flutter Kicks', 'Standing Oblique Crunch', 'Standing Side Knee Crunch', 'Standing Cross Knee Crunch', 'Standing Diagonal Arm Swing (Woodchop)', 'Standing Overhead Side Reach', 'Side Bend'],
+  cardio: ['Jumping Jack', 'High-Knees Running', 'Spot Running', 'Butt Kicks', 'Lateral Step Tap', 'Standing Alternating Knee Raises', 'Standing Knee Raise with Under-Knee Clap', 'Alternating Overhead Knee Drive', 'Mountain Climber', 'Half Burpees', 'Burpee'],
 };
 const DB = {
   upper: ['Dumbbell Row', 'Standing Dumbbell Overhead Press', 'Floor Press', 'Dumbbell Curl', 'Dumbbell Lateral Raise', 'Bent Over Two-Dumbbell Row Palms In', 'Dumbbell Tricep Kickback', 'Dumbbell Hammer Curl', 'Dumbbell Rear Delt Fly', 'Standing Alternating Dumbbell Press', 'Dumbbell Upright Row', 'Dumbbell Front Raise', 'Close-Grip Push-Up off a Dumbbell', 'Cuban Press', 'Z Press'],
@@ -63,7 +63,7 @@ const DB = {
   cardio: ['Dumbbell Swing', 'Dumbbell Thruster', 'Dumbbell Push Press', 'Dumbbell High Pull', 'Single-Arm DB Snatch'],
 };
 // moves held back from beginner plans
-const HARD = new Set(['Pike Push-Up', 'Cossack Squat', 'Single Legged Romanian Deadlifts', 'V-Up', 'Lying Leg Raise, straight legs', 'Jump Squats', 'Pogo Hops', 'Burpee', 'Close-Grip Push-Up', 'Dumbbell Cossack Squat', 'Single-Arm DB Snatch', 'Cuban Press', 'Z Press', 'Dumbbell Windmill']);
+const HARD = new Set(['Explosive Push Ups', 'Push Up with Knee Tuck', 'Crab Toe Touches', 'Pike Push-Up', 'Cossack Squat', 'Single Legged Romanian Deadlifts', 'V-Up', 'Lying Leg Raise, straight legs', 'Jump Squats', 'Pogo Hops', 'Burpee', 'Close-Grip Push-Up', 'Dumbbell Cossack Squat', 'Single-Arm DB Snatch', 'Cuban Press', 'Z Press', 'Dumbbell Windmill']);
 
 type Slot = 'upper' | 'lower' | 'core' | 'cardio';
 const DAYS: Record<Focus, { name: string; slots: Slot[] }[]> = {

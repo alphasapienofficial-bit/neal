@@ -137,8 +137,11 @@ export const dayTotals = (d: RoundsData, k: string) => { const r = d.days[k] || 
 
 // ---------- Quick: your own pick of exercises ----------
 export const QUICK_MAX = 6, QUICK_REPS = 10;
+// The bodyweight moves you can pick: the 42 from the bodyweight plans. Older moves stay defined so saved workouts,
+// history and the guided levels keep working, but they're no longer offered in the library.
+export const BW_LIB: string[] = ["Standing Overhead Side Reach", "Alternating Overhead Knee Drive", "Standing Alternating Knee Raises", "Overhead Knee Drive (Left Leg)", "Overhead Knee Drive (Right Leg)", "Standing Cross-Body Boxing Punches", "Standing Diagonal Arm Swing (Woodchop)", "Standing Knee Raise with Under-Knee Clap", "Lateral Step Tap", "Inner Thigh Heel Tap", "Flutter Kicks", "Bicycle Crunches", "Standing Oblique Crunch", "Standing Side Knee Crunch", "Standing Cross Knee Crunch", "Shadow Boxing", "Crunches", "Standing Toe Touch", "Floor Touch", "Forward Lunge", "Step-Ups", "Low-Impact Step-Back with Arm Opens", "Low-Impact Step-Back with Overhead Arm Raises", "Standing Forward Bend to Overhead Twist", "Bodyweight Squat", "Front Plank", "Standing Kick (Straight Leg Kicks)", "Butt Kicks", "Prisoner Squat with Alternating Knee Raise", "Push Up with Knee Tuck", "Crab Toe Touches", "Explosive Push Ups", "Jumping Jack", "Side Bend", "Jump Squats", "Push Up", "High-Knees Running", "Burpee", "Mountain Climber", "Bodyweight Russian Twist", "Spot Running", "Half Burpees"];
 export const LIB: [string, string[]][] = [ // the library, by what you need
-  ['No equipment', Object.keys(CUES).filter((e) => !WEIGHT[e])],
+  ['No equipment', BW_LIB],
   ['Dumbbells', Object.keys(WEIGHT)],
 ];
 export const quickRound = (q: Quick) => ({ ex: q.ex, t: q.ex.map((e) => (WEIGHT[e] ? QUICK_REPS : q.s)), secs: q.ex.map((e) => secsOf(e, WEIGHT[e] ? QUICK_REPS : q.s)), goal: q.ex.map((e) => (WEIGHT[e] ? QUICK_REPS : 0)) });
