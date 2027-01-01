@@ -179,14 +179,14 @@ export function BottomNav({ tab, onGroup, add, bar = true, onCenter }: { tab: Ta
       </Svg>
       {/* a slim floating bar: the open tab is an ember pill with its name, the other just its icon */}
       <View style={styles.navBar}>
-        <Grad radius={31} stops={['#1A1A1E', '#0D0D10', '#08080A']} x1={0} y1={0} x2={0} y2={1} />
+        <Grad radius={28} stops={['#1A1A1E', '#0D0D10', '#08080A']} x1={0} y1={0} x2={0} y2={1} />
         {NAV.map(({ id, Ic, label }) => {
           const on = id === g;
           const name = id === 'workout' ? N.home : label;
           return (
             <Press key={id} to={0.94} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={name} style={[styles.tab, on && styles.tabOn, on && (id === 'workout' ? styles.tabHome : { backgroundColor: ACCENT[tab as keyof typeof ACCENT] || ACCENT.workout })]}>
               {/* Home's pill is the Start Workout button in small: ember into brown, with an ember edge */}
-              {on && id === 'workout' ? <Grad radius={25} stops={['#F2761F', '#C9561A', '#6E2E10']} x1={0} y1={0} x2={1} y2={0.4} /> : null}
+              {on && id === 'workout' ? <Grad radius={23} stops={['#F2761F', '#C9561A', '#6E2E10']} x1={0} y1={0} x2={1} y2={0.4} /> : null}
               <Ic size={22} color={on ? (id === 'workout' ? '#FFFFFF' : '#0A0A0A') : 'rgba(245,245,247,0.85)'} strokeWidth={on ? 2.4 : 2} />
               {on ? <Txt size={15} font="semibold" color={id === 'workout' ? '#FFFFFF' : '#0A0A0A'}>{name}</Txt> : null}
             </Press>
@@ -225,8 +225,8 @@ const styles = StyleSheet.create({
   navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, alignItems: 'center', zIndex: 20, elevation: 20 },
   gauge: { width: GW, height: GH, alignItems: 'center', justifyContent: 'flex-start' },
   ring: { position: 'absolute', alignSelf: 'center', width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', boxShadow: '0px 10px 30px rgba(0,0,0,0.6)' },
-  navBar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 18, height: 62, padding: 6, paddingRight: 18, borderRadius: 31, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 12px 32px rgba(0,0,0,0.55)' },
-  tab: { height: 50, minWidth: 56, paddingHorizontal: 16, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  navBar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 16, height: 56, padding: 5, paddingRight: 16, borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 12px 32px rgba(0,0,0,0.55)' },
+  tab: { height: 46, minWidth: 52, paddingHorizontal: 14, borderRadius: 23, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   tabOn: { paddingHorizontal: 20 },
   tabHome: { paddingHorizontal: 24, overflow: 'hidden', borderWidth: 1.2, borderColor: '#FF8A4C' },
   pill: { width: 66, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },

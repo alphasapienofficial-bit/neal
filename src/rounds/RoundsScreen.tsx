@@ -49,7 +49,7 @@ const FREE_LEVELS = 2; // levels 3 to 5 and the weights are Pro
 type Run = { t: number[]; goal: number[]; ex: string[]; rest?: number; re?: number; resting?: number; ready: number; demo?: boolean; i: number; ms: number; secs: number; kcal: number; paused: boolean; sw?: number };
 type Sess = { goal: number; rounds: number; done: number; kcal: number };
 
-const PILL_H = 88;
+const PILL_H = 72;
 // one curated plan: tinted by its focus, with its icon, name, and weeks · level
 // Text over photos: a warm white, so light mode leaves it light
 const ON_PHOTO = '#FFF4E8';
@@ -82,7 +82,7 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
     );
   }
   // on home: a warm dark card with an ember glow behind the person; the edge is ember, or green for plans that do both
-  const CW = 148, CH = 200;
+  const CW = 148, CH = 180;
   const green = p.focus === 'both', edge = green ? '#45F08A' : '#FF7A3D', icon = green ? '#6EE69A' : '#FF6A2E';
   return (
     <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: edge + (green ? '66' : '40') }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
@@ -94,7 +94,7 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#cb${i})`} />
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#cg${i})`} />
       </Svg>
-      {cut ? <Image source={cut} resizeMode="cover" style={{ position: 'absolute', left: 4, top: CH - Math.round(((CW - 8) * 4) / 3) - 30, width: CW - 8, height: Math.round(((CW - 8) * 4) / 3) }} />
+      {cut ? <Image source={cut} resizeMode="cover" style={{ position: 'absolute', left: 4, top: CH - Math.round(((CW - 8) * 4) / 3) - 22, width: CW - 8, height: Math.round(((CW - 8) * 4) / 3) }} />
         : photo ? <PhotoTop source={photo} w={CW} h={CH} style={StyleSheet.absoluteFill} /> : null}
       <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
@@ -108,7 +108,7 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
       </Svg>
       <View style={styles.planIcBadge}><Ic size={16} color={icon} strokeWidth={2.2} /></View>
       {lock ? <View style={{ position: 'absolute', top: 10, right: 10 }}>{lock}</View> : null}
-      <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 14, paddingBottom: 14 }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 12, paddingBottom: 12 }}>
         <View style={{ gap: 4 }}>
           <Txt size={16} font="sansBold" lh={1.15} numberOfLines={2} color={ON_PHOTO}>{p.name}</Txt>
           <Txt size={12} color="rgba(255,244,232,0.7)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
@@ -624,12 +624,12 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
               ) : null}
             </View>
             <Press onPress={() => (followed ? showPlan(followed) : setPlansAll(true))} to={1} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }} accessibilityLabel={followed ? `${R_.openPlan}: ${followed.name}` : R_.choosePlan}>
-              <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
+              <View style={{ flex: 1, gap: 8, minWidth: 0 }}>
                 <View style={styles.planPill}>
                   <Layers size={16} color={WARM} strokeWidth={2.2} />
                   <Txt size={11.5} font="headMed" color={WARM} spacing={0.28}>{R_.heroEyebrow}</Txt>
                 </View>
-                <Txt size={fitSize(followed ? followed.name : R_.noPlan, innerW * 0.9, 36, 0.56)} font="editorial" color={WARM} numberOfLines={2} lh={1.12} style={{ maxWidth: '90%', marginTop: 4 }}>{followed ? followed.name : R_.noPlan}</Txt>
+                <Txt size={fitSize(followed ? followed.name : R_.noPlan, innerW * 0.9, 36, 0.56)} font="editorial" color={WARM} numberOfLines={2} lh={1.12} style={{ maxWidth: '90%', marginTop: 2 }}>{followed ? followed.name : R_.noPlan}</Txt>
                 {followed ? (
                   <View style={styles.nextChip}>
                     {nextUp ? <Play size={11} color={EMBER} fill={EMBER} /> : <Check size={12} color={EMBER} strokeWidth={3} />}
@@ -640,7 +640,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
               </View>
             </Press>
             {/* today's calories burnt against the daily burn goal */}
-            <View style={{ gap: 10, marginTop: 8 }} accessible accessibilityLabel={R_.goalBurnLine(fmtK(burntNow), fmtK(c.g))}>
+            <View style={{ gap: 8, marginTop: 4 }} accessible accessibilityLabel={R_.goalBurnLine(fmtK(burntNow), fmtK(c.g))}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Flame size={22} color={EMBER} strokeWidth={2.2} style={{ marginRight: 8 }} />
                 <Txt size={18} font="head" lh={1.1}>{fmtK(burntNow)}</Txt>
@@ -668,7 +668,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
                 <Rect x="0.75" y="0.75" width="99.6%" height="98.5%" rx={PILL_H / 2} fill="none" stroke="#FF8A4C" strokeOpacity={0.8} strokeWidth={1.5} />
               </Svg>
                   <View style={styles.playDot}>{followed ? <Icon name="play" size={22} color="#FFFFFF" /> : <Layers size={20} color="#FFFFFF" strokeWidth={2.4} />}</View>
-                  <Txt size={Math.min(24, innerW * 0.07)} font="head" color="#FFFFFF" style={{ flex: 1 }} center numberOfLines={1}>{followed ? R_.startCap : R_.selectPlan}</Txt>
+                  <Txt size={Math.min(22, innerW * 0.066)} font="head" color="#FFFFFF" style={{ flex: 1 }} center numberOfLines={1}>{followed ? R_.startCap : R_.selectPlan}</Txt>
                   <ChevronRight size={24} color="#FFFFFF" strokeWidth={2.4} style={{ marginRight: 6 }} />
                 </Press>
               </Breathe>
@@ -1518,22 +1518,22 @@ function SessionSheet({ st, level, rounds, mins, isPro, kit, kitPro, onKit, onSt
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   wrapHome: { justifyContent: 'flex-start', paddingHorizontal: 0 },
-  homeList: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 6, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  homeList: { flexGrow: 1, justifyContent: 'flex-start', paddingHorizontal: 20, paddingTop: 4, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' },
   statRow: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  startWrap: { height: PILL_H + 18, justifyContent: 'flex-end', alignItems: 'center', marginTop: 4 },
+  startWrap: { height: PILL_H + 10, justifyContent: 'flex-end', alignItems: 'center', marginTop: 2 },
   startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
-  playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
-  plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
-  planCard: { width: 148, height: 200, borderRadius: 22, overflow: 'hidden', borderWidth: 1, backgroundColor: '#080605' },
+  playDot: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
+  plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: -4 },
+  planCard: { width: 148, height: 180, borderRadius: 22, overflow: 'hidden', borderWidth: 1, backgroundColor: '#080605' },
   planIcBadge: { position: 'absolute', top: 10, left: 10, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,6,5,0.75)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   planPhotoBox: { width: '100%', height: 128, backgroundColor: '#0A0A0A' },
   planIc: { position: 'absolute', top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
   planWide: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, paddingLeft: 20, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
   planThumb: { width: 96, height: 96, borderRadius: 16, backgroundColor: '#0A0A0A' },
   breatheGlow: { position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, borderRadius: PILL_H / 2, boxShadow: '0px 12px 44px 2px rgba(255,91,46,0.75)' },
-  hero: { gap: 8, padding: 20, paddingBottom: 22, borderRadius: 26, backgroundColor: '#050505', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 24px 50px -28px rgba(0,0,0,0.9)' },
-  planPill: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', height: 38, paddingHorizontal: 16, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(20,20,22,0.7)' },
+  hero: { gap: 6, padding: 16, paddingHorizontal: 18, paddingBottom: 16, borderRadius: 26, backgroundColor: '#050505', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 24px 50px -28px rgba(0,0,0,0.9)' },
+  planPill: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(20,20,22,0.7)' },
   heroLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
   todayCol: { gap: 5, alignItems: 'flex-start', paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.1)' },
   dayPill: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingTop: 10, paddingBottom: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
@@ -1552,8 +1552,8 @@ const styles = StyleSheet.create({
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0B0B0D' },
   dayRowOn: { borderColor: EMBER, backgroundColor: 'rgba(255,91,46,0.08)' },
   proBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: '#FFC44D' },
-  nextChip: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: 'rgba(10,10,10,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
-  heroBar: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
+  nextChip: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(10,10,10,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  heroBar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
   heroFill: { height: '100%', borderRadius: 5, backgroundColor: EMBER },
   plansBack: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   dbToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingRight: 14, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginBottom: 4 },

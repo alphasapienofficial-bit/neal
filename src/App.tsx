@@ -54,7 +54,6 @@ function Main() {
   const [histOpen, setHistOpen] = useState(0); // the stats button top right on Workout opens your history
 
   const bottom = NAV_H + insets.bottom + 24; // room for the nav
-  const navSpace = NAV_H + insets.bottom + 12;
   const go = (t: Tab) => {
     // Steps is a sheet, not a screen
     setTab(t);
@@ -89,21 +88,21 @@ function Main() {
         <>
           {setupFull && tab === 'workout' ? null : <TopBar tab={tab} onTab={go} onMenu={() => go('settings')} />}
           <Animated.View style={styles.body}>
-            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : navSpace + 84} onDetails={() => setGoalOpen(true)} history={histOpen} onTab={go} onFull={setSetupFull} /></View>
+            <View style={page('workout')} pointerEvents={pe('workout')} {...ax('workout')}><RoundsScreen play={workoutPlay} bottom={setupFull ? insets.bottom + 16 : insets.bottom + 12 + 56 + 12 + 40 + 14} onDetails={() => setGoalOpen(true)} history={histOpen} onTab={go} onFull={setSetupFull} /></View>
             <View style={page('food')} pointerEvents={pe('food')} {...ax('food')}><FoodScreen mode="calories" add={foodAdd} budget={budgetOpen} visible={tab === 'food'} bottom={bottom + 50} onWorkout={() => setTab('workout')} /></View>
             <View style={page('recipes')} pointerEvents={pe('recipes')} {...ax('recipes')}><FoodScreen mode="recipes" add={0} bottom={bottom} /></View>
             <View style={page('settings')} pointerEvents={pe('settings')} {...ax('settings')}><Menu page bottom={bottom} onClose={() => setTab('workout')} /></View>
           </Animated.View>
           {/* your goal and details, as a small chip hovering over the nav on Home */}
           {tab === 'workout' && !setupFull ? (
-            <View pointerEvents="box-none" style={[styles.chipWrap, { bottom: insets.bottom + 12 + 62 + 20 }]}>
+            <View pointerEvents="box-none" style={[styles.chipWrap, { bottom: insets.bottom + 12 + 56 + 12 }]}>
               <Press onPress={() => setGoalOpen(true)} to={0.95} style={styles.goalChip} accessibilityLabel={goalReady(profile) ? content.cal.goalChipA11y(String(perWeek)) : content.cal.goalChipSet}>
-                <Target size={19} color="#FF6A2E" strokeWidth={2.4} />
-                <Txt size={15} font="semibold">{goalReady(profile) ? content.cal.goalChip(String(perWeek)) : content.cal.goalChipSet}</Txt>
+                <Target size={17} color="#FF6A2E" strokeWidth={2.4} />
+                <Txt size={14} font="semibold">{goalReady(profile) ? content.cal.goalChip(String(perWeek)) : content.cal.goalChipSet}</Txt>
                 <View style={styles.goalChipSep} />
-                <UserRound size={17} color="rgba(245,245,247,0.7)" strokeWidth={2} />
-                <Txt size={14} color="rgba(245,245,247,0.7)">{content.cal.goalChipDetails}</Txt>
-                <ChevronRight size={17} color="rgba(245,245,247,0.7)" strokeWidth={2.2} />
+                <UserRound size={15} color="rgba(245,245,247,0.7)" strokeWidth={2} />
+                <Txt size={13} color="rgba(245,245,247,0.7)">{content.cal.goalChipDetails}</Txt>
+                <ChevronRight size={15} color="rgba(245,245,247,0.7)" strokeWidth={2.2} />
               </Press>
             </View>
           ) : null}
@@ -148,8 +147,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   body: { flex: 1 },
   page: { ...StyleSheet.absoluteFillObject },
-  goalChip: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 46, paddingHorizontal: 18, borderRadius: 23, backgroundColor: 'rgba(10,8,7,0.96)', borderWidth: 1, borderColor: 'rgba(255,106,46,0.38)', boxShadow: '0px 8px 24px rgba(0,0,0,0.5)' },
-  goalChipSep: { width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.16)', marginHorizontal: 4 },
+  goalChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'rgba(10,8,7,0.96)', borderWidth: 1, borderColor: 'rgba(255,106,46,0.38)', boxShadow: '0px 8px 24px rgba(0,0,0,0.5)' },
+  goalChipSep: { width: 1, height: 18, backgroundColor: 'rgba(255,255,255,0.16)', marginHorizontal: 4 },
   chipWrap: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 8, zIndex: 30, elevation: 30 },
   recipesChip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 16, borderRadius: 99, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(52,211,153,0.45)', boxShadow: '0px 12px 28px -10px rgba(0,0,0,0.9)' },
   hidden: { opacity: 0, transform: [{ translateX: 100000 }] },
