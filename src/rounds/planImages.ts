@@ -130,3 +130,6 @@ export const CUT_WOMEN: ImageSourcePropType[] = [
   require('../../assets/cut/w28.webp'),
 ];
 export const planCut = (i: number, sex?: 'male' | 'female') => (sex === 'female' ? CUT_WOMEN : CUT_MEN)[i] || null;
+
+// the plan card's background on home: a sun setting behind a dark ridge
+export const SUNSET: ImageSourcePropType = require('../../assets/hero/sunset.jpg');

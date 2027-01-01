@@ -13,7 +13,7 @@ import { PlanScreen } from './PlanScreen';
 import { MyPlanScreen, OwnPlan } from './MyPlanScreen';
 import { Loader } from '../components/Loader';
 import { WarmUp } from './WarmUp';
-import { planCut, planPhoto } from './planImages';
+import { planCut, planPhoto, SUNSET } from './planImages';
 import { PhotoTop } from './PhotoTop';
 import { ART, BottomFade, Cutout, PlanBg } from './PlanArt';
 import { fitSize } from './fit';
@@ -39,6 +39,8 @@ import {
 import { Bar, EMBER, Figure, Ring, Slider } from './ui';
 
 const R_ = content.rounds;
+const HERO_IMG_TOP = 24; // the sun sits beside the plan name and the Next chip
+const WARM = '#FFF4E8'; // warm white for text on the plan card
 const Voice = NativeModules.Voice as undefined | { prepare: () => void; say: (t: string) => void; hush: () => void; beep: (f: number, ms: number) => void; keepAwake: (on: boolean) => void };
 const READY = 5000; // a black screen counting 5 to 1 before each round; then each exercise is shown, and Next starts it
 const COUNT = 0;
@@ -109,34 +111,6 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
   );
 }
 
-// The plan card's scene: the plan's colour deepening downwards, a warm sun setting behind a ridge at the
-// top right, and an ember glow rising behind the button.
-function HeroScene({ w, h, tint }: { w: number; h: number; tint: [string, string, string] }) {
-  const sx = w * 0.82, sy = 108, r = Math.min(46, w * 0.13);
-  const ridge = `M ${w * 0.42} ${sy + 78} C ${w * 0.56} ${sy + 64}, ${w * 0.66} ${sy + 40}, ${w * 0.78} ${sy - 2} L ${w * 0.84} ${sy + 4} C ${w * 0.9} ${sy + 14}, ${w * 0.96} ${sy + 18}, ${w + 2} ${sy + 22} L ${w + 2} ${sy + 150} L ${w * 0.42} ${sy + 150} Z`;
-  return (
-    <Svg width={w} height={h}>
-      <Defs>
-        <LinearGradient id="hsBg" x1="0" y1="0" x2="0.6" y2="1">
-          <Stop offset="0" stopColor={tint[0]} stopOpacity="0.95" /><Stop offset="0.5" stopColor={tint[1]} /><Stop offset="1" stopColor="#0A0710" />
-        </LinearGradient>
-        <RadialGradient id="hsSunGlow" gradientUnits="userSpaceOnUse" cx={sx} cy={sy} r={r * 3.2}>
-          <Stop offset="0" stopColor="#FF7A3D" stopOpacity="0.55" /><Stop offset="0.5" stopColor="#FF5B2E" stopOpacity="0.15" /><Stop offset="1" stopColor="#FF5B2E" stopOpacity="0" />
-        </RadialGradient>
-        <LinearGradient id="hsSun" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#FFD27A" /><Stop offset="0.6" stopColor="#FF9A45" /><Stop offset="1" stopColor="#FF5B2E" /></LinearGradient>
-        <LinearGradient id="hsRidge" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={tint[0]} /><Stop offset="0.55" stopColor={tint[1]} stopOpacity="0.85" /><Stop offset="1" stopColor={tint[1]} stopOpacity="0" /></LinearGradient>
-        <LinearGradient id="hsEdge" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#FF8A4C" stopOpacity="0" /><Stop offset="0.75" stopColor="#FF8A4C" stopOpacity="0.9" /><Stop offset="1" stopColor="#FF8A4C" stopOpacity="0.2" /></LinearGradient>
-        <RadialGradient id="hsLow" cx="50%" cy="100%" rx="65%" ry="38%"><Stop offset="0" stopColor="#FF5B2E" stopOpacity="0.32" /><Stop offset="1" stopColor="#FF5B2E" stopOpacity="0" /></RadialGradient>
-      </Defs>
-      <Rect x={0} y={0} width={w} height={h} fill="url(#hsBg)" />
-      <Rect x={0} y={0} width={w} height={h} fill="url(#hsSunGlow)" />
-      <Circle cx={sx} cy={sy} r={r} fill="url(#hsSun)" />
-      <Path d={ridge} fill="url(#hsRidge)" />
-      <Path d={`M ${w * 0.42} ${sy + 78} C ${w * 0.56} ${sy + 64}, ${w * 0.66} ${sy + 40}, ${w * 0.78} ${sy - 2} L ${w * 0.84} ${sy + 4} C ${w * 0.9} ${sy + 14}, ${w * 0.96} ${sy + 18}, ${w + 2} ${sy + 22}`} stroke="url(#hsEdge)" strokeWidth={1.4} fill="none" />
-      <Rect x={0} y={0} width={w} height={h} fill="url(#hsLow)" />
-    </Svg>
-  );
-}
 
 // Curated Plans, full screen: back, the title, No equipment / Dumbbells tabs, then the plans of that tab
 // the first card in Curated Plans: create your own plan, or open the one you made
@@ -479,7 +453,6 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
     toast(follow || prefs.plan?.mine ? R_.ypNowFollowing(p.name) : R_.ypSaved);
   };
   const deleteOwn = () => { setPrefs((pr) => { delete pr.myPlan; if (pr.plan?.mine) delete pr.plan; }); setOwnOpen(false); };
-  const heroTint = ART[followed?.focus || 'fat']; // the plan card takes the colour of the plan you follow (violet when none)
   const nextUp = followed ? schedule(followed, kg).flat().find((x) => !prefs.plan!.done[x.key]) || null : null;
   const startPlan = (p: CuratedPlan, x: Session) => {
     if (planLocked(p, pro) || (!pro && x.ex.some((e) => WEIGHT[e]))) { openPro(R_.proPlans); return; }
@@ -624,18 +597,32 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
         <ScrollView style={{ flex: 1, width: '100%' }} contentContainerStyle={[styles.homeList, { paddingBottom: bottom + 8 }]} showsVerticalScrollIndicator={false}>
           {/* the plan card: the plan you follow and what's next, with Start Workout inside it
               (Select a plan when you aren't following one) */}
-          <View style={[styles.hero, { borderColor: heroTint[2] + '66' }]} onLayout={(e) => setHeroBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-            {/* the scene: the plan's colour, a setting sun behind a ridge at the top right, an ember glow below */}
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 25, overflow: 'hidden' }]}>
-              {heroBox.w ? <HeroScene w={heroBox.w} h={heroBox.h} tint={heroTint} /> : null}
+          <View style={styles.hero} onLayout={(e) => setHeroBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+            {/* the scene: a sun setting behind a dark ridge at the right, fading into black below */}
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 25, overflow: 'hidden', backgroundColor: '#050505' }]}>
+              {heroBox.w ? (
+                <>
+                  <Image source={SUNSET} resizeMode="cover" style={{ position: 'absolute', top: HERO_IMG_TOP, left: -heroBox.w * 0.02, width: heroBox.w * 1.1, height: heroBox.w * 1.1 * (2 / 3) }} />
+                  <Svg width={heroBox.w} height={heroBox.h} style={StyleSheet.absoluteFill}>
+                    <Defs>
+                      <LinearGradient id="hsFadeL" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#050505" stopOpacity="0.85" /><Stop offset="0.5" stopColor="#050505" stopOpacity="0" /></LinearGradient>
+                      <LinearGradient id="hsFadeB" gradientUnits="userSpaceOnUse" x1="0" y1={HERO_IMG_TOP + heroBox.w * 0.5} x2="0" y2={HERO_IMG_TOP + heroBox.w * 0.74}><Stop offset="0" stopColor="#050505" stopOpacity="0" /><Stop offset="1" stopColor="#050505" stopOpacity="1" /></LinearGradient>
+                      <LinearGradient id="hsFadeT" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#1C1C1E" stopOpacity="0.7" /><Stop offset="0.25" stopColor="#1C1C1E" stopOpacity="0" /></LinearGradient>
+                    </Defs>
+                    <Rect x={0} y={0} width={heroBox.w} height={heroBox.h} fill="url(#hsFadeT)" />
+                    <Rect x={0} y={0} width={heroBox.w} height={heroBox.h} fill="url(#hsFadeL)" />
+                    <Rect x={0} y={0} width={heroBox.w} height={heroBox.h} fill="url(#hsFadeB)" />
+                  </Svg>
+                </>
+              ) : null}
             </View>
             <Press onPress={() => (followed ? showPlan(followed) : setPlansAll(true))} to={1} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }} accessibilityLabel={followed ? `${R_.openPlan}: ${followed.name}` : R_.choosePlan}>
               <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
-                <View style={[styles.planPill, { borderColor: heroTint[2] + '40', backgroundColor: heroTint[2] + '1F' }]}>
-                  <Layers size={15} color={heroTint[2]} strokeWidth={2.4} />
-                  <Txt size={11.5} font="head" color={heroTint[2]} spacing={0.12}>{R_.heroEyebrow}</Txt>
+                <View style={styles.planPill}>
+                  <Layers size={16} color={WARM} strokeWidth={2.2} />
+                  <Txt size={11.5} font="headMed" color={WARM} spacing={0.28}>{R_.heroEyebrow}</Txt>
                 </View>
-                <Txt size={fitSize(followed ? followed.name : R_.noPlan, innerW, 26)} font="head" numberOfLines={2} lh={1.15} spacing={-0.02} style={{ maxWidth: '92%' }}>{followed ? followed.name : R_.noPlan}</Txt>
+                <Txt size={fitSize(followed ? followed.name : R_.noPlan, innerW * 0.9, 36, 0.56)} font="editorial" color={WARM} numberOfLines={2} lh={1.12} style={{ maxWidth: '90%', marginTop: 4 }}>{followed ? followed.name : R_.noPlan}</Txt>
                 {followed ? (
                   <View style={styles.nextChip}>
                     {nextUp ? <Play size={11} color={EMBER} fill={EMBER} /> : <Check size={12} color={EMBER} strokeWidth={3} />}
@@ -662,21 +649,20 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
                 <Press onPress={followed ? startSession : () => setPlansAll(true)} to={0.97} style={styles.startPill} accessibilityLabel={followed ? R_.start : R_.selectPlan}>
               <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
                 <Defs>
-                  <LinearGradient id="hPill" x1="0" y1="0" x2="1" y2="1">
-                    <Stop offset="0" stopColor="#FFA05C" /><Stop offset="0.55" stopColor="#FF6A2E" /><Stop offset="1" stopColor="#F2481F" />
+                  <LinearGradient id="hPill" x1="0" y1="0" x2="1" y2="0.4">
+                    <Stop offset="0" stopColor="#F2761F" /><Stop offset="0.5" stopColor="#C9561A" /><Stop offset="1" stopColor="#6E2E10" />
                   </LinearGradient>
                   <RadialGradient id="hPillShine" cx="50%" cy="100%" rx="45%" ry="40%">
-                    <Stop offset="0" stopColor="#FFE2C7" stopOpacity="0.55" /><Stop offset="1" stopColor="#FFE2C7" stopOpacity="0" />
+                    <Stop offset="0" stopColor="#FFB07A" stopOpacity="0.35" /><Stop offset="1" stopColor="#FFB07A" stopOpacity="0" />
                   </RadialGradient>
                 </Defs>
                 <Rect x="0" y="0" width="100%" height="100%" rx={PILL_H / 2} fill="url(#hPill)" />
                 <Rect x="0" y="0" width="100%" height="100%" rx={PILL_H / 2} fill="url(#hPillShine)" />
-                <Rect x="0.75" y="0.75" width="99.6%" height="98.5%" rx={PILL_H / 2} fill="none" stroke="#FFD2B0" strokeOpacity={0.55} strokeWidth={1.5} />
+                <Rect x="0.75" y="0.75" width="99.6%" height="98.5%" rx={PILL_H / 2} fill="none" stroke="#FF8A4C" strokeOpacity={0.8} strokeWidth={1.5} />
               </Svg>
-                  <View style={styles.playDot}>{followed ? <Icon name="play" size={22} color={EMBER} /> : <Layers size={20} color={EMBER} strokeWidth={2.4} />}</View>
-                  <View style={styles.pillSep} />
-                  <Txt size={Math.min(24, innerW * 0.07)} font="head" color="#000000" style={{ flex: 1 }} center numberOfLines={1}>{followed ? R_.startCap : R_.selectPlan}</Txt>
-                  <ChevronRight size={24} color="#000000" strokeWidth={2.6} style={{ marginRight: 6 }} />
+                  <View style={styles.playDot}>{followed ? <Icon name="play" size={22} color="#FFFFFF" /> : <Layers size={20} color="#FFFFFF" strokeWidth={2.4} />}</View>
+                  <Txt size={Math.min(24, innerW * 0.07)} font="head" color="#FFFFFF" style={{ flex: 1 }} center numberOfLines={1}>{followed ? R_.startCap : R_.selectPlan}</Txt>
+                  <ChevronRight size={24} color="#FFFFFF" strokeWidth={2.4} style={{ marginRight: 6 }} />
                 </Press>
               </Breathe>
             </View>
@@ -684,7 +670,7 @@ export function RoundsScreen({ play, bottom, onTab, onFull, onDetails, history =
 
           {/* curated plans: empty cards for now, to be filled later */}
           <View style={styles.plansHead}>
-            <Txt size={20} font="head">{R_.curated}</Txt>
+            <Txt size={26} font="editorial" color={WARM}>{R_.curated}</Txt>
             <Press onPress={() => setPlansAll(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityLabel={R_.viewAllPlans}>
               <Txt size={14} font="semibold" color={EMBER}>{R_.viewAll}</Txt>
               <ArrowRight size={16} color={EMBER} strokeWidth={2.4} />
@@ -1539,8 +1525,8 @@ const styles = StyleSheet.create({
   planWide: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, paddingLeft: 20, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
   planThumb: { width: 96, height: 96, borderRadius: 16, backgroundColor: '#0A0A0A' },
   breatheGlow: { position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, borderRadius: PILL_H / 2, boxShadow: '0px 12px 44px 2px rgba(255,91,46,0.75)' },
-  hero: { gap: 8, padding: 20, paddingBottom: 22, borderRadius: 26, backgroundColor: '#0B0B0D', borderWidth: 1.2, boxShadow: '0px 20px 50px -26px rgba(255,91,46,0.55)' },
-  planPill: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1 },
+  hero: { gap: 8, padding: 20, paddingBottom: 22, borderRadius: 26, backgroundColor: '#050505', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 24px 50px -28px rgba(0,0,0,0.9)' },
+  planPill: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', height: 38, paddingHorizontal: 16, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(20,20,22,0.7)' },
   heroLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
   todayCol: { gap: 5, alignItems: 'flex-start', paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.1)' },
   dayPill: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingTop: 10, paddingBottom: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
@@ -1559,10 +1545,9 @@ const styles = StyleSheet.create({
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0B0B0D' },
   dayRowOn: { borderColor: EMBER, backgroundColor: 'rgba(255,91,46,0.08)' },
   proBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 10, backgroundColor: '#FFC44D' },
-  nextChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: 'rgba(255,91,46,0.12)', borderWidth: 1, borderColor: 'rgba(255,91,46,0.3)' },
+  nextChip: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: 'rgba(10,10,10,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   heroBar: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
   heroFill: { height: '100%', borderRadius: 5, backgroundColor: EMBER },
-  pillSep: { width: 1.5, height: 34, backgroundColor: 'rgba(0,0,0,0.2)', marginLeft: 6 },
   plansBack: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   dbToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingRight: 14, borderRadius: 20, backgroundColor: '#0B0B0D', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', marginBottom: 4 },
   swTrack: { width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: 'rgba(255,255,255,0.16)' },

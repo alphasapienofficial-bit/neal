@@ -49,6 +49,7 @@ export const font = {
   mono: 'GoogleSans500', // small technical labels
   head: 'Unbounded600', // headings and numbers: Unbounded SemiBold
   serif: 'Unbounded600',
+  editorial: 'SerifHead', // the bold serif for the plan title and section heads on home (fetched at build time)
   light: 'Unbounded300', // big numbers: timers, calories, counts
   headReg: 'Unbounded400', // segmented buttons and small headings
   headMed: 'Unbounded500', // labels and button text in Unbounded
