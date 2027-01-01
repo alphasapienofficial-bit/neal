@@ -90,7 +90,7 @@ export function TopBar({ tab, onTab, onMenu }: { tab: Tab; onTab: (t: Tab) => vo
         <View style={{ flex: 1, gap: 2 }}>
           <Txt size={12.5} font="medium" color={colors.muted} spacing={0.04}>{longDay()}</Txt>
           <View style={styles.word}>
-            {g === 'workout' ? <Txt size={32} font="sansBold" lh={1.1}>{content.appName}</Txt>
+            {g === 'workout' ? <Txt size={28} font="head" lh={1.15}>{content.appName}</Txt>
               : <Txt size={26} font="head">{tab === 'recipes' ? content.cal.recipesTitle : content.navShort[g]}</Txt>}
             <View style={[styles.wordDot, { backgroundColor: accent || colors.fg }]} />
           </View>
