@@ -62,7 +62,7 @@ export function TopBar({ tab, onTab, onMenu }: { tab: Tab; onTab: (t: Tab) => vo
     <View style={[styles.top, { paddingTop: insets.top + 12 }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {/* a soft glow of the screen's accent from the top-left corner, fading down into the page */}
       {/* Home: a dark grey wash across the top with a soft light sweeping down to the right */}
-      {g === 'workout' && w ? (
+      {(g === 'workout' || tab === 'food') && w ? (
         <Svg pointerEvents="none" width={w} height={glowH + 60} style={{ position: 'absolute', top: 0, left: 0 }}>
           <Defs>
             <RadialGradient id="homeWash" gradientUnits="userSpaceOnUse" cx={w * 0.5} cy={-glowH * 0.2} r={Math.max(w * 0.95, glowH * 1.2)}>
@@ -90,12 +90,14 @@ export function TopBar({ tab, onTab, onMenu }: { tab: Tab; onTab: (t: Tab) => vo
         <View style={{ flex: 1, gap: 2 }}>
           <Txt size={12.5} font="medium" color={colors.muted} spacing={0.04}>{longDay()}</Txt>
           <View style={styles.word}>
-            {g === 'workout' ? <Txt size={28} font="head" lh={1.15}>{content.appName}</Txt>
+            {g === 'workout' || tab === 'food' ? <Txt size={28} font="head" lh={1.15}>{g === 'workout' ? content.appName : content.navShort[g]}</Txt>
               : <Txt size={26} font="head">{tab === 'recipes' ? content.cal.recipesTitle : content.navShort[g]}</Txt>}
             <View style={[styles.wordDot, { backgroundColor: accent || colors.fg }]} />
           </View>
         </View>
-        {tab === 'food' ? (
+        {tab === 'food' && onMenu ? (
+          <View style={styles.menuBig}><MenuButton onPress={onMenu} /></View>
+        ) : tab === 'food' ? (
           <Press onPress={() => onTab('recipes')} to={0.95} style={styles.exploreBtn} accessibilityLabel={content.cal.explore}>
             <Icon name="bowl" size={16} color="#4ADE80" />
             <Txt size={13} font="semibold">{content.cal.exploreShort}</Txt>

@@ -1,6 +1,6 @@
 // Food: a glass card for today's calories against your target, your meals (breakfast, lunch, dinner and
 // any you add) each with a Log calories button, and recipes in a row underneath.
-import { CalendarDays, ChevronDown, Coffee, Cookie, Flame, Info, Moon, Sun, Target, Trophy, Utensils } from 'lucide-react-native';
+import { CalendarDays, ChevronDown, ChevronRight, Coffee, Cookie, Flame, Info, Layers, Moon, Plus, Sun, Target, Trophy, Utensils } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
@@ -28,7 +28,7 @@ import { fmtK, longDay, nice, today, uid, weekKeys, WEEK } from '../helpers/date
 import { balance, bodyBurn, eatenOn, loggedOn, mealNow, entryInfo, mealKcal, mealName, mealsOn, unitTxt } from '../helpers/food';
 import { useStore } from '../store';
 import { Slider } from '../rounds/ui';
-import { CUT_WOMEN, MEN } from '../rounds/planImages';
+import { CUT_WOMEN, GREENRISE, MEN } from '../rounds/planImages';
 import { PhotoTop } from '../rounds/PhotoTop';
 
 const R = content.food, Q = content.quickFood, C = content.cal, G = content.goalSetup;
@@ -103,6 +103,7 @@ function MealSheet({ meal, day, onLog, onClose }: { meal: Meal; day: string; onL
 export const goalReady = (P: Profile) => !!(P.sex && P.age && P.weightKg && P.heightCm && P.loseKg && P.weeks);
 const KCAL_PER_KG = 7700, MAX_DEFICIT = 1000;
 const GREEN = '#4ADE80', YELLOW = '#FACC15', RED = '#F87171', BLUE = '#60A5FA';
+const WARM = '#FFF4E8'; // warm white for text on the calorie card
 export function dailyGoal(P: Profile) {
   const maint = bodyBurn(P).kcal, floor = P.sex === 'female' ? 1200 : 1500;
   const want = P.loseKg && P.weeks ? Math.round((P.loseKg * KCAL_PER_KG) / (P.weeks * 7)) : 0;
@@ -513,59 +514,87 @@ function Tracker({ eaten, onFood, onWorkout, onDay, onBurn, onHow, run }: { eate
       <Txt size={13} font="bold" style={{ flex: 1 }} numberOfLines={1}>{title}</Txt>
     </View>
   );
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const shown = logged ? balanceNow : goal; // before anything is logged, the card shows the deficit you're aiming for
+  const showTone = logged ? tone : GREEN;
+  const num = `${shown >= 0 ? '−' : '+'}${fmtK(Math.abs(shown))}`;
+  const numSize = Math.max(40, Math.min(64, Math.floor((W - 150) / (num.length * 0.72))));
+  const Stat = ({ icon, v, label }: { icon: React.ReactNode; v: string; label: string }) => (
+    <View style={styles.bStat} accessible accessibilityLabel={`${label}: ${v} kcal`}>
+      {icon}
+      <View style={{ gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+          <Txt size={16} font="head" lh={1.1}>{v}</Txt>
+          <Txt size={12} color={colors.muted} style={{ marginBottom: 1 }}>kcal</Txt>
+        </View>
+        <Txt size={12} color={colors.muted}>{label}</Txt>
+      </View>
+    </View>
+  );
   return (
-    <View style={{ gap: 14 }}>
-      {/* eaten and burnt: two compact cards side by side, each with its figure, a line of info and a button */}
-      <View style={styles.pair}>
-        <View style={styles.half}>
-          <Head icon={<Utensils size={15} color={GREEN} strokeWidth={2.4} />} bg="rgba(74,222,128,0.16)" title={C.eatTitleCase} />
-          <View style={styles.bigRow}>
-            <Txt size={22} font="head" spacing={-0.03}>{fmtK(eaten)}</Txt>
-            <Txt size={12} color={colors.muted} style={{ marginBottom: 3 }}>kcal</Txt>
-          </View>
-          <View style={styles.tBar}><View style={[styles.tFill, { width: `${pct * 100}%`, backgroundColor: left >= 0 ? GREEN : RED }]} /></View>
-          <Txt size={11.5} color={left >= 0 ? colors.muted : RED} numberOfLines={1} style={{ flex: 1 }}>{left >= 0 ? C.eatLeft(fmtK(left)) : C.eatOver(fmtK(-left))}</Txt>
-          <Press onPress={onFood} to={0.97} style={[styles.logBtn, { backgroundColor: '#34D399' }]} accessibilityLabel={C.logCal}>
-            <Icon name="plus" size={14} color="#000000" width={2.8} />
-            <Txt size={13} font="bold" color="#000000">{C.logCal}</Txt>
-          </Press>
+    <View style={{ gap: 16 }}>
+      {/* the day's balance on a green sunrise: deficit (or surplus), your goal, eaten / burned / left, and Log Calories */}
+      <View style={styles.bHero} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 25, overflow: 'hidden', backgroundColor: '#030604' }]}>
+          {box.w ? (
+            <>
+              <Image source={GREENRISE} resizeMode="cover" style={{ position: 'absolute', top: -box.w * 0.16, left: box.w * 0.06, width: box.w * 1.0, height: box.w * 1.078 }} />
+              <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill}>
+                <Defs>
+                  <LinearGradient id="bhL" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#030604" stopOpacity="0.92" /><Stop offset="0.5" stopColor="#030604" stopOpacity="0" /></LinearGradient>
+                  <LinearGradient id="bhB" gradientUnits="userSpaceOnUse" x1="0" y1={box.w * 0.46} x2="0" y2={box.w * 0.7}><Stop offset="0" stopColor="#030604" stopOpacity="0" /><Stop offset="1" stopColor="#030604" stopOpacity="1" /></LinearGradient>
+                  <LinearGradient id="bhT" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#1A1C1B" stopOpacity="0.7" /><Stop offset="0.22" stopColor="#1A1C1B" stopOpacity="0" /></LinearGradient>
+                </Defs>
+                <Rect x={0} y={0} width={box.w} height={box.h} fill="url(#bhT)" />
+                <Rect x={0} y={0} width={box.w} height={box.h} fill="url(#bhL)" />
+                <Rect x={0} y={0} width={box.w} height={box.h} fill="url(#bhB)" />
+              </Svg>
+            </>
+          ) : null}
         </View>
-        <View style={styles.half}>
-          <Head icon={<Flame size={15} color={ACCENT.workout} strokeWidth={2.4} />} bg="rgba(255,91,46,0.18)" title={C.burnTitleCase} />
-          <View style={styles.bigRow}>
-            <Txt size={22} font="head" color={ACCENT.workout} spacing={-0.03}>{fmtK(burnt)}</Txt>
-            <Txt size={12} color={colors.muted} style={{ marginBottom: 3 }}>kcal</Txt>
+        <View style={{ gap: 12 }}>
+          <View style={styles.bPill}>
+            <Flame size={16} color={WARM} strokeWidth={2.2} />
+            <Txt size={11.5} font="headMed" color={WARM} spacing={0.24}>{C.bhEyebrow}</Txt>
           </View>
-          <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center', flex: 1 }}>
-            <Info size={12} color={colors.faint} strokeWidth={2} />
-            <Txt size={11.5} color={colors.muted} numberOfLines={1} style={{ flex: 1 }}>{C.burnBodyShort(fmtK(maint))}</Txt>
+          <Txt size={Math.min(36, Math.floor(W * 0.09))} font="editorial" color={WARM} lh={1.12}>{!logged || balanceNow >= 0 ? C.bhDef : C.bhSur}</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: -4 }}>
+            <CountUp value={shown} size={numSize} color={showTone} run={run} prefix={shown >= 0 ? '−' : '+'} font="display" />
+            <Txt size={Math.round(numSize * 0.42)} font="semibold" color={showTone} style={{ marginBottom: numSize * 0.14 }}>kcal</Txt>
           </View>
-          <Press onPress={onBurn} to={0.97} style={[styles.logBtn, { backgroundColor: ACCENT.workout }]} accessibilityLabel={C.burnAddShort}>
-            <Icon name="plus" size={14} color="#000000" width={2.8} />
-            <Txt size={13} font="bold" color="#000000">{C.burnAddShort}</Txt>
-          </Press>
+          {goal ? (
+            <Press onPress={onHow} to={0.96} style={styles.bGoal} accessibilityLabel={`${C.bhGoal(fmtK(goal))}. ${C.howTitle}`}>
+              <Target size={17} color={WARM} strokeWidth={2.2} />
+              <Txt size={13.5} font="semibold" color={WARM}>{C.bhGoal(fmtK(goal))}</Txt>
+            </Press>
+          ) : null}
         </View>
+        <View style={[styles.bBar, { marginTop: 22 }]}><View style={[styles.bFill, { width: `${Math.max(0.03, pct) * 100}%`, backgroundColor: left >= 0 ? '#3DDC6B' : RED }]} /></View>
+        <View style={styles.bStats}>
+          <Stat icon={<Utensils size={20} color="#3DDC6B" strokeWidth={2.2} />} v={fmtK(eaten)} label={C.bhEaten} />
+          <View style={styles.bSep} />
+          <Stat icon={<Flame size={20} color="#3DDC6B" strokeWidth={2.2} />} v={fmtK(burnt)} label={C.bhBurned} />
+          <View style={styles.bSep} />
+          <Stat icon={<Layers size={20} color={WARM} strokeWidth={2} />} v={fmtK(Math.abs(left))} label={left >= 0 ? C.bhLeft : C.bhOver} />
+        </View>
+        <Press onPress={onFood} to={0.97} style={styles.bLog} accessibilityLabel={C.bhLog}>
+          <Grad radius={32} stops={['#8CFF6E', '#3DDC6B', '#17843F']} x1={0} y1={0} x2={1} y2={0.4} />
+          <View style={styles.bPlus}><Plus size={22} color="#FFFFFF" strokeWidth={2.8} /></View>
+          <Txt size={Math.min(21, W * 0.055)} font="head" color="#000000" style={{ flex: 1 }} center numberOfLines={1}>{C.bhLog}</Txt>
+          <ChevronRight size={22} color="#000000" strokeWidth={2.6} style={{ marginRight: 8 }} />
+        </Press>
       </View>
 
-      {/* the deficit, counting up, over a glowing horizon, with the weekly pace and your goal */}
-      <View style={styles.def}>
-        <Txt size={13} font="head" color={logged ? tone : colors.muted} center spacing={0.32}>{(!logged || balanceNow >= 0 ? C.defTitle : C.surTitle).toUpperCase()}</Txt>
-        {logged ? (
-          <View style={[styles.bigRow, { alignSelf: 'center', marginTop: 2 }]}>
-            <CountUp value={balanceNow} size={bigSize} color={tone} run={run} prefix={balanceNow >= 0 ? '−' : '+'} font="display" />
-            <Txt size={Math.round(bigSize * 0.4)} color={colors.fg} style={{ marginBottom: bigSize * 0.14 }}>kcal</Txt>
-          </View>
-        ) : <Txt size={14.5} color={colors.muted} center style={{ paddingVertical: 18 }}>{C.defNone}</Txt>}
-        <View style={{ alignItems: 'center', marginHorizontal: -20 }}><Horizon w={W} color={logged ? tone : GREEN} /></View>
-        <View style={[styles.badges, { marginTop: -14 }]}>
-          {low ? <Badge color={BLUE} text={C.badgeLow} /> : null}
-          {goal ? <Badge color={colors.muted} icon={<Target size={17} color={colors.fg} strokeWidth={2.2} />} text={C.badgeGoal(fmtK(goal))} /> : null}
+      {/* add what you burnt beyond workouts: a walk, chores, sport */}
+      <Press onPress={onBurn} to={0.98} style={styles.bBurn} accessibilityLabel={`${C.bhBurnT}. ${C.bhBurnS}`}>
+        <View style={styles.bBurnIc}><Flame size={22} color="#3DDC6B" strokeWidth={2.2} /></View>
+        <View style={styles.bBurnSep} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Txt size={16} font="head">{C.bhBurnT}</Txt>
+          <Txt size={13} color={colors.muted} numberOfLines={1}>{C.bhBurnS}</Txt>
         </View>
-        <Press onPress={onHow} hitSlop={10} style={styles.howLink} accessibilityLabel={C.howTitle}>
-          <Txt size={13} font="semibold" color={colors.muted} style={{ textDecorationLine: 'underline' }}>{C.howChipShort}</Txt>
-        </Press>
-        {logged && balanceNow < 0 && onWorkout ? <Btn label={C.startWorkout} onPress={onWorkout} style={{ marginTop: 8 }} /> : null}
-      </View>
+        <ChevronRight size={20} color={colors.fg} strokeWidth={2.2} />
+      </Press>
 
       {/* this week, right on the screen */}
       <ThisWeek inline onDay={onDay} onClose={() => {}} />
@@ -941,6 +970,19 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout, 
 }
 
 const styles = StyleSheet.create({
+  bHero: { padding: 20, borderRadius: 26, backgroundColor: '#030604', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 24px 50px -28px rgba(0,0,0,0.9)' },
+  bPill: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(20,22,21,0.7)' },
+  bGoal: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(8,10,9,0.6)' },
+  bBar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' },
+  bFill: { height: '100%', borderRadius: 4 },
+  bStats: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },
+  bStat: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  bSep: { width: 1, height: 36, backgroundColor: 'rgba(255,255,255,0.12)' },
+  bLog: { marginTop: 22, height: 64, borderRadius: 32, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 9, overflow: 'hidden', borderWidth: 1.5, borderColor: '#8CFF8E', boxShadow: '0px 10px 36px -6px rgba(61,220,107,0.55)' },
+  bPlus: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#050505', alignItems: 'center', justifyContent: 'center' },
+  bBurn: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, backgroundColor: '#0A0B0B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  bBurnIc: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(61,220,107,0.14)' },
+  bBurnSep: { width: 1, height: 36, backgroundColor: 'rgba(255,255,255,0.1)' },
   gHero: { alignItems: 'center', paddingVertical: 10, gap: 0 },
   gEdit: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,91,46,0.45)' },
   gFacts: { flexDirection: 'row', flexWrap: 'wrap' },

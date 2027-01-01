@@ -133,3 +133,5 @@ export const planCut = (i: number, sex?: 'male' | 'female') => (sex === 'female'
 
 // the plan card's background on home: a sun setting behind a dark ridge
 export const SUNSET: ImageSourcePropType = require('../../assets/hero/sunset.jpg');
+// the calorie card's background: a green sun rising behind a dark ridge
+export const GREENRISE: ImageSourcePropType = require('../../assets/hero/greenrise.jpg');
