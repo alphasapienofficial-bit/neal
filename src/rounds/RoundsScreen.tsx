@@ -56,7 +56,7 @@ const ON_PHOTO = '#FFF4E8';
 
 function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: number; onPress: () => void }) {
   const { profile, pro } = useStore();
-  const lock = planLocked(p, pro) ? <View style={styles.proBadge}><Lock size={11} color="#000000" strokeWidth={2.8} /><Txt size={10} font="bold" color="#000000">PRO</Txt></View> : null;
+  const lock = planLocked(p, pro) ? <View style={styles.proBadge}><Lock size={12} color="#000000" strokeWidth={2.6} /><Txt size={12} font="sansBold" color="#000000">PRO</Txt></View> : null;
   const Ic = p.focus === 'strength' ? Dumbbell : p.focus === 'fat' ? Flame : Zap;
   const glow = ART[p.focus][2];
   const idx = CURATED.indexOf(p);
@@ -81,32 +81,39 @@ function CuratedCard({ p, i, w, onPress }: { p: CuratedPlan; i: number; w?: numb
       </Press>
     );
   }
-  const CW = 150, CH = 212;
+  // on home: a warm dark card with an ember glow behind the person; the edge is ember, or green for plans that do both
+  const CW = 148, CH = 200;
+  const green = p.focus === 'both', edge = green ? '#45F08A' : '#FF7A3D', icon = green ? '#6EE69A' : '#FF6A2E';
   return (
-    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: glow + '55' }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: ART[p.focus][1] }]} />
-      {/* the person fills the card over the plan's colour (or the photo, where there's no cut-out) */}
-      {cut ? (
-        <>
-          <PlanBg focus={p.focus} id={`ph${i}`} w={CW} h={CH} />
-          <Image source={cut} resizeMode="cover" style={{ position: 'absolute', left: 0, top: CH - Math.round((CW * 4) / 3) + 2, width: CW, height: Math.round((CW * 4) / 3) }} />
-        </>
-      ) : photo ? <PhotoTop source={photo} w={CW} h={CH} style={StyleSheet.absoluteFill} /> : null}
+    <Press onPress={onPress} to={0.97} style={[styles.planCard, { borderColor: edge + (green ? '66' : '40') }]} accessibilityLabel={`${p.name}, ${R_.planMeta(p.weeks, p.level)}`}>
+      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>
+          <LinearGradient id={`cb${i}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#1E1410" /><Stop offset="1" stopColor="#080605" /></LinearGradient>
+          <RadialGradient id={`cg${i}`} cx="50%" cy="38%" rx="62%" ry="44%"><Stop offset="0" stopColor="#FF6A2E" stopOpacity="0.32" /><Stop offset="1" stopColor="#FF6A2E" stopOpacity="0" /></RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#cb${i})`} />
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#cg${i})`} />
+      </Svg>
+      {cut ? <Image source={cut} resizeMode="cover" style={{ position: 'absolute', left: 4, top: CH - Math.round(((CW - 8) * 4) / 3) - 30, width: CW - 8, height: Math.round(((CW - 8) * 4) / 3) }} />
+        : photo ? <PhotoTop source={photo} w={CW} h={CH} style={StyleSheet.absoluteFill} /> : null}
       <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
           <LinearGradient id={`pf${i}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0.35" stopColor="#000000" stopOpacity="0" />
-            <Stop offset="0.68" stopColor="#000000" stopOpacity="0.6" />
-            <Stop offset="1" stopColor="#000000" stopOpacity="0.95" />
+            <Stop offset="0.4" stopColor="#080605" stopOpacity="0" />
+            <Stop offset="0.66" stopColor="#080605" stopOpacity="0.75" />
+            <Stop offset="1" stopColor="#080605" stopOpacity="1" />
           </LinearGradient>
-          <LinearGradient id={`pt${i}`} x1="0" y1="0" x2="1" y2="0.6"><Stop offset="0" stopColor={glow} stopOpacity="0.22" /><Stop offset="0.6" stopColor={glow} stopOpacity="0" /></LinearGradient>
         </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pt${i})`} />
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#pf${i})`} />
       </Svg>
-      <View style={[styles.planIcBadge, { borderColor: glow + '55' }]}><Ic size={15} color={glow} strokeWidth={2.4} /></View>
-      {lock ? <View style={{ position: 'absolute', top: 12, right: 10 }}>{lock}</View> : null}
-      <View style={{ flex: 1, justifyContent: 'flex-end', padding: 12 }}>{words(false)}</View>
+      <View style={styles.planIcBadge}><Ic size={16} color={icon} strokeWidth={2.2} /></View>
+      {lock ? <View style={{ position: 'absolute', top: 10, right: 10 }}>{lock}</View> : null}
+      <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 14, paddingBottom: 14 }}>
+        <View style={{ gap: 4 }}>
+          <Txt size={16} font="sansBold" lh={1.15} numberOfLines={2} color={ON_PHOTO}>{p.name}</Txt>
+          <Txt size={12} color="rgba(255,244,232,0.7)" numberOfLines={1}>{R_.planMeta(p.weeks, p.level) + (p.db ? ' · ' + R_.kitDb : '')}</Txt>
+        </View>
+      </View>
     </Press>
   );
 }
@@ -1518,8 +1525,8 @@ const styles = StyleSheet.create({
   startPill: { width: '100%', height: PILL_H, borderRadius: PILL_H / 2, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   playDot: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
-  planCard: { width: 150, height: 212, borderRadius: 24, overflow: 'hidden', borderWidth: 1 },
-  planIcBadge: { position: 'absolute', top: 10, left: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', borderWidth: 1 },
+  planCard: { width: 148, height: 200, borderRadius: 22, overflow: 'hidden', borderWidth: 1, backgroundColor: '#080605' },
+  planIcBadge: { position: 'absolute', top: 10, left: 10, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,6,5,0.75)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   planPhotoBox: { width: '100%', height: 128, backgroundColor: '#0A0A0A' },
   planIc: { position: 'absolute', top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
   planWide: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, paddingLeft: 20, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
@@ -1544,7 +1551,7 @@ const styles = StyleSheet.create({
   wkChipOn: { backgroundColor: 'rgba(255,91,46,0.14)', borderColor: EMBER },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0B0B0D' },
   dayRowOn: { borderColor: EMBER, backgroundColor: 'rgba(255,91,46,0.08)' },
-  proBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20, paddingHorizontal: 7, borderRadius: 10, backgroundColor: '#FFC44D' },
+  proBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: '#FFC44D' },
   nextChip: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: 'rgba(10,10,10,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   heroBar: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
   heroFill: { height: '100%', borderRadius: 5, backgroundColor: EMBER },

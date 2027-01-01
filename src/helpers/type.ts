@@ -24,6 +24,7 @@ const isNumber = (t?: string) => {
 
 export function typeFor(size: number, font: FontKey, text?: string, inPress = false) {
   let fs: number, lh: number, track: number;
+  if (font === 'sansBold') return { family: fonts.sansBold, fs: Math.round(size), lh: 1.2, track: -0.01, serif: false };
   if (font === 'editorial') return { family: fonts.editorial, fs: Math.round(size), lh: 1.12, track: -0.01, serif: true }; // set as written, off the scale
   // big numbers (timers, calorie totals, counts) are set in light Unbounded
   if (size >= 36 && (isNumber(text) || font === 'light')) return { family: fonts.light, fs: Math.round(size * 0.9), lh: 1.05, track: -0.03, serif: true };
