@@ -104,6 +104,7 @@ export const goalReady = (P: Profile) => !!(P.sex && P.age && P.weightKg && P.he
 const KCAL_PER_KG = 7700, MAX_DEFICIT = 1000;
 const GREEN = '#4ADE80', YELLOW = '#FACC15', RED = '#F87171', BLUE = '#60A5FA';
 const WARM = '#FFF4E8'; // warm white for text on the calorie card
+const NEON = '#4DFF5E'; // the glowing green of the Calories screen
 export function dailyGoal(P: Profile) {
   const maint = bodyBurn(P).kcal, floor = P.sex === 'female' ? 1200 : 1500;
   const want = P.loseKg && P.weeks ? Math.round((P.loseKg * KCAL_PER_KG) / (P.weeks * 7)) : 0;
@@ -490,7 +491,7 @@ function Horizon({ w, color }: { w: number; color: string }) {
 // The Calories screen, top to bottom: Eaten today and Burnt today side by side, the day's deficit in big
 // numbers over a glowing horizon with the weekly pace and your goal, how it's calculated (opens and closes),
 // then This week.
-function Tracker({ eaten, onFood, onWorkout, onDay, onBurn, onHow, run }: { eaten: number; onFood: () => void; onWorkout?: () => void; onDay: (k: string) => void; onBurn: () => void; onHow: () => void; run: number }) {
+function Tracker({ eaten, onFood, onBurn, onHow, onWeek, run }: { eaten: number; onFood: () => void; onWorkout?: () => void; onDay: (k: string) => void; onBurn: () => void; onHow: () => void; onWeek: () => void; run: number }) {
   const { profile, gym, food } = useStore();
   const { width } = useWindowDimensions();
   const k = today();
@@ -514,90 +515,90 @@ function Tracker({ eaten, onFood, onWorkout, onDay, onBurn, onHow, run }: { eate
       <Txt size={13} font="bold" style={{ flex: 1 }} numberOfLines={1}>{title}</Txt>
     </View>
   );
-  const [box, setBox] = useState({ w: 0, h: 0 });
   const shown = logged ? balanceNow : goal; // before anything is logged, the card shows the deficit you're aiming for
-  const showTone = logged ? tone : GREEN;
+  const showTone = logged ? tone : NEON;
   const num = `${shown >= 0 ? '−' : '+'}${fmtK(Math.abs(shown))}`;
-  const numSize = Math.max(40, Math.min(64, Math.floor((W - 150) / (num.length * 0.72))));
-  const Stat = ({ icon, v, label }: { icon: React.ReactNode; v: string; label: string }) => (
-    <View style={styles.bStat} accessible accessibilityLabel={`${label}: ${v} kcal`}>
-      {icon}
-      <View style={{ gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
-          <Txt size={16} font="head" lh={1.1}>{v}</Txt>
-          <Txt size={12} color={colors.muted} style={{ marginBottom: 1 }}>kcal</Txt>
-        </View>
-        <Txt size={12} color={colors.muted}>{label}</Txt>
-      </View>
-    </View>
+  const numSize = Math.max(44, Math.min(72, Math.floor((W - 170) / (num.length * 0.7))));
+  const CW = W - 40, HH = 230; // the deficit card
+  const half = (CW - 14) / 2;
+  // a green wave across the bottom of a card
+  const Wave = ({ w, h, id, top }: { w: number; h: number; id: string; top: number }) => (
+    <Svg width={w} height={h} style={{ position: 'absolute', left: 0, bottom: 0 }} pointerEvents="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={NEON} stopOpacity="0.55" /><Stop offset="1" stopColor="#0C4A17" stopOpacity="0.9" /></LinearGradient>
+      </Defs>
+      <Path d={`M0 ${top} C ${w * 0.25} ${h * 0.95}, ${w * 0.6} ${h * 1.05}, ${w} ${top * 0.55} L ${w} ${h} L 0 ${h} Z`} fill={`url(#${id})`} />
+      <Path d={`M0 ${top} C ${w * 0.25} ${h * 0.95}, ${w * 0.6} ${h * 1.05}, ${w} ${top * 0.55}`} stroke={NEON} strokeOpacity={0.8} strokeWidth={1.5} fill="none" />
+    </Svg>
   );
-  return (
-    <View style={{ gap: 16 }}>
-      {/* the day's balance on a green sunrise: deficit (or surplus), your goal, eaten / burned / left, and Log Calories */}
-      <View style={styles.bHero} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 25, overflow: 'hidden', backgroundColor: '#030604' }]}>
-          {box.w ? (
-            <>
-              <Image source={GREENRISE} resizeMode="cover" style={{ position: 'absolute', top: -box.w * 0.16, left: box.w * 0.06, width: box.w * 1.0, height: box.w * 1.078 }} />
-              <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill}>
-                <Defs>
-                  <LinearGradient id="bhL" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#030604" stopOpacity="0.92" /><Stop offset="0.5" stopColor="#030604" stopOpacity="0" /></LinearGradient>
-                  <LinearGradient id="bhB" gradientUnits="userSpaceOnUse" x1="0" y1={box.w * 0.46} x2="0" y2={box.w * 0.7}><Stop offset="0" stopColor="#030604" stopOpacity="0" /><Stop offset="1" stopColor="#030604" stopOpacity="1" /></LinearGradient>
-                  <LinearGradient id="bhT" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#1A1C1B" stopOpacity="0.7" /><Stop offset="0.22" stopColor="#1A1C1B" stopOpacity="0" /></LinearGradient>
-                </Defs>
-                <Rect x={0} y={0} width={box.w} height={box.h} fill="url(#bhT)" />
-                <Rect x={0} y={0} width={box.w} height={box.h} fill="url(#bhL)" />
-                <Rect x={0} y={0} width={box.w} height={box.h} fill="url(#bhB)" />
-              </Svg>
-            </>
-          ) : null}
-        </View>
-        <View style={{ gap: 12 }}>
-          <View style={styles.bPill}>
-            <Flame size={16} color={WARM} strokeWidth={2.2} />
-            <Txt size={11.5} font="headMed" color={WARM} spacing={0.24}>{C.bhEyebrow}</Txt>
-          </View>
-          <Txt size={Math.min(36, Math.floor(W * 0.09))} font="editorial" color={WARM} lh={1.12}>{!logged || balanceNow >= 0 ? C.bhDef : C.bhSur}</Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: -4 }}>
-            <CountUp value={shown} size={numSize} color={showTone} run={run} prefix={shown >= 0 ? '−' : '+'} font="display" />
-            <Txt size={Math.round(numSize * 0.42)} font="semibold" color={showTone} style={{ marginBottom: numSize * 0.14 }}>kcal</Txt>
-          </View>
-          {goal ? (
-            <Press onPress={onHow} to={0.96} style={styles.bGoal} accessibilityLabel={`${C.bhGoal(fmtK(goal))}. ${C.howTitle}`}>
-              <Target size={17} color={WARM} strokeWidth={2.2} />
-              <Txt size={13.5} font="semibold" color={WARM}>{C.bhGoal(fmtK(goal))}</Txt>
-            </Press>
-          ) : null}
-        </View>
-        <View style={[styles.bBar, { marginTop: 22 }]}><View style={[styles.bFill, { width: `${Math.max(0.03, pct) * 100}%`, backgroundColor: left >= 0 ? '#3DDC6B' : RED }]} /></View>
-        <View style={styles.bStats}>
-          <Stat icon={<Utensils size={20} color="#3DDC6B" strokeWidth={2.2} />} v={fmtK(eaten)} label={C.bhEaten} />
-          <View style={styles.bSep} />
-          <Stat icon={<Flame size={20} color="#3DDC6B" strokeWidth={2.2} />} v={fmtK(burnt)} label={C.bhBurned} />
-          <View style={styles.bSep} />
-          <Stat icon={<Layers size={20} color={WARM} strokeWidth={2} />} v={fmtK(Math.abs(left))} label={left >= 0 ? C.bhLeft : C.bhOver} />
-        </View>
-        <Press onPress={onFood} to={0.97} style={styles.bLog} accessibilityLabel={C.bhLog}>
-          <Grad radius={32} stops={['#8CFF6E', '#3DDC6B', '#17843F']} x1={0} y1={0} x2={1} y2={0.4} />
-          <View style={styles.bPlus}><Plus size={22} color="#FFFFFF" strokeWidth={2.8} /></View>
-          <Txt size={Math.min(21, W * 0.055)} font="head" color="#000000" style={{ flex: 1 }} center numberOfLines={1}>{C.bhLog}</Txt>
-          <ChevronRight size={22} color="#000000" strokeWidth={2.6} style={{ marginRight: 8 }} />
-        </Press>
+  const Card = ({ icon, title, v, sub, onPress, id, a11y }: { icon: React.ReactNode; title: string; v: number; sub: string; onPress: () => void; id: string; a11y: string }) => (
+    <Press onPress={onPress} to={0.97} style={[styles.nCard, { width: half }]} accessibilityLabel={a11y}>
+      <Svg width={half} height={130} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs><RadialGradient id={id + 'g'} cx="10%" cy="0%" rx="80%" ry="70%"><Stop offset="0" stopColor={NEON} stopOpacity="0.18" /><Stop offset="1" stopColor={NEON} stopOpacity="0" /></RadialGradient></Defs>
+        <Rect x={0} y={0} width={half} height={130} fill={`url(#${id}g)`} />
+      </Svg>
+      <Wave w={half} h={34} id={id + 'w'} top={22} />
+      <View style={styles.nHead}>
+        {icon}
+        <Txt size={15} font="sansBold" lh={1.15} style={{ flex: 1 }} numberOfLines={2}>{title}</Txt>
+        <View style={styles.nGo}><ChevronRight size={15} color={colors.fg} strokeWidth={2.6} /></View>
       </View>
-
-      {/* add what you burnt beyond workouts: a walk, chores, sport */}
-      <Press onPress={onBurn} to={0.98} style={styles.bBurn} accessibilityLabel={`${C.bhBurnT}. ${C.bhBurnS}`}>
-        <View style={styles.bBurnIc}><Flame size={22} color="#3DDC6B" strokeWidth={2.2} /></View>
-        <View style={styles.bBurnSep} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Txt size={16} font="head">{C.bhBurnT}</Txt>
-          <Txt size={13} color={colors.muted} numberOfLines={1}>{C.bhBurnS}</Txt>
+      <View style={styles.nLine} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 10 }}>
+        <Txt size={28} font="head" lh={1.05}>{fmtK(v)}</Txt>
+        <Txt size={17} font="semibold" style={{ marginBottom: 2 }}>kcal</Txt>
+      </View>
+      <Txt size={12} color={colors.muted} numberOfLines={2} style={{ marginTop: 4, marginBottom: 18 }}>{sub}</Txt>
+    </Press>
+  );
+  const LH = 96; // the arrows between the cards and the deficit
+  const lx = half / 2, rx = CW - half / 2, mx = CW / 2;
+  return (
+    <View style={{ alignItems: 'center', paddingTop: 6 }}>
+      {/* the deficit, glowing: tap the card for this week, the goal for how it's worked out */}
+      <Press onPress={onWeek} to={0.98} style={[styles.nHero, { width: CW, height: HH }]} accessibilityLabel={`${!logged || balanceNow >= 0 ? C.bhDef : C.bhSur}: ${num} kcal`}>
+        <Svg width={CW} height={HH} style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Defs>
+            <RadialGradient id="nhA" cx="0%" cy="0%" rx="60%" ry="60%"><Stop offset="0" stopColor={NEON} stopOpacity="0.55" /><Stop offset="1" stopColor={NEON} stopOpacity="0" /></RadialGradient>
+            <RadialGradient id="nhB" cx="100%" cy="0%" rx="40%" ry="45%"><Stop offset="0" stopColor={NEON} stopOpacity="0.3" /><Stop offset="1" stopColor={NEON} stopOpacity="0" /></RadialGradient>
+          </Defs>
+          <Rect x={0} y={0} width={CW} height={HH} fill="url(#nhA)" />
+          <Rect x={0} y={0} width={CW} height={HH} fill="url(#nhB)" />
+        </Svg>
+        <Wave w={CW} h={74} id="nhW" top={8} />
+        <Layers size={30} color="#FFFFFF" strokeWidth={2} />
+        <Txt size={24} font="sansBold" style={{ marginTop: 10 }}>{!logged || balanceNow >= 0 ? C.bhDef : C.bhSur}</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+          <CountUp value={shown} size={numSize} color={showTone} run={run} prefix={shown >= 0 ? '−' : '+'} font="display" />
+          <Txt size={Math.round(numSize * 0.42)} font="semibold" color={showTone} style={{ marginBottom: numSize * 0.14 }}>kcal</Txt>
         </View>
-        <ChevronRight size={20} color={colors.fg} strokeWidth={2.2} />
+        {goal ? (
+          <Press onPress={onHow} to={0.96} style={styles.nGoal} accessibilityLabel={`${C.bhGoal(fmtK(goal))}. ${C.howTitle}`}>
+            <Target size={18} color="#FFFFFF" strokeWidth={2.2} />
+            <Txt size={14} font="semibold">{C.bhGoal(fmtK(goal))}</Txt>
+          </Press>
+        ) : null}
       </Press>
 
-      {/* this week, right on the screen */}
-      <ThisWeek inline onDay={onDay} onClose={() => {}} />
+      {/* what moves it: food adds to what you take in, activity adds to your deficit */}
+      <View style={{ width: CW, height: LH }} pointerEvents="none">
+        <Svg width={CW} height={LH} style={StyleSheet.absoluteFill}>
+          {[7, 3].map((sw, k) => (
+            <React.Fragment key={k}>
+              <Path d={`M ${lx} ${LH} L ${lx + 24} ${LH * 0.5} C ${lx + 34} ${LH * 0.3}, ${mx - 40} ${LH * 0.34}, ${mx - 12} ${LH * 0.3} C ${mx - 4} ${LH * 0.26}, ${mx} ${LH * 0.16}, ${mx} 10`} stroke={NEON} strokeOpacity={k ? 1 : 0.25} strokeWidth={sw} fill="none" strokeLinecap="round" />
+              <Path d={`M ${rx} ${LH} L ${rx - 24} ${LH * 0.5} C ${rx - 34} ${LH * 0.3}, ${mx + 40} ${LH * 0.34}, ${mx + 12} ${LH * 0.3} C ${mx + 4} ${LH * 0.26}, ${mx} ${LH * 0.16}, ${mx} 10`} stroke={NEON} strokeOpacity={k ? 1 : 0.25} strokeWidth={sw} fill="none" strokeLinecap="round" />
+            </React.Fragment>
+          ))}
+          <Path d={`M ${mx - 9} 14 L ${mx} 2 L ${mx + 9} 14 Z`} fill={NEON} />
+        </Svg>
+        <View style={[styles.nTag, { left: lx + 24 - 46, top: LH * 0.5 - 20 }]}><Txt size={11} font="semibold" center lh={1.2}>{C.bhTagFood}</Txt></View>
+        <View style={[styles.nTag, { left: rx - 24 - 46, top: LH * 0.5 - 20 }]}><Txt size={11} font="semibold" center lh={1.2}>{C.bhTagBurn}</Txt></View>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 14, width: CW }}>
+        <Card id="nfood" icon={<Icon name="bowl" size={24} color={NEON} />} title={C.bhLog} v={eaten} sub={C.bhFoodSub} onPress={onFood} a11y={`${C.bhLog}: ${fmtK(eaten)} kcal`} />
+        <Card id="nburn" icon={<Flame size={24} color={NEON} strokeWidth={2.2} />} title={C.bhBurnT} v={burnt} sub={C.bhBurnS} onPress={onBurn} a11y={`${C.bhBurnT}: ${fmtK(burnt)} kcal`} />
+      </View>
     </View>
   );
 }
@@ -901,7 +902,7 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout, 
         {!goalReady(profile) ? (
           <GoalSetup onDone={() => undefined} />
         ) : (
-          <Tracker eaten={b.eaten} onFood={() => openMeals(today())} onWorkout={onWorkout} onDay={openMeals} onBurn={() => setBurnOpen(true)} onHow={() => setBudgetSheet(true)} run={run} />
+          <Tracker eaten={b.eaten} onFood={() => openMeals(today())} onWorkout={onWorkout} onDay={openMeals} onBurn={() => setBurnOpen(true)} onHow={() => setBudgetSheet(true)} onWeek={() => setWeek(true)} run={run} />
         )}
 
         {onRecipes ? (
@@ -970,6 +971,13 @@ export function FoodScreen({ mode, add, bottom, embedded, onRecipes, onWorkout, 
 }
 
 const styles = StyleSheet.create({
+  nHero: { borderRadius: 42, borderWidth: 2.5, borderColor: '#8DFF8F', backgroundColor: '#031005', alignItems: 'center', paddingTop: 26, overflow: 'hidden', boxShadow: '0px 0px 26px 2px rgba(77,255,94,0.55), inset 0px 0px 20px rgba(77,255,94,0.35)' },
+  nGoal: { position: 'absolute', bottom: 22, flexDirection: 'row', alignItems: 'center', gap: 10, height: 40, paddingHorizontal: 20, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(160,255,160,0.45)', backgroundColor: 'rgba(3,16,5,0.75)' },
+  nTag: { position: 'absolute', width: 92, paddingVertical: 5, borderRadius: 16, borderWidth: 1.5, borderColor: '#4DFF5E', backgroundColor: '#020803' },
+  nCard: { borderRadius: 24, borderWidth: 2, borderColor: '#5CFF6A', backgroundColor: '#031005', padding: 14, paddingBottom: 0, overflow: 'hidden', boxShadow: '0px 0px 18px rgba(77,255,94,0.45)' },
+  nHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
+  nGo: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.8)', alignItems: 'center', justifyContent: 'center' },
+  nLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.14)', marginTop: 12 },
   bHero: { padding: 20, borderRadius: 26, backgroundColor: '#030604', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', boxShadow: '0px 24px 50px -28px rgba(0,0,0,0.9)' },
   bPill: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(20,22,21,0.7)' },
   bGoal: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(8,10,9,0.6)' },

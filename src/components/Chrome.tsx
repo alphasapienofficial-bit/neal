@@ -186,11 +186,13 @@ export function BottomNav({ tab, onGroup, add, bar = true, onCenter }: { tab: Ta
           const on = id === g;
           const name = id === 'workout' ? N.home : label;
           return (
-            <Press key={id} to={0.94} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={name} style={[styles.tab, on && styles.tabOn, on && (id === 'workout' ? styles.tabHome : { backgroundColor: ACCENT[tab as keyof typeof ACCENT] || ACCENT.workout })]}>
+            <Press key={id} to={0.94} onPress={() => onGroup(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={name} style={[styles.tab, on && styles.tabOn, on && (id === 'workout' ? styles.tabHome : id === 'track' ? styles.tabFood : { backgroundColor: ACCENT[tab as keyof typeof ACCENT] || ACCENT.workout })]}>
               {/* Home's pill is the Start Workout button in small: ember into brown, with an ember edge */}
               {on && id === 'workout' ? <Grad radius={23} stops={['#F2761F', '#C9561A', '#6E2E10']} x1={0} y1={0} x2={1} y2={0.4} /> : null}
-              <Ic size={22} color={on ? (id === 'workout' ? '#FFFFFF' : '#0A0A0A') : 'rgba(245,245,247,0.85)'} strokeWidth={on ? 2.4 : 2} />
-              {on ? <Txt size={15} font="semibold" color={id === 'workout' ? '#FFFFFF' : '#0A0A0A'}>{name}</Txt> : null}
+              {/* Calories' pill: the same, in green */}
+              {on && id === 'track' ? <Grad radius={23} stops={['#4FE06A', '#23A84A', '#0E5A26']} x1={0} y1={0} x2={1} y2={0.4} /> : null}
+              <Ic size={22} color={on ? (id === 'workout' || id === 'track' ? '#FFFFFF' : '#0A0A0A') : 'rgba(245,245,247,0.85)'} strokeWidth={on ? 2.4 : 2} />
+              {on ? <Txt size={15} font="semibold" color={id === 'workout' || id === 'track' ? '#FFFFFF' : '#0A0A0A'}>{name}</Txt> : null}
             </Press>
           );
         })}
@@ -230,6 +232,7 @@ const styles = StyleSheet.create({
   navBar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 16, height: 56, padding: 5, paddingRight: 16, borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', boxShadow: '0px 12px 32px rgba(0,0,0,0.55)' },
   tab: { height: 46, minWidth: 52, paddingHorizontal: 14, borderRadius: 23, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   tabOn: { paddingHorizontal: 20 },
+  tabFood: { paddingHorizontal: 24, overflow: 'hidden', borderWidth: 1.2, borderColor: '#7DFF8A' },
   tabHome: { paddingHorizontal: 24, overflow: 'hidden', borderWidth: 1.2, borderColor: '#FF8A4C' },
   pill: { width: 66, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   pillFill: { ...StyleSheet.absoluteFillObject, borderRadius: 24, backgroundColor: '#F5F5F7' },

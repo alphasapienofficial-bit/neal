@@ -930,7 +930,7 @@ export const content = {
     goalNeedDetails: 'Add your details above to see the deficit a day.', goalEdit: 'Edit', goalDoneEdit: 'Done',
     bhEyebrow: 'CALORIE BALANCE', bhDef: 'Daily Deficit', bhSur: 'Daily Surplus', bhGoal: (k: string) => `Goal: −${k} kcal`,
     bhEaten: 'Eaten', bhBurned: 'Burned', bhLeft: 'Left', bhOver: 'Over', bhLog: 'Log Calories',
-    bhBurnT: 'Add Burnt Calories', bhBurnS: 'Log workout, walk or activity', bhExplore: 'Explore Recipes',
+    bhTagFood: 'Increases\nintake (↑)', bhTagBurn: 'Increases\ndeficit (↑)', bhFoodSub: 'Food & drinks', bhBurnT: 'Add Burnt Calories', bhBurnS: 'Log workout, walk or activity', bhExplore: 'Explore Recipes',
     exploreShort: 'Explore recipes', backToCal: 'Calories',
     eatTitleCase: 'Eaten Today', burnTitleCase: 'Burnt Today', eqEaten: 'Eaten', eqEatenSub: '(food & drinks)', eqBurnt: 'Burnt', eqBurntSub: (b: string, w: string) => `(${b} body use + ${w} activity)`,
     eqDef: 'Deficit', eqSur: 'Surplus', eqDefSub: '(Eaten − Burnt)', howMore: 'Your details and goal',
